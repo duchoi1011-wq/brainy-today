@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "d2805fdf02"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "pose"}, "tb.req": {app: "pk", host: "pose"}, "tb.edit": {app: "pk", host: "pose"}, "px.edit": {app: "pose"}}};</script>
-<script src="../shim.js?v=d2805fdf02"></script>
+<script>window.BRAINY_VERSION = "7ece313340"; window.BRAINY_APP = {key: "pose", name: "운동 자세", icon: "ps-icon-192.png", sub: "오늘 운동·세트를 정하고 카메라로 자세를 바로 확인", colls: ["ps.data", "ps.plan", "ps.pref", "ps.log", "ps.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "pose"}, "tb.req": {app: "pk", host: "pose"}, "tb.edit": {app: "pk", host: "pose"}, "px.edit": {app: "pose"}}};</script>
+<script src="../shim.js?v=7ece313340"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1638,30 +1638,6 @@ button{font:inherit}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;line-height:1.4;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 @media (pointer:coarse){.chip,.seg button{min-height:44px}}
 
-/* 앱 안 YouTube 작은 창 도구(video-float.js) — 재생기 도구 줄 안의 ▶/Ⅱ · ▣/YT ↗, 영상 칸 아래 진행 막대. 편집 믹서 app.css 에 같은 규칙 사본 */
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle){
- display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;flex:none;
- min-width:44px;height:44px;padding:0 5px;border:0;border-radius:50%;background:transparent;
- font:700 16px/1 system-ui;color:inherit;cursor:pointer;text-decoration:none;white-space:nowrap
-}
-/* 숨김은 앱마다 단추 규칙(.wpvp-tools button · .pp-mb 등)보다 늘 이긴다 */
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle)[hidden]{display:none!important}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) a.vf-out{font-size:12px;letter-spacing:-.35px}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out{font-size:0}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out::before{
- content:"";width:21px;height:15px;border:2px solid currentColor;border-radius:4px;
- background:linear-gradient(currentColor,currentColor) right 2px bottom 2px/10px 7px no-repeat
-}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out[aria-pressed="true"]{background:#fff3}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle):is(:hover,:focus-visible){background:#8884;outline:2px solid currentColor;outline-offset:-3px}
-/* 작은 창의 진행 막대는 영상 아래 3px에 따로 둔다. */
-:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) iframe:has(~ .vf-prog){height:calc(100% - 3px)}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-prog{display:none;position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff4;pointer-events:none;z-index:1}
-:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-prog{display:block}
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-prog i{display:block;height:100%;background:#f03;transform-origin:left;transform:scaleX(0)}
-/* 화면 속 화면으로 나가 있는 동안 영상 칸 가운데 */
-:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-back{position:absolute;inset:0;z-index:2;margin:auto;height:44px;width:150px;max-width:90%;border:0;border-radius:24px;color:#fff;background:#34373b;font:600 14px/1 system-ui;cursor:pointer}
-
 dialog.word-help { width:min(560px,calc(100vw - 24px)); max-height:90dvh; box-sizing:border-box; padding:20px; border:1px solid var(--g-line,#ddd); border-radius:18px; background:var(--g-card,#fff); color:var(--g-fg,#222); text-align:left; overflow:auto; overscroll-behavior:contain; font-size:16px; line-height:1.55; }
 .word-help::backdrop { background:#101f2a80; }
 .word-help header,.word-help footer,.word-help .wh-options { position:static; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:0; background:transparent; }
@@ -2025,7 +2001,7 @@ body:has(> #bc-top) .brand h1{flex:none;white-space:nowrap}
   body>#bc-top .be-top{min-width:0;max-width:100%;padding:4px 8px;overflow:hidden;text-overflow:ellipsis}
 }
 /* 교과서 — 첫 화면. 목차(부위 → 운동 → 자세) · 한 자세 = 한 쪽(사진 → 읽기 → 이 자세로 운동). 테두리 대신 여백 · 큰 사진 · 아래 고정 단추 하나 (2026-12-18) */
-body[data-view="book"] .wrap{max-width:1120px}
+body[data-view="book"] .wrap,body[data-view="find"] .wrap{max-width:1120px}
 .bk{display:flex;flex-direction:column;gap:12px;min-width:0}
 .bk .card{border-color:transparent;border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .bk-page{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -2151,13 +2127,13 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 #psplay.in{position:absolute;z-index:3;background:#000;overflow:hidden}
 #psplay.in .pp-frame{position:absolute;inset:0;aspect-ratio:auto}
 #psplay.in .pp-mini{display:flex;position:absolute;top:6px;right:6px;z-index:1;gap:6px}
-#psplay.in .vf-out,#psplay.in .vf-toggle,#psplay.in .pp-grip,#psplay.in .pp-mt,#psplay.in .pp-home{display:none}
-/* 작은 창 — 유튜브 앱 작은 창처럼 영상 위 한 줄: ⠿ ↩ ▶/Ⅱ ▣·YT↗ ⤢ ✕ (44px 여섯 개). 제목은 빼고 아래 얇은 진행 막대(video-float.css) */
-#psplay.mini{position:fixed;z-index:35;width:min(300px,calc(100vw - 16px));display:flex;flex-direction:column;background:#000;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-#psplay.mini .pp-mini{display:flex;align-items:center;justify-content:space-evenly;gap:0;padding:2px;background:#16181c;color:#fff;order:-1}
-#psplay.mini .pp-mb{background:none;width:44px;padding:0}
-#psplay.mini .pp-mt{display:none}
+#psplay.in .pp-grip,#psplay.in .pp-mt,#psplay.in .pp-home{display:none}
+#psplay.mini{position:fixed;z-index:35;width:clamp(200px,46vw,320px);display:flex;flex-direction:column;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+@media (min-width:700px){#psplay.mini{width:320px}}
+#psplay.mini .pp-mini{display:flex;align-items:center;gap:2px;padding:2px;background:#16181c;color:#fff;order:-1}
+#psplay.mini .pp-mb{background:none}
 #psplay.mini .pp-mb[hidden]{display:none}
+#psplay.mini .pp-mt{flex:1;min-width:0;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #psplay.mini .pp-grip{cursor:grab;touch-action:none}
 #psplay.drag{opacity:.92}#psplay.drag .pp-grip,#psplay.drag .pp-mt{cursor:grabbing}
 #psplay.big{position:fixed;z-index:61;inset:0;margin:auto;width:min(960px,calc(100vw - 16px));height:fit-content;max-height:calc(100dvh - 16px);border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
@@ -2521,6 +2497,91 @@ span.go-star{display:inline-block;width:44px}
 .tv-box a.btn{text-decoration:none}
 @media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}
 
+/* 💪 내 몸(#body) · 교과서 머리 줄(찾기 + 자세 | 정보 글) · 내 루틴 (2026-12-28) */
+.bktop{display:flex;gap:8px;align-items:center;min-width:0}
+.bktop .seg{flex:0 1 auto;min-width:0}
+.bktop .seg button{white-space:nowrap;padding:8px 12px;min-height:44px}
+.bktop input{flex:1 1 0;min-width:0;width:100%;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--surface);color:var(--ink)}
+.bk-toc nav a.bk-inf{color:var(--muted)}
+.bd-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.bd-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.bd-t{display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px;border-radius:12px;background:var(--surface-2)}
+.bd-t span{font-size:12px;color:var(--muted);word-break:keep-all}
+.bd-t b{font-size:20px;line-height:1.3}
+.bd-t b small{font-size:12px;font-weight:600;color:var(--muted)}
+.bd-old{color:var(--near);font-weight:600}
+.bd-warn{border-color:var(--near);background:color-mix(in srgb,var(--near) 9%,var(--surface))}
+.bd-map{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:12px auto 0}
+.bd-map figure{margin:0;text-align:center}
+.bd-map figcaption{font-size:12px;color:var(--muted)}
+.bd-map svg{display:block;width:100%;height:auto;max-height:340px}
+.bd-map polygon{stroke:var(--surface);stroke-width:.7}
+.bd-map g[data-bdr]{cursor:pointer}
+.bd-map .n{fill:color-mix(in srgb,var(--muted) 14%,var(--surface))}
+.bd-map .none{fill:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-map .rest{fill:var(--bad)}
+.bd-map .near{fill:var(--near)}
+.bd-map .ok{fill:var(--ok)}
+.bd-map .v0{fill:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-map .v1{fill:color-mix(in srgb,var(--accent) 30%,var(--surface))}
+.bd-map .v2{fill:color-mix(in srgb,var(--accent) 62%,var(--surface))}
+.bd-map .v3{fill:var(--accent)}
+.bd-map .hat{fill:url(#bd-hat);pointer-events:none;stroke:none}
+.bd-map .sel polygon:not(.hat){stroke:var(--ink);stroke-width:1.4}
+.bd-lg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;margin:10px 0 0;font-size:12px;color:var(--muted)}
+.bd-lg span{display:inline-flex;align-items:center;gap:6px}
+.bd-d{flex:none;display:inline-block;width:12px;height:12px;border-radius:4px;background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-d.rest{background:repeating-linear-gradient(45deg,var(--bad) 0 2px,color-mix(in srgb,var(--bad) 60%,var(--surface)) 2px 4px)}
+.bd-d.near{background:var(--near)}.bd-d.ok{background:var(--ok)}
+.bd-d.v1{background:color-mix(in srgb,var(--accent) 30%,var(--surface))}.bd-d.v2{background:color-mix(in srgb,var(--accent) 62%,var(--surface))}.bd-d.v3{background:var(--accent)}
+.bd-p{margin-top:12px}
+.bd-p h3{font-size:14px;margin-bottom:6px}
+.bd-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(min-width:700px){.bd-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.bd-r{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;min-width:0}
+.bd-r[aria-current]{border-color:var(--ink);background:var(--surface-2)}
+.bd-r span{min-width:0;line-height:1.3;font-size:14px;font-weight:600;word-break:keep-all}
+.bd-r small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.bd-det{margin-top:14px;padding:14px;border-radius:14px;background:var(--surface-2);scroll-margin:90px 0}
+.bd-meter{height:8px;border-radius:4px;background:color-mix(in srgb,var(--muted) 22%,transparent);overflow:hidden;margin:8px 0}
+.bd-meter i{display:block;height:100%;border-radius:4px;background:var(--ok)}
+.bd-meter i.rest{background:var(--bad)}.bd-meter i.near{background:var(--near)}
+.bd-x{display:flex;align-items:center;gap:8px;min-height:60px;border-top:1px solid var(--line);padding:6px 0;min-width:0}
+.bd-x img,.bd-x .noimg{flex:none;width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--surface-2)}
+.bd-x a.go{flex:1;min-width:0;display:flex;gap:10px;align-items:center;min-height:48px;color:inherit;text-decoration:none}
+.bd-x a.go>span{min-width:0;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+.bd-x small{display:block;font-size:12px;color:var(--muted)}
+.bd-x .btn{flex:none;min-height:44px}
+.bd-rec{margin-top:14px}
+.bd-rec h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.bd-rec h3 small{font-size:12px;font-weight:400;color:var(--muted)}
+.bd-bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;margin:12px 0 4px}
+.bd-bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;font-size:12px}
+.bd-bars i{display:block;width:100%;max-width:40px;border-radius:4px 4px 0 0;background:var(--accent)}
+.bd-bars i.z{background:var(--line)}
+.bd-bars span{color:var(--muted);white-space:nowrap}
+@media (max-width:380px){.bd-bars div:nth-child(odd) span{visibility:hidden}}   /* 좁은 폰 — 날짜는 한 칸 건너, 「이번」(8번째)은 보임 */
+.bd-tb{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.bd-tb th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:4px}
+.bd-tb td{text-align:right;padding:8px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd-tb th:first-child,.bd-tb td:first-child{text-align:left;padding-left:0}
+.bd-day{border-top:1px solid var(--line);padding:10px 0;word-break:keep-all}
+.bd-day:first-of-type{border-top:0}
+.rt-r{border-top:1px solid var(--line);padding:10px 0}
+.rt-r:first-of-type{border-top:0}
+.rt-h{display:flex;align-items:center;gap:8px;min-width:0}
+.rt-h>div{flex:1;min-width:0}
+.rt-h b{font-size:16px;overflow-wrap:anywhere}
+.rt-r .btns{margin-top:6px}
+.rt-r .btn,#my-rt .btn{min-height:44px}
+.rt-in{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rt-in input{flex:1 1 160px;min-width:0;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--surface-2);color:var(--ink)}
+.fgrp{font-size:14px;font-weight:700;margin:14px 0 0}
+.fgrp + .frow{border-top:0}
+.mus{font-size:12px;color:var(--muted)}
+#bd-map .seg button,.bd-det .btn,.bd-warn .btn,main .parts .btn[data-bdload],#my-fav .star{min-height:44px}
+#ires{display:flex;flex-direction:column;gap:16px;min-width:0}
+
 </style>
 
 <div class="wrap">
@@ -2529,13 +2590,13 @@ span.go-star{display:inline-block;width:44px}
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 교과서 = 첫 화면, 자세를 한 쪽씩 읽고 바로 그 자세로 운동 (2026-12-18) · 오늘 = 할 운동·세트·횟수 · 카운팅 = 가운데, 목록을 골라 바로 세기 (2026-12-24) · 운동 = 위키 운동 사전 · 정보 정리 = 자세로 못 담은 볼트 위키 글 (2026-12-11 — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서) -->
+<!-- 아래 탭: 교과서 = 첫 화면, 자세 쪽 + 정보 글(옛 「정보 정리」 탭 — 2026-12-28 하나로) · 루틴·★ = 오늘 루틴 · 내 루틴 · ★ 자세 관리(주소는 그대로 #today) · 카운팅 = 가운데, 목록을 골라 바로 세기 (2026-12-24) · 운동 = 위키 운동 사전 · 내 몸 = 근육 회복 · 추천 · 러닝 대시보드 (2026-12-28) — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서 -->
 <nav id="tabbar" aria-label="화면">
   <a href="#book" data-v="book"><span aria-hidden="true">📖</span>교과서</a>
-  <a href="#today" data-v="today"><span aria-hidden="true">☀︎</span>오늘</a>
+  <a href="#today" data-v="today"><span aria-hidden="true">★</span>루틴·★</a>
   <a href="#go" data-v="go"><span aria-hidden="true">🔢</span>카운팅<i class="go-dot" aria-hidden="true"></i></a>
   <a href="#ex" data-v="ex"><span aria-hidden="true">🗂</span>운동</a>
-  <a href="#info" data-v="info"><span aria-hidden="true">📚</span>정보 정리</a>
+  <a href="#body" data-v="body"><span aria-hidden="true">💪</span>내 몸</a>
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
@@ -3314,293 +3375,6 @@ var WOGO = (function () {
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = WOGO;
 
-/* 앱 안 YouTube 작은 창 도우미 (2026-12-28 동욱 「앱들에서 안에서 자연스럽게 영상을 보게 해줘 … 유튜브 프리미엄처럼」)
-   Brainy 홈 · 운동 자세 · 콘텐츠 기획이 함께 쓰고, 편집 믹서는 같은 코드의 사본(app/js/video-float.js · 끝에 export 한 줄만 다름)을 쓴다.
-   - 영상 하나(지금 재생기 iframe)에만 연결한다. 앱 안에서는 iframe 을 옮기지 않아 시점이 그대로다.
-   - 작은 창: ▶/Ⅱ(재생 · 정지) · 아래 얇은 진행 막대 · 앱 밖 단추 하나.
-   - 앱 밖은 사람이 직접 눌렀을 때만. 지원(데스크톱 크롬 · 엣지) = ▣ Document Picture-in-Picture 창에 같은 영상 같은 시점, 앱 쪽은 멈춤.
-     그 창은 주소가 없는 빈 문서(about:blank)라 YouTube가 오류 153(주소 없음)으로 막는다 → 같은 출처의 빈 정적 페이지 video-host.html
-     (스크립트 없음)을 먼저 열고 그 안에 YouTube iframe 을 넣는다. 그 iframe 의 답은 말을 보낸 이 앱 창으로 온다(그래서 여기서 듣는다).
-     창이 안 열리거나 · 받침 페이지가 안 뜨거나 · 그 창 영상이 오류면 앱 재생기를 되살리고 YT ↗ 로 바꾼다.
-     미지원(아이폰 · 사파리 · 맥 앱 창) 또는 막힌 영상 = 「YT ↗」 YouTube에서 같은 시점부터, 앱 쪽은 멈춤(소리 겹침 없음).
-   - 유튜브 스크립트를 앱 문서에 불러오지 않는다. iframe 과 postMessage 만 — 받을 때는 출처와 보낸 창을 함께 확인한다.
-     시점 알림이 아직 없으면 처음 장면 시점으로 연다. 권한 · 유튜브 제한을 돌아가지 않는다. */
-var VideoFloat = (() => {
-  const HOSTS = ["https://www.youtube.com", "https://www.youtube-nocookie.com"];
-  const BLOCKED = [2, 5, 100, 101, 150, 153];   // 앱 안에서 못 트는 영상(퍼가기 막힘 · 없음 등) — YouTube에서 보기로
-  const ALLOW = "autoplay; encrypted-media; picture-in-picture; fullscreen";
-  let main = null, pop = null, pending = null, refused = false, hostRel = "video-host.html";
-  const seen = new WeakSet();
-  const supported = () => !refused && !!globalThis.documentPictureInPicture?.requestWindow;
-  const playing = s => s.state === 1 || s.state === 3;
-  function label(b, name) {
-    b.title = name;
-    b.setAttribute("aria-label", name);
-  }
-  function watchUrl(s) {
-    const sec = Math.floor(s.time);
-    return "https://www.youtube.com/watch?v=" + s.id + (sec > 0 ? "&t=" + sec + "s" : "");
-  }
-  /* iframe 하나와 말 주고받기 — 보낼 때는 그 출처로만, 받을 때는 그 출처 + 그 iframe 창에서 온 것만 */
-  function channel(frame, url, win, update) {
-    const s = { frame, url, id: url.pathname.slice(7), time: Number(url.searchParams.get("start")) || 0, state: -1, dur: 0, heard: false, links: new Set() };
-    function send(data) {
-      try { frame.contentWindow?.postMessage(JSON.stringify({ ...data, id: 1, channel: "widget" }), url.origin); } catch { /* 닫히는 중 */ }
-    }
-    s.command = (func, ...args) => send({ event: "command", func, args });
-    let timer = 0, tries = 0;
-    function knock() {   // 재생기가 늦게 준비돼도 듣기 시작하도록 0.25초마다(최대 10초) — 답이 오면 멈춤
-      clearInterval(timer); tries = 0;
-      send({ event: "listening" });
-      timer = setInterval(() => { if (s.heard || ++tries > 40) clearInterval(timer); else send({ event: "listening" }); }, 250);
-    }
-    function receive(e) {
-      if (e.origin !== url.origin || !frame.contentWindow || e.source !== frame.contentWindow) return;
-      let msg;
-      try { msg = typeof e.data === "string" ? JSON.parse(e.data) : null; } catch { return; }
-      if (!msg || typeof msg !== "object") return;
-      if (!s.heard) {
-        s.heard = true; clearInterval(timer);
-        s.command("addEventListener", "onStateChange");
-        s.command("addEventListener", "onError");
-      }
-      if (msg.event === "onError") {
-        s.err = Number(msg.info) || -1;
-        if (BLOCKED.includes(s.err)) s.error = s.err;
-      } else if (msg.event === "onStateChange") {
-        if (Number.isInteger(msg.info)) s.state = msg.info;
-      } else if (["initialDelivery", "infoDelivery"].includes(msg.event) && msg.info && typeof msg.info === "object") {
-        const { currentTime, playerState, duration } = msg.info;
-        if (Number.isInteger(playerState)) s.state = playerState;
-        if (Number.isFinite(duration) && duration > 0) s.dur = duration;
-        if (Number.isFinite(currentTime) && currentTime >= 0 && [0, 1, 2, 3].includes(s.state)) {
-          s.time = currentTime;
-          s.ready = true;
-        }
-      } else if (msg.event !== "onReady") return;
-      update(s);
-    }
-    win.addEventListener("message", receive);
-    frame.addEventListener("load", knock);
-    s.stop = () => {
-      clearInterval(timer);
-      win.removeEventListener("message", receive);
-      frame.removeEventListener("load", knock);
-    };
-    return s;
-  }
-  function refresh(s) {
-    if (main !== s) return;
-    if (pop && playing(s)) s.command("pauseVideo");   // 다른 창에서 도는 동안 앱 쪽 소리 겹침 없게
-    const b = s.toggle;
-    if (b) {
-      b.hidden = !s.heard || !!s.error || !!pop;
-      const on = playing(s);
-      if (s.on !== on) {
-        s.on = on;
-        b.textContent = on ? "Ⅱ" : "▶";
-        label(b, on ? "영상 일시정지" : "영상 재생");
-      }
-    }
-    const o = s.out;
-    if (o?.isConnected && o.tagName === "BUTTON") {
-      if (s.error) o.replaceWith(outButton(s));   // 막힌 영상 — 다른 창도 못 트니 YouTube에서 보기로
-      else {
-        o.setAttribute("aria-pressed", String(!!pop));
-        label(o, pop ? "화면 속 화면 닫고 여기서 이어 보기" : "화면 속 화면 — 다른 앱 위에 같은 시점부터 띄우기");
-      }
-    }
-    if (s.ready) {
-      const href = watchUrl(s);
-      for (const a of s.links) {   // 한 번 화면에 붙었다가 빠진 링크는 버림(아직 안 붙은 새 링크는 미리 맞춰 둠)
-        if (a.isConnected) seen.add(a);
-        else if (seen.has(a)) { s.links.delete(a); continue; }
-        if (a.href !== href) a.href = href;
-      }
-    }
-    const box = s.frame.parentElement;
-    if (box && s.dur > 0) {
-      if (!s.prog || s.prog.parentElement !== box) {
-        s.prog = document.createElement("div");
-        s.prog.className = "vf-prog";
-        s.prog.setAttribute("aria-hidden", "true");
-        s.bar = document.createElement("i");
-        s.prog.append(s.bar);
-        box.append(s.prog);
-      }
-      s.bar.style.transform = "scaleX(" + Math.min(1, Math.max(0, s.time / s.dur)).toFixed(4) + ")";
-    }
-  }
-  function clear() {
-    if (pop) finish(false);
-    main?.stop();
-    main = pending = null;
-  }
-  /* 새 iframe 을 넣기 전에 부른다 — 신뢰하는 YouTube embed 주소만 연결(그 밖은 그대로 두고 연결 안 함) */
-  function connect(frame) {
-    clear();
-    let url;
-    try { url = new URL(frame.src); } catch { return; }
-    if (!HOSTS.includes(url.origin) || !/^\/embed\/[\w-]{11}$/.test(url.pathname)) return;
-    url.searchParams.set("enablejsapi", "1");
-    if (/^https?:/.test(globalThis.location?.origin || "")) url.searchParams.set("origin", location.origin);
-    frame.src = url.href;
-    main = channel(frame, url, globalThis, refresh);
-  }
-  function finish(restore) {
-    const p = pop;
-    if (!p) return;
-    pop = null;
-    clearTimeout(p.timer);
-    p.video?.stop();
-    p.back.remove();
-    p.owner.frame.style.visibility = "";
-    if (!p.win.closed) p.win.close();
-    if (restore && p.owner === main) {
-      const s = main, v = p.video;
-      if (v?.ready && !v.err) {
-        s.time = v.time;
-        s.command("seekTo", s.time, true);
-      }
-      s.command((v?.ready && !v.err ? playing(v) : p.was) ? "playVideo" : "pauseVideo");   // 그 창 시점을 모르면 열기 전 상태대로
-      refresh(s);
-    }
-  }
-  /* 다른 창으로는 안 됨 — 다시 묻지 않고 YT ↗(같은 시점 YouTube)로 */
-  function toLink(s, why) {
-    refused = true;
-    if (main !== s || !s.out?.isConnected) return;
-    s.out.replaceWith(outButton(s));
-    s.out.title = why;
-    s.out.focus?.();
-  }
-  async function outside(s) {
-    if (s !== main || pending) return;
-    if (pop) { finish(true); return; }
-    pending = s;
-    let win;
-    try {
-      const r = s.frame.getBoundingClientRect?.(), tall = r && r.height > r.width;
-      win = await documentPictureInPicture.requestWindow(tall ? { width: 270, height: 480 } : { width: 400, height: 225 });
-      if (main !== s || !s.frame.isConnected) { win.close(); return; }
-      const doc = win.document, host = doc.createElement("iframe"), u = new URL(s.url);
-      u.searchParams.set("start", Math.floor(s.time));
-      u.searchParams.set("autoplay", s.state === 2 || s.state === 0 ? "0" : "1");
-      doc.title = s.frame.title;
-      doc.body.style.cssText = "margin:0;background:black";
-      host.src = new URL(hostRel, location.href).href;
-      host.title = s.frame.title;
-      host.allow = ALLOW;
-      host.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;border:0";
-      const back = document.createElement("button");
-      back.type = "button";
-      back.className = "vf-back";
-      back.textContent = "여기서 이어 보기";
-      back.addEventListener("click", () => finish(true));
-      const p = { win, back, owner: s, video: null, was: playing(s) };
-      const fail = why => { if (pop === p) { finish(true); toLink(s, why); } };
-      p.timer = setTimeout(() => fail("화면 속 화면 창이 준비되지 않았어요 — YouTube에서 같은 시점부터 이어 보세요"), 8000);
-      host.addEventListener("load", () => {
-        if (pop !== p) return;   // 그사이 닫힘 · 영상이 바뀜
-        let hd = null;
-        try { hd = host.contentDocument; } catch { /* 다른 출처 */ }
-        if (!hd?.body?.hasAttribute("data-vf-host")) { fail("화면 속 화면 받침 페이지를 못 열었어요 — YouTube에서 같은 시점부터 이어 보세요"); return; }
-        const yt = hd.createElement("iframe");
-        yt.src = u.href;
-        yt.title = s.frame.title;
-        yt.allow = ALLOW;
-        yt.allowFullscreen = true;
-        yt.referrerPolicy = "strict-origin-when-cross-origin";
-        p.video = channel(yt, u, globalThis, v => {
-          clearTimeout(p.timer);
-          if (v.err) fail("다른 창에서는 이 영상을 못 틀어요 — YouTube에서 같은 시점부터 이어 보세요");
-        });
-        hd.body.append(yt);
-      });
-      pop = p;
-      win.addEventListener("pagehide", () => { if (pop === p) finish(true); }, { once: true });
-      s.command("pauseVideo");
-      s.frame.style.visibility = "hidden";
-      s.frame.parentElement?.append(back);
-      doc.body.append(host);
-      refresh(s);
-    } catch {
-      if (pop && pop.win === win) finish(true);
-      else if (win && !win.closed) win.close();
-      toLink(s, "이 브라우저에서는 화면 속 화면 창을 열 수 없어요 — YouTube에서 같은 시점부터 이어 보세요");
-    } finally { if (pending === s) pending = null; }
-  }
-  function outButton(s) {
-    const pip = supported() && !s.error;
-    const b = document.createElement(pip ? "button" : "a");
-    b.className = "vf-out";
-    if (pip) {
-      b.type = "button";
-      b.textContent = "▣";
-      b.addEventListener("click", () => outside(s));
-      b.setAttribute("aria-pressed", String(!!pop));
-      label(b, pop ? "화면 속 화면 닫고 여기서 이어 보기" : "화면 속 화면 — 다른 앱 위에 같은 시점부터 띄우기");
-    } else {
-      b.textContent = "YT ↗";
-      b.href = watchUrl(s);
-      b.target = "_blank";
-      b.rel = "noopener noreferrer";
-      b.addEventListener("click", () => s.command("pauseVideo"));   // 앱 쪽은 멈춰 소리가 겹치지 않게
-      s.links.add(b);
-      label(b, s.error ? "앱 안에서 못 트는 영상 — YouTube에서 같은 시점부터 보기"
-        : "이 화면은 화면 속 화면 미지원 — YouTube에서 같은 시점부터 이어 보기(재생 중 홈으로 나가면 기기 · 영상에 따라 YouTube 작은 창)");
-    }
-    s.out = b;
-    return b;
-  }
-  /* 작은 창(mini)이면 [▶/Ⅱ, 앱 밖 단추], 그 밖은 지원할 때만 [▣] — 미지원 크게 보기에는 원래 「YouTube에서 열기」 링크가 있다(follow 로 시점을 따라감) */
-  function controls(mini) {
-    const s = main;
-    if (!s) return [];
-    s.toggle = null;
-    const out = [];
-    if (mini) {
-      const b = document.createElement("button");
-      b.type = "button";
-      b.className = "vf-toggle";
-      b.hidden = true;
-      b.addEventListener("click", () => {
-        const want = !playing(s);
-        s.command(want ? "playVideo" : "pauseVideo");
-        if (want) setTimeout(() => { if (main === s && s.toggle === b && !playing(s)) label(b, "재생이 안 되면 영상 화면을 한 번 직접 눌러 주세요"); }, 1500);
-      });
-      s.toggle = b; s.on = null;
-      out.push(b);
-    }
-    if (mini || (supported() && !s.error)) out.push(outButton(s));
-    refresh(s);
-    return out;
-  }
-  /* 재생기 도구 줄에 넣기 — before(그 앞에) 줄의 옛 단추는 지우고 새로 */
-  function tools(before, mini) {
-    const bar = before?.parentElement;
-    if (!bar) return;
-    for (const old of bar.querySelectorAll(".vf-out,.vf-toggle")) old.remove();
-    for (const b of controls(mini)) before.before(b);
-  }
-  /* 원래 있던 「YouTube에서 열기」 링크도 지금 시점을 따라가게 */
-  function follow(a) {
-    if (!a || !main) return;
-    const s = main;
-    if (!s.links.has(a)) a.addEventListener("click", () => {
-      if (s !== main) return;
-      if (pop) { a.href = watchUrl(pop.video?.ready ? pop.video : s); finish(false); refresh(s); }
-      s.command("pauseVideo");
-    });
-    s.links.add(a);
-    refresh(s);
-  }
-  /* video-host.html 이 이 문서에서 어디에 있나 — 기본은 같은 폴더(콘텐츠 기획 · 편집 믹서), Brainy 홈 · 운동 자세는 "../video-host.html" */
-  function host(rel) { hostRel = rel; }
-  return { connect, tools, controls, follow, clear, supported, host };
-})();
-
-VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ · pose/) — 받침은 저장소 맨 위 */
 /* ▶ 운동 자세 영상 규칙 한 곳(PSV) — 운동 자세 앱(pose-play.js 재생기 · 교과서 · 카드)과 Brainy 홈 「🎬 자세·영상」(home-wopose.js)이 같이 쓴다
    (2026-12-27 동욱 「운동 자세자료와 영상을 브레이닝에서 그 운동기록에서 볼수 있게 최적화로 ui세팅해」 — 홈이 같은 장면 · 같은 영상 · 같은 시점을 보이도록 계산을 여기로 옮김).
    계산만 — 화면 · 재생기는 각 앱. 자료는 ps.data/main 그대로(맥 동기화 pose_app.py) · 운동 · 자세 · 영상 이름을 코드에 넣지 않는다. node 에서도 돈다(tests/home/wopose.cjs).
@@ -3996,6 +3770,160 @@ var RTN = (function () {
     sameDay: sameDay, isDone: isDone, progress: progress, toDoc: toDoc };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = RTN;
+
+/* 내 몸 — 근력 기록 → 부위별 자극 · 회복 · 추천 (계산만, 2026-12-28 동욱 「내 근력한 것을 봐서 몸에 근력운동으로 어느 데미지가 들어갔고 어느 부위운동할수 있었는지 … 쉬어있는 근육부위에 따른 추천운동」).
+   화면은 pose-body.js, 시험은 tests/ps/body.cjs. 읽기만 — 저장은 없다.
+   · 주로 쓰는 부위 = 위키 운동의 부위 · 세부 부위(e.part · e.sub), 자세에 「타깃」이 있으면 그 타깃이 먼저. 한 세트 = 1.
+   · 같이 쓰는 부위(ALSO) · 다르게 적은 이름(ALIAS) · 위키에 없는 흔한 운동(OWN)만 여기 표로 둔다. 같이 쓰는 부위는 한 세트 = 0.5.
+   · 회복 시간은 추정이다 — 큰 부위 72시간 · 작은 부위 48시간을 기준으로 그날 그 부위 세트가 적으면 짧게(0.5세트 55% ~ 5세트부터 100%). 통증 · 수면 · 강도는 모른다.
+   · 이름으로 부위를 알 수 없는 기록은 버리지 않고 unk 로 돌려준다. 준비운동 · 달리기는 근력 자극으로 세지 않는다(skip). */
+var BODY = (function () {
+  var REG = [
+    ["quad", "하체", "허벅지 앞", 72], ["ham", "하체", "허벅지 뒤", 72], ["glute", "하체", "엉덩이", 72], ["calf", "하체", "종아리", 48],
+    ["chest", "가슴", "가슴", 72],
+    ["lat", "등", "광배", 72], ["upback", "등", "등 상부", 72], ["lowback", "등", "허리", 72],
+    ["fdelt", "어깨", "전면", 48], ["sdelt", "어깨", "측면", 48], ["rdelt", "어깨", "후면", 48],
+    ["bi", "팔", "이두", 48], ["tri", "팔", "삼두", 48], ["fore", "팔", "전완", 48],
+    ["abs", "코어", "복근", 48], ["obl", "코어", "옆구리", 48]
+  ].map(function (x) { return { k: x[0], part: x[1], sub: x[2], h: x[3], name: x[1] === "어깨" ? "어깨 " + x[2] : x[2] }; });
+  var BY = {}; REG.forEach(function (r) { BY[r.k] = r; });
+  var LEGS = ["quad", "ham", "glute", "calf"];
+  /* 위키 세부 부위가 비었거나 「그 밖」일 때 */
+  var PART = { "하체": ["quad", "glute"], "가슴": ["chest"], "등": ["lat", "upback"], "어깨": ["fdelt", "sdelt"], "팔": ["bi", "tri"], "코어": ["abs"] };
+  /* 자세 「타깃」 글 → 부위 (앞에서부터 모두 찾는다) */
+  var TGT = [[/엉덩이|둔근/, "glute"], [/허벅지\s*뒤|뒷?허벅지|햄스트링/, "ham"], [/허벅지\s*앞|앞허벅지|대퇴\s*사두/, "quad"], [/종아리/, "calf"], [/광배/, "lat"], [/승모|등\s*상부|능형/, "upback"], [/가슴/, "chest"],
+    [/삼두/, "tri"], [/상완근|이두/, "bi"], [/전완|팔뚝|상완요골|손목|손가락/, "fore"], [/복근/, "abs"], [/옆구리|복사근/, "obl"], [/전면\s*어깨|어깨\s*전면/, "fdelt"], [/측면\s*어깨|어깨\s*측면/, "sdelt"], [/후면\s*어깨|어깨\s*후면/, "rdelt"]];
+  /* 같이 쓰는 부위 — 위키 운동 이름 기준. main = 위키에 세부 부위가 없는 맨몸운동의 주 부위 */
+  var ROW = ["upback", "rdelt", "bi"], PRESS = ["tri", "fdelt"];
+  var ALSO = {
+    "푸쉬업": { main: ["chest"], also: PRESS }, "90도 푸쉬업": { main: ["fdelt"], also: ["chest", "tri", "abs"] }, "견갑 푸쉬업": { main: ["upback"], also: ["chest"] },
+    "플란체": { main: ["fdelt"], also: ["chest", "bi", "abs"] }, "핸드스탠드 푸쉬업": { main: ["fdelt"], also: ["tri", "upback"] },
+    "턱걸이": { also: ["upback", "bi", "fore"] }, "랫풀다운": { also: ["upback", "bi"] }, "덤벨 로우": { also: ROW }, "리니어 로우": { also: ROW }, "시티드 로우": { also: ROW }, "하이로우": { also: ROW },
+    "바벨 로우": { also: ROW.concat("lowback") }, "인버티드 로우": { also: ["lat", "rdelt", "bi"] }, "프론트레버": { also: ["abs"] }, "슈러그": { also: ["fore"] },
+    "벤치프레스": { also: PRESS }, "체스트 프레스": { also: PRESS }, "디클라인 프레스": { also: PRESS }, "딥스": { also: PRESS },
+    "덤벨 숄더 프레스": { also: ["sdelt", "tri"] }, "머신 숄더 프레스": { also: ["sdelt", "tri"] }, "바벨 숄더 프레스": { also: ["sdelt", "tri"] }, "업라이트 로우": { also: ["upback"] },
+    "벤트오버 레터럴 레이즈": { also: ["upback"] }, "YTW 레이즈": { also: ["upback"] }, "클로즈그립 벤치프레스": { also: ["chest", "fdelt"] }, "해머 컬": { also: ["fore"] },
+    "스쿼트": { also: ["glute", "lowback"] }, "런지": { also: ["glute", "ham"] }, "불가리안 스플릿 스쿼트": { also: ["glute", "ham"] }, "하체 머신": { also: ["glute"] },
+    "스티프 레그 데드리프트": { also: ["glute", "lowback"] }, "힙 운동": { also: ["ham"] }
+  };
+  /* 기록에 다르게 적는 이름 → 위키 운동 이름 (띄어쓰기 무시). 긴 것부터 본다 */
+  var ALIAS = {
+    "사레레": "사이드 레터럴 레이즈", "사이드레이즈": "사이드 레터럴 레이즈", "벤트오버사레레": "벤트오버 레터럴 레이즈", "푸시업": "푸쉬업", "푸샵": "푸쉬업", "풀업": "턱걸이", "친업": "턱걸이", "맥길": "턱걸이",
+    "워킹런지": "런지", "불가리안스쿼트": "불가리안 스플릿 스쿼트", "행잉레그레이즈": "레그레이즈", "행인레그레이즈": "레그레이즈", "트라이셉익스텐션": "라잉 트라이셉 익스텐션", "킥백": "트라이셉 킥백",
+    "프레스다운": "케이블 프레스다운", "푸시다운": "케이블 프레스다운", "리스트컬": "전완근 운동", "손목컬": "전완근 운동", "악력기": "악력기 훈련", "이두컬": "덤벨 컬", "팔굽혀펴기": "푸쉬업", "랫풀": "랫풀다운", "숄더프레스": "덤벨 숄더 프레스", "벤치": "벤치프레스"
+  };
+  /* 위키에 없지만 부위가 분명한 운동 */
+  var OWN = { "데드리프트": { main: ["ham", "glute"], also: ["lowback", "upback", "fore"] }, "레그프레스": { main: ["quad"], also: ["glute"] }, "힙쓰러스트": { main: ["glute"], also: ["ham"] }, "플랭크": { main: ["abs"], also: ["obl"] }, "크런치": { main: ["abs"], also: [] }, "윗몸일으키기": { main: ["abs"], also: [] } };
+  var SKIP = ["준비운동", "달리기"];
+
+  function nk(s) { return String(s == null ? "" : s).replace(/\s+/g, "").toLowerCase(); }
+  function longest(q, keys) { var hit = ""; keys.forEach(function (k) { if (nk(k).length > nk(hit).length && nk(k).length >= 2 && q.indexOf(nk(k)) >= 0) hit = k; }); return hit; }
+  /* 기록 이름 → { e(위키 운동), form } · { own } · null */
+  function match(name, exs) {
+    var parts = String(name || "").split(" · "), q0 = nk(name), i, e, f;
+    var find = function (n) { var k = nk(n); return (exs || []).filter(function (x) { return x && (nk(x.name) === k || nk(x.file) === k); })[0] || null; };
+    if (!q0) return null;
+    e = find(name); if (e) return { e: e, form: null };
+    for (i = parts.length - 1; i > 0; i--) { e = find(parts.slice(0, i).join(" · ")); if (e) { f = nk(parts.slice(i).join(" · ")); return { e: e, form: (e.forms || []).filter(function (x) { return nk(x["이름"]) === f; })[0] || null }; } }
+    var a = Object.keys(ALIAS).filter(function (k) { return nk(k) === q0; })[0]; if (a && (e = find(ALIAS[a]))) return { e: e, form: null };
+    if (OWN[Object.keys(OWN).filter(function (k) { return nk(k) === q0; })[0]]) return { own: OWN[Object.keys(OWN).filter(function (k) { return nk(k) === q0; })[0]] };
+    /* 앞뒤에 말이 더 붙은 이름(「중량 풀업」 「뉴트럴 그립 풀업」 「인클라인 벤치프레스」) — 가장 길게 들어맞는 것 */
+    var byN = {}; (exs || []).forEach(function (x) { if (x && x.name) byN[x.name] = 1; });
+    var L = longest(q0, Object.keys(byN).concat(Object.keys(ALIAS), Object.keys(OWN))); if (!L) return null;
+    e = find(L) || (ALIAS[L] && find(ALIAS[L])); if (e) return { e: e, form: null };
+    return OWN[L] ? { own: OWN[L] } : null;
+  }
+  function targets(form) { var t = String((form && form["타깃"]) || ""); return t ? TGT.filter(function (x) { return x[0].test(t); }).map(function (x) { return x[1]; }) : []; }
+  /* 운동(자세) → { main: [부위], also: [부위] } · 준비운동 · 달리기 = { skip } · 전신처럼 부위를 못 나누면 null */
+  function muscles(e, form) {
+    if (!e) return null; if (SKIP.indexOf(e.part) >= 0) return { skip: true, main: [], also: [] };
+    var x = ALSO[e.name] || {}, main = REG.filter(function (r) { return r.part === e.part && (r.sub === e.sub || (r.part === "가슴")); }).map(function (r) { return r.k; });
+    if (!main.length) main = x.main || PART[e.part] || [];
+    var also = x.also || [], t = targets(form);
+    if (t.length) { also = also.concat(main); main = t; }
+    if (!main.length) return null;
+    main = uniq(main); return { main: main, also: uniq(also).filter(function (k) { return main.indexOf(k) < 0; }) };
+  }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+  function when(day, at, now) {
+    var m = /^(\d{1,2}):(\d{2})$/.exec(at || ""), p = day.split("-");
+    var t = m ? new Date(+p[0], p[1] - 1, +p[2], +m[1], +m[2]).getTime() : new Date(+p[0], p[1] - 1, +p[2], 23, 59).getTime();   /* 시각을 안 적은 세트는 그날 맨 끝으로 — 덜 쉰 쪽으로 본다 */
+    return Math.min(t, now);
+  }
+  /* 하루 기록(WOLOG.entries) → { day, n, list:[{ ex, n, at, mus, name }], unk:[글], skip:[이름], reg:{ 부위: { s: 세트, t: 마지막 시각 } } } */
+  function dayOf(day, es, exs, now) {
+    var by = {}, o = { day: day, n: 0, list: [], unk: [], skip: [], reg: {} };
+    (es || []).forEach(function (x) {
+      if (x.raw != null) { if (String(x.raw).trim()) o.unk.push(String(x.raw).trim()); return; }
+      if (!(+x.rep > 0)) return;
+      var b = by[x.ex]; if (!b) { var m = match(x.ex, exs); b = by[x.ex] = { ex: x.ex, n: 0, at: "", t: 0, e: m && m.e || null, form: m && m.form || null, mus: m ? (m.own ? m.own : muscles(m.e, m.form)) : null }; if (b.mus && b.mus.skip) o.skip.push(x.ex); else { o.list.push(b); if (!b.mus) o.unk.push(x.ex); } }
+      if (b.mus && b.mus.skip) return;
+      b.n++; o.n++; var t = when(day, x.at, now); if (t > b.t) b.t = t;
+    });
+    o.list.forEach(function (b) { if (!b.mus) return; var put = function (k, w) { var r = o.reg[k] = o.reg[k] || { s: 0, t: 0 }; r.s += b.n * w; r.t = Math.max(r.t, b.t); }; b.mus.main.forEach(function (k) { put(k, 1); }); b.mus.also.forEach(function (k) { put(k, 0.5); }); });
+    return o;
+  }
+  function need(k, s) { return BY[k].h * Math.min(1, 0.5 + 0.1 * s); }
+  /* 부위마다 지금 상태 — days = dayOf 들. st: rest(쉬는 중) · near(거의 · 70%부터) · ok(운동 가능) · none(기록 없음) */
+  function state(days, now) {
+    var o = {}, wk = now - 7 * 864e5;
+    REG.forEach(function (r) {
+      var x = { k: r.k, pct: 100, left: 0, last: "", t: 0, s: 0, s7: 0, st: "none" }, worst = Infinity;
+      days.forEach(function (d) {
+        var g = d.reg[r.k]; if (!g) return;
+        if (g.t > x.t) { x.t = g.t; x.last = d.day; x.s = g.s; }
+        if (g.t >= wk) x.s7 += g.s;
+        var n = need(r.k, g.s) * 36e5, f = Math.max(0, now - g.t) / n; x.left = Math.max(x.left, n - (now - g.t)); if (f < worst) worst = f;
+      });
+      if (x.t) { x.pct = Math.min(100, Math.floor(worst * 100)); x.left = Math.max(0, Math.ceil(x.left / 36e5)); x.st = x.pct >= 100 ? "ok" : x.pct >= 70 ? "near" : "rest"; }
+      o[r.k] = x;
+    });
+    return o;
+  }
+  /* 최근 48시간 러닝 합계(km) — 5km 이상이면 하체는 「가볍게」 */
+  function actT(a) { return a && a.date ? when(a.date, a.time, Infinity) : 0; }
+  function isRun(a) { return !!a && /러닝|달리기|running/i.test(a.type || ""); }
+  function isLift(a) { return !!a && /근력|웨이트|strength/i.test(a.type || ""); }
+  function legKm(acts, now) { return Math.round((acts || []).filter(function (a) { var t = actT(a); return isRun(a) && t <= now + 864e5 && now - t <= 48 * 36e5; }).reduce(function (s, a) { return s + (+a.km || 0); }, 0) * 10) / 10; }
+  /* 추천 — 다 쉰 부위를 오래 쉰 차례로(기록 없음이 맨 앞 · 러닝 뒤 하체는 뒤로). 부위마다 그 부위를 주로 쓰는 운동: 같이 쓰는 부위도 쉰 것 → ★ → 해 본 것 → 위키 차례. o.all 이면 쉬는 부위까지(부위 자세히) */
+  function recommend(o) {
+    var st = o.state, heavy = (o.legKm || 0) >= 5, done = o.done || {}, out = [];
+    REG.forEach(function (r, i) {
+      var s = st[r.k]; if (!o.all && s.st !== "ok" && s.st !== "none") return;
+      var L = []; (o.poses || []).forEach(function (p, j) {   /* poses = [{ e, form, fav }] 보이는 자세 전부 */
+        var m = muscles(p.e, p.form); if (!m || m.skip || m.main.indexOf(r.k) < 0) return;
+        var tired = uniq(m.main.concat(m.also)).filter(function (k) { return st[k].st === "rest"; });
+        L.push({ e: p.e, form: p.form, fav: !!p.fav, tired: tired, did: !!done[p.e.name], j: j });
+      });
+      L.sort(function (a, b) { return (a.tired.length > 0) - (b.tired.length > 0) || b.fav - a.fav || b.did - a.did || a.j - b.j; });
+      var seen = {}; L = L.filter(function (x) { if (seen[x.e.name]) return false; seen[x.e.name] = 1; return true; });
+      out.push({ k: r.k, i: i, t: s.t, run: heavy && LEGS.indexOf(r.k) >= 0, ex: L });
+    });
+    return out.sort(function (a, b) { return a.run - b.run || (a.ex.length === 0) - (b.ex.length === 0) || a.t - b.t || a.i - b.i; });
+  }
+  /* 가민 근력 시간에 견줘 적힌 세트가 너무 적은 날 — 빠진 기록이 있으면 추천이 틀린다. 세트 하나에 8분 넘게 걸린 셈이거나 가민 세트 수가 더 많으면 */
+  function gaps(acts, days, now) {
+    var by = {}; (acts || []).forEach(function (a) { if (!isLift(a) || now - actT(a) > 7 * 864e5 || !((+a.min || 0) >= 20)) return; var g = by[a.date] = by[a.date] || { day: a.date, min: 0, sets: 0 }; g.min += +a.min; g.sets += +a.sets || 0; });
+    return Object.keys(by).sort().reverse().map(function (d) { var x = days.filter(function (y) { return y.day === d; })[0]; by[d].app = x ? x.n : 0; return by[d]; })
+      .filter(function (g) { return !g.app || g.sets > g.app || g.min / g.app > 8; });
+  }
+  function ymd(t) { var d = new Date(t), p = function (n) { return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
+  function monday(t) { var d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return d; }
+  /* 주마다 러닝 — 최근 n주(월요일 시작), 오래된 주부터 [{ wk, km, n, min }] */
+  function weeks(acts, now, n) {
+    var W = [], i, m = monday(now); for (i = n - 1; i >= 0; i--) { var d = new Date(m); d.setDate(d.getDate() - 7 * i); W.push({ wk: ymd(d), km: 0, n: 0, min: 0 }); }
+    (acts || []).forEach(function (a) { if (!isRun(a) || !a.date) return; var p = a.date.split("-"), k = ymd(monday(new Date(+p[0], p[1] - 1, +p[2], 12))); W.forEach(function (w) { if (w.wk === k) { w.km += +a.km || 0; w.min += +a.min || 0; w.n++; } }); });
+    W.forEach(function (w) { w.km = Math.round(w.km * 10) / 10; }); return W;
+  }
+  function pace(km, min) { if (!(km >= 0.3) || !(min > 0)) return ""; var s = Math.round(min * 60 / km); return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
+  return { REG: REG, BY: BY, LEGS: LEGS, ALSO: ALSO, ALIAS: ALIAS, OWN: OWN, match: match, muscles: muscles, dayOf: dayOf, need: need, state: state, legKm: legKm, recommend: recommend, gaps: gaps, weeks: weeks, pace: pace, isRun: isRun, isLift: isLift, ymd: ymd, monday: monday };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = BODY;
+
+/* 몸 그림(앞 · 뒤) 칸 — 「내 몸」 화면(pose-body.js)이 부위마다 칠한다. 이름 "" = 세지 않는 곳(머리 · 목 · 무릎 · 안쪽 허벅지). viewBox 0 0 100 200(뒤는 220 까지).
+   다각형 좌표: body-highlighter 3.0.2 (https://github.com/giavinh79/react-body-highlighter) — 소수 한 자리로 줄이고, 앞 어깨 칸을 전면 · 측면 둘로 나눴다.
+   MIT License — Copyright (c) 2020 GV79. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
+var BODYMAP = {"front":{"chest":["51.8,41.6 51,55.1 58,58 67.8,55.5 70.6,47.3 62,41.6","29.8,46.5 31.4,55.5 40.8,58 48.2,55.1 47.8,42 37.6,42"],"obl":["68.6,63.3 67.3,57.1 58.8,59.6 60,64.1 60.4,83.3 65.7,78.8 66.5,69.8","33.9,78.4 33.1,71.8 31,63.3 32.2,57.1 40.8,59.2 39.2,63.3 39.2,83.7"],"abs":["56.3,59.2 58,64.1 58.4,78 58.4,92.7 56.3,98.4 55.1,104.1 51.4,107.8 51,84.5 50.6,67.3 51,57.1","43.7,58.8 48.6,57.1 49,67.3 48.6,84.5 48.2,107.3 44.5,103.7 40.8,91.4 40.8,78.4 41.2,64.5"],"bi":["16.7,68.2 18,71.4 22.9,66.1 29,53.9 27.8,49.4 20.4,55.9","71.4,49.4 70.2,54.7 76.3,66.1 81.6,71.8 82.9,69 78.8,55.5"],"tri":["69.4,55.5 69.4,61.6 75.9,72.7 77.6,70.2 75.5,67.3","22.4,69.4 29.8,55.5 29.8,60.8 22.9,73.1"],"":["55.5,23.7 50.6,33.5 50.6,39.2 61.6,40 70.6,44.9 69.4,36.7 63.3,35.1 58.4,30.6","29,44.9 30.2,37.1 36.3,35.1 41.2,30.2 44.5,24.5 49,33.9 48.6,39.2 38,39.6","42.4,2.9 40,11.8 42,19.6 46.1,23.3 49.8,25.3 54.7,22.4 57.6,19.2 59.2,10.2 57.1,2.4 49.8,0","52.7,110.2 54.3,124.9 60,110.2 62,100 64.9,94.3 60,92.7 56.7,104.5","47.8,110.6 44.9,125.3 42,115.9 40.4,113.1 39.6,107.3 38,102.4 34.7,93.9 39.6,92.2 41.6,99.2 43.7,105.3","33.9,140 34.7,143.3 35.5,147.3 36.3,151 35.1,156.7 29.8,156.7 27.3,152.7 27.3,147.3 30.2,144.1","65.7,140 72.2,147.8 72.2,152.2 69.8,157.1 64.9,156.7 62.9,151"],"sdelt":["78.4,53.1 79.6,47.8 79.2,41.2 75.9,38 75.3,37.8 75.3,50.5","24.3,50.5 21.2,53.1 20,47.8 20.4,40.8 24.3,37.3"],"fdelt":["75.3,37.8 71,36.3 72.2,42.9 71.4,47.3 75.3,50.5","28.2,47.3 24.3,50.5 24.3,37.3 24.5,37.1 28.6,37.1 26.9,43.3"],"quad":["34.7,98.8 37.1,108.2 37.1,127.8 34.3,137.1 31,132.7 29.4,120 28.2,111.4 29.4,100.8 32.2,94.7","63.3,105.7 64.5,100 66.9,94.7 70.2,101.2 71,111.8 68.2,133.1 65.3,137.6 62.4,128.6 62,111.4","38.8,129.4 38.4,112.2 41.2,118.4 44.5,129.4 42.9,135.1 40,146.1 36.3,146.5 35.5,140","59.6,145.7 55.5,129 60.8,113.9 61.2,130.2 64.1,139.6 62.9,146.5","32.7,138.4 26.5,145.7 25.7,136.7 25.7,127.3 26.9,114.3 29.4,133.5","71.8,113.1 73.9,124.1 73.9,140.4 72.7,145.7 66.5,138.4 70.2,133.5"],"calf":["71.4,160.4 73.5,153.5 76.7,161.2 79.6,167.8 78.4,187.8 79.6,195.5 74.7,195.5","24.9,194.7 27.8,164.9 28.2,160.4 26.1,154.3 24.9,157.6 22.4,161.6 20.8,167.8 22,188.2 20.8,195.5","72.7,195.1 69.8,159.2 65.3,158.4 64.1,162.4 64.1,165.3 65.7,177.1","35.5,158.4 35.9,162.4 35.9,166.9 35.1,172.2 35.1,176.7 32.2,182 30.6,187.3 26.9,194.7 27.3,187.8 28.2,180.4 28.6,175.5 29,169.8 29.8,164.1 30.2,158.8"],"fore":["6.1,88.6 10.2,75.1 14.7,70.2 16.3,74.3 19.2,73.5 4.5,97.6 0,100","84.5,69.8 83.3,73.5 80,73.1 95.1,98.4 100,100.4 93.5,89.4 89.8,76.3","77.6,72.2 77.6,77.6 80.4,84.1 85.3,89.8 92.2,101.2 94.7,99.6","6.9,101.2 13.5,90.6 18.8,84.1 21.6,77.1 21.2,71.8 4.9,98.8"]},"back":{"":["50.6,0 46,0.9 40.9,5.5 40.4,12.8 45.1,20 55.7,20 59.1,13.6 59.6,4.7 55.7,1.3","48.1,123 44.7,123 41.3,125.5 45.1,144.3 48.5,135.7 48.9,129.4","51.9,122.6 55.7,123.4 59.1,126 54.9,144.3 51.9,136.2 51.1,129.4","34.5,153.2 31.1,159.1 33.6,166.4 37.4,162.6","66.4,153.6 63,163 66.8,166.4 69.4,159.1"],"upback":["44.7,21.7 47.7,21.7 47.2,38.3 47.7,64.7 38.3,53.2 35.3,40.9 31.1,36.6 39.1,33.2 43.8,27.2","52.3,21.7 55.7,21.7 56.6,27.2 60.9,32.8 68.9,36.6 64.7,40.4 61.7,53.2 52.3,64.7 53.2,38.3"],"rdelt":["29.4,37 23,39.1 17.4,44.3 18.3,53.6 24.3,49.4 27.2,46.4","71.1,37 78.3,39.6 82.6,44.7 81.7,53.6 74.9,48.9 72.3,45.1"],"lat":["31.1,38.7 28.1,48.9 28.5,55.3 34,75.3 47.2,71.1 47.2,66.4 36.6,54 33.6,41.3","68.9,38.7 71.9,49.4 71.5,56.2 66,75.3 52.8,71.1 52.8,66.4 63.4,54.5 66.4,41.7"],"tri":["26.8,49.8 17.9,55.7 14.5,72.3 16.6,81.7 21.7,63.8 26.8,55.7","73.6,50.2 82.1,55.7 86,73.2 83.4,82.1 77.9,63 73.2,55.7","26.8,58.3 26.8,68.5 23,75.3 19.1,77.4 22.6,65.5","72.8,58.3 77,64.7 80.4,77.4 76.6,75.3 72.8,68.9"],"lowback":["47.7,72.8 34.5,77 35.3,83.4 49.4,102.1 46.8,83","52.3,72.8 65.5,77 64.7,83.4 50.6,102.1 53.2,83.8"],"fore":["86.4,75.7 91.1,83.4 93.2,94 100,106.4 96.2,104.3 88.1,89.4 84.3,83.8","13.6,75.7 8.9,83.8 6.8,93.6 0,106.4 3.8,104.3 12.3,88.5 15.7,83","81.3,79.6 77.4,77.9 79.1,84.7 91.1,103.8 93.2,108.9 94.5,104.7","18.7,79.6 22.1,77.9 20.9,84.3 9.4,103 6.8,108.5 5.1,104.7"],"glute":["44.7,99.6 30.2,108.5 29.8,118.7 31.5,126 47.2,121.3 49.4,114.9","55.3,99.1 51.1,114.5 52.3,120.9 68.1,126 69.8,119.1 69.4,108.5"],"ham":["28.9,122.1 31.1,129.4 36.6,126 35.3,135.3 34.5,150.2 29.4,158.3 28.9,146.8 27.7,141.3 27.2,131.5","71.5,121.7 69.4,128.9 63.8,126 65.5,136.6 66.4,150.2 71.1,158.3 71.5,147.7 72.8,142.1 73.6,131.9","38.7,125.5 44.3,146 40.4,166.8 36.2,152.8 37,135.3","61.7,125.5 63.4,136.2 64.3,153.2 60,166.8 56.2,146.4"],"calf":["29.4,160.4 28.5,167.2 24.7,179.6 23.8,192.8 25.5,197 28.5,193.2 29.8,180 31.9,171.1 31.9,166.8","37.4,165.1 35.3,167.7 33.2,171.9 31.1,180.4 30.2,191.9 34,200 38.7,190.6 39.1,168.9","63,165.1 61.3,168.5 61.7,190.6 66.4,199.6 70.6,191.9 68.9,179.6 66.8,170.2","70.6,160.4 72.3,168.5 75.7,179.1 76.6,192.8 74.5,196.6 72.3,193.6 70.6,179.6 68.1,168.1","28.5,195.7 30.2,195.7 33.6,201.7 30.6,220 28.5,213.6 26.8,198.3","69.8,195.7 71.9,195.7 73.6,198.3 71.9,213.2 70.2,219.6 67.2,202.1"]}};
 
 /* Brainy 공통 부품 — 모든 앱(Brainy 홈 · 맥 단축키 · 체화 단어장 · 콘텐츠 기획)이 같이 쓴다. 여기 한 곳만 고치면 모든 앱이 바뀐다 (2026-11-24 동욱).
    원본 html 의 앱 스크립트 바로 앞, 이 파일을 끼우는 include 자리에 들어간다 → 앱 코드와 대화창(brainy-chat.js)보다 먼저 선다.
@@ -4966,7 +4894,7 @@ function fetchInfo(x){
 }
 const irow = x => `<div class="exrow"><a class="ex item info" href="#info/${encodeURIComponent(x.id)}"><div><h3>${esc(iname(x))}</h3><p class="small muted">${[isVidInfo(x) ? "" : x.page || "글", x.sub].filter(Boolean).map(esc).join(" · ")}${x.tldr ? (isVidInfo(x) && !x.sub ? "" : " — ") + esc((t => t.length > 90 ? t.slice(0, 90) + "…" : t)(x.tldr.replace(/\*\*|\[\[|\]\]/g, "").replace(/\|[^|]*$/, ""))) : ""}</p></div></a>
   <div class="side"><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div></div>`;
-/* 정보 정리 검색 — 글 이름 · 요약 · 갈래 · 부위 · 이어진 운동 · 소제목/굵은 말(kw)에서 찾는다. 띄어쓰기는 무시, 낱말마다 다 들어 있어야 (2026-12-11 동욱 「정보 정리는 내가 검색 해서 찾을 수 있게」) */
+/* 교과서 찾기 — 자세 쪽과 정보 글을 한 번에(2026-12-28 「교과서와 정보정리는 하나로」). 글 이름 · 요약 · 갈래 · 부위 · 이어진 운동 · 소제목/굵은 말(kw)에서 찾는다. 띄어쓰기는 무시, 낱말마다 다 들어 있어야 (2026-12-11 동욱 「정보 정리는 내가 검색 해서 찾을 수 있게」) */
 let IQ = "";
 const inorm = t => String(t || "").toLowerCase().replace(/\s+/g, "");
 function isearch(q){
@@ -4976,29 +4904,37 @@ function isearch(q){
   const sc = (name, hay) => { const n = W.filter(w => hay.includes(w)).length; return n ? n * 10 + W.filter(w => inorm(name).includes(w)).length : 0; };
   const I0 = infos().map(x => [x, sc(iname(x), inorm([iname(x), x.tldr, x.page, x.part, x.sub, (x.ex || []).join(" "), x.kw].join(" ")))]).filter(z => z[1]);
   const E0 = vexs().map(e => [e, sc(e.name, inorm([e.name, e.part, e.sub].join(" ")))]).filter(z => z[1]);   // 운동은 이름 · 부위로만
-  const full = W.length * 10, all = A => A.filter(z => z[1] >= full), part = !all(I0).length && !all(E0).length;
+  const F0 = vexs().flatMap(e => vforms(e).map(f => [{ e, f }, sc(fnm(f), inorm([e.name, e.part, e.sub, fnm(f), f["타깃"], f["형"], f.tag].join(" ")))])).filter(z => z[1]);
+  const full = W.length * 10, all = A => A.filter(z => z[1] >= full), part = !all(I0).length && !all(E0).length && !all(F0).length;
   const by = (a, b) => (b[1] - a[1]) || (isIF(b[0].id) - isIF(a[0].id)) || (isVidInfo(a[0]) - isVidInfo(b[0]));
-  return { part, I: (part ? I0 : all(I0)).sort(by).map(z => z[0]), E: (part ? E0 : all(E0)).sort((a, b) => b[1] - a[1]).map(z => z[0]) };
+  return { part, I: (part ? I0 : all(I0)).sort(by).map(z => z[0]), E: (part ? E0 : all(E0)).sort((a, b) => b[1] - a[1]).map(z => z[0]).filter(e => !vforms(e).length), F: (part ? F0 : all(F0)).sort((a, b) => b[1] - a[1]).map(z => z[0]) };
 }
 function infoResults(){
   const R = isearch(IQ);
-  if (!R) return infoBody();
+  if (!R) return lsGet("ps.bkmode", "pose") === "info" ? infoBody() : bookBody({ v: "book", name: "" });
+  const frowK = ({ e, f }) => `<a class="ex item info" href="${bookHref(e, f)}"><h3>${isFF(e.name, f["이름"]) ? "★ " : ""}${esc(fnm(f))}</h3><p class="small muted">${esc(e.name)} · ${esc(musLab(e, f))}</p></a>`;
   const irowK = x => irow(x).replace('<p class="small muted">', `<p class="small muted">${isVidInfo(x) ? "영상 요약 · " : ""}`);
-  return `${R.part && (R.I.length || R.E.length) ? `<p class="small muted" style="margin:0 6px 10px">낱말이 다 든 것은 없어요 — 일부만 맞는 것을 보여 줘요.</p>` : ""}${R.E.length ? `<section class="card exs"><h2>운동 · ${R.E.length}</h2>${R.E.slice(0, 8).map(e => `<a class="ex item info" href="#ex/${encodeURIComponent(e.name)}"><h3>${esc(e.name)}</h3><p class="small muted">${esc(partLab(e))}</p></a>`).join("")}</section>` : ""}
-    <section class="card exs"><h2>정보 · ${R.I.length}</h2>${R.I.length ? R.I.slice(0, 60).map(irowK).join("") : `<p class="empty">「${esc(IQ.trim())}」 — 찾는 글이 없어요. 낱말을 줄여 보세요.</p>`}${R.I.length > 60 ? `<p class="small muted">60개까지 보여요 — 낱말을 더 넣어 좁혀요.</p>` : ""}</section>`;
+  return `${R.part && (R.I.length || R.E.length || R.F.length) ? `<p class="small muted" style="margin:0 6px 10px">낱말이 다 든 것은 없어요 — 일부만 맞는 것을 보여 줘요.</p>` : ""}${R.F.length ? `<section class="card exs"><h2>자세 · ${R.F.length}</h2>${R.F.slice(0, 8).map(frowK).join("")}${R.F.length > 8 ? `<details><summary class="small muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">자세 ${Math.min(R.F.length, 60) - 8}개 더 보기</summary>${R.F.slice(8, 60).map(frowK).join("")}</details>${R.F.length > 60 ? `<p class="small muted">60개까지 보여요 — 낱말을 더 넣어 좁혀요.</p>` : ""}` : ""}</section>` : ""}${R.E.length ? `<section class="card exs"><h2>운동 · ${R.E.length}</h2>${R.E.slice(0, 8).map(e => `<a class="ex item info" href="#ex/${encodeURIComponent(e.name)}"><h3>${esc(e.name)}</h3><p class="small muted">${esc(partLab(e))}</p></a>`).join("")}</section>` : ""}
+    <section class="card exs"><h2>정보 글 · ${R.I.length}</h2>${R.I.length ? R.I.slice(0, 60).map(irowK).join("") : `<p class="empty">「${esc(IQ.trim())}」 — 찾는 글이 없어요. 낱말을 줄여 보세요.</p>`}${R.I.length > 60 ? `<p class="small muted">60개까지 보여요 — 낱말을 더 넣어 좁혀요.</p>` : ""}</section>`;
 }
+/* 교과서 머리 줄 — 자세 쪽 | 정보 글 고르기 + 찾기 하나. 찾기에 쓰면 #find 로(뒤로 가면 보던 쪽), 결과는 아래 #ires 만 바꾼다(한글 조합이 안 끊기게) */
+function bookTop(on){
+  const b = (k, l) => `<button type="button" role="tab" data-bkm="${k}" class="${on === k ? "on" : ""}" aria-selected="${on === k}">${l}</button>`;
+  return `<div class="bktop"><div class="seg" role="tablist" aria-label="교과서">${b("pose", "자세")}${b("info", "정보 글")}</div><input id="iq" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔎 찾기" aria-label="교과서 찾기 — 자세 · 정보 글" value="${esc(on === "find" ? IQ : "")}"></div>`;
+}
+function renderFind(){ return `${bookTop("find")}<div id="ires">${infoResults()}</div>`; }
 function renderInfoList(){
-  const head = `<section class="card"><h2 style="margin:0 0 4px">📚 정보 정리</h2><p class="small muted" style="margin:0 0 10px">영상에서 자세 카드로 못 담은 것 — 원리 · 루틴 · 영상 요약. 볼트 위키 「신체」 글 그대로예요(고치는 건 위키에서).</p>
-    <input id="iq" type="search" enterkeyhint="search" autocomplete="off" placeholder="검색 — 예: 견갑, 황철순, 랫풀다운" aria-label="정보 정리 검색" value="${esc(IQ)}" style="width:100%;min-height:44px;font-size:16px"></section>`;
-  if (!infos().length) return `${head}<section class="card"><p class="empty">${INFO ? "운동 정보 글이 아직 없어요." : "운동 정보를 불러오는 중이에요…"}</p></section>`;
-  return `${head}<div id="ires">${infoResults()}</div>`;
+  lsPut("ps.bkmode", "info");
+  if (!infos().length) return `${bookTop("info")}<div id="ires"><section class="card"><p class="empty">${INFO ? "정보 글이 아직 없어요." : "정보 글을 불러오는 중이에요…"}</p></section></div>`;
+  return `${bookTop("info")}<div id="ires">${infoBody()}</div>`;
 }
 function infoBody(){
   const kind = lsGet("ps.infokind", "doc"), L = infos().filter(x => kind === "vid" ? isVidInfo(x) : !isVidInfo(x)), F = infos().filter(x => isIF(x.id)).sort(ilaterFav);
   const nV = infos().filter(isVidInfo).length, G = {};
   L.forEach(x => (G[igroup(x)] = G[igroup(x)] || []).push(x));
   const order = Object.keys(G).sort((a, b) => ((PORDER.indexOf(a) + 1) || 99) - ((PORDER.indexOf(b) + 1) || 99));
-  return `<section class="card"><p class="small muted" style="margin:0 0 8px">☆ 를 누르면 맨 위에 모여요.</p>
+  if (!infos().length) return `<section class="card"><p class="empty">${INFO ? "정보 글이 아직 없어요." : "정보 글을 불러오는 중이에요…"}</p></section>`;
+  return `<section class="card"><p class="small muted" style="margin:0 0 8px">자세 쪽에 못 담은 원리 · 루틴 · 영양 · 영상 요약이에요(볼트 위키 그대로). ☆ 를 누르면 맨 위에 모여요.</p>
       <div class="seg" role="tablist"><button type="button" role="tab" data-ikind="doc" class="${kind !== "vid" ? "on" : ""}" aria-selected="${kind !== "vid"}">정리 글 ${infos().length - nV}</button><button type="button" role="tab" data-ikind="vid" class="${kind === "vid" ? "on" : ""}" aria-selected="${kind === "vid"}">영상·글 요약 ${nV}</button></div>
       ${order.length > 1 ? `<div class="parts" style="margin-top:10px">${order.map(g => `<a href="#" data-jump="ig-${WT.hid(g)}">${esc(g)} ${G[g].length}</a>`).join("")}</div>` : ""}</section>
     ${F.length ? `<section class="card exs"><h2>★ 내가 ★ 한 글 · ${F.length}</h2>${F.map(irow).join("")}</section>` : ""}
@@ -5006,16 +4942,16 @@ function infoBody(){
 }
 function renderInfo(id){
   const x = infoOf(id);
-  if (!x) return `<section class="card"><p class="empty">${INFO ? "그 글을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#info">← 정보 정리</a></div></section>`;
+  if (!x) return `<section class="card"><p class="empty">${INFO ? "그 글을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#info">← 교과서 · 정보 글</a></div></section>`;
   fetchInfo(x); const b = INFO_BODY[x.key], E = (x.ex || []).filter(n => exOf(n));
-  return `<section class="card"><p class="small" style="margin:0"><a href="#info">← 정보 정리</a></p>
+  return `<section class="card"><p class="small" style="margin:0"><a href="#info">← 교과서 · 정보 글</a></p>
       <div class="fhead" style="margin-top:4px"><h3 style="font-size:20px">${esc(iname(x))}</h3><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div>
       <p style="margin-top:4px"><span class="pill">${esc(igroup(x))}${x.sub ? " · " + esc(x.sub) : ""}</span> <span class="pill">${esc(x.page || "글")}</span></p>
       ${x.tldr ? `<p class="muted" style="margin-top:8px">${inline(x.tldr)}</p>` : ""}
-      ${x.src ? `<p class="small" style="margin-top:6px">${ytParse(x.src) ? playBtn("btn primary sm", "▶ 원본 영상 이 앱에서 재생", `${iname(x)} 원본 영상을 이 앱에서 재생`, { url: x.src, title: iname(x), sub: "정보 정리 원본" }) + " " : ""}<a href="${esc(x.src)}" target="_blank" rel="noopener">원본 보기 ↗</a></p>` : ""}
-      ${x.tldr ? `<div class="btns" style="margin-top:6px">${LN.btn({ t: iname(x), flow: String(x.tldr).replace(/\*\*|`/g, ""), src: "정보 정리 · " + iname(x), why: "운동할 때 이 원리가 바로 떠오르게", ask: "「" + iname(x) + "」 요지를 내 말로 설명해 봐" }, "📒 요약을 학습 노트로")}</div>` : ""}
+      ${x.src ? `<p class="small" style="margin-top:6px">${ytParse(x.src) ? playBtn("btn primary sm", "▶ 원본 영상 이 앱에서 재생", `${iname(x)} 원본 영상을 이 앱에서 재생`, { url: x.src, title: iname(x), sub: "정보 글 원본" }) + " " : ""}<a href="${esc(x.src)}" target="_blank" rel="noopener">원본 보기 ↗</a></p>` : ""}
+      ${x.tldr ? `<div class="btns" style="margin-top:6px">${LN.btn({ t: iname(x), flow: String(x.tldr).replace(/\*\*|`/g, ""), src: "교과서 정보 글 · " + iname(x), why: "운동할 때 이 원리가 바로 떠오르게", ask: "「" + iname(x) + "」 요지를 내 말로 설명해 봐" }, "📒 요약을 학습 노트로")}</div>` : ""}
       ${E.length ? `<p class="small muted" style="margin:10px 0 4px">이 글과 이어진 운동 ${E.length}</p><div class="btns" style="margin-top:0">${E.slice(0, 12).map(n => `<a class="btn sm" href="#ex/${encodeURIComponent(n)}">${esc(n)}</a>`).join("")}${E.length > 12 ? `<span class="small muted">외 ${E.length - 12}</span>` : ""}</div>` : ""}</section>
-    <section class="card md" data-learnpick data-learntitle="${esc(iname(x))}" data-learnsrc="${esc("정보 정리 · " + iname(x))}">${typeof b === "string" && b ? LN.HINT.replace("<p ", '<p style="margin:0 0 8px" ') : ""}${b === undefined || b === "" ? `<p class="muted">본문을 불러오는 중이에요…</p>` : b === null ? `<p class="muted">본문을 못 불러왔어요. 맥 동기화가 아직 안 올렸거나 연결이 끊겼어요.</p>` : mdSecs(b)}
+    <section class="card md" data-learnpick data-learntitle="${esc(iname(x))}" data-learnsrc="${esc("교과서 정보 글 · " + iname(x))}">${typeof b === "string" && b ? LN.HINT.replace("<p ", '<p style="margin:0 0 8px" ') : ""}${b === undefined || b === "" ? `<p class="muted">본문을 불러오는 중이에요…</p>` : b === null ? `<p class="muted">본문을 못 불러왔어요. 맥 동기화가 아직 안 올렸거나 연결이 끊겼어요.</p>` : mdSecs(b)}
       <p class="small muted" style="margin-top:10px">정본: 볼트 위키 「신체/${esc(x.id)}」 · 갱신 ${esc(x.updated || "—")}</p></section>`;
 }
 /* 운동 화면 「정리」 칸 위 — 이 운동과 이어진 운동 정보(★ 먼저 · 이 운동에 가까운 글 먼저) */
@@ -5247,7 +5183,7 @@ function woRowHtml(r, i, next){
   const fo = pe && R.form && formOf(pe, R.form), see = pe ? (fo ? formHref(pe, fo) : "#ex/" + encodeURIComponent(pe.name)) : "";
   const chips = Array.from({ length: Math.max(r.sets, es.length) }, (_, j) => es[j] ? `<span class="wo-set d">${j + 1} · ${esc(setLab(es[j]))}</span>` : `<span class="wo-set">${j + 1}세트</span>`).join("");
   return `<div class="item wo-row${i === next ? " next" : ""}">
-    <h3>${esc(ex)} <span class="muted small num">${r.done}/${r.sets} 세트${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>${r.full ? ' <span class="pill" style="color:var(--ok);border-color:var(--ok)">끝</span>' : ""}</h3>
+    <h3>${esc(ex)} ${pe ? `<span class="mus">${esc(musLab(pe, fo))}</span> ` : ""}<span class="muted small num">${r.done}/${r.sets} 세트${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>${r.full ? ' <span class="pill" style="color:var(--ok);border-color:var(--ok)">끝</span>' : ""}</h3>
     <div class="wo-sets" aria-label="${k} 기록한 세트 ${es.length}개 · 목표 ${r.sets}세트">${chips}</div>
     <div class="wo-in">
       <div class="wo-num"><button type="button" class="btn sm" data-wostep="kg|-1|${k}"${dis} aria-label="${k} 중량 1kg 빼기">−</button><label><input type="number" inputmode="decimal" min="0" max="500" step="0.5" data-woin="kg|${k}" value="${esc(v.kg)}" placeholder="맨몸" aria-label="${k} 중량 kg (맨몸이면 비움)">kg</label><button type="button" class="btn sm" data-wostep="kg|1|${k}"${dis} aria-label="${k} 중량 1kg 더하기">＋</button></div>
@@ -5277,14 +5213,17 @@ function renderToday(){
     : RT_ERR ? `<p class="small muted" role="alert" style="margin-top:6px">Brainy 홈 오늘 기록을 못 읽었어요 — 읽기 전엔 저장하지 않아요. <button type="button" class="btn sm" data-rtreload="1">다시 읽기</button></p>`
     : !woReady() ? `<p class="small muted" role="status" style="margin-top:6px">Brainy 홈 오늘 기록을 불러오는 중이에요…</p>`
     : `<p class="small muted" style="margin-top:4px">Brainy 홈 「운동」과 같은 루틴이에요 — 세트를 체크하면 홈 운동 기록(볼트 건강 노트)에 바로 들어가요.${WO_BUSY ? " · 저장하는 중…" : ""}</p>`;
-  return `<section class="card" id="wo-today"><div class="row"><h2 style="margin:0">📋 오늘 · ${D0.getMonth() + 1}월 ${D0.getDate()}일 (${wd}) 운동 루틴</h2><span class="sp"></span>${pr ? `<span class="small muted num">${pr.doneSets}/${pr.totalSets} 세트</span>` : ""}</div>
+  const jump = (id, l) => `<a href="#" data-jump="${id}">${l}</a>`;
+  return `<section class="card"><h2 style="margin:0">★ 루틴 · 즐겨찾기</h2><div class="parts">${jump("wo-today", "오늘 루틴")}${jump("my-rt", "내 루틴")}${jump("my-fav", "★ 자세")}${jump("wo-add", "운동 넣기")}${jump("pose-rt", "습관 루틴")}</div></section>
+    <section class="card" id="wo-today"><div class="row"><h2 style="margin:0">📋 오늘 · ${D0.getMonth() + 1}월 ${D0.getDate()}일 (${wd}) 운동 루틴</h2><span class="sp"></span>${pr ? `<span class="small muted num">${pr.doneSets}/${pr.totalSets} 세트</span>` : ""}</div>
       ${state}
       ${pr && pr.totalSets ? `<div class="prog" role="img" aria-label="목표 ${pr.totalSets}세트 중 ${pr.doneSets}세트"><i style="width:${Math.round(pr.doneSets / pr.totalSets * 100)}%"></i></div>` : ""}
-      ${R.length ? R.map((r, i) => woRowHtml(r, i, pr.next)).join("") : woReady() ? `<p class="empty">오늘 루틴이 비어 있어요.<br>아래 ★ 내 자세에서 「＋ 오늘」 · 「★ 모두 오늘 루틴으로」, 또는 「운동 넣기」에서 골라 바로 루틴으로 정해요.</p>` : ""}
+      ${R.length ? R.map((r, i) => woRowHtml(r, i, pr.next)).join("") : woReady() ? `<p class="empty">오늘 루틴이 비어 있어요.<br>아래 내 루틴 · ★ 내 자세에서 「＋ 오늘」을 누르거나 「운동 넣기」에서 골라요. 어디를 할지 모르겠으면 <a href="#body">내 몸 추천</a>을 봐요.</p>` : ""}
       ${pr && pr.extra.length ? `<p class="small muted" style="margin-top:8px">루틴 밖에서 기록한 운동: ${pr.extra.map(x => esc(x.ex) + " " + x.n + "세트").join(" · ")}</p>` : ""}
       <div class="btns"><a class="btn${R.length ? "" : " primary"}" href="#cam">◉ 카메라로 자세 확인</a></div></section>
+    ${myRtCard()}
     ${favCard()}
-    <section class="card"><h2>운동 넣기</h2>${addForm()}<p class="small muted" style="margin-top:10px">운동·자세는 위키 신체 운동 페이지에서 와요. 넣으면 Brainy 홈 오늘 운동 계획에도 같이 떠요.</p></section>
+    <section class="card" id="wo-add"><h2>운동 넣기</h2>${addForm()}<p class="small muted" style="margin-top:10px">운동·자세는 위키 신체 운동 페이지에서 와요. 넣으면 Brainy 홈 오늘 운동 계획에도 같이 떠요.</p></section>
     ${rtCard()}
     ${WT.slot("today-" + PLAN.date, talkCfg("today"))}`;
 }
@@ -5431,16 +5370,79 @@ function recOf(name, form){   // form 을 주면 그 자세로 한 세트만
   return { at: L[0].at, day, sets: D0.length, reps: n, pass: n ? Math.round(ok / n * 100) : null, form: L[0].form || "", last: L[0], all: L.length };
 }
 const recLine = R => R ? `${ago(R.at)} · ${R.sets}세트 ${R.reps}회${R.pass != null ? " · 통과 " + R.pass + "%" : ""}` : "아직 카메라 기록 없음";
-/* ── ★ 내 자세 (오늘 화면) — ★ 한 자세 한 줄씩 · 그 자세의 지난 기록 · 카메라 · 오늘에 넣기 · 최근에 한 순서 ── */
+/* ── ★ 내 자세 (오늘 화면) — 부위 · 세부 부위로 묶어 한 자세 한 줄씩 · 근육 · 지난 기록 · ★ 빼기 · 카메라 · 오늘에 넣기 · 묶음 안은 최근에 한 순서 ── */
 const formHref = (e, f) => `#ex/${encodeURIComponent(e.name)}/f/${encodeURIComponent(f["이름"])}`;
+/* 🗂 내 루틴 관리 (marks/woplans — 카운팅 · Brainy 홈 바로 세기와 같은 목록) — 오늘에 넣기 · 세기 · ★ · 이름 · 지우기(되돌리기) · 오늘 루틴을 저장 (2026-12-28 「오늘은 사실 루틴과 즐겨찾기 관리하는거야」). 쓰기는 늘 goListsEdit(서버에서 새로 읽고) */
+let MR = { edit: "", ask: "", name: "", save: false };
+function myRtCard(){
+  const L = GO_LISTS ? WOPLAN.favFirst(GO_LISTS) : [], dis = GO_BUSY || WO_BUSY ? " disabled" : "", p = woPlanNow();
+  const parts = r => { const m = {}; r.items.forEach(x => { const R0 = rowOf(x.ex), hit = R0.e ? null : BODY.match(x.ex, exs()), e = R0.e || (hit && hit.e); if (e) m[partLab(e)] = 1; }); return Object.keys(m).join(", "); };
+  const row = r => { const id = esc(r.id), nm = esc(r.name), left = r.items.filter(x => !inToday(x.ex)).length;
+    return `<div class="rt-r"><div class="rt-h"><button type="button" class="star ${r.fav ? "on" : ""}" data-mr="fav|${id}" aria-pressed="${!!r.fav}"${dis} aria-label="${nm} 루틴 ★">${r.fav ? "★" : "☆"}</button><div><b>${nm}</b><p class="small muted">${r.items.map(x => esc(x.ex) + " " + x.sets + "세트").join(" · ")}</p>${parts(r) ? `<p class="mus">${esc(parts(r))}</p>` : ""}</div></div>
+      ${MR.edit === r.id ? `<form class="rt-in" id="mr-ren" data-id="${id}"><input id="mr-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="${nm} 새 이름" value="${esc(MR.name)}"><button type="submit" class="btn primary sm"${dis}>이름 저장</button><button type="button" class="btn sm" data-mr="cancel|">취소</button></form>`
+      : `<div class="btns">${left ? `<button type="button" class="btn primary sm" data-mr="today|${id}"${WO_BUSY || !woReady() ? " disabled" : ""}>＋ 오늘에 넣기</button>` : `<span class="btn sm" style="color:var(--ok)">✓ 오늘에 있음</span>`}<button type="button" class="btn sm" data-mr="go|${id}"${dis}>▶ 세기 · 고치기</button><button type="button" class="btn sm" data-mr="ren|${id}"${dis}>이름 바꾸기</button><button type="button" class="btn sm${MR.ask === r.id ? " danger" : ""}" data-mr="del|${id}"${dis}>${MR.ask === r.id ? "정말 지우기" : "지우기"}</button></div>`}</div>`; };
+  const save = p ? MR.save ? `<form class="rt-in" id="mr-save"><input id="mr-sname" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="루틴 이름 (예: 하체 B)" aria-label="새 루틴 이름" value="${esc(MR.name)}"><button type="submit" class="btn primary sm"${dis}>저장</button><button type="button" class="btn sm" data-mr="cancel|">취소</button></form>` : `<button type="button" class="btn sm" data-mr="save|"${dis}>오늘 루틴 ${p.items.length}개를 내 루틴으로 저장</button>` : "";
+  return `<section class="card" id="my-rt"><h2 style="margin:0">🗂 내 루틴${L.length ? " · " + L.length : ""}</h2>
+    ${!db ? `<p class="small muted" style="margin-top:8px">로그인하면 저장한 루틴이 떠요.</p>` : GO_LERR ? `<p class="small muted" role="alert" style="margin-top:8px">내 루틴을 못 읽었어요. <button type="button" class="btn sm" data-mr="reload|">다시 읽기</button></p>` : !GO_LISTS ? `<p class="small muted" role="status" style="margin-top:8px">내 루틴을 불러오는 중이에요…</p>` : L.length ? L.map(row).join("") : `<p class="small muted" style="margin-top:8px">저장한 루틴이 아직 없어요 — 오늘 루틴을 정한 뒤 저장하거나, 새로 만들어요.</p>`}
+    ${db && GO_LISTS ? `<div class="btns">${MR.save ? "" : save}<a class="btn sm" href="#go" data-mrnew="1">＋ 새 루틴 만들기</a></div>${MR.save ? save : ""}` : ""}</section>`;
+}
+async function mrToday(id){
+  const r = (GO_LISTS || []).find(x => x.id === id); if (!r) return;
+  if (!woReady()) { toast(woWhy()); return; }
+  const L = r.items.filter(x => !inToday(x.ex)); if (!L.length) { toast("이미 오늘 루틴에 있어요."); return; }
+  const room = WOPLAN.MAX_ITEMS - ((woPlanNow() || { items: [] }).items.length);
+  if (L.length > room) { toast(`오늘 루틴은 ${WOPLAN.MAX_ITEMS}개까지예요 — 자리가 ${Math.max(0, room)}개라 넣지 않았어요.`); return; }
+  try { await homeDay((b, at) => wpSet(b, at, it => addRows(it, L.map(x => ({ key: x.ex, sets: x.sets }))))); toast(`「${r.name}」 ${L.length}개를 오늘 루틴에 넣었어요 — Brainy 홈에도 떠요`); }
+  catch (e) { toast("오늘 루틴에 넣지 못했어요. 연결을 확인해 주세요."); }
+}
+async function mrRename(id, v){
+  const name = WOPLAN.clean(v), was = (GO_LISTS || []).find(x => x.id === id); if (!was) return;
+  if (!name) { toast("루틴 이름을 써 주세요."); return; }
+  if (name === was.name) { MR.edit = ""; render(); return; }
+  let err = "";
+  const r = await goListsEdit(L => { if (!L.some(x => x.id === id)) { err = "gone"; return null; } if (WOPLAN.nameTaken(L, name, id)) { err = "taken"; return null; } return L.map(x => x.id === id ? Object.assign({}, x, { name }) : x); });
+  if (!r) { if (err) toast(err === "taken" ? `「${name}」 이름의 루틴이 이미 있어요 — 다른 이름을 써 주세요.` : "그 루틴이 다른 곳에서 지워졌어요."); return; }
+  if (G.src === id) { G.name = name; goSave(); }
+  MR.edit = ""; render(); toast(`루틴 이름을 「${name}」로 바꿨어요`, () => goListsEdit(L => L.map(x => x.id === id ? Object.assign({}, x, { name: was.name }) : x)).then(z => { if (!z) return; if (G.src === id) { G.name = was.name; goSave(); } render(); toast("되돌렸어요"); }));
+}
+async function mrDel(id){
+  const was = (GO_LISTS || []).find(x => x.id === id); if (!was) return;
+  if (MR.ask !== id) { MR.ask = id; render(); toast(`한 번 더 누르면 「${was.name}」 루틴을 지워요 — Brainy 홈에서도 빠져요(지난 기록은 그대로)`); return; }
+  MR.ask = ""; let gone = null, at = 0;
+  const r = await goListsEdit(L => { at = L.findIndex(x => x.id === id); if (at < 0) return null; gone = L[at]; return L.filter(x => x.id !== id); });
+  if (!r) { render(); return; }
+  if (G.src === id) { G.src = ""; goSave(); }
+  render(); toast(`「${was.name}」 루틴을 지웠어요`, () => goListsEdit(L => { if (L.some(x => x.id === id)) return null; const a = L.slice(); a.splice(Math.min(at, a.length), 0, gone); return a; }).then(z => { if (z) { render(); toast("되돌렸어요"); } }));
+}
+async function mrSave(v){
+  const p = woPlanNow(), name = WOPLAN.clean(v); if (!p) return;
+  if (!name) { toast("루틴 이름을 써 주세요."); return; }
+  let err = "", id = "";
+  const r = await goListsEdit(L => { const s = WOPLAN.saveNew(L, name, p.items, true); if (s.err) { err = s.err; return null; } id = s.id; return s.list; });
+  if (!r) { if (err) toast(err === "taken" ? `「${name}」 이름의 루틴이 이미 있어요 — 다른 이름을 써 주세요.` : err === "full" ? `내 루틴은 ${WOPLAN.MAX_LIST}개까지예요 — 안 쓰는 루틴을 지워 주세요.` : "저장할 운동이 없어요."); return; }
+  MR.save = false; render(); toast(`★ 「${name}」 내 루틴으로 저장했어요`, () => goListsEdit(L => L.filter(x => x.id !== id)).then(z => { if (z) { render(); toast("되돌렸어요"); } }));
+}
+function mrClick(v){
+  const i = v.indexOf("|"), a = v.slice(0, i), id = v.slice(i + 1), r = (GO_LISTS || []).find(x => x.id === id);
+  if (a !== "del") MR.ask = "";
+  if (a === "fav") goRFav(id); else if (a === "today") mrToday(id); else if (a === "del") mrDel(id);
+  else if (a === "go") { const s = goSources().find(x => x.src === id); if (s) { goUse(s.k); location.hash = "go"; } }
+  else if (a === "ren" && r) { MR = { edit: id, ask: "", name: r.name, save: false }; render(); const el = document.getElementById("mr-name"); if (el) { el.focus(); el.select(); } }
+  else if (a === "save") { MR = { edit: "", ask: "", name: "", save: true }; render(); const el = document.getElementById("mr-sname"); if (el) el.focus(); }
+  else if (a === "cancel") { MR = { edit: "", ask: "", name: "", save: false }; render(); }
+  else if (a === "reload") { GO_LERR = false; GO_LISTS = null; render(); goLoadLists(); }
+}
 function favCard(){
   const F = favForms().map(x => Object.assign(x, { R: recOf(x.e.name, x.f["이름"]) })).sort((a, b) => String((b.R || {}).at || "").localeCompare(String((a.R || {}).at || "")));
   const notIn = F.filter(x => !inToday(rowKey(x.e.name, x.f["이름"])));   // ★ 자세마다 따로 — 같은 운동의 두 자세도 두 줄
-  return `<section class="card"><div class="row"><h2 style="margin:0">★ 내 자세${F.length ? " · " + F.length : ""}</h2><span class="sp"></span>${F.length ? `<a class="small" href="#ex">자세 카드로 보기 ›</a>` : ""}</div>
-    ${notIn.length ? `<div class="btns" style="margin-top:8px"><button type="button" class="btn primary sm" data-todayall="1"${WO_BUSY || !woReady() ? " disabled" : ""}>★ 모두 오늘 루틴으로 · ${notIn.length}개</button></div>` : ""}${F.length ? F.map(({ e, f, R }) => { const im = imgOf(f["사진"]), V = ppRow("fav", e, f);   // 썸네일 사진 · ▶ = 이 줄 아래에서 재생 · ⤢ = 크게 (이름은 그대로 자세로)
-      return `<div class="frow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="go" href="${formHref(e, f)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(fnm(f))}</b><p class="small muted">${esc(e.name)} · ${esc(partLab(e))}</p><p class="small ${R ? "" : "muted"}">${esc(recLine(R))}</p></span></a>${V.btns}
+  const row = ({ e, f, R }) => { const im = imgOf(f["사진"]), V = ppRow("fav", e, f), t = String(f["타깃"] || "").trim();   // 썸네일 사진 · ▶ = 이 줄 아래에서 재생 · ⤢ = 크게 (이름은 그대로 자세로)
+      return `<div class="frow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="go" href="${formHref(e, f)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(fnm(f))}</b><p class="small muted">${esc(e.name)} · ${esc(musLab(e, f))}</p><p class="small ${R ? "" : "muted"}">${esc(recLine(R))}</p></span></a>${V.btns}
+        <button type="button" class="star on" data-ffav="${esc(fkey(e.name, f["이름"]))}" data-funfav="1" aria-pressed="true" aria-label="${esc(fnm(f))} ★ 빼기">★</button>
         <a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}" aria-label="${esc(f["이름"])} 카메라로">◉ 찍기</a>
-        ${inToday(rowKey(e.name, f["이름"])) ? `<a class="btn sm" href="#wo-today" data-gowo="1" aria-label="${esc(e.name + ROW_SEP + f["이름"])} 오늘 루틴에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>${V.slot}`; }).join("")
+        ${inToday(rowKey(e.name, f["이름"])) ? `<a class="btn sm" href="#wo-today" data-gowo="1" aria-label="${esc(e.name + ROW_SEP + f["이름"])} 오늘 루틴에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>${V.slot}`; };
+  const groups = byPart([...new Set(F.map(x => x.e))]).flatMap(([p, A]) => bySub(p, A).map(([sb, B]) => [p + (sb ? " · " + sb : ""), F.filter(x => B.includes(x.e))]));   // 부위 · 세부 부위로 묶는다 (2026-12-28)
+  return `<section class="card" id="my-fav"><div class="row"><h2 style="margin:0">★ 내 자세${F.length ? " · " + F.length : ""}</h2><span class="sp"></span>${F.length ? `<a class="small" href="#ex">자세 카드로 보기 ›</a>` : ""}</div>
+    ${notIn.length ? `<div class="btns" style="margin-top:8px"><button type="button" class="btn primary sm" data-todayall="1"${WO_BUSY || !woReady() ? " disabled" : ""}>★ 모두 오늘 루틴으로 · ${notIn.length}개</button></div>` : ""}${F.length ? groups.map(([l, L]) => `<h3 class="fgrp">${esc(l)} <span class="muted">· ${L.length}</span></h3>${L.map(row).join("")}`).join("")
     : `<p class="small muted" style="margin-top:8px">운동 사전의 자세 카드에서 ☆ 를 누르면 그 자세가 여기 모여요 — 자세 설명 · 지난 기록 · 카메라 · 오늘에 넣기를 한 줄에서.</p><div class="btns"><a class="btn sm" href="#ex">📖 운동 사전 열기</a></div>`}</section>`;
 }
 
@@ -5453,7 +5455,7 @@ function renderExList(){
   const mode = FF.length && lsGet("ps.exview", "mine") === "mine" ? "mine" : "all";
   const row = e => { const fs = vforms(e), f = fs.find(x => imgOf(x["사진"])) || fs[0], im = f && imgOf(f["사진"]), nf = fs.filter(x => isFF(e.name, x["이름"])).length;
     const V = ppRow("exrow", e, f && playOfForm(e, f) ? f : fs.find(x => playOfForm(e, x)));   // 썸네일 자세의 영상(없으면 영상 있는 첫 자세) — 썸네일 사진 · ▶ = 이 줄 아래 · ⤢ = 크게 · 이름은 그대로 운동으로
-    return `<div class="exrow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="ex item" href="#ex/${encodeURIComponent(e.name)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<div><h3>${esc(e.name)}</h3><p class="small muted">자세 ${fs.length}개${nf ? ` · <span style="color:var(--near)">★ ${nf}</span>` : ""}${fs.some(x => imgOf(x["사진"])) ? "" : " · 사진 없음"}</p></div></a>
+    return `<div class="exrow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="ex item" href="#ex/${encodeURIComponent(e.name)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<div><h3>${esc(e.name)}</h3><p class="small muted">${esc(musLabEx(e))}</p><p class="small muted">자세 ${fs.length}개${nf ? ` · <span style="color:var(--near)">★ ${nf}</span>` : ""}${fs.some(x => imgOf(x["사진"])) ? "" : " · 사진 없음"}</p></div></a>
       ${V.btns ? `<div class="side">${V.btns}</div>` : ""}</div>${V.slot}`; };   // 숨기기는 운동 화면에만 — 목록에선 잘못 눌리기 쉬워서 (2026-12-11 「실수로 숨기기 됐는데」)
   const groups = byPart(V);
   const seg = exSegRow(mode);
@@ -5762,7 +5764,7 @@ function renderLog(only){
 }
 
 /* ── 교과서 — 첫 화면 (2026-12-18).
-   쪽 = 자세 하나. 차례 = 부위(장) → 세부 부위 → 운동 → 그 운동의 자세(내 영상 순위대로 — 운동 사전과 같은 vexs · byPart · bySub · vforms).
+   쪽 = 자세 하나 · 정보 글(#info)도 교과서 안 두 번째 칸 · 찾기 하나(#find). 차례 = 부위(장) → 세부 부위 → 운동 → 그 운동의 자세(내 영상 순위대로 — 운동 사전과 같은 vexs · byPart · bySub · vforms).
    내용은 자세 카드와 같은 함수(scenesHtml · sceneText · descHtml)로 — 위키에서 온 글 그대로, 새 글을 짓지 않는다.
    주소: #book (읽던 쪽 → ★ 첫 자세 → 첫 쪽) · #book/<운동> (그 운동 첫 자세) · #book/<운동>/f/<자세>. 읽던 쪽은 이 기기에(ps.book) ── */
 const BK3D = `<a class="bk-3d" href="#3d" aria-label="3D 동작 보기 — 맨몸 스쿼트"><span aria-hidden="true">🧊</span>3D 스쿼트</a>`;   /* 🧊 3D 동작 보기(#3d, 시험 2026-12-24) — 운동 자료가 없어도 열린다 */
@@ -5785,9 +5787,11 @@ function bookToc(P, i){
   const cur = P[i], F = favForms(), G = [];
   P.forEach((x, k) => { let g = G[G.length - 1]; if (!g || g.p !== x.p) G.push(g = { p: x.p, E: [] });
     let h = g.E[g.E.length - 1]; if (!h || h.e !== x.e) g.E.push(h = { e: x.e, k: [] }); h.k.push(k); });
+  const nI = {}; infos().forEach(x => { const g = igroup(x); nI[g] = (nI[g] || 0) + 1; });   // 장마다 그 부위 정보 글로 가는 줄 (2026-12-28 하나로)
+  const infL = p => nI[p] ? `<a class="bk-inf" href="#info/g/${encodeURIComponent(p)}"><span>📚 ${esc(p)} 정보 글</span><small>${nI[p]}</small></a>` : "", rest = Object.keys(nI).filter(p => !G.some(g => g.p === p));
   const fa = ({ e, f }) => `<a href="${bookHref(e, f)}"${e === cur.e && f === cur.f ? ' aria-current="page"' : ""}><span>★ ${esc(fnm(f))}</span><small>${esc(e.name)}</small></a>`;
-  const nav = (F.length ? `<p class="bk-tg">★ 내 자세 · ${F.length}</p>${F.map(fa).join("")}` : "") + G.map((g, gi) => `<p class="bk-tg">${gi + 1}장 · ${esc(g.p)}</p>${g.E.map(h => { const on = h.e === cur.e;
-      return `<a href="${bookHref(h.e, P[h.k[0]].f)}" class="${on ? "on" : ""}"><span>${esc(h.e.name)}</span><small>${h.k.length}</small></a>${on ? `<div class="bk-fs">${h.k.map(k => `<a href="${bookHref(P[k].e, P[k].f)}"${k === i ? ' aria-current="page"' : ""}><span>${esc(fnm(P[k].f))}</span></a>`).join("")}</div>` : ""}`; }).join("")}`).join("");
+  const nav = (F.length ? `<p class="bk-tg">★ 내 자세 · ${F.length}</p>${F.map(fa).join("")}` : "") + G.map((g, gi) => `<p class="bk-tg">${gi + 1}장 · ${esc(g.p)}</p>${infL(g.p)}${g.E.map(h => { const on = h.e === cur.e;
+      return `<a href="${bookHref(h.e, P[h.k[0]].f)}" class="${on ? "on" : ""}"><span>${esc(h.e.name)}</span><small>${h.k.length}</small></a>${on ? `<div class="bk-fs">${h.k.map(k => `<a href="${bookHref(P[k].e, P[k].f)}"${k === i ? ' aria-current="page"' : ""}><span>${esc(fnm(P[k].f))}</span></a>`).join("")}</div>` : ""}`; }).join("")}`).join("") + (rest.length ? `<p class="bk-tg bk-tgi">정보 글</p>${rest.map(infL).join("")}` : "");
   return `<details class="card bk-toc"${bookWide() ? " open" : ""}><summary><span class="bk-cur">${esc(cur.e.name)} · ${esc(fnm(cur.f))}</span><span class="num small muted">${i + 1}/${P.length}</span></summary><nav aria-label="교과서 목차">${nav}</nav></details>`;
 }
 function bookPage(P, i){
@@ -5821,7 +5825,8 @@ function bookPage(P, i){
     <nav class="bk-nav" aria-label="앞뒤 자세">${side(prev, "pv", "← 이전")}${side(next, "nx", "다음 →")}</nav>
     <p class="small muted" style="text-align:center;margin:0">정본: 볼트 위키 「신체/${esc(e.file || e.name)}」</p>`;
 }
-function renderBook(r){
+function renderBook(r){ lsPut("ps.bkmode", "pose"); return bookTop("pose") + `<div id="ires">${bookBody(r)}</div>`; }
+function bookBody(r){
   if (!exs().length) return `<section class="card"><p class="empty">${loaded ? "아직 교과서에 넣을 운동이 없어요. 위키 운동 페이지에 「자세 기준 데이터」를 넣으면 여기에 떠요." : "교과서를 불러오는 중이에요…"}</p><div class="btns" style="justify-content:center">${BK3D}</div></section>`;
   const P = bookPages(), i = bookAt(P, r);
   if (!P.length) return `<section class="card"><p class="empty">보이는 자세가 없어요 — 다 숨겼어요.</p><div class="btns" style="justify-content:center"><a class="btn" href="#ex/hidden">숨긴 것 보기</a></div></section>`;
@@ -5841,11 +5846,11 @@ function talkRules(where){
   return [`[운동 자세 — 같이 하기 칸] 동욱은 운동 자세 앱의 ${where} 화면 본문에 있는 대화 칸에서 너와 이야기한다(폰일 수 있음, 운동 중일 수 있음).
 - 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, \`, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '.
 - 자세 기준의 정본은 볼트 2_LLMWiki/wiki/신체 운동 페이지의 「## 자세 기준 데이터」와 본문이다. 기준을 지어내지 않는다. 건강 기록은 0_Calendar/건강.
-- 오늘 할 운동을 정해 주면 앱 「오늘」에 동욱이 넣는다 — 운동 · 자세 · 세트×횟수를 줄마다 하나씩 써 준다. 위키에 없는 운동이면 그렇다고 말한다.
+- 오늘 할 운동을 정해 주면 앱 「루틴·★」의 오늘 루틴에 동욱이 넣는다 — 운동 · 자세 · 세트×횟수를 줄마다 하나씩 써 준다. 위키에 없는 운동이면 그렇다고 말한다.
 - 위키를 고치는 건 동욱이 「넣어·반영해」라고 할 때만.`, H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
 }
 function talkCfg(kind, e){
-  if (kind === "today") return { cls: "card", title: "💬 같이 하기 — 오늘 운동", who: () => "Brainy", rules: () => talkRules("「오늘」"),
+  if (kind === "today") return { cls: "card", title: "💬 같이 하기 — 오늘 운동", who: () => "Brainy", rules: () => talkRules("「루틴 · 즐겨찾기」"),
     chips: () => [["오늘 뭐 할까?", "최근 건강 기록과 오늘 넣은 운동을 보고 오늘 할 하체 운동을 운동 · 자세 · 세트×횟수로 짜 줘.", "", true],
       ["오늘 세트 돌아보기", "오늘 카메라로 한 세트 판정을 보고 자세에서 고칠 것 하나만 짚어 줘.", "", true]],
     made: () => [], hello: `<p><b>오늘 할 운동을 여기서 같이 정해요.</b></p><p>최근 건강 기록과 위키 운동 페이지를 보고 운동 · 자세 · 세트×횟수를 짜 줘요.</p>`,
@@ -5862,7 +5867,9 @@ const route = () => { const h = decodeURIComponent((location.hash || "#book").sl
   if (a[0] === "book") return { v: "book", name: a.slice(1).join("/") };   // #book · #book/<운동>
   if (a[0] === "3d") return { v: "3d" };   // 🧊 3D 동작 보기(맨몸 스쿼트 — pose-3d.js) · 교과서에서 들어오는 화면
   if (a[0] === "ex" && a[1] === "hidden" && !a[2]) return { v: "ex", hidden: true };
-  if (a[0] === "info") return { v: "info", id: a.slice(1).join("/") };   // #info · #info/<위키 글 이름> — 아래 탭 「정보 정리」
+  if (a[0] === "info" && a[1] === "g" && a[2]) return { v: "info", id: "", grp: a.slice(2).join("/") };   // #info/g/<부위> — 그 부위 정보 글로
+  if (a[0] === "info") return { v: "info", id: a.slice(1).join("/") };   // #info · #info/<위키 글 이름> — 교과서 「정보 글」
+  if (a[0] === "body") return { v: "body", name: a.slice(1).join("/") };   // 💪 #body · #body/<부위 이름>
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "v") return { v: "ex", name: a.slice(1, -2).join("/"), vid: a[a.length - 1] };   // #ex/<운동>/v/<영상>
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "f") return { v: "ex", name: a.slice(1, -2).join("/"), form: a[a.length - 1] };   // #ex/<운동>/f/<자세>
   if (a[0] === "ex" && a[1]) return { v: "ex", name: a.slice(1).join("/") };
@@ -5871,15 +5878,18 @@ const route = () => { const h = decodeURIComponent((location.hash || "#book").sl
   if (a[0] === "cam" && a[1] === "rt" && a[2]) return { v: "cam", rt: a.slice(2).join("/") };
   if (a[0] === "cam" && a[1] === "x") return { v: "cam", ex: a[2] || "", form: a[3] || "" };
   if (a[0] === "cam" && a[1]) return { v: "cam", item: a[1] };
-  return { v: ["today", "go", "ex", "cam", "log", "info"].includes(a[0]) ? a[0] : "book" }; };
+  return { v: ["today", "go", "ex", "cam", "log", "info", "find"].includes(a[0]) ? a[0] : "book" }; };
 document.addEventListener("input", ev => { const wi = ev.target && ev.target.dataset && ev.target.dataset.woin;
   if (wi) { const i = wi.indexOf("|"), kind = wi.slice(0, i), ex = wi.slice(i + 1); WO_IN[ex] = Object.assign({}, woIn(ex), { [kind]: ev.target.value }); return; } });
 document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.classList && d.classList.contains("wo-more")) WO_MORE[d.dataset.woex] = d.open; }, true);
-document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value; const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); } });
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value;
+  if (route().v !== "find") { if (!IQ.trim()) return; history.pushState(null, "", "#find"); render.v = location.hash; document.body.dataset.view = "find"; document.querySelectorAll(".bktop [data-bkm]").forEach(b => { b.classList.remove("on"); b.setAttribute("aria-selected", "false"); }); window.scrollTo(0, 0); }
+  const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); }
+  if (ev.target && (ev.target.id === "mr-name" || ev.target.id === "mr-sname")) MR.name = ev.target.value; });
 function render(){
   const r = route(), main = document.getElementById("view");
   if (!(r.v === "ex" && r.name && !r.form && !r.vid && FP_TAB && FP_TAB.n === r.name)) FP_TAB = null;   // 전완 목록 화면에서 고른 칸은 그 화면에서만
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.go ? "go" : r.v === "cam" || r.v === "log" ? "ex" : r.v === "3d" ? "book" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면(카운팅에서 연 카메라는 카운팅)
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.go ? "go" : r.v === "cam" || r.v === "log" ? "ex" : ["3d", "info", "find"].includes(r.v) ? "book" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면(카운팅에서 연 카메라는 카운팅)
   goBadge();
   document.body.dataset.view = r.v;   // 교과서는 넓은 화면에서 목차 · 본문 두 칸
   if (window.SQ3D && r.v !== "3d") SQ3D.stop();   /* 3D 화면을 떠나면 그리기 · 키 · 크기 감시를 모두 멈춘다 (카메라 화면으로 바로 가도) */
@@ -5888,9 +5898,12 @@ function render(){
   if (r.v === "3d") { if (window.SQ3D) { SQ3D.show(main); return; } location.replace("#book"); return; }
   migrateFav();
   const y = render.v === location.hash ? window.scrollY : 0;
-  main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : r.v === "go" ? renderGo() : renderToday();
+  main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : r.v === "go" ? renderGo() : r.v === "body" ? renderBody(r.name) : r.v === "find" ? renderFind() : renderToday();
   WT.mount();
   if (r.v === "book") bookScroll();
+  const jt = r.v === "info" && r.grp ? "ig-" + WT.hid(r.grp) : r.v === "body" && r.name ? "bd-det" : "", je = jt && document.getElementById(jt);   // #info/g/<부위> · #body/<부위> — 처음 한 번 그 자리로(자료가 늦게 와도)
+  if (je && render.jv !== location.hash) { render.jv = location.hash; setTimeout(() => { const el = document.getElementById(jt); if (el) el.scrollIntoView({ block: r.v === "body" ? "nearest" : "start" }); }, 60); }
+  if (!jt) render.jv = "";
   if (render.v === location.hash) window.scrollTo(0, y);
   const fe = r.form && document.getElementById("f-" + WT.hid(r.name + "|" + r.form));   // #ex/<운동>/f/<자세> — 그 카드 표시 · 처음 한 번만 그 카드로 (데이터가 늦게 와도)
   if (fe && !fe.closest(".fp-one")) { fe.classList.add("focus"); if (render.fv !== location.hash) { render.fv = location.hash; const id = fe.id; setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: "start" }); }, 60); } }   // 그사이 다시 그려도 새 카드로
@@ -5903,13 +5916,15 @@ function render(){
 const typing = () => { const a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !(route().v === "cam"); };
 function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } if (route().v === "3d" && window.SQ3D) { SQ3D.refresh(); return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.wait && !typing()) { safeRender.wait = false; render(); } }, 50));
-window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; window.scrollTo(0, 0); render(); const v = route().v;
-  if (db && (v === "today" || v === "go") && !WO_BUSY) loadRoutines(); if (db && v === "go") { goLoadLists(); goLoadHist(); } });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
+window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; const v = route().v; if (!(v === "body" && document.body.dataset.view === "body")) window.scrollTo(0, 0); MR = { edit: "", ask: "", name: "", save: false }; render();
+  if (db && (v === "today" || v === "go" || v === "body") && !WO_BUSY) loadRoutines(); if (db && (v === "go" || v === "today")) goLoadLists(); if (db && v === "go") goLoadHist(); if (v === "body") bodyLoad(); });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
 
 document.addEventListener("change", ev => {
   if (ev.target.id === "a-ex") { const s = document.getElementById("a-form"); if (s) s.innerHTML = formOpts(exOf(ev.target.value)); }
 });
 document.addEventListener("submit", ev => {
+  if (ev.target.id === "mr-ren") { ev.preventDefault(); const v = document.getElementById("mr-name").value; document.activeElement.blur(); mrRename(ev.target.dataset.id, v); return; }
+  if (ev.target.id === "mr-save") { ev.preventDefault(); const v = document.getElementById("mr-sname").value; document.activeElement.blur(); mrSave(v); return; }
   if (ev.target.id !== "addf") return; ev.preventDefault();
   addItem(document.getElementById("a-ex").value, document.getElementById("a-form").value, document.getElementById("a-sets").value, document.getElementById("a-reps").value);
 });
@@ -5927,11 +5942,21 @@ document.addEventListener("click", ev => {
   if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.dataset.zsrc || z.src)}" alt="${esc(z.dataset.zalt != null ? z.dataset.zalt : z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
   const xv = t.closest && t.closest("[data-exview]");
   if (xv) { lsPut("ps.exview", xv.dataset.exview); render(); return; }
+  const bm = t.closest && t.closest("[data-bkm]");
+  if (bm) { const h = bm.dataset.bkm === "info" ? "#info" : "#book"; if (location.hash === h) render(); else location.hash = h; return; }
+  const bdm = t.closest && t.closest("[data-bdmode]");
+  if (bdm) { lsPut("ps.bdmode", bdm.dataset.bdmode); render(); return; }
+  const bdr = t.closest && t.closest("[data-bdr]");
+  if (bdr) { location.hash = bdHref(bdr.dataset.bdr); return; }
+  if (t.closest && t.closest("[data-bdload]")) { loadRoutines(); bodyLoad(true); return; }
+  const mr = t.closest && t.closest("[data-mr]");
+  if (mr) { mrClick(mr.dataset.mr); return; }
+  if (t.closest && t.closest("[data-mrnew]")) { GO_TAB = "p"; lsPut("ps.gotab", "p"); return; }   // 카운팅 「부위별 운동」 칸에서 담아 이름을 붙여 저장
   const ik = t.closest && t.closest("[data-ikind]");
   if (ik) { lsPut("ps.infokind", ik.dataset.ikind); render(); return; }
   const iv = t.closest && t.closest("[data-ifav]");
   if (iv) { const id = iv.dataset.ifav, k = ikey(id), on = !(PREF.ffav || []).includes(k), x = infoOf(id); if (!PREF.ffav) PREF.ffav = [];
-    togglePref("ffav", k, on); savePref(on ? `★ ${x ? x.name : id} — 운동 정보 맨 위에 모아요` : `${x ? x.name : id} — ★ 뺐어요`); return; }
+    togglePref("ffav", k, on); savePref(on ? `★ ${x ? x.name : id} — 정보 글 맨 위에 모아요` : `${x ? x.name : id} — ★ 뺐어요`); return; }
   const gb = t.closest && t.closest("[data-gauge]");
   if (gb) { const sec = gb.closest(".gauge"); sec.querySelectorAll("[data-gauge]").forEach(b => { const on = b === gb; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); sec.querySelector("iframe").src = gb.dataset.gauge; return; }
   const et = t.closest && t.closest("[data-extab]");
@@ -5952,7 +5977,8 @@ document.addEventListener("click", ev => {
   const fv = t.closest && t.closest("[data-ffav]");
   if (fv) { const k = fv.dataset.ffav, i = k.indexOf("|"), n = k.slice(i + 1), on = !(PREF.ffav || []).includes(k);
     if (!PREF.ffav) PREF.ffav = [];
-    togglePref("ffav", k, on); savePref(on ? `★ ${n} — 내 자세에 넣었어요` : `${n} — 내 자세에서 뺐어요`); return; }
+    togglePref("ffav", k, on); if (!on && fv.dataset.funfav) { savePref(); toast(`${n} — ★ 뺐어요`, () => { togglePref("ffav", k, true); savePref("되돌렸어요"); }); return; }
+    savePref(on ? `★ ${n} — 내 자세에 넣었어요` : `${n} — 내 자세에서 뺐어요`); return; }
   const hd = t.closest && t.closest("[data-hide]");
   if (hd) { const k = hd.dataset.hide, n = k.slice(2).replace("|", " · ");
     if ((PREF.hidden || []).includes(k)) { togglePref("hidden", k, false); savePref(`${n} — 다시 보여요`); return; }
@@ -6118,7 +6144,7 @@ function ppRow(where, e, f){
    inline = 사진 자리(사진 칸 위에 겹쳐 따라감) · big = 중간(화면 가운데 창 · 뒤는 inert · 뒤로 기록 한 칸) · full = 전체 화면(앱 화면 꽉 · 되면 기기 전체 화면) ·
    mini = 작은 고정창(다른 화면 · 칸 바꾸기 · 다시 그리기에도 계속 — 끌어 옮기기 · 화살표 키 · 하단 탭 · 아래 고정 단추 · 카메라 화면은 비켜 선다).
    모양만 바꾼다(CSS) — iframe 은 처음 한 번 만들고 옮기지 않아 재생 시각이 그대로다. 닫기(✕)만 멈춘다(그리고 앱을 떠날 때 pagehide).
-   앱 밖에서는 video-float.js의 화면 속 화면 또는 YouTube 이어 보기를 쓴다 — 권한 · 유튜브 제한을 돌아가지 않는다 ── */
+   앱 밖(다른 앱 · 홈 화면)은 유튜브 · 브라우저가 주는 화면 속 화면(PiP)만 안내한다 — 권한 · 유튜브 제한을 돌아가지 않는다 ── */
 const PSPLAY = (() => {
   let st = null, bg = null, cur = null, opener = null, pushed = false, skipPop = false, raf = 0, slot = null, clipA = [], lostAt = 0, outAt = 0, inerted = [], tick = 0, fsOn = false;
   let miniAt = null, corner = 0, drag = null;   // 작은 창 자리 — 끌어 놓은 곳(화면 좌표) · 없으면 네 귀퉁이 중 가리는 것이 가장 적은 곳(corner = 사용자가 고른 귀퉁이부터)
@@ -6143,7 +6169,7 @@ const PSPLAY = (() => {
       if (ev.target.closest("[data-ppyt]")) { const on = !ytLogin(); try { localStorage.setItem("ps.ytlogin", on ? "1" : "0"); } catch (e) {}
         if (ytLogin() !== on) { toast("이 기기에 저장을 못 했어요 — 브라우저가 저장을 막고 있어요"); return; }
         if (!on && acctNow()) { paint(true); toast("계정 재생을 끝내고 계정 없이(youtube-nocookie) 다시 틀어요" + (cur.t != null ? ` — ${ytClock(cur.t)}부터` : "")); }   // 끄면 지금 계정 재생도 바로 끝낸다
-        else { $q(".pp-foot").innerHTML = foot(); VideoFloat.follow($q(".pp-ln a")); toast(on ? "이 기기에서 내 계정 재생을 켰어요 — 다음 재생부터(지금 영상은 「↻ 다시 틀기」)" : "이 기기에서 내 계정 재생을 껐어요 — 계정 없이 틀어요"); }
+        else { $q(".pp-foot").innerHTML = foot(); toast(on ? "이 기기에서 내 계정 재생을 켰어요 — 다음 재생부터(지금 영상은 「↻ 다시 틀기」)" : "이 기기에서 내 계정 재생을 껐어요 — 계정 없이 틀어요"); }
         const b = $q("[data-ppyt]"); if (b) b.focus(); return; }   // 지금 영상은 그대로(다시 받으면 그 시점부터라) — 켤 때는 다음 재생부터
       if (ev.target.closest("[data-ppre]")) { paint(true); const b = $q("[data-ppyt]"); if (b) b.focus(); toast(ytLogin() ? "내 계정 재생으로 다시 틀어요 — 로그인이 붙는지는 YouTube가 정해요" : "다시 틀어요"); return; }
       if (ev.target.closest("[data-ppacct]")) { go("big", { focus: true }); const a = $q(".pp-acct"); if (a) { try { a.scrollIntoView({ block: "nearest" }); } catch (e) {} const b = $q("[data-ppyt]"); if (b) b.focus(); } return; }
@@ -6206,22 +6232,20 @@ const PSPLAY = (() => {
       const f = document.createElement("iframe");
       f.src = src; f.title = p.title + " — 유튜브 영상"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
       f.referrerPolicy = "strict-origin-when-cross-origin"; f.setAttribute("allowfullscreen", "");
-      VideoFloat.connect(f); F.replaceChildren(f);
+      F.replaceChildren(f);
     }
     d.querySelector(".pp-marks").innerHTML = (p.marks || []).map((m, i) => { const on = m.id === p.id && m.t === p.t;
       return `<button type="button" class="btn sm${on ? " on" : ""}" data-ppat="${i}" aria-pressed="${on}" aria-label="${esc(m.lab)} ${fromWord(m.t)}">${esc(m.lab)} <span class="num">${m.t != null ? ytClock(m.t) : "처음"}</span></button>`; }).join("");
     d.querySelector(".pp-foot").innerHTML = foot();
-    VideoFloat.tools(d.querySelector(".pp-up"), true);   // 작은 창 줄에만 보임(CSS) — ▶/Ⅱ · ▣ 또는 YT ↗
-    VideoFloat.follow(d.querySelector(".pp-ln a"));   // 「유튜브에서 열기」도 지금 시점으로
     marks();
   }
   /* 지금 재생기의 iframe 이 계정 재생(www.youtube.com)인가 — 주소로만 판단(로그인 여부는 모른다) */
   const acctNow = () => { const F = st && st.querySelector(".pp-frame"); return !!(F && F.querySelector("iframe") && F.dataset.host === YT_EMB_ACCT); };
   /* 아래 줄 — 유튜브에서 열기(그 시점) · 앱 밖에서 보기 안내 · 내 계정 칸(켬/끔 · 로그인 · 계정 전환 · 다시 틀기 · 원본 · 로그아웃 방법) */
   function foot(){
-    const p = cur;
-    return `<p class="pp-ln">${navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 "}<a href="${esc(ytWatch(p.id, ytStart(p)))}" target="_blank" rel="noopener">유튜브에서 이어 보기 ↗</a>`
-      + `<br><span class="pp-out">작은 창에서 ${VideoFloat.supported() ? "▣ 를 누르면 다른 앱 위에 같은 시점부터 떠요." : "YT ↗ 로 YouTube에서 같은 시점부터 이어 보세요 — 재생 중 홈으로 나가면 기기 · 영상에 따라 YouTube가 작은 창을 줘요."}</span></p>`
+    const p = cur, at = p.t != null ? ytClock(p.t) : "", pip = !!(document.pictureInPictureEnabled || "documentPictureInPicture" in window);
+    return `<p class="pp-ln">${navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 "}<a href="${esc(ytWatch(p.id, ytStart(p)))}" target="_blank" rel="noopener">유튜브에서 ${at ? at + "부터 " : ""}열기 ↗</a>`
+      + `<br><span class="pp-out">앱 안에서 다른 화면으로 가도 「⧉ 작은 창」으로 계속 나와요. 앱 밖(다른 앱 · 홈)에서는 ${pip ? "영상의 화면 속 화면(PiP) — 브라우저 · 유튜브가 주는 경우만" : "이 브라우저가 화면 속 화면을 안 줘서 「유튜브에서 열기」로 이어 봐요"}.</span></p>`
       + acct();
   }
   /* 👤 내 계정 칸 — 상태는 「이 기기 선택」과 「지금 영상이 어느 쪽으로 도는지」만 말한다(로그인됨 · 프리미엄 여부는 추측하지 않음) */
@@ -6386,7 +6410,6 @@ const PSPLAY = (() => {
     if (!st || !cur) return;
     cur = null; if (raf) { cancelAnimationFrame(raf); raf = 0; } drag = null; st.classList.remove("drag");
     if (fsOn) { fsOn = false; if (document.fullscreenElement === st && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
-    VideoFloat.clear();
     const F = st.querySelector(".pp-frame"); F.replaceChildren(); delete F.dataset.src;   // iframe 을 지워야 소리까지 멈춘다
     st.hidden = true; bg.hidden = true; st.dataset.mode = ""; st.classList.remove("big", "in", "full", "mini"); clearPos(); lockBack(false);
     document.querySelectorAll(".pp-live").forEach(x => x.classList.remove("pp-live")); dropRowSlots(""); slot = null; lostAt = 0; outAt = 0;
@@ -6445,7 +6468,7 @@ const PSPLAY = (() => {
 const GO_KEY = WOGO.KEY, GO_REST = WOGO.REST;   /* 세션 계산 · 세트 넣기 · 빼기는 src/wo-go.js(WOGO) — Brainy 홈 「바로 세기」가 같은 세션(ps.go)을 같이 쓴다 (2026-12-27) */
 let G = goLoad(), GO_KEEP = null, GO_LISTS = null, GO_LERR = false, GO_BUSY = false;
 /* 첫 화면 상태 — 담기 탭(r 내 루틴 · p 부위별 · d 직접) · 찾기 글 · 부위 · ★/전체 · 루틴 이름 쓰던 글 · 새 루틴 ★ · 두 번 누름(덮어쓰기) */
-let GO_TAB = lsGet("ps.gotab", ""), GO_Q = "", GO_PART = "", GO_FO = null, GO_NAMEV = "", GO_SFAV = true, GO_ASK = "";
+let GO_TAB = lsGet("ps.gotab", ""), GO_Q = "", GO_PART = "", GO_SUB = "", GO_FO = null, GO_NAMEV = "", GO_SFAV = true, GO_ASK = "";
 const GO_HKEY = "ps.wohist", GO_HDAYS = 28;
 let GO_H = goHLoad(), GO_HBUSY = false;
 function goLoad(){ return WOGO.norm(lsGet(GO_KEY, null), dayKey()); }
@@ -6496,7 +6519,7 @@ const goSetTxt = (kg, rep) => (kg ? WOLOG.kgStr(kg) + "kg × " : "맨몸 × ") +
 async function goLoadLists(){
   if (!db) return;
   try { const d = await freshDoc("marks/woplans"); GO_LISTS = WOPLAN.list(d, woN); GO_KEEP = WOPLAN.keep(d); GO_LERR = false; } catch (e) { GO_LERR = true; }
-  if (route().v === "go") safeRender();
+  if (["go", "today"].includes(route().v)) safeRender();
 }
 /* 불러올 곳 — 목표 횟수는 가져오지 않는다(2026-12-27 13:13 동욱 「중량만 처음에 지정 … 횟수는 나중에 카운팅」): 중량 · 세트만, 세기는 늘 0부터 */
 function goSources(){
@@ -6586,21 +6609,25 @@ function goPickSrc(){ return D ? vexs().map(e => ({ n: e.name, p: partOf(e), s: 
 const goFavOnly = () => GO_FO != null ? GO_FO : favForms().length > 0;
 const goInList = (ex, form) => G.items.some(x => x.key === rowKey(ex, form));
 function goPickRows(){ const q = GO_Q.trim(), fo = goFavOnly(), L = goPickSrc(), PT = WOGO.parts(L, PREF.ffav || [], fo), part = PT.some(x => x[0] === GO_PART) ? GO_PART : "";
-  return { q, fo, L, PT, part, R: WOGO.pick(L, PREF.ffav || [], q ? { q, max: 40 } : { fav: fo, part, max: 60 }) }; }
+  /* 고른 부위 안 세부 부위(팔 → 이두 · 삼두 · 전완) — 2026-12-28 「팔이라되있으면 전완근 등 세부사항도」 */
+  const inP = part ? WOGO.pick(L, PREF.ffav || [], { fav: fo, part, max: 1e9 }).rows : [], sn = {}; inP.forEach(r => { if (r.sub) sn[r.sub] = (sn[r.sub] || 0) + 1; });
+  const so = (D && D.subs && D.subs[part]) || [], ST = Object.keys(sn).sort((a, b) => (so.indexOf(a) + 1 || 99) - (so.indexOf(b) + 1 || 99)).map(k => [k, sn[k]]), sub = !q && sn[GO_SUB] ? GO_SUB : "";
+  return { q, fo, L, PT, part, ST, sub, R: WOGO.pick(sub ? L.filter(e => e.s === sub) : L, PREF.ffav || [], q ? { q, max: 40 } : { fav: fo, part, max: 60 }) }; }
 function goPickBody(){
   if (!D) return `<p class="small muted" role="status" id="go-hits">${loaded ? "운동 목록이 아직 없어요 — 맥 동기화 뒤에 떠요." : "운동 목록을 불러오는 중이에요… 쓴 글은 그대로 있어요"}</p>`;
-  const { q, fo, PT, part, R, L } = goPickRows(), nFav = favForms().length;
+  const { q, fo, PT, part, ST, sub, R, L } = goPickRows(), nFav = favForms().length;
   const seg = (on, v, lab) => `<button type="button" class="chip" data-go="fo|${v}" aria-pressed="${on}">${lab}</button>`;
   let h = "";
   if (!q) {
     h += `<div class="go-seg" role="group" aria-label="보기">${seg(fo, "1", `★ 내 자세 <span class="num">${nFav}</span>`)}${seg(!fo, "0", "전체 운동")}</div>`;
     if (PT.length > 1) h += `<div class="go-parts" role="group" aria-label="부위"><button type="button" class="chip" data-go="part|" aria-pressed="${!part}">모든 부위</button>${PT.map(x => `<button type="button" class="chip" data-go="part|${esc(x[0])}" aria-pressed="${part === x[0]}">${esc(x[0])} <span class="num muted">${x[1]}</span></button>`).join("")}</div>`;
+    if (ST.length > 1) h += `<div class="go-parts" id="go-subs" role="group" aria-label="${esc(part)} 세부 부위"><button type="button" class="chip" data-go="sub|" aria-pressed="${!sub}">${esc(part)} 전체</button>${ST.map(x => `<button type="button" class="chip" data-go="sub|${esc(x[0])}" aria-pressed="${sub === x[0]}">${esc(x[0])} <span class="num muted">${x[1]}</span></button>`).join("")}</div>`;
   }
   if (!R.rows.length) return h + `<p class="small muted" id="go-hits">${q ? `「${esc(q)}」에 맞는 운동이 없어요 (${L.length}개 운동 중) — 다른 말로 찾거나 「✍ 직접」 칸에서 이름을 써요.` : fo ? "★ 한 자세가 없어요 — 「전체 운동」에서 ☆ 를 누르면 여기와 Brainy 홈에 같이 모여요." : "보이는 운동이 없어요 — 숨긴 운동은 빠져요."}</p>`;
   const add = R.rows.filter(r => !goInList(r.ex, r.form)).length;
-  h += `<div class="go-ph"><span class="small muted">${q ? `「${esc(q)}」 찾은 운동 · 모든 부위` : (fo ? "★ 내 자세" : "전체") + (part ? " · " + esc(part) : "")} ${R.total}개</span>${R.rows.length > 1 && add ? `<button type="button" class="btn sm" data-go="addall">보이는 ${Math.min(add, WOPLAN.MAX_ITEMS)}개 모두 담기</button>` : ""}</div>`;
+  h += `<div class="go-ph"><span class="small muted">${q ? `「${esc(q)}」 찾은 운동 · 모든 부위` : (fo ? "★ 내 자세" : "전체") + (part ? " · " + esc(part) : "") + (sub ? " · " + esc(sub) : "")} ${R.total}개</span>${R.rows.length > 1 && add ? `<button type="button" class="btn sm" data-go="addall">보이는 ${Math.min(add, WOPLAN.MAX_ITEMS)}개 모두 담기</button>` : ""}</div>`;
   h += `<ul class="go-pl" id="go-hits">${R.rows.map(r => { const on = goInList(r.ex, r.form), lab = r.form || r.ex, dx = `data-ex="${esc(r.ex)}" data-form="${esc(r.form)}"`;
-    return `<li class="go-pr">${r.form ? `<button type="button" class="btn sm go-star${r.fav ? " on" : ""}" data-goff="1" ${dx} aria-pressed="${r.fav}" aria-label="${esc(lab + " · " + r.ex)}${r.fav ? " ★ 빼기" : " ★ 넣기"}">${r.fav ? "★" : "☆"}</button>` : `<span class="go-star"></span>`}<span class="go-pn"><b>${esc(lab)}</b>${r.form ? ` <small class="muted">${esc(r.ex)}${r.part && !part ? " · " + esc(r.part) : ""}</small>` : ""}</span><button type="button" class="btn sm go-pb${on ? " on" : ""}" data-goadd="1" ${dx} aria-pressed="${on}">${on ? "✓ 담김" : "＋ 담기"}</button></li>`; }).join("")}</ul>${R.more ? `<p class="small muted">${R.more}개 더 있어요 — 부위를 고르거나 찾기로 좁혀요</p>` : ""}`;
+    return `<li class="go-pr">${r.form ? `<button type="button" class="btn sm go-star${r.fav ? " on" : ""}" data-goff="1" ${dx} aria-pressed="${r.fav}" aria-label="${esc(lab + " · " + r.ex)}${r.fav ? " ★ 빼기" : " ★ 넣기"}">${r.fav ? "★" : "☆"}</button>` : `<span class="go-star"></span>`}<span class="go-pn"><b>${esc(lab)}</b><small class="muted">${r.form ? esc(r.ex) + " · " : ""}${esc((e => e ? musLab(e, formOf(e, r.form)) : [r.part, r.sub].filter(Boolean).join(" · "))(exOf(r.ex)))}</small></span><button type="button" class="btn sm go-pb${on ? " on" : ""}" data-goadd="1" ${dx} aria-pressed="${on}">${on ? "✓ 담김" : "＋ 담기"}</button></li>`; }).join("")}</ul>${R.more ? `<p class="small muted">${R.more}개 더 있어요 — 부위를 고르거나 찾기로 좁혀요</p>` : ""}`;
   return h;
 }
 function goPaintPick(){ const b = document.getElementById("go-pickbody"); if (b) b.innerHTML = goPickBody(); }
@@ -6942,8 +6969,9 @@ function goClick(t){
   else if (a === "back") { G.view = ""; goSave(); window.scrollTo(0, 0); render(); }
   else if (a === "today") { G.date = dayKey(); goSave(); render(); }
   else if (a === "tab") { GO_TAB = v; lsPut("ps.gotab", v); render(); }
-  else if (a === "fo") { GO_FO = v === "1"; GO_PART = ""; goPaintPick(); }   /* 찾기 칸 옆 — 결과 칸만 다시(입력 칸 그대로) */
-  else if (a === "part") { GO_PART = v; goPaintPick(); }
+  else if (a === "fo") { GO_FO = v === "1"; GO_PART = ""; GO_SUB = ""; goPaintPick(); }   /* 찾기 칸 옆 — 결과 칸만 다시(입력 칸 그대로) */
+  else if (a === "part") { GO_PART = v; GO_SUB = ""; goPaintPick(); }
+  else if (a === "sub") { GO_SUB = v; goPaintPick(); }
   else if (a === "addall") { const { R: P } = goPickRows(); goAdd(P.rows.filter(r => !goInList(r.ex, r.form)).map(r => { const k = rowKey(r.ex, r.form); return goMake(k, { ex: r.ex, form: r.form, sets: WOPLAN.DEF_SETS, kg: goKgOf(k) }); })); }
   else if (a === "rfav") goRFav(v);
   else if (a === "sfav") { GO_SFAV = !GO_SFAV; render(); }
@@ -6980,10 +7008,152 @@ document.addEventListener("change", ev => {
   if (ev.target.id === "go-cnt") { const v = ev.target.value; ev.target.value = ""; if (v !== "") goSetCount(v); }
   if (ev.target.dataset && (ev.target.dataset.gokg || ev.target.dataset.gosets)) goRowIn(ev.target, true);
 });
+/* 💪 내 몸(#body · #body/<부위>) — 대시보드 (2026-12-28 동욱 「내몸의 대시보드도 … 브레이니 홈앱처럼 전반적으로 런닝기록까지 … 근력운동으로 어느 데미지가 들어갔고 어느 부위운동할수 있었는지 … 쉬어있는 근육부위에 따른 추천운동」).
+   계산은 body-load.js(BODY), 그림 칸은 body-map.js(BODYMAP). 읽기만 한다 — checks/<날짜>(세트) · garmin/main(러닝 · 근력 시간 · 회복) · snapshot/main(체중 · 턱걸이). 쓰는 것은 「＋ 오늘」(기존 data-today)뿐.
+   이 화면을 열 때만 읽는다. 최근 7일은 열 때마다 다시(지난 날짜를 고쳐 적을 수 있어서), 그 앞은 하루 한 번(「새로 읽기」는 28일 전부). 이 기기에는 세트 줄 [이름, kg, 횟수, 시각] 만 남긴다. */
+const BD_KEY = "ps.bodyhist", BD_DAYS = 28;
+const BD = { h: (h => h && h.v === 1 && h.days ? h : { v: 1, days: {} })(lsGet(BD_KEY, null)), g: undefined, m: undefined, gErr: false, mErr: false, miss: 0, busy: false, at: 0 };
+const bdDay = n => { const t = new Date(); t.setDate(t.getDate() - n); return dayKey(t); };
+const bdMd = d => { const p = String(d).split("-"), t = new Date(+p[0], p[1] - 1, +p[2]); return isNaN(t) ? "" : (+p[1]) + "/" + (+p[2]) + " (" + "일월화수목금토"[t.getDay()] + ")"; };
+const bdAgo = d => { const p = String(d || "").slice(0, 10).split("-"); if (p.length < 3) return 0; const t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((t - new Date(+p[0], p[1] - 1, +p[2], 12)) / 864e5); };
+const bdOld = (d, n) => { const a = bdAgo(d); return a > n ? ` · <span class="bd-old">${a}일 전 자료</span>` : ""; };
+async function bodyLoad(force){
+  if (!db || BD.busy || (!force && BD.at && Date.now() - BD.at < 60000)) return;
+  BD.busy = true; if (route().v === "body") safeRender();
+  const td = dayKey(), old = bdDay(BD_DAYS), D0 = BD.h.days, want = [];
+  Object.keys(D0).forEach(d => { if (d < old || d >= td) delete D0[d]; });
+  for (let n = 1; n <= BD_DAYS; n++) { const d = bdDay(n); if (force || n <= 7 || !D0[d] || D0[d].t !== td) want.push(d); }
+  let miss = 0;
+  await Promise.all(want.map(d => freshDoc("checks/" + d).then(b => {
+    D0[d] = { t: td, s: WOLOG.entries(((b && b.notes) || {}).workout).map(e => e.raw != null ? [null, e.raw] : [e.ex, +e.kg || 0, +e.rep, e.at || ""]) };
+  }, () => { if (!D0[d]) miss++; else D0[d].t = ""; }))
+    .concat(freshDoc("garmin/main").then(v => { BD.g = v || null; BD.gErr = false; }, () => { BD.gErr = true; }),
+      freshDoc("snapshot/main").then(v => { BD.m = (v && v.health) || null; BD.mErr = false; }, () => { BD.mErr = true; })));
+  BD.miss = miss; BD.busy = false; BD.at = Date.now(); lsPut(BD_KEY, BD.h);
+  if (route().v === "body") safeRender();
+}
+function bdCalc(){
+  const now = Date.now(), td = dayKey(), days = [], done = {};
+  days.push(BODY.dayOf(td, woEntriesNow(), exs(), now));
+  Object.keys(BD.h.days).filter(d => d < td).sort().reverse().forEach(d => days.push(BODY.dayOf(d, (BD.h.days[d].s || []).map(x => x[0] == null ? { raw: x[1] } : { ex: x[0], kg: x[1], rep: x[2], at: x[3] }), exs(), now)));
+  days.forEach(d => d.list.forEach(x => { if (x.e) done[x.e.name] = 1; }));
+  const acts = (BD.g && Array.isArray(BD.g.activities) ? BD.g.activities : []).filter(a => a && a.date).slice().sort((a, b) => (b.date + (b.time || "")).localeCompare(a.date + (a.time || "")));
+  const poses = vexs().flatMap(e => { const F = vforms(e); return (F.length ? F : [null]).map(f => ({ e, form: f, fav: !!f && isFF(e.name, f["이름"]) })); });
+  const state = BODY.state(days, now), legKm = BODY.legKm(acts, now);
+  return { now, days, state, acts, legKm, poses, done, gaps: BODY.gaps(acts, days, now), rec: all => BODY.recommend({ state, poses, done, legKm, all }) };
+}
+const BD_ST = { rest: "쉬는 중", near: "거의 회복", ok: "운동 가능", none: "28일 기록 없음" };
+const bdHref = k => "#body/" + encodeURIComponent(BODY.BY[k].name);
+const bdNames = ks => ks.map(k => BODY.BY[k].name).join(" · ");
+const bdVol = s => s >= 10 ? 3 : s >= 4 ? 2 : s > 0 ? 1 : 0;
+const bdN = v => String(Math.round(v * 10) / 10);
+/* 운동(자세)이 쓰는 근육 한 줄 — 운동 목록 · ★ · 카운팅에서 「팔」만 보이던 자리에 (2026-12-28 「팔이라되있으면 전완근 등 세부사항도」) */
+function musOf(e, f){ const m = BODY.muscles(e, f); return m && !m.skip ? m : null; }
+function musLab(e, f){
+  const t = String((f && f["타깃"]) || "").trim(), m = musOf(e, f), also = m && m.also.length ? "같이 쓰는 곳 " + bdNames(m.also) : "";
+  const main = t || (!subOf(e) && m ? bdNames(m.main) : "");
+  return [partLab(e) + (main && main !== subOf(e) && main !== partOf(e) ? " · " + main : ""), also].filter(Boolean).join(" — ");
+}
+/* 운동 하나의 세부 부위 — 자세들의 타깃을 모아(전완근 운동 → 상완요골근 · 전완 앞쪽 …) */
+function musLabEx(e){
+  const T = [...new Set(vforms(e).map(f => String(f["타깃"] || "").replace(/\s*\(.*?\)/g, "").trim()).filter(Boolean))], m = musOf(e, null);
+  const main = T.length ? T.slice(0, 4).join(", ") + (T.length > 4 ? " 외" : "") : !subOf(e) && m ? bdNames(m.main) : "";
+  return partLab(e) + (main && main !== subOf(e) && main !== partOf(e) ? " · " + main : "") + (!T.length && m && m.also.length ? " — 같이 쓰는 곳 " + bdNames(m.also) : "");
+}
+function bdTiles(C){
+  const wk = BODY.ymd(BODY.monday(C.now).getTime()), W = BODY.weeks(C.acts, C.now, 2), L = C.days.filter(d => d.day >= wk && d.n), H = BD.m || {}, w = H.weight || {}, p = H.pullup || {}, pn = p.now != null ? p.now : p.max;
+  const wait = BD.busy && !BD.at, t = (lab, v, u, sub) => `<div class="bd-t"><span>${lab}</span><b class="num">${v}${u ? ` <small>${u}</small>` : ""}</b><span>${sub}</span></div>`;
+  const no = (lab, err) => t(lab, "—", "", err ? "못 읽었어요" : wait ? "불러오는 중…" : "기록 없음");
+  return `<div class="bd-tiles">${t("이번 주 근력", L.length, "일", L.reduce((a, d) => a + d.n, 0) + "세트 적음")}
+    ${BD.g ? t("이번 주 러닝", W[1].km, "km", `${W[1].n}번 · 지난주 ${W[0].km}km`) : no("이번 주 러닝", BD.gErr)}
+    ${w.now != null ? t("체중", esc(w.now), "kg", (w.goal != null ? "목표 " + esc(w.goal) + "kg" : "") + (w.asOf ? " · " + esc(bdMd(w.asOf)) + bdOld(w.asOf, 14) : "")) : no("체중", BD.mErr)}
+    ${pn != null ? t("턱걸이 한 세트", esc(pn), "개", (p.goal != null ? "목표 " + esc(p.goal) + "개" : "") + (p.asOf ? " · " + esc(bdMd(p.asOf)) + bdOld(p.asOf, 14) : "")) : no("턱걸이 한 세트", BD.mErr)}</div>`;
+}
+function bdMapHtml(C, sel){
+  const vol = lsGet("ps.bdmode", "rec") === "vol", S = C.state;
+  const side = (M, cap) => `<figure><svg viewBox="0 0 100 221" role="img" aria-label="몸 ${cap}모습 — 부위 상태는 아래 목록에 글로 있어요"><defs><pattern id="bd-hat" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--surface)" stroke-width="1"/></pattern></defs>${Object.keys(M).map(k => { const P = c => M[k].map(p => `<polygon class="${c}" points="${p}"/>`).join("");
+    if (!k) return P("n"); const x = S[k], c = vol ? "v" + bdVol(x.s7) : x.st;
+    return `<g data-bdr="${k}"${sel === k ? ' class="sel"' : ""}><title>${esc(BODY.BY[k].name)} — ${vol ? "7일 " + bdN(x.s7) + "세트" : BD_ST[x.st]}</title>${P(c)}${!vol && x.st === "rest" ? P("hat") : ""}</g>`; }).join("")}</svg><figcaption>${cap}</figcaption></figure>`;
+  const lg = (vol ? [["v0", "0"], ["v1", "1~3"], ["v2", "4~9"], ["v3", "10세트 이상"]] : [["rest", "쉬는 중"], ["near", "거의 회복"], ["ok", "운동 가능"], ["", "28일 기록 없음"]]).map(x => `<span><i class="bd-d ${x[0]}"></i>${x[1]}</span>`).join("");
+  const parts = [...new Set(BODY.REG.map(r => r.part))];
+  const chip = r => { const x = S[r.k], sub = vol ? `7일 ${bdN(x.s7)}세트` : x.st === "none" ? BD_ST.none : x.st === "ok" ? `운동 가능 · ${bdAgo(x.last)}일 전` : `${BD_ST[x.st]} · ${x.left}시간 남음`;
+    return `<a class="bd-r" href="${bdHref(r.k)}"${sel === r.k ? ' aria-current="true"' : ""}><i class="bd-d ${vol ? "v" + bdVol(x.s7) : x.st}" aria-hidden="true"></i><span>${esc(r.name)}<small>${sub}</small></span></a>`; };
+  return `<section class="card" id="bd-map"><h2 style="margin:0 0 8px">근육 데미지 · 회복</h2>
+    <div class="seg" role="group" aria-label="그림 색"><button type="button" data-bdmode="rec" class="${vol ? "" : "on"}" aria-pressed="${!vol}">지금 회복</button><button type="button" data-bdmode="vol" class="${vol ? "on" : ""}" aria-pressed="${vol}">7일 동안 한 양</button></div>
+    <div class="bd-map">${side(BODYMAP.front, "앞")}${side(BODYMAP.back, "뒤")}</div><p class="bd-lg">${lg}</p>
+    ${sel ? bdDetail(C, sel) : `<p class="small muted" style="text-align:center;margin-top:8px">그림이나 아래 부위를 누르면 자세히 나와요.</p>`}
+    ${parts.map(p => { const R = BODY.REG.filter(r => r.part === p); return `<div class="bd-p"><h3>${p}</h3><div class="bd-g">${R.map(chip).join("")}</div></div>`; }).join("")}
+    <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">어떻게 계산하나요?</summary><p class="small muted">적은 세트로 어림한 <b>추정</b>이에요. 주로 쓰는 부위는 1세트, 같이 쓰는 부위는 0.5세트로 세요. 하체 · 가슴 · 등은 72시간, 어깨 · 팔 · 종아리 · 코어는 48시간을 기준으로, 세트가 적은 날은 더 짧게 봐요. 72 · 48시간은 흔히 쓰는 경험 기준이라 사람마다 달라요 — 통증이나 뻐근함이 있으면 몸이 먼저예요. 러닝은 데미지에 넣지 않고 추천에서 「가볍게」로 알려요.</p></details></section>`;
+}
+function bdExRow(x, own){   // own = 자세히 보는 부위(그 부위가 쉬는 중이라는 말은 위에 이미 있음)
+  const f = x.form, n = f ? f["이름"] : "", im = f && imgOf(f["사진"]), m = musOf(x.e, f), key = rowKey(x.e.name, n);
+  const why = [x.fav ? "★" : "", f ? esc(fnm(f)) : ""].filter(Boolean).join(" "), tired = x.tired.filter(k => k !== own), tail = tired.length ? `<small class="bd-old">${esc(bdNames(tired))} 아직 쉬는 중</small>` : m && m.also.length ? `<small>같이 쓰는 곳 ${esc(bdNames(m.also))}</small>` : "";
+  return `<div class="bd-x"><a class="go" href="${f ? bookHref(x.e, f) : "#ex/" + encodeURIComponent(x.e.name)}">${im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(x.e.name)}</b>${why ? `<small>${why}</small>` : ""}${tail}</span></a>
+    ${inToday(key) ? `<a class="btn sm" href="#today" style="color:var(--ok)" aria-label="${esc(key)} 오늘 루틴에 들어 있음">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(x.e.name)}|${esc(n)}" aria-label="${esc(key)} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>`;
+}
+function bdDetail(C, k){
+  const r = BODY.BY[k], x = C.state[k], R = C.rec(true).find(y => y.k === k), D1 = C.days.filter(d => d.reg[k]).slice(0, 3);
+  const line = d => { const L = d.list.filter(b => b.mus && b.mus.main.concat(b.mus.also).includes(k)); return `<li>${esc(bdMd(d.day))} — ${L.map(b => `${esc(b.ex)} ${b.n}세트${b.mus.main.includes(k) ? "" : " (같이 씀)"}`).join(" · ")}</li>`; };
+  return `<div class="bd-det" id="bd-det"><div class="row"><h3>${esc(r.name)}</h3><span class="pill">${BD_ST[x.st]}</span><span class="sp"></span><a class="btn sm" href="#body" aria-label="${esc(r.name)} 자세히 닫기">닫기</a></div>
+    ${x.st === "none" ? `<p class="small muted" style="margin-top:6px">최근 28일에 적힌 기록이 없어요.</p>` : `<div class="bd-meter" role="img" aria-label="회복 ${x.pct}% 추정"><i class="${x.st}" style="width:${x.pct}%"></i></div><p class="small">회복 ${x.pct}% <span class="muted">(추정)</span>${x.left ? ` · 약 ${x.left}시간 뒤 다 쉬어요` : ""} · 최근 7일 ${bdN(x.s7)}세트</p>`}
+    ${D1.length ? `<ul class="how small" style="margin-top:6px">${D1.map(line).join("")}</ul>` : ""}
+    <p class="small" style="margin-top:10px"><b>${x.st === "rest" || x.st === "near" ? "다 쉬면 할 운동" : "지금 하기 좋은 운동"}</b></p>
+    ${R && R.ex.length ? R.ex.slice(0, 4).map(y => bdExRow(y, k)).join("") : `<p class="small muted">운동 사전에 이 부위를 주로 쓰는 운동이 아직 없어요.</p>`}</div>`;
+}
+function bdRec(C){
+  const R = C.rec(false).filter(x => x.ex.length), none = BODY.REG.filter(r => C.state[r.k].st === "rest" || C.state[r.k].st === "near");
+  const one = x => { const s = C.state[x.k]; return `<div class="bd-rec"><h3><a href="${bdHref(x.k)}" style="color:inherit">${esc(BODY.BY[x.k].name)}</a><small>${s.st === "none" ? "28일 기록 없음" : `${bdAgo(s.last)}일 쉼`}${x.run ? ` · <span class="bd-old">이틀 동안 ${C.legKm}km 달림 — 가볍게</span>` : ""}</small></h3>${x.ex.slice(0, 2).map(y => bdExRow(y)).join("")}</div>`; };
+  return `<section class="card" id="bd-rec"><h2 style="margin:0">오늘 추천 운동</h2><p class="small muted" style="margin-top:4px">다 쉰 부위를 오래 쉰 차례로 — ★ 자세와 해 본 운동이 먼저예요.${none.length ? ` 지금 쉬는 부위: ${esc(none.map(r => r.name).join(" · "))}` : ""}</p>
+    ${C.gaps.length ? `<p class="small bd-old" style="margin-top:6px">${esc(C.gaps.map(g => bdMd(g.day)).join(" · "))} 기록이 덜 적힌 것 같아요 — 그날 한 부위가 추천에 섞일 수 있어요.</p>` : ""}
+    ${R.length ? R.slice(0, 4).map(one).join("") + (R.length > 4 ? `<details style="margin-top:10px"><summary class="small muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">다른 쉰 부위 ${R.length - 4}곳 더 보기</summary>${R.slice(4).map(one).join("")}</details>` : "") : `<p class="empty">${exs().length ? "지금은 다 쉰 부위가 없어요. 오늘은 쉬거나 가볍게 달려요." : "운동 사전을 불러오는 중이에요…"}</p>`}</section>`;
+}
+function bdRun(C){
+  if (!BD.g) return `<section class="card" id="bd-run"><h2>러닝</h2><p class="small muted">${BD.gErr ? "가민 기록을 못 읽었어요 — 맨 위 「다시 읽기」를 눌러 주세요." : BD.busy || !BD.at ? "가민 기록을 불러오는 중이에요…" : "가민 기록이 아직 없어요."}</p></section>`;
+  const W = BODY.weeks(C.acts, C.now, 8), mx = Math.max(1, ...W.map(w => w.km)), R = C.acts.filter(BODY.isRun), last = R[0];
+  return `<section class="card" id="bd-run"><h2 style="margin:0">러닝 · 최근 8주</h2>${last ? `<p class="small muted" style="margin-top:4px">마지막 러닝 ${esc(bdMd(last.date))}${bdOld(last.date, 7)} · 막대는 한 주(월~일) 거리 km</p>
+    <div class="bd-bars" role="img" aria-label="${esc(W.map(w => w.wk.slice(5).replace("-", "/") + " 주 " + w.km + "km").join(", "))}">${W.map((w, i) => `<div title="${esc(w.wk)} 주 · ${w.km}km · ${w.n}번 · ${Math.round(w.min)}분"><b class="num">${w.km ? bdN(Math.round(w.km)) : 0}</b><i class="${w.km ? "" : "z"}" style="height:${w.km ? Math.max(4, Math.round(w.km / mx * 90)) : 2}px"></i><span>${i === 7 ? "이번" : (+w.wk.slice(5, 7)) + "/" + (+w.wk.slice(8))}</span></div>`).join("")}</div>
+    <table class="bd-tb"><thead><tr><th>날짜</th><th>거리</th><th>시간</th><th>1km당</th><th>심박</th></tr></thead><tbody>${R.slice(0, 7).map(a => `<tr><td>${esc(bdMd(a.date))}</td><td><b>${esc(bdN(+a.km || 0))}</b>km</td><td>${a.min ? Math.round(a.min) + "분" : "—"}</td><td>${BODY.pace(+a.km, +a.min) || "—"}</td><td>${a.hr ? esc(a.hr) : "—"}</td></tr>`).join("")}</tbody></table>` : `<p class="small muted">러닝 기록이 없어요.</p>`}</section>`;
+}
+function bdLift(C){
+  const L = C.days.filter(d => d.n || d.unk.length).slice(0, 6), g = d => C.acts.filter(a => BODY.isLift(a) && a.date === d).reduce((s, a) => s + (+a.min || 0), 0);
+  return `<section class="card" id="bd-lift"><div class="row"><h2 style="margin:0">근력한 날</h2><span class="sp"></span><a class="small" href="../home/#notes/cal">지난 날 기록 고치기 ›</a></div>
+    ${L.length ? L.map(d => { const P = [...new Set(BODY.REG.filter(r => d.reg[r.k] && d.reg[r.k].s >= 1).map(r => r.name))], m = g(d.day);
+      return `<div class="bd-day"><p><b>${esc(bdMd(d.day))}</b> <span class="small muted">${d.n}세트${m ? ` · 가민 ${Math.round(m)}분` : ""}</span></p>${d.list.length ? `<p class="small">${d.list.map(x => esc(x.ex) + " " + x.n).join(" · ")}</p>` : ""}${P.length ? `<p class="small muted">들어간 곳: ${esc(P.join(" · "))}</p>` : ""}${d.unk.length ? `<p class="small bd-old">부위를 모르는 기록(계산에 안 넣음): ${esc([...new Set(d.unk)].join(" · "))}</p>` : ""}</div>`; }).join("") : `<p class="small muted" style="margin-top:8px">최근 28일에 적힌 근력 기록이 없어요.</p>`}</section>`;
+}
+function bdGarmin(){
+  const G = BD.g; if (!G) return "";
+  const last = (Array.isArray(G.days) ? G.days : []).filter(d => d && d.d).sort((a, b) => b.d.localeCompare(a.d))[0], now = G.now || {}, T = [], t = (l, v, u, s) => T.push(`<div class="bd-t"><span>${l}</span><b class="num">${v} <small>${u}</small></b><span>${s || ""}</span></div>`);
+  if (last) { const at = esc(bdMd(last.d)) + bdOld(last.d, 2);
+    if (last.sleep != null || last.sleepMin) t("수면", last.sleep != null ? esc(last.sleep) : "—", "점", (last.sleepMin ? Math.floor(last.sleepMin / 60) + "시간 " + Math.round(last.sleepMin % 60) + "분 · " : "") + at);
+    if (last.hrvW || last.hrv) t("HRV (심장 박동 간격)", esc(last.hrvW || last.hrv), "ms", at);
+    if (last.rhr) t("안정 심박", esc(last.rhr), "bpm", at); }
+  const rd = now.readiness; if (rd && rd.score != null) t("트레이닝 준비", esc(rd.score), "점", rd.at ? esc(bdMd(String(rd.at).slice(0, 10))) + bdOld(rd.at, 2) : "날짜 모름");
+  return T.length ? `<section class="card" id="bd-garmin"><h2>가민 몸 상태</h2><div class="bd-tiles">${T.join("")}</div><p class="small muted" style="margin-top:8px">가민에서 마지막으로 받은 날의 값이에요 — 위 회복 계산에는 넣지 않아요.</p></section>` : "";
+}
+function renderBody(name){
+  const head = `<section class="card"><h2 style="margin:0 0 10px">💪 내 몸</h2>`;
+  if (!db) return `${head}<p class="empty">${loaded ? "로그인하면 운동 · 러닝 기록으로 몸 상태를 보여 줘요." : "불러오는 중이에요…"}</p></section>`;
+  const C = bdCalc(), sel = (BODY.REG.find(r => r.name === name) || {}).k || "", empty = !BD.at && !Object.keys(BD.h.days).length;
+  const bad = [BD.miss ? `운동 기록 ${BD.miss}일` : "", RT_ERR ? "오늘 운동 기록" : "", BD.gErr ? "가민 기록" : "", BD.mErr ? "체중 · 턱걸이" : ""].filter(Boolean);
+  const jump = (id, l) => `<a href="#" data-jump="${id}">${l}</a>`;
+  return `${head}${bdTiles(C)}
+      ${BD.busy ? `<p class="small muted" role="status" style="margin-top:8px">${BD.at || !empty ? "새 기록을 확인하는 중이에요…" : "최근 28일 기록을 불러오는 중이에요…"}</p>` : ""}
+      ${bad.length ? `<p class="small bd-old" role="alert" style="margin-top:8px">${bad.join(" · ")}을 못 읽었어요 — 아래 값이 모자랄 수 있어요. <button type="button" class="btn sm" data-bdload="1">다시 읽기</button></p>` : ""}
+      <div class="parts">${jump("bd-map", "근육")}${jump("bd-rec", "추천 운동")}${jump("bd-run", "러닝")}${jump("bd-lift", "근력한 날")}${BD.g ? jump("bd-garmin", "가민") : ""}${!BD.busy && !bad.length ? `<button type="button" class="btn sm" data-bdload="1">↻ 새로 읽기</button>` : ""}</div></section>
+    ${C.gaps.length ? `<section class="card bd-warn" id="bd-gap"><p><b>빠진 운동 기록이 있는 것 같아요</b></p>${C.gaps.map(g => `<p class="small">${esc(bdMd(g.day))} — 가민 근력 ${Math.round(g.min)}분, 적힌 세트 ${g.app}개</p>`).join("")}<p class="small muted" style="margin-top:4px">그날 한 종목을 적으면 회복 · 추천이 맞아져요.</p><div class="btns" style="margin-top:8px"><a class="btn sm" href="../home/#notes/cal">Brainy 홈에서 그날 기록 적기</a></div></section>` : ""}
+    ${empty ? `<section class="card"><p class="empty">${BD.busy ? "기록을 불러오면 근육 그림이 떠요…" : "운동 기록을 아직 못 읽었어요."}</p></section>` : bdMapHtml(C, sel) + bdRec(C)}
+    ${bdRun(C)}${empty ? "" : bdLift(C)}${bdGarmin()}`;
+}
+/* 옆 창 · 같이 하기에 보내는 몸 상태 글 — 이 화면을 한 번이라도 열어 읽은 뒤에만 */
+function bdText(){
+  if (!BD.at) return ""; const C = bdCalc(), by = s => BODY.REG.filter(r => C.state[r.k].st === s).map(r => r.name).join(", ") || "없음";
+  return `## 내 몸 (적은 세트로 어림한 추정)\n- 쉬는 중: ${by("rest")} · 거의 회복: ${by("near")}\n- 운동 가능: ${by("ok")} · 28일 기록 없음: ${by("none")}\n- 이틀 러닝 ${C.legKm}km${C.gaps.length ? "\n- 덜 적힌 날: " + C.gaps.map(g => g.day + " 가민 " + Math.round(g.min) + "분 / " + g.app + "세트").join(", ") : ""}`;
+}
+
 
 /* 다른 부분(카메라 pose-cam.js · Brainy 연결 pose-brainy.js)이 쓰는 창구 */
 window.PS_APP = { dayKey, data: () => D, plan: () => PLAN, logs: () => LOGS, route, exOf, formOf, itemOf, judge, tgtHtml, render, db: () => db, uid, imgOf,
-  todayRows: woRows, todayRow: (name, form) => woRows().find(r => r.ex === camRowName(name, form)) || null, todaySets: ex => woSetsOf(ex).map(setLab),
+  bodyText: () => bdText(), todayRows: woRows, todayRow: (name, form) => woRows().find(r => r.ex === camRowName(name, form)) || null, todaySets: ex => woSetsOf(ex).map(setLab),
   rowKey, camRowName, todayItem: ex => extraOf(ex),
   pref: () => PREF, fnm, exOptions, partOf, partLab, byPart, vexs, vforms, camForm, isFav, isFF, favForms, descHtml, camKeys, driver, CAMK, PRAISE, angWord,
   rtList: () => RT_LIST, rtCustom, rtOf, rtCountOf, rtDay: () => RT_DAY, rtReady: () => RT_READY, setRtDay: b => { RT_DAY = b; RT_DAY_KEY = dayKey(); }, loadRoutines,
@@ -7857,8 +8027,8 @@ async function init(){
   db.doc("ps.data/info").onSnapshot(s => { INFO = s.exists ? s.data() : null; safeRender(); }, () => {});
   db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) PREF = Object.assign({ hidden: [] }, v); if (route().v === "go") goPaintPick(); safeRender(); }   /* 카운팅 찾기 칸에 쓰는 중이면 결과 칸만 */, () => {});
   listenPlan(); setInterval(listenPlan, 60000);   // 자정이 지나면 새 날
-  loadRoutines(); goLoadLists(); if (route().v === "go") goLoadHist();   /* 지난 무게 · 횟수는 카운팅을 열 때만 읽는다 */
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); if (route().v === "go") { goLoadLists(); goLoadHist(); } } });
+  loadRoutines(); goLoadLists(); if (route().v === "go") goLoadHist(); if (route().v === "body") bodyLoad();   /* 지난 무게 · 횟수는 카운팅을 열 때만 읽는다 */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); const v = route().v; if (v === "go" || v === "today") goLoadLists(); if (v === "go") goLoadHist(); if (v === "body") bodyLoad(); } });
   db.collection("ps.log").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LOGS = m; if (route().v !== "cam") safeRender(); }   /* 내 기록은 오늘 · 운동 화면에도 뜬다 */, () => {});
 }
 init();
@@ -10079,7 +10249,7 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
     editNote: "이 창은 앱 오류를 고치는 곳이에요. 오늘 운동 정하기·자세 묻기는 화면 본문의 「같이 하기」 칸에서 해요.",
     rules: function () {
       return ["[운동 자세 — 이 창은 오류·고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」)]",
-        "- 앱 원본: ~/Downloads/brainy-today/src/pose.html · pose-cam.js · pose-brainy.js, 맥 동기화: 볼트 .claude/scripts/pose_app.py. 프로젝트: 에이전트 볼트 프로젝트/운동 자세.",
+        "- 앱 원본: ~/Downloads/brainy-today/src/pose.html · pose-cam.js · pose-body.js(내 몸 화면) · body-load.js(회복 계산) · pose-brainy.js, 맥 동기화: 볼트 .claude/scripts/pose_app.py. 프로젝트: 에이전트 볼트 프로젝트/운동 자세.",
         "- 판정 기준의 정본은 볼트 2_LLMWiki/wiki/신체 운동 페이지 「## 자세 기준 데이터」. 기준을 코드에 넣지 않는다.",
         "- 고치기는 앱 규칙(에이전트 볼트 부서/개발팀/앱 규칙.md)대로 — 고친 뒤 app-verifier 검증, 배포 전에 동욱 확인.",
         "- 말은 짧게: 결론 한 줄 → 목록 → 다음 한 걸음."].join("\n");
@@ -10107,13 +10277,14 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
           L.push("- " + String(x.at).slice(0, 16) + " " + x.ex + " · " + (x.form || "기준 없음") + " " + x.okN + "/" + x.n + ": " + (x.reps || []).map(function (q) { return (q.a ? Object.keys(q.a).map(function (k) { return k + q.a[k]; }).join("/") : q.fk + "/" + q.rk + "/" + q.tr) + " " + (q.why || q.lv); }).join(", "));
         });
       }
+      var bt = a.bodyText && a.bodyText(); if (bt) L.push(bt);
       L.push("- 앱 저장소: ps.data/main (맥 동기화가 올림 — 직접 쓰지 않는다) · checks/<날짜>.woPlan · notes.workout (Brainy 홈과 같은 오늘 루틴 · 세트 기록) · ps.plan/<날짜>(운동별 기준 자세 · 목표 횟수) · ps.pref/main (★ 내 자세 ffav = 운동|자세 목록 · 숨기기 hidden) · ps.log (세트 기록 → 볼트 4_Outputs/운동 자세 앱/자세 기록.md)");
       return L.join("\n");
     },
     tools: [
-      { name: "ps_open", description: "운동 자세 앱 화면을 연다. view: book(교과서 — 첫 화면, name 이 있으면 그 운동 첫 자세) · today(오늘) · go(카운팅 — 목록 골라 세기) · ex(운동 사전 — name 이 있으면 그 운동) · cam(카메라 고르기) · log(기록).",
-        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["book", "today", "go", "ex", "cam", "log"] }, name: { type: "string" } }, required: ["view"] },
-        execute: function (i) { location.hash = i.view + ((i.view === "ex" || i.view === "book") && i.name ? "/" + encodeURIComponent(i.name) : ""); return i.view; } }
+      { name: "ps_open", description: "운동 자세 앱 화면을 연다. view: book(교과서 자세 쪽 — 첫 화면, name 이 있으면 그 운동 첫 자세) · info(교과서 정보 글 — name 이 있으면 그 글) · today(루틴 · 즐겨찾기 — 오늘 루틴 · 내 루틴 · ★ 자세 관리) · body(내 몸 — 근육 회복 · 추천 운동 · 러닝, name 이 있으면 그 부위: 광배 · 전완 · 어깨 측면 …) · go(카운팅 — 목록 골라 세기) · ex(운동 사전 — name 이 있으면 그 운동) · cam(카메라 고르기) · log(기록).",
+        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["book", "info", "today", "go", "ex", "body", "cam", "log"] }, name: { type: "string" } }, required: ["view"] },
+        execute: function (i) { location.hash = i.view + (["ex", "book", "info", "body"].indexOf(i.view) >= 0 && i.name ? "/" + encodeURIComponent(i.name) : ""); return i.view; } }
     ]
   };
 })();

@@ -294,7 +294,7 @@ body:has(> #bc-top) .brand h1{flex:none;white-space:nowrap}
   body>#bc-top .be-top{min-width:0;max-width:100%;padding:4px 8px;overflow:hidden;text-overflow:ellipsis}
 }
 /* 교과서 — 첫 화면. 목차(부위 → 운동 → 자세) · 한 자세 = 한 쪽(사진 → 읽기 → 이 자세로 운동). 테두리 대신 여백 · 큰 사진 · 아래 고정 단추 하나 (2026-12-18) */
-body[data-view="book"] .wrap{max-width:1120px}
+body[data-view="book"] .wrap,body[data-view="find"] .wrap{max-width:1120px}
 .bk{display:flex;flex-direction:column;gap:12px;min-width:0}
 .bk .card{border-color:transparent;border-radius:20px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .bk-page{display:flex;flex-direction:column;gap:12px;min-width:0}
@@ -585,6 +585,7 @@ span.go-star{display:inline-block;width:44px}
 @media (max-width:360px){.go-rc{margin-left:0}.go-tab{font-size:13px}}
 @media (max-width:374px){.go-rb{gap:2px}.go-big b{font-size:88px}.go-pm>.btn{min-width:52px}}
 /*@include work.css*/
+/*@include pose-body.css*/
 </style>
 
 <div class="wrap">
@@ -593,13 +594,13 @@ span.go-star{display:inline-block;width:44px}
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 교과서 = 첫 화면, 자세를 한 쪽씩 읽고 바로 그 자세로 운동 (2026-12-18) · 오늘 = 할 운동·세트·횟수 · 카운팅 = 가운데, 목록을 골라 바로 세기 (2026-12-24) · 운동 = 위키 운동 사전 · 정보 정리 = 자세로 못 담은 볼트 위키 글 (2026-12-11 — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서) -->
+<!-- 아래 탭: 교과서 = 첫 화면, 자세 쪽 + 정보 글(옛 「정보 정리」 탭 — 2026-12-28 하나로) · 루틴·★ = 오늘 루틴 · 내 루틴 · ★ 자세 관리(주소는 그대로 #today) · 카운팅 = 가운데, 목록을 골라 바로 세기 (2026-12-24) · 운동 = 위키 운동 사전 · 내 몸 = 근육 회복 · 추천 · 러닝 대시보드 (2026-12-28) — 카메라는 자세 카드에서, 기록은 운동 화면 「내 기록」에서 -->
 <nav id="tabbar" aria-label="화면">
   <a href="#book" data-v="book"><span aria-hidden="true">📖</span>교과서</a>
-  <a href="#today" data-v="today"><span aria-hidden="true">☀︎</span>오늘</a>
+  <a href="#today" data-v="today"><span aria-hidden="true">★</span>루틴·★</a>
   <a href="#go" data-v="go"><span aria-hidden="true">🔢</span>카운팅<i class="go-dot" aria-hidden="true"></i></a>
   <a href="#ex" data-v="ex"><span aria-hidden="true">🗂</span>운동</a>
-  <a href="#info" data-v="info"><span aria-hidden="true">📚</span>정보 정리</a>
+  <a href="#body" data-v="body"><span aria-hidden="true">💪</span>내 몸</a>
 </nav>
 
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 */
@@ -613,6 +614,8 @@ span.go-star{display:inline-block;width:44px}
 VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ · pose/) — 받침은 저장소 맨 위 */
 /*@include pose-vid.js*/
 /*@include home-routine.js*/
+/*@include body-load.js*/
+/*@include body-map.js*/
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
 /*@include work-talk.js*/
@@ -822,7 +825,7 @@ function fetchInfo(x){
 }
 const irow = x => `<div class="exrow"><a class="ex item info" href="#info/${encodeURIComponent(x.id)}"><div><h3>${esc(iname(x))}</h3><p class="small muted">${[isVidInfo(x) ? "" : x.page || "글", x.sub].filter(Boolean).map(esc).join(" · ")}${x.tldr ? (isVidInfo(x) && !x.sub ? "" : " — ") + esc((t => t.length > 90 ? t.slice(0, 90) + "…" : t)(x.tldr.replace(/\*\*|\[\[|\]\]/g, "").replace(/\|[^|]*$/, ""))) : ""}</p></div></a>
   <div class="side"><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div></div>`;
-/* 정보 정리 검색 — 글 이름 · 요약 · 갈래 · 부위 · 이어진 운동 · 소제목/굵은 말(kw)에서 찾는다. 띄어쓰기는 무시, 낱말마다 다 들어 있어야 (2026-12-11 동욱 「정보 정리는 내가 검색 해서 찾을 수 있게」) */
+/* 교과서 찾기 — 자세 쪽과 정보 글을 한 번에(2026-12-28 「교과서와 정보정리는 하나로」). 글 이름 · 요약 · 갈래 · 부위 · 이어진 운동 · 소제목/굵은 말(kw)에서 찾는다. 띄어쓰기는 무시, 낱말마다 다 들어 있어야 (2026-12-11 동욱 「정보 정리는 내가 검색 해서 찾을 수 있게」) */
 let IQ = "";
 const inorm = t => String(t || "").toLowerCase().replace(/\s+/g, "");
 function isearch(q){
@@ -832,29 +835,37 @@ function isearch(q){
   const sc = (name, hay) => { const n = W.filter(w => hay.includes(w)).length; return n ? n * 10 + W.filter(w => inorm(name).includes(w)).length : 0; };
   const I0 = infos().map(x => [x, sc(iname(x), inorm([iname(x), x.tldr, x.page, x.part, x.sub, (x.ex || []).join(" "), x.kw].join(" ")))]).filter(z => z[1]);
   const E0 = vexs().map(e => [e, sc(e.name, inorm([e.name, e.part, e.sub].join(" ")))]).filter(z => z[1]);   // 운동은 이름 · 부위로만
-  const full = W.length * 10, all = A => A.filter(z => z[1] >= full), part = !all(I0).length && !all(E0).length;
+  const F0 = vexs().flatMap(e => vforms(e).map(f => [{ e, f }, sc(fnm(f), inorm([e.name, e.part, e.sub, fnm(f), f["타깃"], f["형"], f.tag].join(" ")))])).filter(z => z[1]);
+  const full = W.length * 10, all = A => A.filter(z => z[1] >= full), part = !all(I0).length && !all(E0).length && !all(F0).length;
   const by = (a, b) => (b[1] - a[1]) || (isIF(b[0].id) - isIF(a[0].id)) || (isVidInfo(a[0]) - isVidInfo(b[0]));
-  return { part, I: (part ? I0 : all(I0)).sort(by).map(z => z[0]), E: (part ? E0 : all(E0)).sort((a, b) => b[1] - a[1]).map(z => z[0]) };
+  return { part, I: (part ? I0 : all(I0)).sort(by).map(z => z[0]), E: (part ? E0 : all(E0)).sort((a, b) => b[1] - a[1]).map(z => z[0]).filter(e => !vforms(e).length), F: (part ? F0 : all(F0)).sort((a, b) => b[1] - a[1]).map(z => z[0]) };
 }
 function infoResults(){
   const R = isearch(IQ);
-  if (!R) return infoBody();
+  if (!R) return lsGet("ps.bkmode", "pose") === "info" ? infoBody() : bookBody({ v: "book", name: "" });
+  const frowK = ({ e, f }) => `<a class="ex item info" href="${bookHref(e, f)}"><h3>${isFF(e.name, f["이름"]) ? "★ " : ""}${esc(fnm(f))}</h3><p class="small muted">${esc(e.name)} · ${esc(musLab(e, f))}</p></a>`;
   const irowK = x => irow(x).replace('<p class="small muted">', `<p class="small muted">${isVidInfo(x) ? "영상 요약 · " : ""}`);
-  return `${R.part && (R.I.length || R.E.length) ? `<p class="small muted" style="margin:0 6px 10px">낱말이 다 든 것은 없어요 — 일부만 맞는 것을 보여 줘요.</p>` : ""}${R.E.length ? `<section class="card exs"><h2>운동 · ${R.E.length}</h2>${R.E.slice(0, 8).map(e => `<a class="ex item info" href="#ex/${encodeURIComponent(e.name)}"><h3>${esc(e.name)}</h3><p class="small muted">${esc(partLab(e))}</p></a>`).join("")}</section>` : ""}
-    <section class="card exs"><h2>정보 · ${R.I.length}</h2>${R.I.length ? R.I.slice(0, 60).map(irowK).join("") : `<p class="empty">「${esc(IQ.trim())}」 — 찾는 글이 없어요. 낱말을 줄여 보세요.</p>`}${R.I.length > 60 ? `<p class="small muted">60개까지 보여요 — 낱말을 더 넣어 좁혀요.</p>` : ""}</section>`;
+  return `${R.part && (R.I.length || R.E.length || R.F.length) ? `<p class="small muted" style="margin:0 6px 10px">낱말이 다 든 것은 없어요 — 일부만 맞는 것을 보여 줘요.</p>` : ""}${R.F.length ? `<section class="card exs"><h2>자세 · ${R.F.length}</h2>${R.F.slice(0, 8).map(frowK).join("")}${R.F.length > 8 ? `<details><summary class="small muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">자세 ${Math.min(R.F.length, 60) - 8}개 더 보기</summary>${R.F.slice(8, 60).map(frowK).join("")}</details>${R.F.length > 60 ? `<p class="small muted">60개까지 보여요 — 낱말을 더 넣어 좁혀요.</p>` : ""}` : ""}</section>` : ""}${R.E.length ? `<section class="card exs"><h2>운동 · ${R.E.length}</h2>${R.E.slice(0, 8).map(e => `<a class="ex item info" href="#ex/${encodeURIComponent(e.name)}"><h3>${esc(e.name)}</h3><p class="small muted">${esc(partLab(e))}</p></a>`).join("")}</section>` : ""}
+    <section class="card exs"><h2>정보 글 · ${R.I.length}</h2>${R.I.length ? R.I.slice(0, 60).map(irowK).join("") : `<p class="empty">「${esc(IQ.trim())}」 — 찾는 글이 없어요. 낱말을 줄여 보세요.</p>`}${R.I.length > 60 ? `<p class="small muted">60개까지 보여요 — 낱말을 더 넣어 좁혀요.</p>` : ""}</section>`;
 }
+/* 교과서 머리 줄 — 자세 쪽 | 정보 글 고르기 + 찾기 하나. 찾기에 쓰면 #find 로(뒤로 가면 보던 쪽), 결과는 아래 #ires 만 바꾼다(한글 조합이 안 끊기게) */
+function bookTop(on){
+  const b = (k, l) => `<button type="button" role="tab" data-bkm="${k}" class="${on === k ? "on" : ""}" aria-selected="${on === k}">${l}</button>`;
+  return `<div class="bktop"><div class="seg" role="tablist" aria-label="교과서">${b("pose", "자세")}${b("info", "정보 글")}</div><input id="iq" type="search" enterkeyhint="search" autocomplete="off" placeholder="🔎 찾기" aria-label="교과서 찾기 — 자세 · 정보 글" value="${esc(on === "find" ? IQ : "")}"></div>`;
+}
+function renderFind(){ return `${bookTop("find")}<div id="ires">${infoResults()}</div>`; }
 function renderInfoList(){
-  const head = `<section class="card"><h2 style="margin:0 0 4px">📚 정보 정리</h2><p class="small muted" style="margin:0 0 10px">영상에서 자세 카드로 못 담은 것 — 원리 · 루틴 · 영상 요약. 볼트 위키 「신체」 글 그대로예요(고치는 건 위키에서).</p>
-    <input id="iq" type="search" enterkeyhint="search" autocomplete="off" placeholder="검색 — 예: 견갑, 황철순, 랫풀다운" aria-label="정보 정리 검색" value="${esc(IQ)}" style="width:100%;min-height:44px;font-size:16px"></section>`;
-  if (!infos().length) return `${head}<section class="card"><p class="empty">${INFO ? "운동 정보 글이 아직 없어요." : "운동 정보를 불러오는 중이에요…"}</p></section>`;
-  return `${head}<div id="ires">${infoResults()}</div>`;
+  lsPut("ps.bkmode", "info");
+  if (!infos().length) return `${bookTop("info")}<div id="ires"><section class="card"><p class="empty">${INFO ? "정보 글이 아직 없어요." : "정보 글을 불러오는 중이에요…"}</p></section></div>`;
+  return `${bookTop("info")}<div id="ires">${infoBody()}</div>`;
 }
 function infoBody(){
   const kind = lsGet("ps.infokind", "doc"), L = infos().filter(x => kind === "vid" ? isVidInfo(x) : !isVidInfo(x)), F = infos().filter(x => isIF(x.id)).sort(ilaterFav);
   const nV = infos().filter(isVidInfo).length, G = {};
   L.forEach(x => (G[igroup(x)] = G[igroup(x)] || []).push(x));
   const order = Object.keys(G).sort((a, b) => ((PORDER.indexOf(a) + 1) || 99) - ((PORDER.indexOf(b) + 1) || 99));
-  return `<section class="card"><p class="small muted" style="margin:0 0 8px">☆ 를 누르면 맨 위에 모여요.</p>
+  if (!infos().length) return `<section class="card"><p class="empty">${INFO ? "정보 글이 아직 없어요." : "정보 글을 불러오는 중이에요…"}</p></section>`;
+  return `<section class="card"><p class="small muted" style="margin:0 0 8px">자세 쪽에 못 담은 원리 · 루틴 · 영양 · 영상 요약이에요(볼트 위키 그대로). ☆ 를 누르면 맨 위에 모여요.</p>
       <div class="seg" role="tablist"><button type="button" role="tab" data-ikind="doc" class="${kind !== "vid" ? "on" : ""}" aria-selected="${kind !== "vid"}">정리 글 ${infos().length - nV}</button><button type="button" role="tab" data-ikind="vid" class="${kind === "vid" ? "on" : ""}" aria-selected="${kind === "vid"}">영상·글 요약 ${nV}</button></div>
       ${order.length > 1 ? `<div class="parts" style="margin-top:10px">${order.map(g => `<a href="#" data-jump="ig-${WT.hid(g)}">${esc(g)} ${G[g].length}</a>`).join("")}</div>` : ""}</section>
     ${F.length ? `<section class="card exs"><h2>★ 내가 ★ 한 글 · ${F.length}</h2>${F.map(irow).join("")}</section>` : ""}
@@ -862,16 +873,16 @@ function infoBody(){
 }
 function renderInfo(id){
   const x = infoOf(id);
-  if (!x) return `<section class="card"><p class="empty">${INFO ? "그 글을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#info">← 정보 정리</a></div></section>`;
+  if (!x) return `<section class="card"><p class="empty">${INFO ? "그 글을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#info">← 교과서 · 정보 글</a></div></section>`;
   fetchInfo(x); const b = INFO_BODY[x.key], E = (x.ex || []).filter(n => exOf(n));
-  return `<section class="card"><p class="small" style="margin:0"><a href="#info">← 정보 정리</a></p>
+  return `<section class="card"><p class="small" style="margin:0"><a href="#info">← 교과서 · 정보 글</a></p>
       <div class="fhead" style="margin-top:4px"><h3 style="font-size:20px">${esc(iname(x))}</h3><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div>
       <p style="margin-top:4px"><span class="pill">${esc(igroup(x))}${x.sub ? " · " + esc(x.sub) : ""}</span> <span class="pill">${esc(x.page || "글")}</span></p>
       ${x.tldr ? `<p class="muted" style="margin-top:8px">${inline(x.tldr)}</p>` : ""}
-      ${x.src ? `<p class="small" style="margin-top:6px">${ytParse(x.src) ? playBtn("btn primary sm", "▶ 원본 영상 이 앱에서 재생", `${iname(x)} 원본 영상을 이 앱에서 재생`, { url: x.src, title: iname(x), sub: "정보 정리 원본" }) + " " : ""}<a href="${esc(x.src)}" target="_blank" rel="noopener">원본 보기 ↗</a></p>` : ""}
-      ${x.tldr ? `<div class="btns" style="margin-top:6px">${LN.btn({ t: iname(x), flow: String(x.tldr).replace(/\*\*|`/g, ""), src: "정보 정리 · " + iname(x), why: "운동할 때 이 원리가 바로 떠오르게", ask: "「" + iname(x) + "」 요지를 내 말로 설명해 봐" }, "📒 요약을 학습 노트로")}</div>` : ""}
+      ${x.src ? `<p class="small" style="margin-top:6px">${ytParse(x.src) ? playBtn("btn primary sm", "▶ 원본 영상 이 앱에서 재생", `${iname(x)} 원본 영상을 이 앱에서 재생`, { url: x.src, title: iname(x), sub: "정보 글 원본" }) + " " : ""}<a href="${esc(x.src)}" target="_blank" rel="noopener">원본 보기 ↗</a></p>` : ""}
+      ${x.tldr ? `<div class="btns" style="margin-top:6px">${LN.btn({ t: iname(x), flow: String(x.tldr).replace(/\*\*|`/g, ""), src: "교과서 정보 글 · " + iname(x), why: "운동할 때 이 원리가 바로 떠오르게", ask: "「" + iname(x) + "」 요지를 내 말로 설명해 봐" }, "📒 요약을 학습 노트로")}</div>` : ""}
       ${E.length ? `<p class="small muted" style="margin:10px 0 4px">이 글과 이어진 운동 ${E.length}</p><div class="btns" style="margin-top:0">${E.slice(0, 12).map(n => `<a class="btn sm" href="#ex/${encodeURIComponent(n)}">${esc(n)}</a>`).join("")}${E.length > 12 ? `<span class="small muted">외 ${E.length - 12}</span>` : ""}</div>` : ""}</section>
-    <section class="card md" data-learnpick data-learntitle="${esc(iname(x))}" data-learnsrc="${esc("정보 정리 · " + iname(x))}">${typeof b === "string" && b ? LN.HINT.replace("<p ", '<p style="margin:0 0 8px" ') : ""}${b === undefined || b === "" ? `<p class="muted">본문을 불러오는 중이에요…</p>` : b === null ? `<p class="muted">본문을 못 불러왔어요. 맥 동기화가 아직 안 올렸거나 연결이 끊겼어요.</p>` : mdSecs(b)}
+    <section class="card md" data-learnpick data-learntitle="${esc(iname(x))}" data-learnsrc="${esc("교과서 정보 글 · " + iname(x))}">${typeof b === "string" && b ? LN.HINT.replace("<p ", '<p style="margin:0 0 8px" ') : ""}${b === undefined || b === "" ? `<p class="muted">본문을 불러오는 중이에요…</p>` : b === null ? `<p class="muted">본문을 못 불러왔어요. 맥 동기화가 아직 안 올렸거나 연결이 끊겼어요.</p>` : mdSecs(b)}
       <p class="small muted" style="margin-top:10px">정본: 볼트 위키 「신체/${esc(x.id)}」 · 갱신 ${esc(x.updated || "—")}</p></section>`;
 }
 /* 운동 화면 「정리」 칸 위 — 이 운동과 이어진 운동 정보(★ 먼저 · 이 운동에 가까운 글 먼저) */
@@ -1103,7 +1114,7 @@ function woRowHtml(r, i, next){
   const fo = pe && R.form && formOf(pe, R.form), see = pe ? (fo ? formHref(pe, fo) : "#ex/" + encodeURIComponent(pe.name)) : "";
   const chips = Array.from({ length: Math.max(r.sets, es.length) }, (_, j) => es[j] ? `<span class="wo-set d">${j + 1} · ${esc(setLab(es[j]))}</span>` : `<span class="wo-set">${j + 1}세트</span>`).join("");
   return `<div class="item wo-row${i === next ? " next" : ""}">
-    <h3>${esc(ex)} <span class="muted small num">${r.done}/${r.sets} 세트${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>${r.full ? ' <span class="pill" style="color:var(--ok);border-color:var(--ok)">끝</span>' : ""}</h3>
+    <h3>${esc(ex)} ${pe ? `<span class="mus">${esc(musLab(pe, fo))}</span> ` : ""}<span class="muted small num">${r.done}/${r.sets} 세트${it && it.reps ? " · 목표 " + it.reps + "회" : ""}</span>${r.full ? ' <span class="pill" style="color:var(--ok);border-color:var(--ok)">끝</span>' : ""}</h3>
     <div class="wo-sets" aria-label="${k} 기록한 세트 ${es.length}개 · 목표 ${r.sets}세트">${chips}</div>
     <div class="wo-in">
       <div class="wo-num"><button type="button" class="btn sm" data-wostep="kg|-1|${k}"${dis} aria-label="${k} 중량 1kg 빼기">−</button><label><input type="number" inputmode="decimal" min="0" max="500" step="0.5" data-woin="kg|${k}" value="${esc(v.kg)}" placeholder="맨몸" aria-label="${k} 중량 kg (맨몸이면 비움)">kg</label><button type="button" class="btn sm" data-wostep="kg|1|${k}"${dis} aria-label="${k} 중량 1kg 더하기">＋</button></div>
@@ -1133,14 +1144,17 @@ function renderToday(){
     : RT_ERR ? `<p class="small muted" role="alert" style="margin-top:6px">Brainy 홈 오늘 기록을 못 읽었어요 — 읽기 전엔 저장하지 않아요. <button type="button" class="btn sm" data-rtreload="1">다시 읽기</button></p>`
     : !woReady() ? `<p class="small muted" role="status" style="margin-top:6px">Brainy 홈 오늘 기록을 불러오는 중이에요…</p>`
     : `<p class="small muted" style="margin-top:4px">Brainy 홈 「운동」과 같은 루틴이에요 — 세트를 체크하면 홈 운동 기록(볼트 건강 노트)에 바로 들어가요.${WO_BUSY ? " · 저장하는 중…" : ""}</p>`;
-  return `<section class="card" id="wo-today"><div class="row"><h2 style="margin:0">📋 오늘 · ${D0.getMonth() + 1}월 ${D0.getDate()}일 (${wd}) 운동 루틴</h2><span class="sp"></span>${pr ? `<span class="small muted num">${pr.doneSets}/${pr.totalSets} 세트</span>` : ""}</div>
+  const jump = (id, l) => `<a href="#" data-jump="${id}">${l}</a>`;
+  return `<section class="card"><h2 style="margin:0">★ 루틴 · 즐겨찾기</h2><div class="parts">${jump("wo-today", "오늘 루틴")}${jump("my-rt", "내 루틴")}${jump("my-fav", "★ 자세")}${jump("wo-add", "운동 넣기")}${jump("pose-rt", "습관 루틴")}</div></section>
+    <section class="card" id="wo-today"><div class="row"><h2 style="margin:0">📋 오늘 · ${D0.getMonth() + 1}월 ${D0.getDate()}일 (${wd}) 운동 루틴</h2><span class="sp"></span>${pr ? `<span class="small muted num">${pr.doneSets}/${pr.totalSets} 세트</span>` : ""}</div>
       ${state}
       ${pr && pr.totalSets ? `<div class="prog" role="img" aria-label="목표 ${pr.totalSets}세트 중 ${pr.doneSets}세트"><i style="width:${Math.round(pr.doneSets / pr.totalSets * 100)}%"></i></div>` : ""}
-      ${R.length ? R.map((r, i) => woRowHtml(r, i, pr.next)).join("") : woReady() ? `<p class="empty">오늘 루틴이 비어 있어요.<br>아래 ★ 내 자세에서 「＋ 오늘」 · 「★ 모두 오늘 루틴으로」, 또는 「운동 넣기」에서 골라 바로 루틴으로 정해요.</p>` : ""}
+      ${R.length ? R.map((r, i) => woRowHtml(r, i, pr.next)).join("") : woReady() ? `<p class="empty">오늘 루틴이 비어 있어요.<br>아래 내 루틴 · ★ 내 자세에서 「＋ 오늘」을 누르거나 「운동 넣기」에서 골라요. 어디를 할지 모르겠으면 <a href="#body">내 몸 추천</a>을 봐요.</p>` : ""}
       ${pr && pr.extra.length ? `<p class="small muted" style="margin-top:8px">루틴 밖에서 기록한 운동: ${pr.extra.map(x => esc(x.ex) + " " + x.n + "세트").join(" · ")}</p>` : ""}
       <div class="btns"><a class="btn${R.length ? "" : " primary"}" href="#cam">◉ 카메라로 자세 확인</a></div></section>
+    ${myRtCard()}
     ${favCard()}
-    <section class="card"><h2>운동 넣기</h2>${addForm()}<p class="small muted" style="margin-top:10px">운동·자세는 위키 신체 운동 페이지에서 와요. 넣으면 Brainy 홈 오늘 운동 계획에도 같이 떠요.</p></section>
+    <section class="card" id="wo-add"><h2>운동 넣기</h2>${addForm()}<p class="small muted" style="margin-top:10px">운동·자세는 위키 신체 운동 페이지에서 와요. 넣으면 Brainy 홈 오늘 운동 계획에도 같이 떠요.</p></section>
     ${rtCard()}
     ${WT.slot("today-" + PLAN.date, talkCfg("today"))}`;
 }
@@ -1287,16 +1301,79 @@ function recOf(name, form){   // form 을 주면 그 자세로 한 세트만
   return { at: L[0].at, day, sets: D0.length, reps: n, pass: n ? Math.round(ok / n * 100) : null, form: L[0].form || "", last: L[0], all: L.length };
 }
 const recLine = R => R ? `${ago(R.at)} · ${R.sets}세트 ${R.reps}회${R.pass != null ? " · 통과 " + R.pass + "%" : ""}` : "아직 카메라 기록 없음";
-/* ── ★ 내 자세 (오늘 화면) — ★ 한 자세 한 줄씩 · 그 자세의 지난 기록 · 카메라 · 오늘에 넣기 · 최근에 한 순서 ── */
+/* ── ★ 내 자세 (오늘 화면) — 부위 · 세부 부위로 묶어 한 자세 한 줄씩 · 근육 · 지난 기록 · ★ 빼기 · 카메라 · 오늘에 넣기 · 묶음 안은 최근에 한 순서 ── */
 const formHref = (e, f) => `#ex/${encodeURIComponent(e.name)}/f/${encodeURIComponent(f["이름"])}`;
+/* 🗂 내 루틴 관리 (marks/woplans — 카운팅 · Brainy 홈 바로 세기와 같은 목록) — 오늘에 넣기 · 세기 · ★ · 이름 · 지우기(되돌리기) · 오늘 루틴을 저장 (2026-12-28 「오늘은 사실 루틴과 즐겨찾기 관리하는거야」). 쓰기는 늘 goListsEdit(서버에서 새로 읽고) */
+let MR = { edit: "", ask: "", name: "", save: false };
+function myRtCard(){
+  const L = GO_LISTS ? WOPLAN.favFirst(GO_LISTS) : [], dis = GO_BUSY || WO_BUSY ? " disabled" : "", p = woPlanNow();
+  const parts = r => { const m = {}; r.items.forEach(x => { const R0 = rowOf(x.ex), hit = R0.e ? null : BODY.match(x.ex, exs()), e = R0.e || (hit && hit.e); if (e) m[partLab(e)] = 1; }); return Object.keys(m).join(", "); };
+  const row = r => { const id = esc(r.id), nm = esc(r.name), left = r.items.filter(x => !inToday(x.ex)).length;
+    return `<div class="rt-r"><div class="rt-h"><button type="button" class="star ${r.fav ? "on" : ""}" data-mr="fav|${id}" aria-pressed="${!!r.fav}"${dis} aria-label="${nm} 루틴 ★">${r.fav ? "★" : "☆"}</button><div><b>${nm}</b><p class="small muted">${r.items.map(x => esc(x.ex) + " " + x.sets + "세트").join(" · ")}</p>${parts(r) ? `<p class="mus">${esc(parts(r))}</p>` : ""}</div></div>
+      ${MR.edit === r.id ? `<form class="rt-in" id="mr-ren" data-id="${id}"><input id="mr-name" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" aria-label="${nm} 새 이름" value="${esc(MR.name)}"><button type="submit" class="btn primary sm"${dis}>이름 저장</button><button type="button" class="btn sm" data-mr="cancel|">취소</button></form>`
+      : `<div class="btns">${left ? `<button type="button" class="btn primary sm" data-mr="today|${id}"${WO_BUSY || !woReady() ? " disabled" : ""}>＋ 오늘에 넣기</button>` : `<span class="btn sm" style="color:var(--ok)">✓ 오늘에 있음</span>`}<button type="button" class="btn sm" data-mr="go|${id}"${dis}>▶ 세기 · 고치기</button><button type="button" class="btn sm" data-mr="ren|${id}"${dis}>이름 바꾸기</button><button type="button" class="btn sm${MR.ask === r.id ? " danger" : ""}" data-mr="del|${id}"${dis}>${MR.ask === r.id ? "정말 지우기" : "지우기"}</button></div>`}</div>`; };
+  const save = p ? MR.save ? `<form class="rt-in" id="mr-save"><input id="mr-sname" type="text" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="루틴 이름 (예: 하체 B)" aria-label="새 루틴 이름" value="${esc(MR.name)}"><button type="submit" class="btn primary sm"${dis}>저장</button><button type="button" class="btn sm" data-mr="cancel|">취소</button></form>` : `<button type="button" class="btn sm" data-mr="save|"${dis}>오늘 루틴 ${p.items.length}개를 내 루틴으로 저장</button>` : "";
+  return `<section class="card" id="my-rt"><h2 style="margin:0">🗂 내 루틴${L.length ? " · " + L.length : ""}</h2>
+    ${!db ? `<p class="small muted" style="margin-top:8px">로그인하면 저장한 루틴이 떠요.</p>` : GO_LERR ? `<p class="small muted" role="alert" style="margin-top:8px">내 루틴을 못 읽었어요. <button type="button" class="btn sm" data-mr="reload|">다시 읽기</button></p>` : !GO_LISTS ? `<p class="small muted" role="status" style="margin-top:8px">내 루틴을 불러오는 중이에요…</p>` : L.length ? L.map(row).join("") : `<p class="small muted" style="margin-top:8px">저장한 루틴이 아직 없어요 — 오늘 루틴을 정한 뒤 저장하거나, 새로 만들어요.</p>`}
+    ${db && GO_LISTS ? `<div class="btns">${MR.save ? "" : save}<a class="btn sm" href="#go" data-mrnew="1">＋ 새 루틴 만들기</a></div>${MR.save ? save : ""}` : ""}</section>`;
+}
+async function mrToday(id){
+  const r = (GO_LISTS || []).find(x => x.id === id); if (!r) return;
+  if (!woReady()) { toast(woWhy()); return; }
+  const L = r.items.filter(x => !inToday(x.ex)); if (!L.length) { toast("이미 오늘 루틴에 있어요."); return; }
+  const room = WOPLAN.MAX_ITEMS - ((woPlanNow() || { items: [] }).items.length);
+  if (L.length > room) { toast(`오늘 루틴은 ${WOPLAN.MAX_ITEMS}개까지예요 — 자리가 ${Math.max(0, room)}개라 넣지 않았어요.`); return; }
+  try { await homeDay((b, at) => wpSet(b, at, it => addRows(it, L.map(x => ({ key: x.ex, sets: x.sets }))))); toast(`「${r.name}」 ${L.length}개를 오늘 루틴에 넣었어요 — Brainy 홈에도 떠요`); }
+  catch (e) { toast("오늘 루틴에 넣지 못했어요. 연결을 확인해 주세요."); }
+}
+async function mrRename(id, v){
+  const name = WOPLAN.clean(v), was = (GO_LISTS || []).find(x => x.id === id); if (!was) return;
+  if (!name) { toast("루틴 이름을 써 주세요."); return; }
+  if (name === was.name) { MR.edit = ""; render(); return; }
+  let err = "";
+  const r = await goListsEdit(L => { if (!L.some(x => x.id === id)) { err = "gone"; return null; } if (WOPLAN.nameTaken(L, name, id)) { err = "taken"; return null; } return L.map(x => x.id === id ? Object.assign({}, x, { name }) : x); });
+  if (!r) { if (err) toast(err === "taken" ? `「${name}」 이름의 루틴이 이미 있어요 — 다른 이름을 써 주세요.` : "그 루틴이 다른 곳에서 지워졌어요."); return; }
+  if (G.src === id) { G.name = name; goSave(); }
+  MR.edit = ""; render(); toast(`루틴 이름을 「${name}」로 바꿨어요`, () => goListsEdit(L => L.map(x => x.id === id ? Object.assign({}, x, { name: was.name }) : x)).then(z => { if (!z) return; if (G.src === id) { G.name = was.name; goSave(); } render(); toast("되돌렸어요"); }));
+}
+async function mrDel(id){
+  const was = (GO_LISTS || []).find(x => x.id === id); if (!was) return;
+  if (MR.ask !== id) { MR.ask = id; render(); toast(`한 번 더 누르면 「${was.name}」 루틴을 지워요 — Brainy 홈에서도 빠져요(지난 기록은 그대로)`); return; }
+  MR.ask = ""; let gone = null, at = 0;
+  const r = await goListsEdit(L => { at = L.findIndex(x => x.id === id); if (at < 0) return null; gone = L[at]; return L.filter(x => x.id !== id); });
+  if (!r) { render(); return; }
+  if (G.src === id) { G.src = ""; goSave(); }
+  render(); toast(`「${was.name}」 루틴을 지웠어요`, () => goListsEdit(L => { if (L.some(x => x.id === id)) return null; const a = L.slice(); a.splice(Math.min(at, a.length), 0, gone); return a; }).then(z => { if (z) { render(); toast("되돌렸어요"); } }));
+}
+async function mrSave(v){
+  const p = woPlanNow(), name = WOPLAN.clean(v); if (!p) return;
+  if (!name) { toast("루틴 이름을 써 주세요."); return; }
+  let err = "", id = "";
+  const r = await goListsEdit(L => { const s = WOPLAN.saveNew(L, name, p.items, true); if (s.err) { err = s.err; return null; } id = s.id; return s.list; });
+  if (!r) { if (err) toast(err === "taken" ? `「${name}」 이름의 루틴이 이미 있어요 — 다른 이름을 써 주세요.` : err === "full" ? `내 루틴은 ${WOPLAN.MAX_LIST}개까지예요 — 안 쓰는 루틴을 지워 주세요.` : "저장할 운동이 없어요."); return; }
+  MR.save = false; render(); toast(`★ 「${name}」 내 루틴으로 저장했어요`, () => goListsEdit(L => L.filter(x => x.id !== id)).then(z => { if (z) { render(); toast("되돌렸어요"); } }));
+}
+function mrClick(v){
+  const i = v.indexOf("|"), a = v.slice(0, i), id = v.slice(i + 1), r = (GO_LISTS || []).find(x => x.id === id);
+  if (a !== "del") MR.ask = "";
+  if (a === "fav") goRFav(id); else if (a === "today") mrToday(id); else if (a === "del") mrDel(id);
+  else if (a === "go") { const s = goSources().find(x => x.src === id); if (s) { goUse(s.k); location.hash = "go"; } }
+  else if (a === "ren" && r) { MR = { edit: id, ask: "", name: r.name, save: false }; render(); const el = document.getElementById("mr-name"); if (el) { el.focus(); el.select(); } }
+  else if (a === "save") { MR = { edit: "", ask: "", name: "", save: true }; render(); const el = document.getElementById("mr-sname"); if (el) el.focus(); }
+  else if (a === "cancel") { MR = { edit: "", ask: "", name: "", save: false }; render(); }
+  else if (a === "reload") { GO_LERR = false; GO_LISTS = null; render(); goLoadLists(); }
+}
 function favCard(){
   const F = favForms().map(x => Object.assign(x, { R: recOf(x.e.name, x.f["이름"]) })).sort((a, b) => String((b.R || {}).at || "").localeCompare(String((a.R || {}).at || "")));
   const notIn = F.filter(x => !inToday(rowKey(x.e.name, x.f["이름"])));   // ★ 자세마다 따로 — 같은 운동의 두 자세도 두 줄
-  return `<section class="card"><div class="row"><h2 style="margin:0">★ 내 자세${F.length ? " · " + F.length : ""}</h2><span class="sp"></span>${F.length ? `<a class="small" href="#ex">자세 카드로 보기 ›</a>` : ""}</div>
-    ${notIn.length ? `<div class="btns" style="margin-top:8px"><button type="button" class="btn primary sm" data-todayall="1"${WO_BUSY || !woReady() ? " disabled" : ""}>★ 모두 오늘 루틴으로 · ${notIn.length}개</button></div>` : ""}${F.length ? F.map(({ e, f, R }) => { const im = imgOf(f["사진"]), V = ppRow("fav", e, f);   // 썸네일 사진 · ▶ = 이 줄 아래에서 재생 · ⤢ = 크게 (이름은 그대로 자세로)
-      return `<div class="frow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="go" href="${formHref(e, f)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(fnm(f))}</b><p class="small muted">${esc(e.name)} · ${esc(partLab(e))}</p><p class="small ${R ? "" : "muted"}">${esc(recLine(R))}</p></span></a>${V.btns}
+  const row = ({ e, f, R }) => { const im = imgOf(f["사진"]), V = ppRow("fav", e, f), t = String(f["타깃"] || "").trim();   // 썸네일 사진 · ▶ = 이 줄 아래에서 재생 · ⤢ = 크게 (이름은 그대로 자세로)
+      return `<div class="frow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="go" href="${formHref(e, f)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(fnm(f))}</b><p class="small muted">${esc(e.name)} · ${esc(musLab(e, f))}</p><p class="small ${R ? "" : "muted"}">${esc(recLine(R))}</p></span></a>${V.btns}
+        <button type="button" class="star on" data-ffav="${esc(fkey(e.name, f["이름"]))}" data-funfav="1" aria-pressed="true" aria-label="${esc(fnm(f))} ★ 빼기">★</button>
         <a class="btn sm" href="#cam/x/${encodeURIComponent(e.name)}/${encodeURIComponent(f["이름"])}" aria-label="${esc(f["이름"])} 카메라로">◉ 찍기</a>
-        ${inToday(rowKey(e.name, f["이름"])) ? `<a class="btn sm" href="#wo-today" data-gowo="1" aria-label="${esc(e.name + ROW_SEP + f["이름"])} 오늘 루틴에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>${V.slot}`; }).join("")
+        ${inToday(rowKey(e.name, f["이름"])) ? `<a class="btn sm" href="#wo-today" data-gowo="1" aria-label="${esc(e.name + ROW_SEP + f["이름"])} 오늘 루틴에 들어 있음" style="color:var(--ok)">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(e.name)}|${esc(f["이름"])}" aria-label="${esc(f["이름"])} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>${V.slot}`; };
+  const groups = byPart([...new Set(F.map(x => x.e))]).flatMap(([p, A]) => bySub(p, A).map(([sb, B]) => [p + (sb ? " · " + sb : ""), F.filter(x => B.includes(x.e))]));   // 부위 · 세부 부위로 묶는다 (2026-12-28)
+  return `<section class="card" id="my-fav"><div class="row"><h2 style="margin:0">★ 내 자세${F.length ? " · " + F.length : ""}</h2><span class="sp"></span>${F.length ? `<a class="small" href="#ex">자세 카드로 보기 ›</a>` : ""}</div>
+    ${notIn.length ? `<div class="btns" style="margin-top:8px"><button type="button" class="btn primary sm" data-todayall="1"${WO_BUSY || !woReady() ? " disabled" : ""}>★ 모두 오늘 루틴으로 · ${notIn.length}개</button></div>` : ""}${F.length ? groups.map(([l, L]) => `<h3 class="fgrp">${esc(l)} <span class="muted">· ${L.length}</span></h3>${L.map(row).join("")}`).join("")
     : `<p class="small muted" style="margin-top:8px">운동 사전의 자세 카드에서 ☆ 를 누르면 그 자세가 여기 모여요 — 자세 설명 · 지난 기록 · 카메라 · 오늘에 넣기를 한 줄에서.</p><div class="btns"><a class="btn sm" href="#ex">📖 운동 사전 열기</a></div>`}</section>`;
 }
 
@@ -1309,7 +1386,7 @@ function renderExList(){
   const mode = FF.length && lsGet("ps.exview", "mine") === "mine" ? "mine" : "all";
   const row = e => { const fs = vforms(e), f = fs.find(x => imgOf(x["사진"])) || fs[0], im = f && imgOf(f["사진"]), nf = fs.filter(x => isFF(e.name, x["이름"])).length;
     const V = ppRow("exrow", e, f && playOfForm(e, f) ? f : fs.find(x => playOfForm(e, x)));   // 썸네일 자세의 영상(없으면 영상 있는 첫 자세) — 썸네일 사진 · ▶ = 이 줄 아래 · ⤢ = 크게 · 이름은 그대로 운동으로
-    return `<div class="exrow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="ex item" href="#ex/${encodeURIComponent(e.name)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<div><h3>${esc(e.name)}</h3><p class="small muted">자세 ${fs.length}개${nf ? ` · <span style="color:var(--near)">★ ${nf}</span>` : ""}${fs.some(x => imgOf(x["사진"])) ? "" : " · 사진 없음"}</p></div></a>
+    return `<div class="exrow"${V.attr}>${V.thumb ? V.thumb(im) : ""}<a class="ex item" href="#ex/${encodeURIComponent(e.name)}">${V.thumb ? "" : im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<div><h3>${esc(e.name)}</h3><p class="small muted">${esc(musLabEx(e))}</p><p class="small muted">자세 ${fs.length}개${nf ? ` · <span style="color:var(--near)">★ ${nf}</span>` : ""}${fs.some(x => imgOf(x["사진"])) ? "" : " · 사진 없음"}</p></div></a>
       ${V.btns ? `<div class="side">${V.btns}</div>` : ""}</div>${V.slot}`; };   // 숨기기는 운동 화면에만 — 목록에선 잘못 눌리기 쉬워서 (2026-12-11 「실수로 숨기기 됐는데」)
   const groups = byPart(V);
   const seg = exSegRow(mode);
@@ -1618,7 +1695,7 @@ function renderLog(only){
 }
 
 /* ── 교과서 — 첫 화면 (2026-12-18).
-   쪽 = 자세 하나. 차례 = 부위(장) → 세부 부위 → 운동 → 그 운동의 자세(내 영상 순위대로 — 운동 사전과 같은 vexs · byPart · bySub · vforms).
+   쪽 = 자세 하나 · 정보 글(#info)도 교과서 안 두 번째 칸 · 찾기 하나(#find). 차례 = 부위(장) → 세부 부위 → 운동 → 그 운동의 자세(내 영상 순위대로 — 운동 사전과 같은 vexs · byPart · bySub · vforms).
    내용은 자세 카드와 같은 함수(scenesHtml · sceneText · descHtml)로 — 위키에서 온 글 그대로, 새 글을 짓지 않는다.
    주소: #book (읽던 쪽 → ★ 첫 자세 → 첫 쪽) · #book/<운동> (그 운동 첫 자세) · #book/<운동>/f/<자세>. 읽던 쪽은 이 기기에(ps.book) ── */
 const BK3D = `<a class="bk-3d" href="#3d" aria-label="3D 동작 보기 — 맨몸 스쿼트"><span aria-hidden="true">🧊</span>3D 스쿼트</a>`;   /* 🧊 3D 동작 보기(#3d, 시험 2026-12-24) — 운동 자료가 없어도 열린다 */
@@ -1641,9 +1718,11 @@ function bookToc(P, i){
   const cur = P[i], F = favForms(), G = [];
   P.forEach((x, k) => { let g = G[G.length - 1]; if (!g || g.p !== x.p) G.push(g = { p: x.p, E: [] });
     let h = g.E[g.E.length - 1]; if (!h || h.e !== x.e) g.E.push(h = { e: x.e, k: [] }); h.k.push(k); });
+  const nI = {}; infos().forEach(x => { const g = igroup(x); nI[g] = (nI[g] || 0) + 1; });   // 장마다 그 부위 정보 글로 가는 줄 (2026-12-28 하나로)
+  const infL = p => nI[p] ? `<a class="bk-inf" href="#info/g/${encodeURIComponent(p)}"><span>📚 ${esc(p)} 정보 글</span><small>${nI[p]}</small></a>` : "", rest = Object.keys(nI).filter(p => !G.some(g => g.p === p));
   const fa = ({ e, f }) => `<a href="${bookHref(e, f)}"${e === cur.e && f === cur.f ? ' aria-current="page"' : ""}><span>★ ${esc(fnm(f))}</span><small>${esc(e.name)}</small></a>`;
-  const nav = (F.length ? `<p class="bk-tg">★ 내 자세 · ${F.length}</p>${F.map(fa).join("")}` : "") + G.map((g, gi) => `<p class="bk-tg">${gi + 1}장 · ${esc(g.p)}</p>${g.E.map(h => { const on = h.e === cur.e;
-      return `<a href="${bookHref(h.e, P[h.k[0]].f)}" class="${on ? "on" : ""}"><span>${esc(h.e.name)}</span><small>${h.k.length}</small></a>${on ? `<div class="bk-fs">${h.k.map(k => `<a href="${bookHref(P[k].e, P[k].f)}"${k === i ? ' aria-current="page"' : ""}><span>${esc(fnm(P[k].f))}</span></a>`).join("")}</div>` : ""}`; }).join("")}`).join("");
+  const nav = (F.length ? `<p class="bk-tg">★ 내 자세 · ${F.length}</p>${F.map(fa).join("")}` : "") + G.map((g, gi) => `<p class="bk-tg">${gi + 1}장 · ${esc(g.p)}</p>${infL(g.p)}${g.E.map(h => { const on = h.e === cur.e;
+      return `<a href="${bookHref(h.e, P[h.k[0]].f)}" class="${on ? "on" : ""}"><span>${esc(h.e.name)}</span><small>${h.k.length}</small></a>${on ? `<div class="bk-fs">${h.k.map(k => `<a href="${bookHref(P[k].e, P[k].f)}"${k === i ? ' aria-current="page"' : ""}><span>${esc(fnm(P[k].f))}</span></a>`).join("")}</div>` : ""}`; }).join("")}`).join("") + (rest.length ? `<p class="bk-tg bk-tgi">정보 글</p>${rest.map(infL).join("")}` : "");
   return `<details class="card bk-toc"${bookWide() ? " open" : ""}><summary><span class="bk-cur">${esc(cur.e.name)} · ${esc(fnm(cur.f))}</span><span class="num small muted">${i + 1}/${P.length}</span></summary><nav aria-label="교과서 목차">${nav}</nav></details>`;
 }
 function bookPage(P, i){
@@ -1677,7 +1756,8 @@ function bookPage(P, i){
     <nav class="bk-nav" aria-label="앞뒤 자세">${side(prev, "pv", "← 이전")}${side(next, "nx", "다음 →")}</nav>
     <p class="small muted" style="text-align:center;margin:0">정본: 볼트 위키 「신체/${esc(e.file || e.name)}」</p>`;
 }
-function renderBook(r){
+function renderBook(r){ lsPut("ps.bkmode", "pose"); return bookTop("pose") + `<div id="ires">${bookBody(r)}</div>`; }
+function bookBody(r){
   if (!exs().length) return `<section class="card"><p class="empty">${loaded ? "아직 교과서에 넣을 운동이 없어요. 위키 운동 페이지에 「자세 기준 데이터」를 넣으면 여기에 떠요." : "교과서를 불러오는 중이에요…"}</p><div class="btns" style="justify-content:center">${BK3D}</div></section>`;
   const P = bookPages(), i = bookAt(P, r);
   if (!P.length) return `<section class="card"><p class="empty">보이는 자세가 없어요 — 다 숨겼어요.</p><div class="btns" style="justify-content:center"><a class="btn" href="#ex/hidden">숨긴 것 보기</a></div></section>`;
@@ -1697,11 +1777,11 @@ function talkRules(where){
   return [`[운동 자세 — 같이 하기 칸] 동욱은 운동 자세 앱의 ${where} 화면 본문에 있는 대화 칸에서 너와 이야기한다(폰일 수 있음, 운동 중일 수 있음).
 - 한국어 해요체로 짧게. 화면은 글자 그대로 보여서 마크다운 기호(**, \`, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• '.
 - 자세 기준의 정본은 볼트 2_LLMWiki/wiki/신체 운동 페이지의 「## 자세 기준 데이터」와 본문이다. 기준을 지어내지 않는다. 건강 기록은 0_Calendar/건강.
-- 오늘 할 운동을 정해 주면 앱 「오늘」에 동욱이 넣는다 — 운동 · 자세 · 세트×횟수를 줄마다 하나씩 써 준다. 위키에 없는 운동이면 그렇다고 말한다.
+- 오늘 할 운동을 정해 주면 앱 「루틴·★」의 오늘 루틴에 동욱이 넣는다 — 운동 · 자세 · 세트×횟수를 줄마다 하나씩 써 준다. 위키에 없는 운동이면 그렇다고 말한다.
 - 위키를 고치는 건 동욱이 「넣어·반영해」라고 할 때만.`, H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
 }
 function talkCfg(kind, e){
-  if (kind === "today") return { cls: "card", title: "💬 같이 하기 — 오늘 운동", who: () => "Brainy", rules: () => talkRules("「오늘」"),
+  if (kind === "today") return { cls: "card", title: "💬 같이 하기 — 오늘 운동", who: () => "Brainy", rules: () => talkRules("「루틴 · 즐겨찾기」"),
     chips: () => [["오늘 뭐 할까?", "최근 건강 기록과 오늘 넣은 운동을 보고 오늘 할 하체 운동을 운동 · 자세 · 세트×횟수로 짜 줘.", "", true],
       ["오늘 세트 돌아보기", "오늘 카메라로 한 세트 판정을 보고 자세에서 고칠 것 하나만 짚어 줘.", "", true]],
     made: () => [], hello: `<p><b>오늘 할 운동을 여기서 같이 정해요.</b></p><p>최근 건강 기록과 위키 운동 페이지를 보고 운동 · 자세 · 세트×횟수를 짜 줘요.</p>`,
@@ -1718,7 +1798,9 @@ const route = () => { const h = decodeURIComponent((location.hash || "#book").sl
   if (a[0] === "book") return { v: "book", name: a.slice(1).join("/") };   // #book · #book/<운동>
   if (a[0] === "3d") return { v: "3d" };   // 🧊 3D 동작 보기(맨몸 스쿼트 — pose-3d.js) · 교과서에서 들어오는 화면
   if (a[0] === "ex" && a[1] === "hidden" && !a[2]) return { v: "ex", hidden: true };
-  if (a[0] === "info") return { v: "info", id: a.slice(1).join("/") };   // #info · #info/<위키 글 이름> — 아래 탭 「정보 정리」
+  if (a[0] === "info" && a[1] === "g" && a[2]) return { v: "info", id: "", grp: a.slice(2).join("/") };   // #info/g/<부위> — 그 부위 정보 글로
+  if (a[0] === "info") return { v: "info", id: a.slice(1).join("/") };   // #info · #info/<위키 글 이름> — 교과서 「정보 글」
+  if (a[0] === "body") return { v: "body", name: a.slice(1).join("/") };   // 💪 #body · #body/<부위 이름>
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "v") return { v: "ex", name: a.slice(1, -2).join("/"), vid: a[a.length - 1] };   // #ex/<운동>/v/<영상>
   if (a[0] === "ex" && a.length > 3 && a[a.length - 2] === "f") return { v: "ex", name: a.slice(1, -2).join("/"), form: a[a.length - 1] };   // #ex/<운동>/f/<자세>
   if (a[0] === "ex" && a[1]) return { v: "ex", name: a.slice(1).join("/") };
@@ -1727,15 +1809,18 @@ const route = () => { const h = decodeURIComponent((location.hash || "#book").sl
   if (a[0] === "cam" && a[1] === "rt" && a[2]) return { v: "cam", rt: a.slice(2).join("/") };
   if (a[0] === "cam" && a[1] === "x") return { v: "cam", ex: a[2] || "", form: a[3] || "" };
   if (a[0] === "cam" && a[1]) return { v: "cam", item: a[1] };
-  return { v: ["today", "go", "ex", "cam", "log", "info"].includes(a[0]) ? a[0] : "book" }; };
+  return { v: ["today", "go", "ex", "cam", "log", "info", "find"].includes(a[0]) ? a[0] : "book" }; };
 document.addEventListener("input", ev => { const wi = ev.target && ev.target.dataset && ev.target.dataset.woin;
   if (wi) { const i = wi.indexOf("|"), kind = wi.slice(0, i), ex = wi.slice(i + 1); WO_IN[ex] = Object.assign({}, woIn(ex), { [kind]: ev.target.value }); return; } });
 document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.classList && d.classList.contains("wo-more")) WO_MORE[d.dataset.woex] = d.open; }, true);
-document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value; const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); } });
+document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value;
+  if (route().v !== "find") { if (!IQ.trim()) return; history.pushState(null, "", "#find"); render.v = location.hash; document.body.dataset.view = "find"; document.querySelectorAll(".bktop [data-bkm]").forEach(b => { b.classList.remove("on"); b.setAttribute("aria-selected", "false"); }); window.scrollTo(0, 0); }
+  const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); }
+  if (ev.target && (ev.target.id === "mr-name" || ev.target.id === "mr-sname")) MR.name = ev.target.value; });
 function render(){
   const r = route(), main = document.getElementById("view");
   if (!(r.v === "ex" && r.name && !r.form && !r.vid && FP_TAB && FP_TAB.n === r.name)) FP_TAB = null;   // 전완 목록 화면에서 고른 칸은 그 화면에서만
-  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.go ? "go" : r.v === "cam" || r.v === "log" ? "ex" : r.v === "3d" ? "book" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면(카운팅에서 연 카메라는 카운팅)
+  document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("on", a.dataset.v === (r.go ? "go" : r.v === "cam" || r.v === "log" ? "ex" : ["3d", "info", "find"].includes(r.v) ? "book" : r.v)));   // 카메라 · 기록은 운동에서 들어가는 화면(카운팅에서 연 카메라는 카운팅)
   goBadge();
   document.body.dataset.view = r.v;   // 교과서는 넓은 화면에서 목차 · 본문 두 칸
   if (window.SQ3D && r.v !== "3d") SQ3D.stop();   /* 3D 화면을 떠나면 그리기 · 키 · 크기 감시를 모두 멈춘다 (카메라 화면으로 바로 가도) */
@@ -1744,9 +1829,12 @@ function render(){
   if (r.v === "3d") { if (window.SQ3D) { SQ3D.show(main); return; } location.replace("#book"); return; }
   migrateFav();
   const y = render.v === location.hash ? window.scrollY : 0;
-  main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : r.v === "go" ? renderGo() : renderToday();
+  main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : r.v === "go" ? renderGo() : r.v === "body" ? renderBody(r.name) : r.v === "find" ? renderFind() : renderToday();
   WT.mount();
   if (r.v === "book") bookScroll();
+  const jt = r.v === "info" && r.grp ? "ig-" + WT.hid(r.grp) : r.v === "body" && r.name ? "bd-det" : "", je = jt && document.getElementById(jt);   // #info/g/<부위> · #body/<부위> — 처음 한 번 그 자리로(자료가 늦게 와도)
+  if (je && render.jv !== location.hash) { render.jv = location.hash; setTimeout(() => { const el = document.getElementById(jt); if (el) el.scrollIntoView({ block: r.v === "body" ? "nearest" : "start" }); }, 60); }
+  if (!jt) render.jv = "";
   if (render.v === location.hash) window.scrollTo(0, y);
   const fe = r.form && document.getElementById("f-" + WT.hid(r.name + "|" + r.form));   // #ex/<운동>/f/<자세> — 그 카드 표시 · 처음 한 번만 그 카드로 (데이터가 늦게 와도)
   if (fe && !fe.closest(".fp-one")) { fe.classList.add("focus"); if (render.fv !== location.hash) { render.fv = location.hash; const id = fe.id; setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ block: "start" }); }, 60); } }   // 그사이 다시 그려도 새 카드로
@@ -1759,13 +1847,15 @@ function render(){
 const typing = () => { const a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !(route().v === "cam"); };
 function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } if (route().v === "3d" && window.SQ3D) { SQ3D.refresh(); return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.wait && !typing()) { safeRender.wait = false; render(); } }, 50));
-window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; window.scrollTo(0, 0); render(); const v = route().v;
-  if (db && (v === "today" || v === "go") && !WO_BUSY) loadRoutines(); if (db && v === "go") { goLoadLists(); goLoadHist(); } });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
+window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; const v = route().v; if (!(v === "body" && document.body.dataset.view === "body")) window.scrollTo(0, 0); MR = { edit: "", ask: "", name: "", save: false }; render();
+  if (db && (v === "today" || v === "go" || v === "body") && !WO_BUSY) loadRoutines(); if (db && (v === "go" || v === "today")) goLoadLists(); if (db && v === "go") goLoadHist(); if (v === "body") bodyLoad(); });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
 
 document.addEventListener("change", ev => {
   if (ev.target.id === "a-ex") { const s = document.getElementById("a-form"); if (s) s.innerHTML = formOpts(exOf(ev.target.value)); }
 });
 document.addEventListener("submit", ev => {
+  if (ev.target.id === "mr-ren") { ev.preventDefault(); const v = document.getElementById("mr-name").value; document.activeElement.blur(); mrRename(ev.target.dataset.id, v); return; }
+  if (ev.target.id === "mr-save") { ev.preventDefault(); const v = document.getElementById("mr-sname").value; document.activeElement.blur(); mrSave(v); return; }
   if (ev.target.id !== "addf") return; ev.preventDefault();
   addItem(document.getElementById("a-ex").value, document.getElementById("a-form").value, document.getElementById("a-sets").value, document.getElementById("a-reps").value);
 });
@@ -1783,11 +1873,21 @@ document.addEventListener("click", ev => {
   if (z) { const d = document.createElement("div"); d.id = "zoom"; d.innerHTML = `<img src="${esc(z.dataset.zsrc || z.src)}" alt="${esc(z.dataset.zalt != null ? z.dataset.zalt : z.alt)}">`; d.addEventListener("click", () => d.remove()); document.body.appendChild(d); return; }
   const xv = t.closest && t.closest("[data-exview]");
   if (xv) { lsPut("ps.exview", xv.dataset.exview); render(); return; }
+  const bm = t.closest && t.closest("[data-bkm]");
+  if (bm) { const h = bm.dataset.bkm === "info" ? "#info" : "#book"; if (location.hash === h) render(); else location.hash = h; return; }
+  const bdm = t.closest && t.closest("[data-bdmode]");
+  if (bdm) { lsPut("ps.bdmode", bdm.dataset.bdmode); render(); return; }
+  const bdr = t.closest && t.closest("[data-bdr]");
+  if (bdr) { location.hash = bdHref(bdr.dataset.bdr); return; }
+  if (t.closest && t.closest("[data-bdload]")) { loadRoutines(); bodyLoad(true); return; }
+  const mr = t.closest && t.closest("[data-mr]");
+  if (mr) { mrClick(mr.dataset.mr); return; }
+  if (t.closest && t.closest("[data-mrnew]")) { GO_TAB = "p"; lsPut("ps.gotab", "p"); return; }   // 카운팅 「부위별 운동」 칸에서 담아 이름을 붙여 저장
   const ik = t.closest && t.closest("[data-ikind]");
   if (ik) { lsPut("ps.infokind", ik.dataset.ikind); render(); return; }
   const iv = t.closest && t.closest("[data-ifav]");
   if (iv) { const id = iv.dataset.ifav, k = ikey(id), on = !(PREF.ffav || []).includes(k), x = infoOf(id); if (!PREF.ffav) PREF.ffav = [];
-    togglePref("ffav", k, on); savePref(on ? `★ ${x ? x.name : id} — 운동 정보 맨 위에 모아요` : `${x ? x.name : id} — ★ 뺐어요`); return; }
+    togglePref("ffav", k, on); savePref(on ? `★ ${x ? x.name : id} — 정보 글 맨 위에 모아요` : `${x ? x.name : id} — ★ 뺐어요`); return; }
   const gb = t.closest && t.closest("[data-gauge]");
   if (gb) { const sec = gb.closest(".gauge"); sec.querySelectorAll("[data-gauge]").forEach(b => { const on = b === gb; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); sec.querySelector("iframe").src = gb.dataset.gauge; return; }
   const et = t.closest && t.closest("[data-extab]");
@@ -1808,7 +1908,8 @@ document.addEventListener("click", ev => {
   const fv = t.closest && t.closest("[data-ffav]");
   if (fv) { const k = fv.dataset.ffav, i = k.indexOf("|"), n = k.slice(i + 1), on = !(PREF.ffav || []).includes(k);
     if (!PREF.ffav) PREF.ffav = [];
-    togglePref("ffav", k, on); savePref(on ? `★ ${n} — 내 자세에 넣었어요` : `${n} — 내 자세에서 뺐어요`); return; }
+    togglePref("ffav", k, on); if (!on && fv.dataset.funfav) { savePref(); toast(`${n} — ★ 뺐어요`, () => { togglePref("ffav", k, true); savePref("되돌렸어요"); }); return; }
+    savePref(on ? `★ ${n} — 내 자세에 넣었어요` : `${n} — 내 자세에서 뺐어요`); return; }
   const hd = t.closest && t.closest("[data-hide]");
   if (hd) { const k = hd.dataset.hide, n = k.slice(2).replace("|", " · ");
     if ((PREF.hidden || []).includes(k)) { togglePref("hidden", k, false); savePref(`${n} — 다시 보여요`); return; }
@@ -1900,10 +2001,11 @@ document.addEventListener("click", ev => {
 
 /*@include pose-play.js*/
 /*@include pose-go.js*/
+/*@include pose-body.js*/
 
 /* 다른 부분(카메라 pose-cam.js · Brainy 연결 pose-brainy.js)이 쓰는 창구 */
 window.PS_APP = { dayKey, data: () => D, plan: () => PLAN, logs: () => LOGS, route, exOf, formOf, itemOf, judge, tgtHtml, render, db: () => db, uid, imgOf,
-  todayRows: woRows, todayRow: (name, form) => woRows().find(r => r.ex === camRowName(name, form)) || null, todaySets: ex => woSetsOf(ex).map(setLab),
+  bodyText: () => bdText(), todayRows: woRows, todayRow: (name, form) => woRows().find(r => r.ex === camRowName(name, form)) || null, todaySets: ex => woSetsOf(ex).map(setLab),
   rowKey, camRowName, todayItem: ex => extraOf(ex),
   pref: () => PREF, fnm, exOptions, partOf, partLab, byPart, vexs, vforms, camForm, isFav, isFF, favForms, descHtml, camKeys, driver, CAMK, PRAISE, angWord,
   rtList: () => RT_LIST, rtCustom, rtOf, rtCountOf, rtDay: () => RT_DAY, rtReady: () => RT_READY, setRtDay: b => { RT_DAY = b; RT_DAY_KEY = dayKey(); }, loadRoutines,
@@ -1938,8 +2040,8 @@ async function init(){
   db.doc("ps.data/info").onSnapshot(s => { INFO = s.exists ? s.data() : null; safeRender(); }, () => {});
   db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) PREF = Object.assign({ hidden: [] }, v); if (route().v === "go") goPaintPick(); safeRender(); }   /* 카운팅 찾기 칸에 쓰는 중이면 결과 칸만 */, () => {});
   listenPlan(); setInterval(listenPlan, 60000);   // 자정이 지나면 새 날
-  loadRoutines(); goLoadLists(); if (route().v === "go") goLoadHist();   /* 지난 무게 · 횟수는 카운팅을 열 때만 읽는다 */
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); if (route().v === "go") { goLoadLists(); goLoadHist(); } } });
+  loadRoutines(); goLoadLists(); if (route().v === "go") goLoadHist(); if (route().v === "body") bodyLoad();   /* 지난 무게 · 횟수는 카운팅을 열 때만 읽는다 */
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); const v = route().v; if (v === "go" || v === "today") goLoadLists(); if (v === "go") goLoadHist(); if (v === "body") bodyLoad(); } });
   db.collection("ps.log").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LOGS = m; if (route().v !== "cam") safeRender(); }   /* 내 기록은 오늘 · 운동 화면에도 뜬다 */, () => {});
 }
 init();

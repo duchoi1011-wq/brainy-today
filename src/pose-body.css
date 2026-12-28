@@ -1,0 +1,84 @@
+/* 💪 내 몸(#body) · 교과서 머리 줄(찾기 + 자세 | 정보 글) · 내 루틴 (2026-12-28) */
+.bktop{display:flex;gap:8px;align-items:center;min-width:0}
+.bktop .seg{flex:0 1 auto;min-width:0}
+.bktop .seg button{white-space:nowrap;padding:8px 12px;min-height:44px}
+.bktop input{flex:1 1 0;min-width:0;width:100%;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--surface);color:var(--ink)}
+.bk-toc nav a.bk-inf{color:var(--muted)}
+.bd-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media(min-width:700px){.bd-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.bd-t{display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px;border-radius:12px;background:var(--surface-2)}
+.bd-t span{font-size:12px;color:var(--muted);word-break:keep-all}
+.bd-t b{font-size:20px;line-height:1.3}
+.bd-t b small{font-size:12px;font-weight:600;color:var(--muted)}
+.bd-old{color:var(--near);font-weight:600}
+.bd-warn{border-color:var(--near);background:color-mix(in srgb,var(--near) 9%,var(--surface))}
+.bd-map{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:12px auto 0}
+.bd-map figure{margin:0;text-align:center}
+.bd-map figcaption{font-size:12px;color:var(--muted)}
+.bd-map svg{display:block;width:100%;height:auto;max-height:340px}
+.bd-map polygon{stroke:var(--surface);stroke-width:.7}
+.bd-map g[data-bdr]{cursor:pointer}
+.bd-map .n{fill:color-mix(in srgb,var(--muted) 14%,var(--surface))}
+.bd-map .none{fill:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-map .rest{fill:var(--bad)}
+.bd-map .near{fill:var(--near)}
+.bd-map .ok{fill:var(--ok)}
+.bd-map .v0{fill:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-map .v1{fill:color-mix(in srgb,var(--accent) 30%,var(--surface))}
+.bd-map .v2{fill:color-mix(in srgb,var(--accent) 62%,var(--surface))}
+.bd-map .v3{fill:var(--accent)}
+.bd-map .hat{fill:url(#bd-hat);pointer-events:none;stroke:none}
+.bd-map .sel polygon:not(.hat){stroke:var(--ink);stroke-width:1.4}
+.bd-lg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;margin:10px 0 0;font-size:12px;color:var(--muted)}
+.bd-lg span{display:inline-flex;align-items:center;gap:6px}
+.bd-d{flex:none;display:inline-block;width:12px;height:12px;border-radius:4px;background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-d.rest{background:repeating-linear-gradient(45deg,var(--bad) 0 2px,color-mix(in srgb,var(--bad) 60%,var(--surface)) 2px 4px)}
+.bd-d.near{background:var(--near)}.bd-d.ok{background:var(--ok)}
+.bd-d.v1{background:color-mix(in srgb,var(--accent) 30%,var(--surface))}.bd-d.v2{background:color-mix(in srgb,var(--accent) 62%,var(--surface))}.bd-d.v3{background:var(--accent)}
+.bd-p{margin-top:12px}
+.bd-p h3{font-size:14px;margin-bottom:6px}
+.bd-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(min-width:700px){.bd-g{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.bd-r{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;min-width:0}
+.bd-r[aria-current]{border-color:var(--ink);background:var(--surface-2)}
+.bd-r span{min-width:0;line-height:1.3;font-size:14px;font-weight:600;word-break:keep-all}
+.bd-r small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.bd-det{margin-top:14px;padding:14px;border-radius:14px;background:var(--surface-2);scroll-margin:90px 0}
+.bd-meter{height:8px;border-radius:4px;background:color-mix(in srgb,var(--muted) 22%,transparent);overflow:hidden;margin:8px 0}
+.bd-meter i{display:block;height:100%;border-radius:4px;background:var(--ok)}
+.bd-meter i.rest{background:var(--bad)}.bd-meter i.near{background:var(--near)}
+.bd-x{display:flex;align-items:center;gap:8px;min-height:60px;border-top:1px solid var(--line);padding:6px 0;min-width:0}
+.bd-x img,.bd-x .noimg{flex:none;width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--surface-2)}
+.bd-x a.go{flex:1;min-width:0;display:flex;gap:10px;align-items:center;min-height:48px;color:inherit;text-decoration:none}
+.bd-x a.go>span{min-width:0;word-break:keep-all;overflow-wrap:anywhere;line-height:1.35}
+.bd-x small{display:block;font-size:12px;color:var(--muted)}
+.bd-x .btn{flex:none;min-height:44px}
+.bd-rec{margin-top:14px}
+.bd-rec h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.bd-rec h3 small{font-size:12px;font-weight:400;color:var(--muted)}
+.bd-bars{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;align-items:end;margin:12px 0 4px}
+.bd-bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0;font-size:12px}
+.bd-bars i{display:block;width:100%;max-width:40px;border-radius:4px 4px 0 0;background:var(--accent)}
+.bd-bars i.z{background:var(--line)}
+.bd-bars span{color:var(--muted);white-space:nowrap}
+@media (max-width:380px){.bd-bars div:nth-child(odd) span{visibility:hidden}}   /* 좁은 폰 — 날짜는 한 칸 건너, 「이번」(8번째)은 보임 */
+.bd-tb{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+.bd-tb th{font-size:12px;font-weight:600;color:var(--muted);text-align:right;padding:4px}
+.bd-tb td{text-align:right;padding:8px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bd-tb th:first-child,.bd-tb td:first-child{text-align:left;padding-left:0}
+.bd-day{border-top:1px solid var(--line);padding:10px 0;word-break:keep-all}
+.bd-day:first-of-type{border-top:0}
+.rt-r{border-top:1px solid var(--line);padding:10px 0}
+.rt-r:first-of-type{border-top:0}
+.rt-h{display:flex;align-items:center;gap:8px;min-width:0}
+.rt-h>div{flex:1;min-width:0}
+.rt-h b{font-size:16px;overflow-wrap:anywhere}
+.rt-r .btns{margin-top:6px}
+.rt-r .btn,#my-rt .btn{min-height:44px}
+.rt-in{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.rt-in input{flex:1 1 160px;min-width:0;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;background:var(--surface-2);color:var(--ink)}
+.fgrp{font-size:14px;font-weight:700;margin:14px 0 0}
+.fgrp + .frow{border-top:0}
+.mus{font-size:12px;color:var(--muted)}
+#bd-map .seg button,.bd-det .btn,.bd-warn .btn,main .parts .btn[data-bdload],#my-fav .star{min-height:44px}
+#ires{display:flex;flex-direction:column;gap:16px;min-width:0}

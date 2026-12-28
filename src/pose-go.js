@@ -17,7 +17,7 @@
 const GO_KEY = WOGO.KEY, GO_REST = WOGO.REST;   /* 세션 계산 · 세트 넣기 · 빼기는 src/wo-go.js(WOGO) — Brainy 홈 「바로 세기」가 같은 세션(ps.go)을 같이 쓴다 (2026-12-27) */
 let G = goLoad(), GO_KEEP = null, GO_LISTS = null, GO_LERR = false, GO_BUSY = false;
 /* 첫 화면 상태 — 담기 탭(r 내 루틴 · p 부위별 · d 직접) · 찾기 글 · 부위 · ★/전체 · 루틴 이름 쓰던 글 · 새 루틴 ★ · 두 번 누름(덮어쓰기) */
-let GO_TAB = lsGet("ps.gotab", ""), GO_Q = "", GO_PART = "", GO_FO = null, GO_NAMEV = "", GO_SFAV = true, GO_ASK = "";
+let GO_TAB = lsGet("ps.gotab", ""), GO_Q = "", GO_PART = "", GO_SUB = "", GO_FO = null, GO_NAMEV = "", GO_SFAV = true, GO_ASK = "";
 const GO_HKEY = "ps.wohist", GO_HDAYS = 28;
 let GO_H = goHLoad(), GO_HBUSY = false;
 function goLoad(){ return WOGO.norm(lsGet(GO_KEY, null), dayKey()); }
@@ -68,7 +68,7 @@ const goSetTxt = (kg, rep) => (kg ? WOLOG.kgStr(kg) + "kg × " : "맨몸 × ") +
 async function goLoadLists(){
   if (!db) return;
   try { const d = await freshDoc("marks/woplans"); GO_LISTS = WOPLAN.list(d, woN); GO_KEEP = WOPLAN.keep(d); GO_LERR = false; } catch (e) { GO_LERR = true; }
-  if (route().v === "go") safeRender();
+  if (["go", "today"].includes(route().v)) safeRender();
 }
 /* 불러올 곳 — 목표 횟수는 가져오지 않는다(2026-12-27 13:13 동욱 「중량만 처음에 지정 … 횟수는 나중에 카운팅」): 중량 · 세트만, 세기는 늘 0부터 */
 function goSources(){
@@ -158,21 +158,25 @@ function goPickSrc(){ return D ? vexs().map(e => ({ n: e.name, p: partOf(e), s: 
 const goFavOnly = () => GO_FO != null ? GO_FO : favForms().length > 0;
 const goInList = (ex, form) => G.items.some(x => x.key === rowKey(ex, form));
 function goPickRows(){ const q = GO_Q.trim(), fo = goFavOnly(), L = goPickSrc(), PT = WOGO.parts(L, PREF.ffav || [], fo), part = PT.some(x => x[0] === GO_PART) ? GO_PART : "";
-  return { q, fo, L, PT, part, R: WOGO.pick(L, PREF.ffav || [], q ? { q, max: 40 } : { fav: fo, part, max: 60 }) }; }
+  /* 고른 부위 안 세부 부위(팔 → 이두 · 삼두 · 전완) — 2026-12-28 「팔이라되있으면 전완근 등 세부사항도」 */
+  const inP = part ? WOGO.pick(L, PREF.ffav || [], { fav: fo, part, max: 1e9 }).rows : [], sn = {}; inP.forEach(r => { if (r.sub) sn[r.sub] = (sn[r.sub] || 0) + 1; });
+  const so = (D && D.subs && D.subs[part]) || [], ST = Object.keys(sn).sort((a, b) => (so.indexOf(a) + 1 || 99) - (so.indexOf(b) + 1 || 99)).map(k => [k, sn[k]]), sub = !q && sn[GO_SUB] ? GO_SUB : "";
+  return { q, fo, L, PT, part, ST, sub, R: WOGO.pick(sub ? L.filter(e => e.s === sub) : L, PREF.ffav || [], q ? { q, max: 40 } : { fav: fo, part, max: 60 }) }; }
 function goPickBody(){
   if (!D) return `<p class="small muted" role="status" id="go-hits">${loaded ? "운동 목록이 아직 없어요 — 맥 동기화 뒤에 떠요." : "운동 목록을 불러오는 중이에요… 쓴 글은 그대로 있어요"}</p>`;
-  const { q, fo, PT, part, R, L } = goPickRows(), nFav = favForms().length;
+  const { q, fo, PT, part, ST, sub, R, L } = goPickRows(), nFav = favForms().length;
   const seg = (on, v, lab) => `<button type="button" class="chip" data-go="fo|${v}" aria-pressed="${on}">${lab}</button>`;
   let h = "";
   if (!q) {
     h += `<div class="go-seg" role="group" aria-label="보기">${seg(fo, "1", `★ 내 자세 <span class="num">${nFav}</span>`)}${seg(!fo, "0", "전체 운동")}</div>`;
     if (PT.length > 1) h += `<div class="go-parts" role="group" aria-label="부위"><button type="button" class="chip" data-go="part|" aria-pressed="${!part}">모든 부위</button>${PT.map(x => `<button type="button" class="chip" data-go="part|${esc(x[0])}" aria-pressed="${part === x[0]}">${esc(x[0])} <span class="num muted">${x[1]}</span></button>`).join("")}</div>`;
+    if (ST.length > 1) h += `<div class="go-parts" id="go-subs" role="group" aria-label="${esc(part)} 세부 부위"><button type="button" class="chip" data-go="sub|" aria-pressed="${!sub}">${esc(part)} 전체</button>${ST.map(x => `<button type="button" class="chip" data-go="sub|${esc(x[0])}" aria-pressed="${sub === x[0]}">${esc(x[0])} <span class="num muted">${x[1]}</span></button>`).join("")}</div>`;
   }
   if (!R.rows.length) return h + `<p class="small muted" id="go-hits">${q ? `「${esc(q)}」에 맞는 운동이 없어요 (${L.length}개 운동 중) — 다른 말로 찾거나 「✍ 직접」 칸에서 이름을 써요.` : fo ? "★ 한 자세가 없어요 — 「전체 운동」에서 ☆ 를 누르면 여기와 Brainy 홈에 같이 모여요." : "보이는 운동이 없어요 — 숨긴 운동은 빠져요."}</p>`;
   const add = R.rows.filter(r => !goInList(r.ex, r.form)).length;
-  h += `<div class="go-ph"><span class="small muted">${q ? `「${esc(q)}」 찾은 운동 · 모든 부위` : (fo ? "★ 내 자세" : "전체") + (part ? " · " + esc(part) : "")} ${R.total}개</span>${R.rows.length > 1 && add ? `<button type="button" class="btn sm" data-go="addall">보이는 ${Math.min(add, WOPLAN.MAX_ITEMS)}개 모두 담기</button>` : ""}</div>`;
+  h += `<div class="go-ph"><span class="small muted">${q ? `「${esc(q)}」 찾은 운동 · 모든 부위` : (fo ? "★ 내 자세" : "전체") + (part ? " · " + esc(part) : "") + (sub ? " · " + esc(sub) : "")} ${R.total}개</span>${R.rows.length > 1 && add ? `<button type="button" class="btn sm" data-go="addall">보이는 ${Math.min(add, WOPLAN.MAX_ITEMS)}개 모두 담기</button>` : ""}</div>`;
   h += `<ul class="go-pl" id="go-hits">${R.rows.map(r => { const on = goInList(r.ex, r.form), lab = r.form || r.ex, dx = `data-ex="${esc(r.ex)}" data-form="${esc(r.form)}"`;
-    return `<li class="go-pr">${r.form ? `<button type="button" class="btn sm go-star${r.fav ? " on" : ""}" data-goff="1" ${dx} aria-pressed="${r.fav}" aria-label="${esc(lab + " · " + r.ex)}${r.fav ? " ★ 빼기" : " ★ 넣기"}">${r.fav ? "★" : "☆"}</button>` : `<span class="go-star"></span>`}<span class="go-pn"><b>${esc(lab)}</b>${r.form ? ` <small class="muted">${esc(r.ex)}${r.part && !part ? " · " + esc(r.part) : ""}</small>` : ""}</span><button type="button" class="btn sm go-pb${on ? " on" : ""}" data-goadd="1" ${dx} aria-pressed="${on}">${on ? "✓ 담김" : "＋ 담기"}</button></li>`; }).join("")}</ul>${R.more ? `<p class="small muted">${R.more}개 더 있어요 — 부위를 고르거나 찾기로 좁혀요</p>` : ""}`;
+    return `<li class="go-pr">${r.form ? `<button type="button" class="btn sm go-star${r.fav ? " on" : ""}" data-goff="1" ${dx} aria-pressed="${r.fav}" aria-label="${esc(lab + " · " + r.ex)}${r.fav ? " ★ 빼기" : " ★ 넣기"}">${r.fav ? "★" : "☆"}</button>` : `<span class="go-star"></span>`}<span class="go-pn"><b>${esc(lab)}</b><small class="muted">${r.form ? esc(r.ex) + " · " : ""}${esc((e => e ? musLab(e, formOf(e, r.form)) : [r.part, r.sub].filter(Boolean).join(" · "))(exOf(r.ex)))}</small></span><button type="button" class="btn sm go-pb${on ? " on" : ""}" data-goadd="1" ${dx} aria-pressed="${on}">${on ? "✓ 담김" : "＋ 담기"}</button></li>`; }).join("")}</ul>${R.more ? `<p class="small muted">${R.more}개 더 있어요 — 부위를 고르거나 찾기로 좁혀요</p>` : ""}`;
   return h;
 }
 function goPaintPick(){ const b = document.getElementById("go-pickbody"); if (b) b.innerHTML = goPickBody(); }
@@ -514,8 +518,9 @@ function goClick(t){
   else if (a === "back") { G.view = ""; goSave(); window.scrollTo(0, 0); render(); }
   else if (a === "today") { G.date = dayKey(); goSave(); render(); }
   else if (a === "tab") { GO_TAB = v; lsPut("ps.gotab", v); render(); }
-  else if (a === "fo") { GO_FO = v === "1"; GO_PART = ""; goPaintPick(); }   /* 찾기 칸 옆 — 결과 칸만 다시(입력 칸 그대로) */
-  else if (a === "part") { GO_PART = v; goPaintPick(); }
+  else if (a === "fo") { GO_FO = v === "1"; GO_PART = ""; GO_SUB = ""; goPaintPick(); }   /* 찾기 칸 옆 — 결과 칸만 다시(입력 칸 그대로) */
+  else if (a === "part") { GO_PART = v; GO_SUB = ""; goPaintPick(); }
+  else if (a === "sub") { GO_SUB = v; goPaintPick(); }
   else if (a === "addall") { const { R: P } = goPickRows(); goAdd(P.rows.filter(r => !goInList(r.ex, r.form)).map(r => { const k = rowKey(r.ex, r.form); return goMake(k, { ex: r.ex, form: r.form, sets: WOPLAN.DEF_SETS, kg: goKgOf(k) }); })); }
   else if (a === "rfav") goRFav(v);
   else if (a === "sfav") { GO_SFAV = !GO_SFAV; render(); }

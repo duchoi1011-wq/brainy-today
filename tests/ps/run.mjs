@@ -14,6 +14,7 @@
       줄(운동 목록 · 오늘 ★) ▶ = 줄 아래 · 장면 칸 200px · 카메라 시범 사진 · 끝 3초 전부터(같은 영상 길이만) · 👤 YouTube 내 계정(켜기 · 끄기 · 다시 틀기 · 공식 로그인 · 계정 전환 · 원본 · 로그아웃 방법) · 320)
    17 같은 동작 · 타깃 비교(타깃 칩 · 방법 차이 · 출처 따로 — 채널 · 영상 id 먼저 · 「(글)」은 보이는 이름만 · 키 그대로 · 기준 먼저) · 영상 안 목차(같은 영상 id 를 모든 운동에서 시간 순서로 · 숨김 빼고)
    19 전완 운동 자세 고르기 목록(세부 부위 전완 + 위키 전완근 운동일 때만 — 설정 없이 첫 화면 목록 · 한 줄 · 이름 = 그 자세 하나만 · 앞뒤 · 목록 복귀 · 다른 칸은 그 화면에서만 · 다른 운동 그대로 · 320/1280)
+   21 교과서 = 자세 + 정보 글 · 찾기 하나(#find) · 22 루틴·★ 관리(#today) · 23 세부 부위 보이기 · 24 💪 내 몸(#body — 계산만은 tests/ps/body.cjs) (2026-12-28)
    SHOT=폴더 를 주면 13 · 14 · 15 · 19 의 폰 화면을 그 폴더에 png 로 남긴다(눈으로 보기용) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -87,7 +88,7 @@ await test(1, "첫 화면 = 교과서 (폰 390)", async () => {
       ctaIn: c.top >= 0 && c.bottom <= t.top + 1, ctaTxt: cta.textContent, imgTop: img ? img.getBoundingClientRect().top : 9999, ih: innerHeight,
       read: !!document.querySelector('.bk-read [data-learnpick], .bk-read[data-learnpick]'), coach: !!document.querySelector('.bk-read .coach'), cur: document.querySelector('.bk-cur').textContent }; })()`);
   ok(r.tab === "book", "켜진 탭 " + r.tab);
-  ok(JSON.stringify(r.tabs) === JSON.stringify(["book", "today", "go", "ex", "info"]), "탭 " + r.tabs);
+  ok(JSON.stringify(r.tabs) === JSON.stringify(["book", "today", "go", "ex", "body"]), "탭 " + r.tabs);
   ok(await title() === "풀 스쿼트", "첫 쪽(★ 자세) " + await title());
   ok(r.sw <= r.iw, `가로 넘침 ${r.sw}>${r.iw}`);
   ok(r.ctaIn, "아래 고정 단추가 탭 줄 위 첫 화면 안에 없음");
@@ -136,7 +137,7 @@ await test(4, "＋ 오늘 · ☆ 내 자세 저장", async () => {
   ok(await ev(`document.querySelector('.bk-head .star').getAttribute('aria-pressed')`) === "true", "★ 표시");
 });
 await test(5, "기존 화면 그대로 (오늘 · 운동 · 자세 카드 · 정보 정리 · 기록)", async () => {
-  for (const [h, sel, txt] of [["#today", "main", "오늘 ·"], ["#ex", "main", "전체 운동"], ["#ex/" + encodeURIComponent("런지"), ".seg", "자세"], ["#info", "main", "정보 정리"], ["#log", "main", "기록"], ["#ex/" + encodeURIComponent("런지") + "/f/" + encodeURIComponent("백 런지"), ".form.focus", "이 자세로 카메라"]]) {
+  for (const [h, sel, txt] of [["#today", "main", "오늘 ·"], ["#ex", "main", "전체 운동"], ["#ex/" + encodeURIComponent("런지"), ".seg", "자세"], ["#info", "main", "정리 글"], ["#log", "main", "기록"], ["#ex/" + encodeURIComponent("런지") + "/f/" + encodeURIComponent("백 런지"), ".form.focus", "이 자세로 카메라"]]) {
     await go(h);
     const t = await ev(`(document.querySelector(${JSON.stringify(sel)}) || {}).textContent || ""`);
     ok(t.includes(txt), `${h} 에 「${txt}」 없음`);
@@ -1567,6 +1568,87 @@ await test(20, "🔢 카운팅 첫 화면 — 찾기 한글 조합(DOM 그대로
   if (process.env.SHOT) { const s = await P.send("Page.captureScreenshot", { format: "png" }); (await import("node:fs")).writeFileSync(join(process.env.SHOT, "go-9-pick-320.png"), Buffer.from(s.data, "base64")); }
   await size(390, 844);
   ok(await ev(`window.__gum`) === 0, "카메라를 열려고 함");
+});
+/* ── 2026-12-28 — 교과서 + 정보 글 하나로 · 루틴·★ 관리 · 세부 부위 · 내 몸 ── */
+const shot = async (name, full) => { if (!process.env.SHOT) return; if (full) { const h = await ev(`document.documentElement.scrollHeight`), w = await ev(`innerWidth`); await size(w, Math.min(h, 6000)); await sleep(150); } const s = await P.send("Page.captureScreenshot", { format: "png" }); (await import("node:fs")).writeFileSync(join(process.env.SHOT, name + ".png"), Buffer.from(s.data, "base64")); };
+const seedDb = async docs => { await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb") || "{}"), now = new Date().toISOString(), A = ${JSON.stringify(docs)}; Object.keys(A).forEach(k => { d[k] = { data: A[k], updated_at: now }; }); localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`); };
+const dAgo = n => { const t = new Date(); t.setDate(t.getDate() - n); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+const wob = (n, sets) => ({ ["checks/" + dAgo(n)]: { date: dAgo(n), items: {}, notes: { workout: { sets } } } });
+const tapq = async (q, w = 300) => { ok(await ev(`(() => { const b = document.querySelector(${JSON.stringify(q)}); if (!b) return false; b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); return true; })()`), "없음 " + q); await sleep(w); };
+const fit = sel => ev(`(() => { const out = [...document.querySelectorAll('main *')].filter(x => x.offsetParent && !x.closest('.go-parts,.scenes') && x.getBoundingClientRect().right > innerWidth + 1).map(x => x.tagName + "." + x.className).slice(0, 4);
+  const small = [...document.querySelectorAll(${JSON.stringify(sel)})].filter(x => x.offsetParent && x.getBoundingClientRect().height < 43.5).map(x => (x.textContent || x.id).trim().slice(0, 14) + " " + Math.round(x.getBoundingClientRect().height)).slice(0, 6); return { sw: document.documentElement.scrollWidth, iw: innerWidth, out, small }; })()`);
+const fitOk = (r, w) => ok(r.sw <= r.iw && !r.out.length && !r.small.length, w + " " + JSON.stringify(r));
+const typeQ = async v => { await ev(`document.getElementById('iq').focus(), document.getElementById('iq').value = "", true`); await P.send("Input.insertText", { text: v }); await sleep(200); };
+
+await test(21, "교과서 하나로 — 자세 | 정보 글 · 찾기 하나(자세 + 글) · 뒤로 · 장마다 정보 글 · 옛 주소 #info 그대로 · 320", async () => {
+  await size(390, 844); await go("", { fresh: true }); await waitFor(`document.querySelector('.bk-page')`, 6000, "교과서");
+  await shot("n1-book");
+  const tabs = await ev(`[...document.querySelectorAll('#tabbar a')].map(a => a.textContent)`); ok(!tabs.some(x => /정보 정리/.test(x)) && tabs.some(x => /내 몸/.test(x)) && tabs.some(x => /루틴/.test(x)), "탭 이름 " + tabs);
+  await tapq('[data-bkm="info"]'); ok(await ev(`location.hash`) === "#info" && await ev(`document.querySelector('#tabbar a.on').dataset.v`) === "book" && /하체 원리/.test(await ev(`document.getElementById('ires').textContent`)), "정보 글 칸");
+  await shot("n1-info");
+  await tapq('[data-bkm="pose"]'); await ev(`document.querySelector('.bk-toc summary').click(), true`); await sleep(100);
+  await tapq('.bk-toc a.bk-inf[href^="#info/g/"]', 500); ok(decodeURIComponent(await ev(`location.hash`)) === "#info/g/하체" && await ev(`!!document.querySelector('[id^="ig-"]')`), "장 → 정보 글");
+  await go("#book/" + encodeURIComponent("런지")); await ev(`window.__iq = document.getElementById('iq'), true`);
+  await typeQ("엉덩이");
+  let r = await ev(`({ h: location.hash, same: window.__iq === document.getElementById('iq') && document.activeElement === window.__iq, t: document.getElementById('ires').textContent })`);
+  ok(r.h === "#find" && r.same && /백 런지/.test(r.t) && /하체 원리/.test(r.t), "찾기 — 자세 + 글 " + JSON.stringify(r)); await shot("n1-find");
+  await typeQ("없는말임"); ok(/찾는 글이 없어요/.test(await ev(`document.getElementById('ires').textContent`)), "0건 이유");
+  await typeQ("하체 원리"); await tapq('#ires a.item[href^="#info/"]'); ok(/교과서 · 정보 글/.test(await ev(`document.querySelector('main').textContent`)), "글 열림");
+  await ev(`history.back(), true`); await sleep(350); ok(await ev(`location.hash === "#find" && document.getElementById('iq').value === "하체 원리" && !!document.querySelector('#ires a.item')`), "뒤로 = 찾던 결과 그대로");
+  await ev(`history.back(), true`); await sleep(350); ok(await title() === "맨 아래 자세", "한 번 더 뒤로 = 읽던 쪽 " + await title());
+  await go("#info/" + encodeURIComponent("하체 원리")); ok(/하체는 엉덩이부터/.test(await ev(`document.querySelector('main').textContent`)), "옛 주소");
+  await size(320, 700); for (const h of ["#book", "#info", "#find"]) { await go(h); fitOk(await fit(".bktop button,.bktop input"), h + " 320"); } await size(390, 844);
+});
+await test(22, "루틴·★ — 오늘 루틴 저장 · 이름 바꾸기 · ★ · 오늘에 넣기 · 지우기(두 번 · 되돌리기) · ★ 자세 부위별 · 빼기 되돌리기 · 같은 이름 거절 · 320", async () => {
+  await size(390, 844); await go("", { fresh: true });
+  await seedDb({ "marks/woplans": { list: [{ id: "w1", name: "당기는 날", items: [{ ex: "덤벨 로우 · 원암 로우", sets: 4 }, { ex: "덤벨 컬", sets: 2 }], at: "" }], rtFav: ["r9"], updatedAt: "" }, "ps.pref/main": { ffav: ["스쿼트|풀 스쿼트", "덤벨 컬|스탠딩 컬", "📚|하체 원리"], hidden: [] } });
+  await go("#today"); await waitFor(`document.querySelector('#my-rt .rt-r')`, 4000, "내 루틴"); await waitFor(`document.querySelector('[data-mr="today|w1"]:not([disabled])')`, 4000, "준비");
+  const wl = async () => (await fdb())["marks/woplans"].data, today = async () => (((await fdb())["checks/" + dAgo(0)] || {}).data || {}).woPlan;
+  ok(/등 · 광배/.test(await ev(`document.querySelector('#my-rt .rt-r').textContent`)) && /팔 · 이두/.test(await ev(`document.querySelector('#my-rt .rt-r').textContent`)), "루틴 세부 부위");
+  ok(JSON.stringify(await ev(`[...document.querySelectorAll('.fgrp')].map(x => x.textContent)`)) === JSON.stringify(["하체 · 1", "팔 · 이두 · 1"]), "★ 묶음 " + await ev(`[...document.querySelectorAll('.fgrp')].map(x => x.textContent)`));
+  await tapq('[data-mr="today|w1"]', 500); let p = await today(); ok(p && p.items.length === 2 && p.items[0].sets === 4, "오늘에 넣기 " + JSON.stringify(p));
+  await shot("n2-today", true); await size(390, 844);
+  await tapq('[data-mr="fav|w1"]', 400); ok((await wl()).list[0].fav === true && (await wl()).rtFav[0] === "r9", "루틴 ★ · 다른 칸 그대로");
+  await tapq('[data-mr="save|"]'); await P.send("Input.insertText", { text: "당기는날" }); await ev(`document.getElementById('mr-save').requestSubmit(), true`); await sleep(400); ok((await wl()).list.length === 1, "같은 이름 거절");
+  ok(await ev(`!!document.getElementById('mr-sname')`), "이름 칸이 남음");
+  await ev(`document.getElementById('mr-sname').value = "", document.getElementById('mr-sname').focus(), true`); await P.send("Input.insertText", { text: "하체 B" }); await ev(`document.getElementById('mr-save').requestSubmit(), true`); await sleep(400); ok((await wl()).list.map(x => x.name).join() === "당기는 날,하체 B", "저장 " + JSON.stringify((await wl()).list));
+  await tapq('[data-mr="ren|w1"]'); await ev(`document.getElementById('mr-name').value = "", true`); await P.send("Input.insertText", { text: "등 A" }); await ev(`document.getElementById('mr-ren').requestSubmit(), true`); await sleep(400); ok((await wl()).list[0].name === "등 A" && (await wl()).list[0].items.length === 2, "이름");
+  await tapq('[data-mr="del|w1"]'); ok((await wl()).list.length === 2, "한 번 누름 = 안 지움"); await tapq('[data-mr="del|w1"]', 400); ok((await wl()).list.length === 1, "지움");
+  await tapq('#toast button', 500); ok((await wl()).list.map(x => x.name).join() === "등 A,하체 B" && (await wl()).list[0].fav, "되돌리기 — 자리 · ★ 그대로");
+  await tapq('.frow [data-funfav]', 400); ok((await fdb())["ps.pref/main"].data.ffav.length === 2, "★ 빼기"); await tapq('#toast button', 400); ok((await fdb())["ps.pref/main"].data.ffav.length === 3, "★ 되돌리기");
+  await tapq('[data-mr="go|w1"]', 500); ok(await ev(`location.hash`) === "#go" && /등 A/.test(await ev(`document.querySelector('.go-list').textContent`)), "세기로");
+  await size(320, 700); await go("#today"); await waitFor(`document.querySelector('#my-rt .rt-r')`, 4000, "내 루틴"); fitOk(await fit("#my-rt .btn,#my-rt .star,#my-fav .star"), "320"); await size(390, 844);
+});
+await test(23, "세부 부위 — 운동 목록 · 카운팅 줄 · 팔 → 이두 칩 · 오늘 줄", async () => {
+  await size(390, 844); await go("", { fresh: true }); await go("#ex"); await tapq('[data-exview="all"]');
+  const t = await ev(`[...document.querySelectorAll('.exrow')].map(x => x.textContent.replace(/\\s+/g, " ")).join("|")`); ok(/덤벨 컬[^|]*팔 · 이두/.test(t) && /덤벨 로우[^|]*등 · 광배/.test(t), "운동 목록 " + t);
+  await go("#go"); await tapq('[data-go="tab|p"]'); await tapq('[data-go="fo|0"]'); await tapq('[data-go="part|팔"]'); ok(/팔 · 이두/.test(await ev(`document.querySelector('.go-pn').textContent`)), "카운팅 줄");
+  await ev(`PS_APP.data().ex.push({ name: "전완근 운동", file: "전완근 운동", part: "팔", sub: "전완", forms: [{ "이름": "리스트 컬", "타깃": "전완 앞쪽" }] }), PS_APP.render(), true`);
+  await tapq('[data-go="sub|전완"]'); const r = await ev(`[...document.querySelectorAll('.go-pn')].map(x => x.textContent)`); ok(r.length === 1 && /팔 · 전완 · 전완 앞쪽/.test(r[0]), "전완만 " + r); await shot("n3-go-sub");
+});
+await test(24, "💪 내 몸 — 회복 · 추천 · 러닝 · 빠진 기록 · 부위 자세히 · ＋ 오늘 · 읽기 실패 · 빈 자료 · 쓰기 0 · 320/1280", async () => {
+  await size(390, 844); await go("", { fresh: true }); await go("#body"); await waitFor(`document.querySelector('#bd-map') && !/확인하는 중|불러오는 중/.test(document.querySelector('main').textContent)`, 6000, "빈 자료");
+  ok(/28일 기록 없음/.test(await ev(`document.querySelector('#bd-map').textContent`)) && /가민 기록이 아직 없어요/.test(await ev(`document.querySelector('#bd-run').textContent`)), "빈 자료 글");
+  const runs = [1, 3, 8, 9, 16, 30, 40].map((n, i) => ({ date: dAgo(n), time: "20:00", type: "러닝", km: 3 + i, min: 20 + i * 6, hr: 130 + i }));
+  await seedDb(Object.assign({ "garmin/main": { activities: runs.concat([{ date: dAgo(2), time: "19:00", type: "근력 훈련", min: 80 }]), days: [{ d: dAgo(9), sleep: 70, sleepMin: 400, hrvW: 45, rhr: 55 }], now: { readiness: { score: 60, at: dAgo(50) + " 10:00" } } },
+    "snapshot/main": { health: { weight: { now: 70, goal: 68, asOf: dAgo(40) }, pullup: { now: 9, goal: 15, asOf: dAgo(3) } } } }, wob(1, "덤벨 컬 8kg 10·10·10·10"), wob(2, "덤벨 로우 · 원암 로우 20kg 10·10·10\n뭔지 모를 것"), wob(10, "스쿼트 40kg 10·10·10·10·10")));
+  await ev(`window.__w0 = Object.keys(JSON.parse(localStorage.getItem("__fakedb"))).length, true`); const before = JSON.stringify((await fdb())["checks/" + dAgo(1)]);
+  await go("#body"); await waitFor(`document.querySelector('[data-bdload]')`, 6000, "새로 읽기 단추"); await tapq('[data-bdload]', 600);   // 오늘 이미 읽어 둔 8일 넘은 날도 「새로 읽기」면 다시
+  await waitFor(`document.querySelector('#bd-gap')`, 6000, "빠진 기록 알림"); await waitFor(`!/확인하는 중/.test(document.querySelector('main').textContent)`, 6000, "다 읽음");
+  const T = await ev(`Object.fromEntries(["bd-gap", "bd-map", "bd-rec", "bd-run", "bd-lift", "bd-garmin"].map(k => [k, document.getElementById(k).textContent.replace(/\\s+/g, " ")]))`), all = await ev(`document.querySelector('main').textContent`);
+  ok(/80분, 적힌 세트 3개/.test(T["bd-gap"]), "빠진 기록 " + T["bd-gap"]); ok(/이두쉬는 중|이두거의 회복/.test(T["bd-map"]) && /허벅지 앞운동 가능 · 10일 전/.test(T["bd-map"]), "부위 상태 " + T["bd-map"].slice(0, 500));
+  ok(/뭔지 모를 것/.test(T["bd-lift"]), "모르는 기록"); ok(!/이두/.test(T["bd-rec"].split("지금 쉬는 부위")[0]), "추천 머리"); ok(await ev(`![...document.querySelectorAll('.bd-rec h3 a')].some(x => x.textContent === "이두")`), "쉬는 이두는 추천 안 함");
+  ok(/3km20분6:40130/.test(T["bd-run"].replace(/\s/g, "")), "러닝 표 " + T["bd-run"]); ok(/일 전 자료/.test(T["bd-garmin"]) && /40일 전 자료/.test(all), "오래된 자료 표시"); ok(await ev(`document.querySelectorAll('#bd-map polygon.rest').length + document.querySelectorAll('#bd-map polygon.near').length`) > 0, "그림 색");
+  await shot("n4-body", true); await size(390, 844);
+  await tapq('#bd-map g[data-bdr="bi"]', 400); ok(decodeURIComponent(await ev(`location.hash`)) === "#body/이두" && /덤벨 컬 4세트/.test(await ev(`document.getElementById('bd-det').textContent`)), "부위 자세히"); const inv = await ev(`(() => { const b = document.getElementById('bd-det').getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; })()`); ok(inv, "자세히가 화면에 보임"); await shot("n4-detail");
+  await tapq('[data-bdmode="vol"]'); ok(/7일 5\.5세트/.test(await ev(`document.querySelector('a.bd-r[href="${"#body/" + encodeURIComponent("이두")}"]').textContent`)), "7일 양"); await tapq('[data-bdmode="rec"]');
+  ok(JSON.stringify((await fdb())["checks/" + dAgo(1)]) === before && await ev(`Object.keys(JSON.parse(localStorage.getItem("__fakedb"))).length`) === await ev(`window.__w0 || ${Object.keys(await fdb()).length}`), "읽기만");
+  await go("#body"); await waitFor(`document.querySelector('.bd-rec [data-today]:not([disabled])')`, 5000, "추천"); await sleep(500); await tapq('.bd-rec [data-today]', 600); ok((((await fdb())["checks/" + dAgo(0)] || {}).data || {}).woPlan.items.length === 1 && await ev(`!!document.querySelector('#bd-rec a[href="#today"]')`), "추천 → 오늘");
+  await go("#body/" + encodeURIComponent("전완")); await waitFor(`document.getElementById('bd-det')`, 4000, "부위 주소로 바로");
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ get: "garmin/" })), true`); await go("#body"); await waitFor(`/가민 기록을 못 읽었어요/.test(document.querySelector('main').textContent)`, 8000, "읽기 실패 알림"); ok(await ev(`/다시 읽기/.test(document.querySelector('[data-bdload]').textContent) && !!document.querySelector('#bd-map')`), "다시 읽기 · 나머지는 보임");
+  await ev(`localStorage.removeItem("__fail"), true`); await tapq('[data-bdload]', 900); ok(await ev(`!/못 읽었어요/.test(document.querySelector('main').textContent) && !!document.querySelector('.bd-bars')`), "다시 읽기 됨");
+  await size(320, 700); await go("#body/" + encodeURIComponent("광배")); await waitFor(`document.querySelector('.bd-bars')`, 5000, "320"); await sleep(400); fitOk(await fit(".bd-r,.bd-x .btn,.bd-det .btn,#bd-map .seg button"), "320"); await shot("n4-320", true);
+  await size(1280, 900); await go("#body"); await waitFor(`document.querySelector('.bd-bars')`, 5000, "1280"); fitOk(await fit(".bd-r"), "1280"); await shot("n4-1280", true); await size(390, 844);
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");

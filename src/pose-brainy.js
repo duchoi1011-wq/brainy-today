@@ -11,7 +11,7 @@
     editNote: "이 창은 앱 오류를 고치는 곳이에요. 오늘 운동 정하기·자세 묻기는 화면 본문의 「같이 하기」 칸에서 해요.",
     rules: function () {
       return ["[운동 자세 — 이 창은 오류·고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」)]",
-        "- 앱 원본: ~/Downloads/brainy-today/src/pose.html · pose-cam.js · pose-brainy.js, 맥 동기화: 볼트 .claude/scripts/pose_app.py. 프로젝트: 에이전트 볼트 프로젝트/운동 자세.",
+        "- 앱 원본: ~/Downloads/brainy-today/src/pose.html · pose-cam.js · pose-body.js(내 몸 화면) · body-load.js(회복 계산) · pose-brainy.js, 맥 동기화: 볼트 .claude/scripts/pose_app.py. 프로젝트: 에이전트 볼트 프로젝트/운동 자세.",
         "- 판정 기준의 정본은 볼트 2_LLMWiki/wiki/신체 운동 페이지 「## 자세 기준 데이터」. 기준을 코드에 넣지 않는다.",
         "- 고치기는 앱 규칙(에이전트 볼트 부서/개발팀/앱 규칙.md)대로 — 고친 뒤 app-verifier 검증, 배포 전에 동욱 확인.",
         "- 말은 짧게: 결론 한 줄 → 목록 → 다음 한 걸음."].join("\n");
@@ -39,13 +39,14 @@
           L.push("- " + String(x.at).slice(0, 16) + " " + x.ex + " · " + (x.form || "기준 없음") + " " + x.okN + "/" + x.n + ": " + (x.reps || []).map(function (q) { return (q.a ? Object.keys(q.a).map(function (k) { return k + q.a[k]; }).join("/") : q.fk + "/" + q.rk + "/" + q.tr) + " " + (q.why || q.lv); }).join(", "));
         });
       }
+      var bt = a.bodyText && a.bodyText(); if (bt) L.push(bt);
       L.push("- 앱 저장소: ps.data/main (맥 동기화가 올림 — 직접 쓰지 않는다) · checks/<날짜>.woPlan · notes.workout (Brainy 홈과 같은 오늘 루틴 · 세트 기록) · ps.plan/<날짜>(운동별 기준 자세 · 목표 횟수) · ps.pref/main (★ 내 자세 ffav = 운동|자세 목록 · 숨기기 hidden) · ps.log (세트 기록 → 볼트 4_Outputs/운동 자세 앱/자세 기록.md)");
       return L.join("\n");
     },
     tools: [
-      { name: "ps_open", description: "운동 자세 앱 화면을 연다. view: book(교과서 — 첫 화면, name 이 있으면 그 운동 첫 자세) · today(오늘) · go(카운팅 — 목록 골라 세기) · ex(운동 사전 — name 이 있으면 그 운동) · cam(카메라 고르기) · log(기록).",
-        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["book", "today", "go", "ex", "cam", "log"] }, name: { type: "string" } }, required: ["view"] },
-        execute: function (i) { location.hash = i.view + ((i.view === "ex" || i.view === "book") && i.name ? "/" + encodeURIComponent(i.name) : ""); return i.view; } }
+      { name: "ps_open", description: "운동 자세 앱 화면을 연다. view: book(교과서 자세 쪽 — 첫 화면, name 이 있으면 그 운동 첫 자세) · info(교과서 정보 글 — name 이 있으면 그 글) · today(루틴 · 즐겨찾기 — 오늘 루틴 · 내 루틴 · ★ 자세 관리) · body(내 몸 — 근육 회복 · 추천 운동 · 러닝, name 이 있으면 그 부위: 광배 · 전완 · 어깨 측면 …) · go(카운팅 — 목록 골라 세기) · ex(운동 사전 — name 이 있으면 그 운동) · cam(카메라 고르기) · log(기록).",
+        inputSchema: { type: "object", properties: { view: { type: "string", enum: ["book", "info", "today", "go", "ex", "body", "cam", "log"] }, name: { type: "string" } }, required: ["view"] },
+        execute: function (i) { location.hash = i.view + (["ex", "book", "info", "body"].indexOf(i.view) >= 0 && i.name ? "/" + encodeURIComponent(i.name) : ""); return i.view; } }
     ]
   };
 })();
