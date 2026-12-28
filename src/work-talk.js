@@ -486,7 +486,8 @@ window.WT = (() => {
     if (op.length) now.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && !d.open && op.includes(sum(d))) d.open = true; }));
   }
   const farClock = () => E && E.querySelectorAll(".wt-farclock").forEach(w => { w.textContent = clock(Math.round((Date.now() - (+w.dataset.t0 || Date.now())) / 1000)); });
-  setInterval(() => { if (!E) return; farClock(); if (T && T.busy) { const w = E.querySelector("#wt-live .wt-clock"); if (w) w.textContent = clock(Math.round((Date.now() - T.t0) / 1000)); head(); } }, 1000);
+  const tick = () => { if (!E || document.hidden) return; farClock(); if (T && T.busy) { const w = E.querySelector("#wt-live .wt-clock"); if (w) w.textContent = clock(Math.round((Date.now() - T.t0) / 1000)); head(); } };
+  setInterval(tick, 1000); document.addEventListener("visibilitychange", tick);   /* 안 보이는 창은 쉬고 돌아오면 바로 맞춘다 (2026-12-28) */
 
   /* 오른쪽(좁으면 「결과」 탭) — ✋ 내 차례 · 진행 막대(cfg.prog) · 지금 하는 것 / 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
   const SEEN = {};
@@ -550,11 +551,12 @@ window.WT = (() => {
   function head(){
     const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
     const c = cfg(), who = c.who ? c.who(t.to || "") : "Brainy", n = now(), s = n ? null : state({ turns: t.turns }, c.wait);
-    const pill = n ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span>${esc(who)} 하는 중 · ${esc(clock(Math.round((Date.now() - n.t0) / 1000)))}</span>`
+    const pill = n ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span><span>${esc(who)} 하는 중 · <span class="wt-hclk"></span></span></span>`
       : s.k === "mine" && c.mine !== false ? `<span class="pill wt-mine">✋ 내 차례 — ${esc(s.ap ? "승인" : "정할 것")}</span>` : s.k === "stop" ? `<span class="pill wt-stop">■ 멈춤 · ${esc(s.why || "")}</span>` : "";
     const hd = (c.head ? c.head() : `<b class="wt-t">${esc(c.title || "같이 하기")}</b>`) + pill, H = e.querySelector("#wt-head");
-    if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }
-    const w2 = e.querySelector(".wt-clock2"); if (w2 && n) w2.textContent = clock(Math.round((Date.now() - n.t0) / 1000));
+    if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }   /* 시계 글은 따로 — 매초 머리 줄을 통째로 다시 그리지 않게(2026-12-28 · 앱 규칙 「만들 때」 38) */
+    const hc = n && H.querySelector(".wt-hclk"), ct = n ? clock(Math.round((Date.now() - n.t0) / 1000)) : ""; if (hc && hc.textContent !== ct) hc.textContent = ct;
+    const w2 = e.querySelector(".wt-clock2"); if (w2 && n) w2.textContent = ct;
   }
   function paint(bottom){
     const t = T, e = E; if (!t || !e || !CFG[t.id]) return;

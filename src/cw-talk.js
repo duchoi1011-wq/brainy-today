@@ -382,7 +382,8 @@ function talkFollow(m, force, changed, near){
   if (force || (near === undefined ? talkNear(m) : near)) { m.scrollTop = m.scrollHeight; if (dn) dn.hidden = true; }
   else if (changed && dn) dn.hidden = false;
 }
-setInterval(() => { if (TALK && TALK.busy) { const w = document.querySelector("#talk-live .wait b"); if (w) w.textContent = talkClock(Math.round((Date.now() - TALK.t0) / 1000)); talkNow(); } }, 1000);
+const talkTick = () => { if (TALK && TALK.busy && !document.hidden) { const w = document.querySelector("#talk-live .wait b"); if (w) w.textContent = talkClock(Math.round((Date.now() - TALK.t0) / 1000)); talkNow(); } };
+setInterval(talkTick, 1000); document.addEventListener("visibilitychange", talkTick);   /* 안 보이는 창은 쉬고 돌아오면 바로 (2026-12-28) */
 /* 칸 맨 위 「지금」 한 줄 — 무엇을 하는 중인지 늘 보인다 */
 function talkNow(){
   const t = TALK, el = document.getElementById("talk-now"); if (!t || !el) return;
@@ -390,10 +391,11 @@ function talkNow(){
   let h;
   if (t.busy) { const s = ((t.prog || {}).steps || []).slice(-1)[0];
     const n = talkStage(t), A = (t.prog || {}).agents || [], run = A.filter(a => a.s === "run").length;
-    h = `<span class="dot" aria-hidden="true"></span><b>지금</b> ${esc(talkWho(t.turns[t.turns.length - 1].to))}${n ? ` · 「${esc(n > stages().length ? postName() : stageName(n))}」 단계` : ""}${A.length ? ` · 에이전트 ${run}개 도는 중` : ""} · ${esc(talkClock(Math.round((Date.now() - t.t0) / 1000)))}${s ? ` · ${esc(s.k)} ${esc(human(s.w))}` : ""} <button type="button" class="linkish" data-talk-go>보기</button>`; }
+    h = `<span class="dot" aria-hidden="true"></span><b>지금</b> ${esc(talkWho(t.turns[t.turns.length - 1].to))}${n ? ` · 「${esc(n > stages().length ? postName() : stageName(n))}」 단계` : ""}${A.length ? ` · 에이전트 ${run}개 도는 중` : ""} · <span class="tn-clk"></span>${s ? ` · ${esc(s.k)} ${esc(human(s.w))}` : ""} <button type="button" class="linkish" data-talk-go>보기</button>`; }
   else if (j && j.state === "running") h = `<span class="dot" aria-hidden="true"></span><b>지금</b> 팀이 「${esc(stageName(j.gate))}」 확인 뒤 이어서 진행하는 중 · ${esc(ago(j.started))} 시작`;
   else h = `<b>지금</b> 쉬는 중${last ? ` · 마지막 답 ${esc(at(last.done || last.at))}` : " · 아래에 말로 맡겨요"}`;
   if (el._h !== h) { el.innerHTML = h; el._h = h; el.classList.toggle("on", t.busy || !!(j && j.state === "running")); }
+  const nc = t.busy && el.querySelector(".tn-clk"); if (nc) { const c = talkClock(Math.round((Date.now() - t.t0) / 1000)); if (nc.textContent !== c) nc.textContent = c; }   /* 시계 글만 매초 — 줄은 바뀐 때만 다시 그린다(2026-12-28 · 앱 규칙 「만들 때」 38) */
   talkMarkStage();
 }
 

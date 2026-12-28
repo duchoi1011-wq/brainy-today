@@ -162,7 +162,7 @@
       if (!here && s.k !== "run") return;
       var st = here ? lv.st : (s.ai.steps || []), t0 = here ? lv.t0 : +WM.toDate(s.ai.at), last = st[st.length - 1];
       var nowTx = last ? WT.act(last, true, adToolName) : here && lv.doing ? lv.doing : "맥이 받아 준비하는 중";
-      L.push('<div class="dg"><p class="dh"><span class="dot" aria-hidden="true"></span><b>' + esc(t.id) + " " + esc(name(t)) + '</b><span class="clk">' + esc(WT.clock(Math.round((Date.now() - t0) / 1000))) + "</span></p>" +
+      L.push('<div class="dg"><p class="dh"><span class="dot" aria-hidden="true"></span><b>' + esc(t.id) + " " + esc(name(t)) + '</b><span class="clk" data-t0="' + t0 + '"></span></p>' +
         '<p class="dn">지금: <b>' + esc(nowTx) + "</b>" + (st.length ? ' <span class="muted">· 동작 ' + ((here && lv.n) || s.ai.nsteps || st.length) + "개째</span>" : "") + "</p>" +
         (st.length > 1 ? '<ol class="ds">' + st.slice(0, -1).slice(-3).map(function (x) { return "<li>✓ " + esc(WT.act(x, false, adToolName)) + "</li>"; }).join("") + "</ol>" : "") +
         '<p class="small">맡긴 말: 「' + esc(adClip((s.me || {}).content || "", 50)) + '」</p><p class="dx"><b>끝나면</b> ' + esc(adExpect(t)) + '</p><a class="btn" href="#book/' + esc(t.id) + '">작업실에서 보기 →</a></div>');
@@ -226,12 +226,14 @@
       (D.length ? '<section class="panel addoing" aria-label="지금 하는 것"><h2>● 지금 하는 것 · ' + D.length + "</h2>" + D.join("") + "</section>"
         : '<p class="adidle small muted"><b>● 지금 하는 것</b> 없음' + (lastDone ? " · 마지막으로 맡긴 일 " + esc(WM.at(lastDone.at)) : "") + "</p>");
     if (top._h !== h) { top.innerHTML = h; top._h = h; }
+    top.querySelectorAll(".clk[data-t0]").forEach(function (e) { var c = WT.clock(Math.round((Date.now() - +e.getAttribute("data-t0")) / 1000)); if (e.textContent !== c) e.textContent = c; });   /* 시계 글만 매초 — 칸은 바뀐 때만 다시 그린다(2026-12-28 · 앱 규칙 「만들 때」 38) */
     var n = 6, a = '<section class="panel adasks" aria-label="맡긴 것"><h2>📋 맡긴 것' + (A.length ? " · " + A.length : "") + '</h2>' +
       (A.length ? '<ol class="asks">' + A.slice(0, n).map(function (x) { return x.h; }).join("") + "</ol>" + (A.length > n ? '<details><summary class="small">앞에 맡긴 것 ' + (A.length - n) + "개 더</summary><ol class=\"asks\">" + A.slice(n).map(function (x) { return x.h; }).join("") + "</ol></details>" : "")
         : '<p class="small muted">아직 맡긴 일이 없어요. 위 「오늘 할 과」에서 ▶ 를 누르면 여기 시각 · 내 말 · 상태 · 결과가 쌓여요.</p>') + "</section>" + adToolsHtml();
     if (asks._h !== a) { var dd = asks.querySelector(".adasks details"), op = !!(dd && dd.open); asks.innerHTML = a; asks._h = a; if (op && asks.querySelector(".adasks details")) asks.querySelector(".adasks details").open = true; }   // 펼친 「더」는 다시 그려도 펼친 채로
   }
-  setInterval(function () { if (PLAN && view() === "run" && (WT.busy() || TASKS.some(function (t) { return adSt(t).k === "run"; }))) adBoard(); }, 1000);
+  function adBoardTick() { if (!document.hidden && PLAN && view() === "run" && (WT.busy() || TASKS.some(function (t) { return adSt(t).k === "run"; }))) adBoard(); }
+  setInterval(adBoardTick, 1000); document.addEventListener("visibilitychange", adBoardTick);   /* 안 보이는 창은 쉬고 돌아오면 바로 (2026-12-28) */
   document.addEventListener("click", function (e) {
     var o = e.target.closest("[data-adopen]"); if (o) { adOpenTalk(o.getAttribute("data-adopen")); return; }
     var p = e.target.closest("[data-adpick]"); if (p) { var v = p.getAttribute("data-adpick"), k = v.indexOf("|"); adFill(v.slice(0, k), v.slice(k + 1)); return; }
