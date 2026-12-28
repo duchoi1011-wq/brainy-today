@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "869c2e6983"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "cw"}, "tb.req": {app: "pk", host: "cw"}, "tb.edit": {app: "pk", host: "cw"}, "px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=869c2e6983"></script>
+<script>window.BRAINY_VERSION = "fd32f6f9d7"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "cw"}, "tb.req": {app: "pk", host: "cw"}, "tb.edit": {app: "pk", host: "cw"}, "px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=fd32f6f9d7"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3031,7 +3031,7 @@ const ago = iso => { const t = toDate(iso); if (!t) return "—"; const s = Math
   if (s < 0) { const m = Math.round(-s / 60); return m < 60 ? m + "분 뒤" : m < 1440 ? Math.round(m / 60) + "시간 뒤" : Math.round(m / 1440) + "일 뒤"; }
   return s < 60 ? s + "초 전" : s < 3600 ? Math.round(s / 60) + "분 전" : s < 86400 ? Math.round(s / 3600) + "시간 전" : Math.floor(s / 86400) + "일 전"; };
 const days = iso => { const t = toDate(iso); return t ? Math.floor((Date.now() - t) / 86400000) : 0; };   // 내림 — ago() 「n일 전」과 맥 점검(cw_app.py h // 24)이 같은 숫자를 내게 (2026-12-04 검증: 17일째/16일째 어긋남)
-const at = iso => { const t = toDate(iso); if (!t) return iso && iso !== "—" ? String(iso) : "—"; const p = n => String(n).padStart(2, "0"); return `${p(t.getMonth() + 1)}/${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`; };
+const at = iso => { const t = toDate(iso); if (!t) return iso && iso !== "—" ? String(iso) : "—"; if (/^\d{4}-\d\d-\d\d$/.test(iso)) return iso.slice(5).replace("-", "/"); /* 날짜만 있으면(촬영실 업로드) 없는 시각을 붙이지 않는다 */ const p = n => String(n).padStart(2, "0"); return `${p(t.getMonth() + 1)}/${p(t.getDate())} ${p(t.getHours())}:${p(t.getMinutes())}`; };
 const kb = n => n < 1024 ? n + "B" : n < 1048576 ? Math.round(n / 1024) + "KB" : (n / 1048576).toFixed(1) + "MB";
 const DOW = ["일", "월", "화", "수", "목", "금", "토"];
 function cronWords(c){   // 「0 7 * * 1,3,5」 → 「월·수·금 07:00」 (간단한 꼴만, 나머지는 그대로)
@@ -3531,7 +3531,7 @@ function docView(b, w, L, lk, name, x, m, key, sub){   // 글 하나 — 펼쳐 
 }
 function chStatus(w, c){   // [색 · 긴 말 · 아이콘 밑 짧은 알림]
   const r = c.row || {}, pick = (SEL.ch[w.key] || {})[c.ch];
-  if (r.url) return ["ok", "✓ 올라감", "✓ 올림"];
+  if (r.posted) return ["ok", "✓ 올라감", "✓ 올림"];
   if (/막힘/.test(r.result || "")) return ["me", "✋ 막힘 — 내가 할 것", "✋ 막힘"];
   if (r.approved) return ["run", "올리기로 함 · 아직 안 올림", "● 올릴 예정"];
   if (pick) return ["me", "☑ 이번에 올림", "☑ 고름"];
@@ -3558,7 +3558,7 @@ function chFlow(w, on){
     if (i === last) { const [k, t] = chStatus(w, c); return `<span class="pill ${k}">${esc(t)}</span>${r.result && !r.url && !/막힘/.test(r.result) ? `<br><small class="muted">${esc(clip1(human(r.result), 40))}</small>` : ""}`; }
     if (i === 3) { const a = [c.texts.length ? `글 ${c.texts.length}` : "", c.pics.length ? `그림 ${c.pics.length}` : ""].filter(Boolean); return a.length ? esc(a.join(" · ")) : `<span class="muted">—</span>`; }
     return c.shots.length ? `직전 화면 ${c.shots.length}` : r.prep ? esc(prepWord(r.prep)) : `<span class="muted">—</span>`; };
-  const ok = on.filter(c => (c.row || {}).url).length;
+  const ok = on.filter(c => (c.row || {}).posted).length;
   return `<details class="more chflow" data-k="sp${esc(w.key)}"${OPEN.has("sp" + w.key) ? " open" : ""}><summary>📤 SNS에 올리는 과정 한눈에 — ${on.length}곳 중 ${ok}곳 올림</summary><div class="in scroll"><table class="tbl"><thead><tr><th>채널</th>${cols.map(i => `<th>${esc(i === last ? postName() : stageName(i))}</th>`).join("")}</tr></thead><tbody>
     ${on.map(c => `<tr><td><button type="button" class="lnk" data-chv="${esc(c.ch)}" data-key="${esc(w.key)}" data-n="${chStage(w, c)}">${chIc(c.ch)} ${esc(chShort(c.ch))}</button></td>${cols.map(i => `<td>${cell(c, i)}</td>`).join("")}</tr>`).join("")}</tbody></table>
     <p class="small muted">채널 이름을 누르면 그 채널 자료가 열려요.</p></div></details>`;
@@ -3659,7 +3659,7 @@ function cfBar(b, w, n, C){   // 이 단계 컨펌 — 내 차례면 단추, 아
     const bl = (w.matrix || []).filter(r => !r.url && /막힘/.test(r.result || "")), ps = T.find(x => x.k === "post");
     if (ps) return `<div class="cfbar me"><p><b>✋ 모든 단계를 컨펌했어요 — 게시를 맡길 차례예요</b></p>${w.approval ? `<p class="small muted">올리기로 한 채널: ${esc(w.approval)}</p>` : ""}<div class="btns">${askBtn("post", b, w, null, "primary")}</div></div>`;
     if (bl.length) return `<div class="cfbar me"><p><b>✋ 게시가 막힌 채널 ${bl.length}개 — 내가 할 것</b></p><ul class="small">${bl.map(r => `<li><b>${esc(r.ch)}</b> — ${esc(blockWhy(r))}</li>`).join("")}</ul><p class="small muted">로그인을 마치면 아래 같이 하기에 「로그인했어, 이어서 올려」라고 말해 주세요.</p><div class="btns"><button type="button" class="btn primary" data-say="${esc(`${bl.map(r => r.ch).join(" · ")} 로그인했어. 막힌 채널 이어서 올려 줘.`)}">💬 로그인 끝 — 이어서 올려 달라기</button></div></div>`;
-    return `<div class="cfbar"><p class="small muted">${(w.matrix || []).some(r => r.url) ? "올라간 채널은 위 「올라간 글 보기 ↗」로 열어요." : "아직 올라간 곳이 없어요. 「" + esc(stageName(last - 1)) + "」까지 컨펌하면 팀이 올려요."}</p></div>`;
+    return `<div class="cfbar"><p class="small muted">${(w.matrix || []).some(r => r.url) ? "올라간 채널은 위 「올라간 글 보기 ↗」로 열어요." : postedN(w) ? "촬영실에서 업로드 완료로 표시했어요. 영상 주소는 아직 안 적혀 있어요." : "아직 올라간 곳이 없어요. 「" + esc(stageName(last - 1)) + "」까지 컨펌하면 팀이 올려요."}</p></div>`;
   }
   const rv = ((w.gates || []).find(r => r.n === n) || {}).review, ask = rv && (rv.ask || []).length ? `<p class="small" style="margin-top:8px"><b>검수가 「내가 볼 것」으로 남긴 것</b></p><ul class="small">${rv.ask.map(a => `<li>${esc(human(a))}</li>`).join("")}</ul>` : "";
   if (cf) {
@@ -3683,7 +3683,7 @@ function board(b, w, n0){
   const M = mediaOf(b, w).filter(m => !/검토|메모리|0-컨펌/.test(m.p)), lk = "bd|" + w.key, L = []; LBS[lk] = L; L.tw = b.team ? [b.team.id, w.key] : null; L.bw = [b.id, w.key];
   const { CH, on, all } = chList(b, w);
   const used = new Set(DUP); Object.values(CH).forEach(c => { c.texts.forEach(t => used.add(t.m)); c.pics.forEach(p => used.add(p)); c.shots.forEach(p => used.add(p)); });
-  const cnt = i => i + 1 === last ? (w.matrix || []).filter(r => r.url).length : M.filter(m => +m.g === i + 1).length;
+  const cnt = i => i + 1 === last ? postedN(w) : M.filter(m => +m.g === i + 1).length;
   const step = (name, i) => { const [k, t] = stState(w, i, C), n = cnt(i);
     return `<button type="button" role="tab" class="k-${k}" aria-selected="${sel === i + 1}" data-stg="${esc(w.key)}|${i + 1}"><b>${i + 1} ${esc(name)}</b><span>${esc(t)}</span><small>${i + 1 === last ? (n ? `${n}채널 올림` : "—") : n ? `자료 ${n}` : "자료 없음"}</small></button>`; };
   let body = "";
@@ -3713,6 +3713,8 @@ function readBtn(b, w){
 /* 촬영 앱(맥 편집 믹서 촬영실) — 맥이 편 제목으로 그 작품을 찾아 w.shoot 에 붙인다 (mk_app._shoot_of) */
 const SHOOT = "http://127.0.0.1:4610/shoot.html";
 const shootBtn = (w, small) => w.shoot ? `<a class="btn${small ? " mini" : ""}" href="${SHOOT}#p=${encodeURIComponent(w.shoot)}" target="_blank" rel="noopener">🎬 촬영 앱에서 이어 하기 ↗</a>` : `<a class="btn${small ? " mini" : ""}" href="${SHOOT}" target="_blank" rel="noopener">🎬 촬영 앱 열기 ↗</a>`;
+/* 촬영실에서 어디까지 — 맥이 촬영 기록을 보고 붙인다 (cw_app.shoot_state · 2026-12-28 동욱 「촬영실에서 진행한 바들은 관제 앱에서 지금 최신화 돼야」) */
+const shootSay = s => s ? `🎬 촬영실: ${s.state}${s.date ? " " + s.date.slice(5).replace("-", "/") : ""}${s.scenes ? ` · 장면 ${s.scenes}개` : ""}` : "";
 /* 다른 앱으로 — 기획 앱(주제·대본 후보) · 편집 믹서(영상 편집 · 맥에서만) · 촬영실 (자료 → 앱 지도 · 앱 기본값 §5) */
 const PLAN = "https://duchoi1011-wq.github.io/content-plan/?b=", MIXER = "http://127.0.0.1:4610/";
 const appLinks = (b, w) => `<a class="btn" href="${PLAN}${encodeURIComponent(b.id)}" target="_blank" rel="noopener">📝 기획 앱 ↗</a><a class="btn" href="${MIXER}" target="_blank" rel="noopener" title="맥에서만 열려요">🎛 편집 믹서 ↗</a>${shootBtn(w)}`;
@@ -3743,7 +3745,7 @@ function renderWork(bid, key, n){
   const line = w.finished && blockedOf(w).length ? `${postedN(w)}곳은 올렸고, ${blockedOf(w).map(r => r.ch).join(" · ")} 게시가 막혔어요 — 아래 「내가 할 것」을 봐요.` : w.finished ? `${postName()}까지 끝났어요.` : w.paused ? "보류한 편이에요. 다시 하려면 팀에게 이어서 맡겨요." : w.new ? (w.next || "") : whereLine(w) + " 이어 가려면 아래 「같이 하기」에 말로 맡겨요.";
   let h = `<div><a class="back" href="#now/${encodeURIComponent(b.id)}">← ${esc(bname(b))} 지금</a></div>
     <section class="card"><div class="work"><div class="top"><div><h3>${esc(w.title)}</h3><span class="small muted">${esc(bname(b))} · ${esc(w.date)} · 마지막 변화 ${esc(ago(w.at))}</span></div><span class="pill ${k}"${k === "me" ? ' style="color:var(--w-me);border-color:var(--w-me)"' : ""}>${esc(t)}</span></div></div>
-    <p class="small" style="margin-top:8px"><b>${esc(line)}</b></p>
+    <p class="small" style="margin-top:8px"><b>${esc(line)}</b></p>${w.shootNow ? `<p class="small muted" style="margin-top:4px">${esc(shootSay(w.shootNow))}</p>` : ""}
     <div class="btns">${readBtn(b, w)}${appLinks(b, w)}${w.open ? `<a class="btn" href="${esc(w.open)}">옵시디언에서 열기 ↗</a>` : ""}</div>
     ${(w.matrix || []).some(x => x.url) ? "" : `<p class="small muted" style="margin-top:6px">${hereOf(w) === 2 ? "지금은 「" + esc(stageName(3)) + "」 단계 — 촬영은 촬영 앱에서 해요 (맥에서 열려요)." : ""}</p>`}</section>`;
   h += linkedScripts(b, w);
@@ -3896,7 +3898,7 @@ function linkedScripts(b, work){
 }
 function scrRow(b, s, onlyWait){
   const c = sConf(b, s), k = b.id + "|" + s.key, busy = SPEND[k] ? " · 저장 중…" : "";
-  return `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${s.concept ? `🧭 ${esc(s.concept)} · ` : ""}${c ? `✅ 컨펌 ${esc(String(c).slice(5, 10).replace("-", "/"))}` : esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}${busy}</span></div><div class="btns" style="margin-top:0;flex:none">${c ? `<button type="button" class="btn" data-scf="${esc(b.id + "|0|" + s.key)}">컨펌 취소</button>` : `<button type="button" class="btn primary" data-scf="${esc(b.id + "|1|" + s.key)}">✅ 컨펌</button>`}<a class="btn" href="${esc(scrHref(b, s))}" target="_blank" rel="noopener" title="기획 앱에서 이 대본 카드로 바로 열어요">대본 읽기 ↗</a>${!onlyWait && b.team ? askBtn("start", b, null, s) : ""}${!onlyWait ? askBtn("discard", b, null, s) : ""}</div></div>${scrWhy(b, s)}`;
+  return `<div class="orow"><div style="min-width:0"><b style="font-weight:600">${esc(s.title)}</b><br><span class="small muted">${s.concept ? `🧭 ${esc(s.concept)} · ` : ""}${c ? `✅ 컨펌 ${esc(String(c).slice(5, 10).replace("-", "/"))}` : esc(s.status || "상태 없음")}${toDate(s.at) ? ` · ${days(s.at)}일째` : ""}${s.shoot ? `<br>${esc(shootSay(s.shoot))}` : ""}${busy}</span></div><div class="btns" style="margin-top:0;flex:none">${c ? `<button type="button" class="btn" data-scf="${esc(b.id + "|0|" + s.key)}">컨펌 취소</button>` : `<button type="button" class="btn primary" data-scf="${esc(b.id + "|1|" + s.key)}">✅ 컨펌</button>`}<a class="btn" href="${esc(scrHref(b, s))}" target="_blank" rel="noopener" title="기획 앱에서 이 대본 카드로 바로 열어요">대본 읽기 ↗</a>${!onlyWait && b.team ? askBtn("start", b, null, s) : ""}${!onlyWait ? askBtn("discard", b, null, s) : ""}</div></div>${scrWhy(b, s)}`;
 }
 /* 🔎 이 대본이 나온 길 — 기획 앱 대본 자료(ct.data/<브랜드>.script)의 why 를 브랜드마다 한 번만 읽어 둔다 (관제 main 에는 안 싣는다 — 크기).
    대본 파일이 바뀌면(plan.at · 대본 at) 다시 읽는다. 보여 주는 모양은 기획 앱과 같은 부품 script-why.js */
