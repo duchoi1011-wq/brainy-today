@@ -71,12 +71,19 @@
   function thRowOf(name) {
     var k = nfKey(name), r = thRows().filter(function (x) { return x.src === "task" && nfKey(x.title) === k; })[0];
     if (!r) return null;
-    var t = taskByKey(r.key), kd = TALKHUB.kindOf(r), ta = t ? taskApp(t) : null;
-    var review = r.course && t ? thCourseRv(r, t) : ta && !appWait(t) ? { label: appLabel(ta.app, t), href: appHref(ta.app, t) } : null;
+    var t = taskByKey(r.key), kd = TALKHUB.kindOf(r), review = t ? thReview(r, t) : null;
     return Object.assign({}, r, { kindId: kd.id, also: kd.also, state: TALKHUB.stateOf(r), review: review });
   }
-  /* 강의 실습과 이어진 일의 자리 — 강의 실습이 이름으로 그 강의 · 그 칸을 연다(#task/<이름> · appHref 와 같은 꼴) */
-  function thCourseRv(r, t) { var a = appByKey("course"); return a ? { label: "강의 실습 · " + r.course.cname, href: a.url + "#task/" + encodeURIComponent(t.title) } : null; }
+  /* 목록과 태스크 방에서 같은 검수 자리를 쓴다. 제목에 강의라는 말만 있는 옛 일은 다른 강의가 열리지 않게 한다. */
+  function thReview(r, t) {
+    if (r.course) {
+      var a = appByKey("course");
+      return a ? { label: "강의 실습 · " + r.course.cname, href: a.url + "#task/" + encodeURIComponent(t.title) } : null;
+    }
+    var ta = taskApp(t);
+    if (appWait(t) || (ta.auto && ta.app && ta.app.key === "course")) return null;
+    return { label: appLabel(ta.app, t), href: appHref(ta.app, t) };
+  }
   /* 작업실 로그 중 이 일의 같은 일 번호가 적힌 마지막 줄 — 없으면 null. 날짜 · 제목으로 짐작하지 않는다 */
   function thRunOf(t, hk) { var x = pwOf(t), L = (x && x.log) || []; for (var i = L.length - 1; i >= 0; i--) if (String(L[i]).indexOf(hk) >= 0) return logParse(L[i]); return null; }
   function thCtx(name) { var r = thRowOf(name); return r ? TALKHUB.ctxLines(r).join("\n") : ""; }
@@ -104,9 +111,8 @@
       else if (last && last.tx) bits.push('<span class="small muted th-last">최근 기록 ' + (last.d ? esc(md(last.d)) + " " : "") + esc(clip(noT(last.tx), 90)) + "</span>");
       var room = roomOf(t);
       go.push(room ? '<a class="btn primary" href="' + esc(room) + '">💬 대화 이어가기</a>' : '<button type="button" class="btn primary" data-act="taskchat" data-k="' + esc(t.key) + '" aria-haspopup="dialog">💬 이 일 대화</button>');
-      var ta = taskApp(t), crv = r.course ? thCourseRv(r, t) : null;
-      if (crv) go.push('<a class="btn" href="' + esc(crv.href) + '" title="보기만 — 강의 실습 그 강의 · 그 칸">👀 ' + esc(crv.label) + " 보기</a>");
-      else if (!appWait(t)) { var ah = appHref(ta.app, t); if (ah && ah !== room) go.push('<a class="btn" href="' + esc(ah) + '" title="보기만 — 승인은 그 앱의 승인 칸이나 업무 결재에서">👀 ' + esc(appLabel(ta.app, t)) + " 보기</a>"); }
+      var rv = thReview(r, t);
+      if (rv && rv.href && rv.href !== room) go.push('<a class="btn" href="' + esc(rv.href) + '" title="보기만 — 승인은 그 앱의 승인 칸이나 업무 결재에서">👀 ' + esc(rv.label) + " 보기</a>");
       if (typeof T3R === "object") T3R.put(go, bits, T3R.view((pwOf(t) || {}).t3, { wk: TALKHUB.handKey(r), sent: ((S.prio && S.prio.sent) || {})[t.key], touch: typeof t3Touch === "function" && t3Touch() }), esc, kstText);   /* 🧵 원래 T3 대화 이어 열기 — 새 초안보다 먼저 (t3-resume.js · 맥 pw_t3.py) */
       go.push('<button type="button" class="btn quiet" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">🧵 T3</button>');
     } else if (r.opsId) {

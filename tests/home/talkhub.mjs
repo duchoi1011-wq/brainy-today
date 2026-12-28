@@ -386,6 +386,8 @@ await test(12, "강의 실습 칸 — 같은 🧭 · 붙이기 · 끝난 칸 다
     const sec = await ev(`${rowOf("따로 콘텐츠 대본 쓰기")}.closest(".th-kind").querySelector(".th-k").textContent`);
     ok(/광고 · 강의 실습/.test(sec), "실습방이 아님: " + sec);
     const eye = await ev(`[...${rowOf("따로 콘텐츠 대본 쓰기")}.querySelectorAll("a.btn")].map(a => a.getAttribute("href")).join(" ")`); ok(/course\/.*#task\//.test(eye), "강의 실습 보기 링크: " + eye);
+    const noMatch = await ev(`!!${rowOf("강의 실습 마치기 Part 3")}.querySelector('a[href*="course/"][href*="#task/"]')`);
+    ok(!noMatch, "연결된 강의가 없는 일에 제목만 보고 강의 링크를 붙임");
   } finally { PATCH = null; await size(1280); }
 });
 
