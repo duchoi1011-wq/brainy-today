@@ -1,0 +1,23 @@
+/* 앱 안 YouTube 작은 창 도구(video-float.js) — 재생기 도구 줄 안의 ▶/Ⅱ · ▣/YT ↗, 영상 칸 아래 진행 막대. 편집 믹서 app.css 에 같은 규칙 사본 */
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle){
+ display:inline-flex;box-sizing:border-box;align-items:center;justify-content:center;flex:none;
+ min-width:44px;height:44px;padding:0 5px;border:0;border-radius:50%;background:transparent;
+ font:700 16px/1 system-ui;color:inherit;cursor:pointer;text-decoration:none;white-space:nowrap
+}
+/* 숨김은 앱마다 단추 규칙(.wpvp-tools button · .pp-mb 등)보다 늘 이긴다 */
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle)[hidden]{display:none!important}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) a.vf-out{font-size:12px;letter-spacing:-.35px}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out{font-size:0}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out::before{
+ content:"";width:21px;height:15px;border:2px solid currentColor;border-radius:4px;
+ background:linear-gradient(currentColor,currentColor) right 2px bottom 2px/10px 7px no-repeat
+}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) button.vf-out[aria-pressed="true"]{background:#fff3}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) :is(.vf-out,.vf-toggle):is(:hover,:focus-visible){background:#8884;outline:2px solid currentColor;outline-offset:-3px}
+/* 작은 창의 진행 막대는 영상 아래 3px에 따로 둔다. */
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) iframe:has(~ .vf-prog){height:calc(100% - 3px)}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-prog{display:none;position:absolute;left:0;right:0;bottom:0;height:3px;background:#fff4;pointer-events:none;z-index:1}
+:is(#wpvp[data-mode="mini"],#psplay.mini,#wt-dock[data-mode="mini"],#tpk-dock[data-mode="mini"]) .vf-prog{display:block}
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-prog i{display:block;height:100%;background:#f03;transform-origin:left;transform:scaleX(0)}
+/* 화면 속 화면으로 나가 있는 동안 영상 칸 가운데 */
+:is(#wpvp,#psplay,#wt-dock,#tpk-dock) .vf-back{position:absolute;inset:0;z-index:2;margin:auto;height:44px;width:150px;max-width:90%;border:0;border-radius:24px;color:#fff;background:#34373b;font:600 14px/1 system-ui;cursor:pointer}

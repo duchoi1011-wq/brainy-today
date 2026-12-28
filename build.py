@@ -554,6 +554,7 @@ if (CP / ".git").exists():
          tail=CT_BRAINY + BRAINY_CHAT, up="")
     import shutil
     shutil.copyfile(root / "shim.js", CP / "shim.js")
+    shutil.copyfile(root / "src" / "video-host.html", CP / "video-host.html")   # 화면 속 화면 받침(video-float.js) — 앱과 같은 폴더
     for f in ("ct-icon-180.png", "ct-icon-192.png", "ct-icon-512.png", "ct-icon-64.png", "ct-icon.svg"):
         shutil.copyfile(root / "src" / f, CP / f)
 else:
@@ -579,6 +580,8 @@ redirect = """<!doctype html>
 <p><a href="home/">Brainy 홈</a> · <a href="shortcuts/">맥 단축키</a> · <a href="vocab/">복습 시험</a> · <a href="course/">강의 실습</a> · <a href="ad/">광고 실습</a> · <a href="ads/">광고 한눈에</a> · <a href="hub/">전체 현황</a> · <a href="palace/">러닝 노트</a> · <a href="/content-plan/">콘텐츠 기획</a></p></body></html>
 """
 (root / "index.html").write_text(redirect, encoding="utf-8")
+# 화면 속 화면 받침(video-float.js) — 홈 · 운동 자세가 "../video-host.html" 로 연다(같은 출처라야 YouTube가 퍼가기를 허락)
+(root / "video-host.html").write_text((root / "src" / "video-host.html").read_text(encoding="utf-8"), encoding="utf-8")
 # 열려 있던 옛 화면이 version.txt 를 보고 스스로 새로 고치면 → 이 넘김 페이지 → home/
 (root / "version.txt").write_text(hashlib.sha1(redirect.encode()).hexdigest()[:10] + "\n", encoding="utf-8")
 print("index.html → home/ 넘김")

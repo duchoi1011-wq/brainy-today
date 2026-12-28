@@ -330,7 +330,7 @@
       /* 작은 창 끌기 — ⠿ 나 막대 빈 곳을 눌러 끌면 따라오고, 놓은 자리를 이 기기에 기억(화면 비율). 6px 안 움직이면 누름(구석 바꾸기) */
       pl.addEventListener("pointerdown", function (ev) {
         if (!P || P.mode !== "mini" || ev.button > 0) return;
-        var g = ev.target.closest && ev.target.closest(".wpvp-grip, .wpvp-bar"); if (!g || (ev.target.closest("button") && !ev.target.closest(".wpvp-grip"))) return;
+        var g = ev.target.closest && ev.target.closest(".wpvp-grip, .wpvp-bar"); if (!g || (ev.target.closest("button,a") && !ev.target.closest(".wpvp-grip"))) return;
         var r = pl.getBoundingClientRect(); drag = { id: ev.pointerId, dx: ev.clientX - r.left, dy: ev.clientY - r.top, x0: ev.clientX, y0: ev.clientY, moved: false };
         try { pl.setPointerCapture(ev.pointerId); } catch (e) {}
       });
@@ -359,16 +359,18 @@
       if (F.dataset.src !== src) {
         var fr = document.createElement("iframe");
         fr.src = src; fr.title = p.title + " — 유튜브 시범 영상"; fr.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; fr.allowFullscreen = true; fr.setAttribute("allowfullscreen", ""); fr.referrerPolicy = "strict-origin-when-cross-origin";
-        F.replaceChildren(fr); F.dataset.src = src;
+        VideoFloat.connect(fr); F.replaceChildren(fr); F.dataset.src = src;
       }
       pl.querySelector(".wpvp-t").textContent = "▶ " + p.title + " · " + PSV.fromWord(p.t);
-      pl.querySelector(".wpvp-foot").innerHTML = (navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 ") + '<a href="' + esc(PSV.ytWatch(p.id, P.start)) + '" target="_blank" rel="noopener">유튜브에서 ' + (p.t != null ? esc(PSV.ytClock(p.t)) + "부터 " : "") + "열기 ↗</a>";
+      pl.querySelector(".wpvp-foot").innerHTML = (navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 ") + '<a href="' + esc(PSV.ytWatch(p.id, P.start)) + '" target="_blank" rel="noopener">유튜브에서 이어 보기 ↗</a>';
+      VideoFloat.follow(pl.querySelector(".wpvp-foot a"));   /* 「유튜브에서 열기」도 지금 시점으로 */
       go(want || (was === "big" || was === "full" ? was : "slot"), false);
       var b = pl.querySelector(P.mode === "slot" ? ".wpvp-big" : ".wpvp-x"); if (b) b.focus({ preventScroll: true });
     }
     function go(m, focus) {
       if (!P) return;
       if (m === "slot" && !slotEl()) m = "mini";
+      if (m === "slot" && focus) slotEl().scrollIntoView({ block: "center", behavior: "auto" });   /* 사진 자리로 돌아갈 때 그 자리가 보이게 */
       var was = P.mode, modal = m === "big" || m === "full";
       P.mode = m; pl.hidden = false; pl.dataset.mode = m; pl.classList.toggle("tall", P.short);
       if (modal && !plBack) { try { history.pushState(Object.assign({}, history.state, { wpvp: 1 }), ""); plBack = 1; plH = location.hash; } catch (e) {} }
@@ -381,13 +383,14 @@
       pl.querySelector(".wpvp-slot").hidden = m === "slot" || (!cur && !P.ctx);
       pl.querySelector(".wpvp-big").hidden = m === "big";
       pl.querySelector(".wpvp-mini").hidden = m === "mini";
-      pl.querySelector(".wpvp-full").hidden = m === "mini";   /* 작은 창은 ⠿ ↩ ⤢ ✕ 만 — 320 폭에서도 한 줄. 전체는 크게에서 */
+      pl.querySelector(".wpvp-full").hidden = m === "mini";   /* 전체 화면은 크게에서 */
       pl.querySelector(".wpvp-full").textContent = m === "full" ? "⤡" : "⛶";
       ["left", "top", "right", "bottom", "width", "height", "clipPath", "visibility"].forEach(function (k) { pl.style[k] = ""; });
       document.querySelectorAll("[data-wpvslot].live, .wpv-c.live").forEach(function (x) { x.classList.remove("live"); });
       P.where = "";
-      if (m === "slot") { var s = slotEl(); if (s) { s.classList.add("live"); var c = s.closest(".wpv-c"); if (c) c.classList.add("live"); P.where = st && st.contains(s) ? "sheet" : "home"; } place(); }   /* 바로 자리 잡고(한 틀 늦게 엉뚱한 곳에 안 뜨게) 그다음부터 따라감 */
+      if (m === "slot") { P.slotAt = Date.now(); var s = slotEl(); if (s) { s.classList.add("live"); var c = s.closest(".wpv-c"); if (c) c.classList.add("live"); P.where = st && st.contains(s) ? "sheet" : "home"; } place(); if (!P || P.mode !== "slot") return; }   /* place 가 작은 창으로 넘겼으면 그쪽 설정이 끝 */   /* 바로 자리 잡고(한 틀 늦게 엉뚱한 곳에 안 뜨게) 그다음부터 따라감 */
       pl.dataset.where = P.where;
+      VideoFloat.tools(pl.querySelector(".wpvp-big"), m === "mini");
       if (m === "mini") miniPlace(true);
       if (focus) { var b = pl.querySelector(m === "mini" ? ".wpvp-big" : m === "slot" ? ".wpvp-big" : ".wpvp-x"); if (b && !b.hidden) b.focus({ preventScroll: true }); }
       if (was !== m && m !== "slot" && raf) { cancelAnimationFrame(raf); raf = 0; }
@@ -414,6 +417,10 @@
       var r = s.getBoundingClientRect(), S = pl.style, inSheet = st && st.contains(s);
       var bd = inSheet ? $("#wpv-body").getBoundingClientRect() : { top: -1e6, bottom: 1e6 }, T = Math.max(r.top, bd.top), B = Math.min(r.bottom, bd.bottom);
       if (P.where !== (inSheet ? "sheet" : "home")) { P.where = inSheet ? "sheet" : "home"; pl.dataset.where = P.where; }
+      /* 굴려서 사진 자리가 3/4 넘게 화면 밖이면 같은 영상을 작은 창으로(유튜브처럼) — 막 자리로 온 0.8초는 칸이 열리는 중일 수 있어 기다림 */
+      if (r.height > 0 && Date.now() - (P.slotAt || 0) > 800 && Math.min(B, innerHeight) - Math.max(T, 0) < r.height / 4) {
+        go("mini"); return;
+      }
       if (B - T < 2) S.visibility = "hidden";
       else { S.visibility = ""; S.left = r.left + "px"; S.top = r.top + "px"; S.width = r.width + "px"; S.height = r.height + "px"; S.clipPath = T > r.top + 0.5 || B < r.bottom - 0.5 ? "inset(" + (T - r.top) + "px 0 " + (r.bottom - B) + "px 0)" : ""; }
       loop();
@@ -461,6 +468,7 @@
       if (!pl || !P) return;
       if (plBack) plUnpush();
       if (fsOn) { fsOn = false; if (document.fullscreenElement === pl && document.exitFullscreen) document.exitFullscreen().catch(function () {}); }
+      VideoFloat.clear();
       var F = pl.querySelector(".wpvp-f"); F.replaceChildren(); delete F.dataset.src;   /* iframe 을 지워야 소리까지 멈춘다 */
       var wasKey = P.key;
       P = null; if (raf) { cancelAnimationFrame(raf); raf = 0; } pl.hidden = true; plLock(false);

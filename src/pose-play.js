@@ -74,7 +74,7 @@ function ppRow(where, e, f){
    inline = 사진 자리(사진 칸 위에 겹쳐 따라감) · big = 중간(화면 가운데 창 · 뒤는 inert · 뒤로 기록 한 칸) · full = 전체 화면(앱 화면 꽉 · 되면 기기 전체 화면) ·
    mini = 작은 고정창(다른 화면 · 칸 바꾸기 · 다시 그리기에도 계속 — 끌어 옮기기 · 화살표 키 · 하단 탭 · 아래 고정 단추 · 카메라 화면은 비켜 선다).
    모양만 바꾼다(CSS) — iframe 은 처음 한 번 만들고 옮기지 않아 재생 시각이 그대로다. 닫기(✕)만 멈춘다(그리고 앱을 떠날 때 pagehide).
-   앱 밖(다른 앱 · 홈 화면)은 유튜브 · 브라우저가 주는 화면 속 화면(PiP)만 안내한다 — 권한 · 유튜브 제한을 돌아가지 않는다 ── */
+   앱 밖에서는 video-float.js의 화면 속 화면 또는 YouTube 이어 보기를 쓴다 — 권한 · 유튜브 제한을 돌아가지 않는다 ── */
 const PSPLAY = (() => {
   let st = null, bg = null, cur = null, opener = null, pushed = false, skipPop = false, raf = 0, slot = null, clipA = [], lostAt = 0, outAt = 0, inerted = [], tick = 0, fsOn = false;
   let miniAt = null, corner = 0, drag = null;   // 작은 창 자리 — 끌어 놓은 곳(화면 좌표) · 없으면 네 귀퉁이 중 가리는 것이 가장 적은 곳(corner = 사용자가 고른 귀퉁이부터)
@@ -99,7 +99,7 @@ const PSPLAY = (() => {
       if (ev.target.closest("[data-ppyt]")) { const on = !ytLogin(); try { localStorage.setItem("ps.ytlogin", on ? "1" : "0"); } catch (e) {}
         if (ytLogin() !== on) { toast("이 기기에 저장을 못 했어요 — 브라우저가 저장을 막고 있어요"); return; }
         if (!on && acctNow()) { paint(true); toast("계정 재생을 끝내고 계정 없이(youtube-nocookie) 다시 틀어요" + (cur.t != null ? ` — ${ytClock(cur.t)}부터` : "")); }   // 끄면 지금 계정 재생도 바로 끝낸다
-        else { $q(".pp-foot").innerHTML = foot(); toast(on ? "이 기기에서 내 계정 재생을 켰어요 — 다음 재생부터(지금 영상은 「↻ 다시 틀기」)" : "이 기기에서 내 계정 재생을 껐어요 — 계정 없이 틀어요"); }
+        else { $q(".pp-foot").innerHTML = foot(); VideoFloat.follow($q(".pp-ln a")); toast(on ? "이 기기에서 내 계정 재생을 켰어요 — 다음 재생부터(지금 영상은 「↻ 다시 틀기」)" : "이 기기에서 내 계정 재생을 껐어요 — 계정 없이 틀어요"); }
         const b = $q("[data-ppyt]"); if (b) b.focus(); return; }   // 지금 영상은 그대로(다시 받으면 그 시점부터라) — 켤 때는 다음 재생부터
       if (ev.target.closest("[data-ppre]")) { paint(true); const b = $q("[data-ppyt]"); if (b) b.focus(); toast(ytLogin() ? "내 계정 재생으로 다시 틀어요 — 로그인이 붙는지는 YouTube가 정해요" : "다시 틀어요"); return; }
       if (ev.target.closest("[data-ppacct]")) { go("big", { focus: true }); const a = $q(".pp-acct"); if (a) { try { a.scrollIntoView({ block: "nearest" }); } catch (e) {} const b = $q("[data-ppyt]"); if (b) b.focus(); } return; }
@@ -162,20 +162,22 @@ const PSPLAY = (() => {
       const f = document.createElement("iframe");
       f.src = src; f.title = p.title + " — 유튜브 영상"; f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen"; f.allowFullscreen = true;
       f.referrerPolicy = "strict-origin-when-cross-origin"; f.setAttribute("allowfullscreen", "");
-      F.replaceChildren(f);
+      VideoFloat.connect(f); F.replaceChildren(f);
     }
     d.querySelector(".pp-marks").innerHTML = (p.marks || []).map((m, i) => { const on = m.id === p.id && m.t === p.t;
       return `<button type="button" class="btn sm${on ? " on" : ""}" data-ppat="${i}" aria-pressed="${on}" aria-label="${esc(m.lab)} ${fromWord(m.t)}">${esc(m.lab)} <span class="num">${m.t != null ? ytClock(m.t) : "처음"}</span></button>`; }).join("");
     d.querySelector(".pp-foot").innerHTML = foot();
+    VideoFloat.tools(d.querySelector(".pp-up"), true);   // 작은 창 줄에만 보임(CSS) — ▶/Ⅱ · ▣ 또는 YT ↗
+    VideoFloat.follow(d.querySelector(".pp-ln a"));   // 「유튜브에서 열기」도 지금 시점으로
     marks();
   }
   /* 지금 재생기의 iframe 이 계정 재생(www.youtube.com)인가 — 주소로만 판단(로그인 여부는 모른다) */
   const acctNow = () => { const F = st && st.querySelector(".pp-frame"); return !!(F && F.querySelector("iframe") && F.dataset.host === YT_EMB_ACCT); };
   /* 아래 줄 — 유튜브에서 열기(그 시점) · 앱 밖에서 보기 안내 · 내 계정 칸(켬/끔 · 로그인 · 계정 전환 · 다시 틀기 · 원본 · 로그아웃 방법) */
   function foot(){
-    const p = cur, at = p.t != null ? ytClock(p.t) : "", pip = !!(document.pictureInPictureEnabled || "documentPictureInPicture" in window);
-    return `<p class="pp-ln">${navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 "}<a href="${esc(ytWatch(p.id, ytStart(p)))}" target="_blank" rel="noopener">유튜브에서 ${at ? at + "부터 " : ""}열기 ↗</a>`
-      + `<br><span class="pp-out">앱 안에서 다른 화면으로 가도 「⧉ 작은 창」으로 계속 나와요. 앱 밖(다른 앱 · 홈)에서는 ${pip ? "영상의 화면 속 화면(PiP) — 브라우저 · 유튜브가 주는 경우만" : "이 브라우저가 화면 속 화면을 안 줘서 「유튜브에서 열기」로 이어 봐요"}.</span></p>`
+    const p = cur;
+    return `<p class="pp-ln">${navigator.onLine === false ? "인터넷이 끊겨 있어요 — " : "안 나오거나 막힌 영상이면 "}<a href="${esc(ytWatch(p.id, ytStart(p)))}" target="_blank" rel="noopener">유튜브에서 이어 보기 ↗</a>`
+      + `<br><span class="pp-out">작은 창에서 ${VideoFloat.supported() ? "▣ 를 누르면 다른 앱 위에 같은 시점부터 떠요." : "YT ↗ 로 YouTube에서 같은 시점부터 이어 보세요 — 재생 중 홈으로 나가면 기기 · 영상에 따라 YouTube가 작은 창을 줘요."}</span></p>`
       + acct();
   }
   /* 👤 내 계정 칸 — 상태는 「이 기기 선택」과 「지금 영상이 어느 쪽으로 도는지」만 말한다(로그인됨 · 프리미엄 여부는 추측하지 않음) */
@@ -340,6 +342,7 @@ const PSPLAY = (() => {
     if (!st || !cur) return;
     cur = null; if (raf) { cancelAnimationFrame(raf); raf = 0; } drag = null; st.classList.remove("drag");
     if (fsOn) { fsOn = false; if (document.fullscreenElement === st && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+    VideoFloat.clear();
     const F = st.querySelector(".pp-frame"); F.replaceChildren(); delete F.dataset.src;   // iframe 을 지워야 소리까지 멈춘다
     st.hidden = true; bg.hidden = true; st.dataset.mode = ""; st.classList.remove("big", "in", "full", "mini"); clearPos(); lockBack(false);
     document.querySelectorAll(".pp-live").forEach(x => x.classList.remove("pp-live")); dropRowSlots(""); slot = null; lostAt = 0; outAt = 0;

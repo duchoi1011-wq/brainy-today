@@ -239,8 +239,8 @@ await test("390 2 재생기 — 그 자리 · 다시 그리기 · 스크롤 · �
   await ev(`window.scrollTo(0, document.documentElement.scrollHeight); true`);
   await waitFor(`document.getElementById("wt-dock").dataset.mode === "mini"`, 3000, "스크롤 → 작은 창");
   d = await ev(dock); ok(d.b <= d.H && d.r <= d.W && d.x >= 0, "작은 창 화면 안 " + JSON.stringify(d));
-  await ev(`window.scrollTo(0, 0); true`);
-  await waitFor(`document.getElementById("wt-dock").dataset.mode === "in"`, 3000, "돌아오면 그 자리");
+  await click(`document.querySelector('#wt-dock [data-v="grow"]')`);
+  await waitFor(`document.getElementById("wt-dock").dataset.mode === "in" && window.__frame === document.querySelector("#wt-dock iframe")`, 3000, "돌아오면 그 자리");
   await click(`document.querySelector('nav [data-tab="script"], .subnav [data-tab="script"]')`);
   await waitFor(`location.hash === "#script" && document.getElementById("wt-dock") && document.getElementById("wt-dock").dataset.mode === "mini"`, 5000, "다른 칸 → 작은 창");
   ok(await ev(`document.querySelector("#wt-dock iframe") === window.__frame`), "칸을 옮기면 영상이 끊김");

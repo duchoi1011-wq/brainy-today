@@ -5,6 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
 <style>
 /*@include theme.css*/
+/*@include video-float.css*/
 /*@include word-help.css*/
 /*@include learn-note.css*/
 /* 운동 자세 — 오늘 할 운동·세트 · 운동 사전(위키) · 카메라 자세 확인 · 기록.
@@ -419,13 +420,13 @@ figcaption .who{border-color:rgba(255,255,255,.45);color:#fff}
 #psplay.in{position:absolute;z-index:3;background:#000;overflow:hidden}
 #psplay.in .pp-frame{position:absolute;inset:0;aspect-ratio:auto}
 #psplay.in .pp-mini{display:flex;position:absolute;top:6px;right:6px;z-index:1;gap:6px}
-#psplay.in .pp-grip,#psplay.in .pp-mt,#psplay.in .pp-home{display:none}
-#psplay.mini{position:fixed;z-index:35;width:clamp(200px,46vw,320px);display:flex;flex-direction:column;background:#000;border-radius:12px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
-@media (min-width:700px){#psplay.mini{width:320px}}
-#psplay.mini .pp-mini{display:flex;align-items:center;gap:2px;padding:2px;background:#16181c;color:#fff;order:-1}
-#psplay.mini .pp-mb{background:none}
+#psplay.in .vf-out,#psplay.in .vf-toggle,#psplay.in .pp-grip,#psplay.in .pp-mt,#psplay.in .pp-home{display:none}
+/* 작은 창 — 유튜브 앱 작은 창처럼 영상 위 한 줄: ⠿ ↩ ▶/Ⅱ ▣·YT↗ ⤢ ✕ (44px 여섯 개). 제목은 빼고 아래 얇은 진행 막대(video-float.css) */
+#psplay.mini{position:fixed;z-index:35;width:min(300px,calc(100vw - 16px));display:flex;flex-direction:column;background:#000;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#psplay.mini .pp-mini{display:flex;align-items:center;justify-content:space-evenly;gap:0;padding:2px;background:#16181c;color:#fff;order:-1}
+#psplay.mini .pp-mb{background:none;width:44px;padding:0}
+#psplay.mini .pp-mt{display:none}
 #psplay.mini .pp-mb[hidden]{display:none}
-#psplay.mini .pp-mt{flex:1;min-width:0;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 #psplay.mini .pp-grip{cursor:grab;touch-action:none}
 #psplay.drag{opacity:.92}#psplay.drag .pp-grip,#psplay.drag .pp-mt{cursor:grabbing}
 #psplay.big{position:fixed;z-index:61;inset:0;margin:auto;width:min(960px,calc(100vw - 16px));height:fit-content;max-height:calc(100dvh - 16px);border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.35)}
@@ -608,6 +609,8 @@ span.go-star{display:inline-block;width:44px}
 /*@include workout-log.js*/
 /*@include workout-plan.js*/
 /*@include wo-go.js*/
+/*@include video-float.js*/
+VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ · pose/) — 받침은 저장소 맨 위 */
 /*@include pose-vid.js*/
 /*@include home-routine.js*/
 /*@include brainy-parts.js*/

@@ -510,13 +510,16 @@ function wtSizeBtns(p, inDetail, mode){
 }
 function watchDock(){
   var d = document.getElementById("wt-dock"), p = ui.wPlay;
-  if(!p){ if(d){ wtExitFs(); d.remove() } var hs = document.documentElement; hs.classList.remove("wt-open"); hs.style.removeProperty("--wtd"); return }
+  if(!p){ if(d){ VideoFloat.clear(); wtExitFs(); d.remove() } var hs = document.documentElement; hs.classList.remove("wt-open"); hs.style.removeProperty("--wtd"); return }
   if(!d){ d = document.createElement("div"); d.id = "wt-dock"; d.className = "wt-dock"; d.setAttribute("role", "region");
     d.innerHTML = "<div class=\"wt-dh\"></div><div class=\"wt-df\"></div><div class=\"wt-dc\"></div>"; document.body.appendChild(d); wtDragInit(d) }
   var src = (p.host || wtHost()) + encodeURIComponent(p.id) + "?start=" + (p.t | 0) + "&autoplay=1&playsinline=1&rel=0";
   var f = d.querySelector(".wt-df");
   if(f.getAttribute("data-src") !== src){ f.setAttribute("data-src", src);
-    f.innerHTML = "<iframe src=\"" + esc(src) + "\" title=\"" + esc(p.name + " 영상") + "\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\" allowfullscreen referrerpolicy=\"strict-origin-when-cross-origin\"></iframe>" }
+    var frame = document.createElement("iframe");
+    frame.src = src; frame.title = p.name + " 영상"; frame.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+    VideoFloat.connect(frame); f.replaceChildren(frame) }
   wtPlace(true);
 }
 function wtAvoid(){   /* Brainy 대화창(#bc)이 열려 있으면 비켜 설 만큼 {right, bottom} — 넓은 화면은 옆으로, 폰(아래에서 올라온 창)은 위로 */
@@ -541,8 +544,10 @@ function wtPlace(force){
     d.querySelector(".wt-dh").innerHTML = mode === "in" ? "" : mode === "mini"
       ? "<button class=\"wt-grip\" aria-label=\"작은 창 옮기기 — 끌거나 화살표 키\" title=\"끌어서 옮기기\"><span aria-hidden=\"true\">⠿</span> " + esc(p.name) + "</button>" + wtSizeBtns(p, false, mode)
       : "<b>▶ " + esc(p.name) + "</b> <span class=\"num\">" + esc(WATCH.clock(p.t)) + "부터</span>" + wtOrig(p.id, p.t, "YouTube에서 열기 ↗") + wtSizeBtns(p, false, mode);
+    VideoFloat.tools(d.querySelector(".wt-dh [data-act=watchsize]"), mode === "mini");   /* 작은 창 = ▶/Ⅱ · ▣ 또는 YT ↗ · 그 밖 = 지원할 때 ▣ */
+    VideoFloat.follow(d.querySelector(".wt-dh a:not(.vf-out)"));   /* 「YouTube에서 열기」도 지금 시점으로 */
     d.querySelector(".wt-dc").innerHTML = mode === "in" || mode === "mini" ? "" : ((p.marks || []).length > 1 ? wtMarks(p.id, p.marks, p.name) : "") + wtAcct(p.id, p.t, true) +
-      "<p class=\"wt-none\">칸을 옮겨도 작은 창으로 계속 나와요 · 다른 앱 위에 띄우려면 영상에서 브라우저의 「화면 속 화면」을 고르세요(크롬은 영상을 오른쪽 클릭 두 번). 메뉴가 안 보이면 「YouTube에서 열기」를 쓰세요 — 기기 · 브라우저 · 계정에 따라 달라요</p>";
+      "<p class=\"wt-none\">다른 칸에서도 계속 재생돼요. " + (VideoFloat.supported() ? "▣ 로 다른 앱 위에 같은 시점부터 띄울 수 있어요." : "앱 밖에서는 작은 창의 YT ↗ 로 YouTube에서 같은 시점부터 이어 보세요 — 기기 · 영상에 따라 YouTube가 작은 창을 줘요.") + "</p>";
   }
   var s = d.style, nb = document.querySelector("#view .nbar"), nbh = nb && tab !== "watch" ? nb.offsetHeight + 12 : 0;
   s.left = s.top = s.right = s.bottom = s.width = s.height = "";
@@ -631,7 +636,8 @@ function watchAct(name, el){
       return true }
     if(p.size === "full") wtExitFs();
     p.fs = false; p.size = v === "in" || v === "big" || v === "mini" ? v : "in"; render();
-    if(p.size === "in" && slot){ var r = slot.getBoundingClientRect(); if(r.top < 60 || r.bottom > window.innerHeight - 20) slot.scrollIntoView({ block: "center" }); wtPlace(false) }
+    slot = wtSlot(p);   /* render()가 이전 칸을 바꾸므로 새 칸으로 돌아간다 */
+    if(p.size === "in" && slot){ slot.scrollIntoView({ block: "center", behavior: "instant" }); wtPlace(false) }
     return true }
   if(name === "watchclose"){ wtExitFs(); ui.wPlay = null; render(); return true }
   if(name === "watchsrc"){ var b = B(), c = b && WATCH.chans(b)[+d.i], v0 = c && c.videos[0];   /* 📋 자료 한눈에 출처 → 크게 */
