@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 💪 내 몸(src/body-load.js BODY) 계산 회귀 — 꾸민 자료만(실제 기록 아님), 브라우저 · 바깥 연결 없음.
-   1 이름 맞추기 · 2 부위(타깃 먼저 · 같이 쓰는 부위) · 3 하루 자극(모르는 기록 안 버림) · 4 회복 · 5 추천 차례 · 6 빠진 기록 · 7 러닝 주간 · 페이스 · 8 몸 그림 칸 = 부위
+   1 이름 맞추기 · 2 부위(타깃 먼저 · 같이 쓰는 부위) · 3 하루 자극(모르는 기록 안 버림) · 4 회복 · 5 추천 차례 · 6 빠진 기록 · 7 러닝 주간 · 페이스 · 8 몸 그림 칸 = 부위 · 9 모양(앞뒤 키 · 대칭 · 윤곽) · 10 팔 앞뒤 · 11 이름표
    돌리기: node tests/ps/body.cjs */
 "use strict";
 const path = require("path"), fs = require("fs"), R = f => path.join(__dirname, "..", "..", "src", f);
@@ -53,7 +53,31 @@ t("7 러닝 — 주(월요일 시작) · 48시간 합계 · 페이스", () => {
   eq(BODY.weeks(L, NOW, 3).map(w => [w.wk, w.km, w.n]), [["2026-05-25", 0, 0], ["2026-06-01", 12, 2], ["2026-06-08", 8, 2]], "주"); eq(BODY.legKm(L, NOW), 8, "48시간"); eq([BODY.pace(5, 30), BODY.pace(0, 30), BODY.pace(5.04, 30)], ["6:00", "", "5:57"], "페이스");
 });
 t("8 몸 그림 — 부위 16칸이 앞이나 뒤에 다 있음 · 모르는 칸 없음", () => {
-  const ks = [...new Set(Object.keys(MAP.front).concat(Object.keys(MAP.back)))].filter(Boolean).sort(); eq(ks, BODY.REG.map(r => r.k).sort(), "칸");
+  const ks = [...new Set(Object.keys(MAP.front.reg).concat(Object.keys(MAP.back.reg)))].sort(); eq(ks, BODY.REG.map(r => r.k).sort(), "칸");
   Object.values(BODY.ALSO).forEach(x => (x.main || []).concat(x.also || []).forEach(k => { if (!BODY.BY[k]) throw new Error("모르는 부위 " + k); }));
+});
+/* 경로의 점(x,y) 모두 — 곡선 조절점 포함(경계 상자 어림) */
+const pts = d => { if (!/^[MCLZ0-9.,\s-]+$/.test(d)) throw new Error("M · C · L · Z 밖의 명령 " + d.slice(0, 30)); return [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(m => [+m[1], +m[2]]); };
+const box = L => { const P = L.flatMap(pts); return [Math.min(...P.map(p => p[0])), Math.min(...P.map(p => p[1])), Math.max(...P.map(p => p[0])), Math.max(...P.map(p => p[1]))]; };
+t("9 몸 그림 모양 — 앞뒤 같은 키 · 좌우 대칭 · 손발까지 한 윤곽 · 부위는 윤곽 안", () => {
+  const F = MAP.front, B = MAP.back, bf = box(F.body), bb = box(B.body);
+  eq(bf, bb, "앞뒤 윤곽 상자"); if (bf[1] > 6 || bf[3] < 214 || bf[3] > MAP.H) throw new Error("머리 · 발 끝 " + bf);
+  if (Math.abs(bf[0] + bf[2] - 100) > 0.01) throw new Error("가운데 50 기준 대칭 아님 " + bf);
+  [F, B].forEach((S, si) => { const all = [S.body, S.n].concat(Object.values(S.reg)); all.forEach(L => { if (L.length % 2) throw new Error("짝 없는 조각"); for (let i = 0; i < L.length; i += 2) { const a = pts(L[i]), b = pts(L[i + 1]); if (a.length !== b.length || a.some((p, j) => Math.abs(p[0] + b[j][0] - 100) > 0.06 || p[1] !== b[j][1])) throw new Error((si ? "뒤" : "앞") + " 좌우가 안 맞음"); } });
+    Object.keys(S.reg).forEach(k => { const r = box(S.reg[k]); if (r[0] < bf[0] || r[2] > bf[2] || r[1] < bf[1] || r[3] > bf[3]) throw new Error(k + " 윤곽 밖 " + r); }); });
+});
+t("10 팔 — 앞은 이두 · 뒤는 삼두 · 전완은 양쪽 · 어깨는 앞(전면 · 측면) 뒤(후면 · 측면)", () => {
+  eq(["bi", "tri", "fore", "fdelt", "sdelt", "rdelt"].map(k => [!!MAP.front.reg[k], !!MAP.back.reg[k]]), [[true, false], [false, true], [true, true], [true, false], [true, true], [false, true]], "앞뒤");
+  const y = k => S => { const r = box(S.reg[k]); return (r[1] + r[3]) / 2; };
+  if (!(y("bi")(MAP.front) > y("fdelt")(MAP.front) && y("bi")(MAP.front) < y("fore")(MAP.front))) throw new Error("앞 팔 위아래 차례");
+  if (!(y("tri")(MAP.back) > y("rdelt")(MAP.back) && y("tri")(MAP.back) < y("fore")(MAP.back))) throw new Error("뒤 팔 위아래 차례");
+});
+t("11 이름표 — 앞은 왼쪽 · 뒤는 오른쪽 · 부위 이름과 같은 말 · 가리키는 점은 그 부위 안 · 여백 안에 들어감", () => {
+  eq(MAP.front.lab.map(l => l[0]), ["fdelt", "bi", "fore", "quad", "calf"], "앞"); eq(MAP.back.lab.map(l => l[0]), ["rdelt", "tri", "fore", "ham", "calf"], "뒤"); eq([MAP.front.at, MAP.back.at], ["L", "R"], "쪽");
+  [MAP.front, MAP.back].forEach(S => S.lab.forEach(([k, T, ly, px, py]) => {
+    if (T.join(" ") !== BODY.BY[k].name) throw new Error("이름 다름 " + T + " / " + BODY.BY[k].name);
+    if (T.some(t => t.length * 11 > MAP.PAD + 4)) throw new Error("여백보다 김 " + T);
+    const half = S.reg[k].filter((d, i) => S.at === "L" ? i % 2 === 0 : i % 2 === 1), r = box(half); if (px < r[0] || px > r[2] || py < r[1] || py > r[3]) throw new Error(k + " 점이 부위 밖 " + [px, py]);
+  }));
 });
 console.log(fail ? `✗ ${fail}개 실패` : "✓ 내 몸 계산 모두 통과"); process.exit(fail ? 1 : 0);

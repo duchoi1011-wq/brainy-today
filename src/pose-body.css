@@ -15,24 +15,33 @@
 .bd-map{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:12px auto 0}
 .bd-map figure{margin:0;text-align:center}
 .bd-map figcaption{font-size:12px;color:var(--muted)}
-.bd-map svg{display:block;width:100%;height:auto;max-height:340px}
-.bd-map polygon{stroke:var(--surface);stroke-width:.7}
+.bd-map svg{display:block;width:100%;height:auto;max-height:360px;overflow:visible}
+.bd-map .b{fill:color-mix(in srgb,var(--muted) 11%,var(--surface))}   /* 몸 윤곽 = 세지 않는 곳 */
+.bd-map .n{fill:color-mix(in srgb,var(--muted) 11%,var(--surface));stroke:color-mix(in srgb,var(--muted) 26%,var(--surface));stroke-width:.45}
+.bd-map g[data-bdr]:not(.lb) path{stroke:var(--surface);stroke-width:.6;stroke-linejoin:round}
 .bd-map g[data-bdr]{cursor:pointer}
-.bd-map .n{fill:color-mix(in srgb,var(--muted) 14%,var(--surface))}
-.bd-map .none{fill:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-map .none{fill:color-mix(in srgb,var(--muted) 34%,var(--surface))}
 .bd-map .rest{fill:var(--bad)}
 .bd-map .near{fill:var(--near)}
 .bd-map .ok{fill:var(--ok)}
-.bd-map .v0{fill:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-map .v0{fill:color-mix(in srgb,var(--muted) 34%,var(--surface))}
 .bd-map .v1{fill:color-mix(in srgb,var(--accent) 30%,var(--surface))}
 .bd-map .v2{fill:color-mix(in srgb,var(--accent) 62%,var(--surface))}
 .bd-map .v3{fill:var(--accent)}
-.bd-map .hat{fill:url(#bd-hat);pointer-events:none;stroke:none}
-.bd-map .sel polygon:not(.hat){stroke:var(--ink);stroke-width:1.4}
+.bd-map g[data-bdr]:not(.lb) path.hat{pointer-events:none;stroke:none}
+.bd-map g.sel:not(.lb) path:not(.hat){stroke:var(--ink);stroke-width:1.2}
+.bd-map .lb rect{fill:transparent}
+.bd-map .lb path{stroke:color-mix(in srgb,var(--muted) 75%,var(--surface));stroke-width:.7;fill:none}
+.bd-map .lb circle{fill:var(--ink)}
+.bd-map .lb text{font-size:9.5px;font-weight:600;fill:var(--muted);font-family:inherit}
+.bd-map .lb.sel text{fill:var(--ink);font-weight:800}
+.bd-map .lb.sel path{stroke:var(--ink);stroke-width:.8}
+@media (max-width:374px){.bd-map .lb text{font-size:11px}}   /* 작은 폰 — 그림이 줄어도 이름표 글은 12px 가까이 */
 .bd-lg{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;margin:10px 0 0;font-size:12px;color:var(--muted)}
 .bd-lg span{display:inline-flex;align-items:center;gap:6px}
-.bd-d{flex:none;display:inline-block;width:12px;height:12px;border-radius:4px;background:color-mix(in srgb,var(--muted) 30%,var(--surface))}
+.bd-d{flex:none;display:inline-block;width:12px;height:12px;border-radius:4px;background:color-mix(in srgb,var(--muted) 34%,var(--surface))}
 .bd-d.rest{background:repeating-linear-gradient(45deg,var(--bad) 0 2px,color-mix(in srgb,var(--bad) 60%,var(--surface)) 2px 4px)}
+.bd-d.b{background:color-mix(in srgb,var(--muted) 11%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 26%,var(--surface))}
 .bd-d.near{background:var(--near)}.bd-d.ok{background:var(--ok)}
 .bd-d.v1{background:color-mix(in srgb,var(--accent) 30%,var(--surface))}.bd-d.v2{background:color-mix(in srgb,var(--accent) 62%,var(--surface))}.bd-d.v3{background:var(--accent)}
 .bd-p{margin-top:12px}

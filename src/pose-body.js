@@ -67,10 +67,14 @@ function bdTiles(C){
 }
 function bdMapHtml(C, sel){
   const vol = lsGet("ps.bdmode", "rec") === "vol", S = C.state;
-  const side = (M, cap) => `<figure><svg viewBox="0 0 100 221" role="img" aria-label="몸 ${cap}모습 — 부위 상태는 아래 목록에 글로 있어요"><defs><pattern id="bd-hat" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--surface)" stroke-width="1"/></pattern></defs>${Object.keys(M).map(k => { const P = c => M[k].map(p => `<polygon class="${c}" points="${p}"/>`).join("");
-    if (!k) return P("n"); const x = S[k], c = vol ? "v" + bdVol(x.s7) : x.st;
-    return `<g data-bdr="${k}"${sel === k ? ' class="sel"' : ""}><title>${esc(BODY.BY[k].name)} — ${vol ? "7일 " + bdN(x.s7) + "세트" : BD_ST[x.st]}</title>${P(c)}${!vol && x.st === "rest" ? P("hat") : ""}</g>`; }).join("")}</svg><figcaption>${cap}</figcaption></figure>`;
-  const lg = (vol ? [["v0", "0"], ["v1", "1~3"], ["v2", "4~9"], ["v3", "10세트 이상"]] : [["rest", "쉬는 중"], ["near", "거의 회복"], ["ok", "운동 가능"], ["", "28일 기록 없음"]]).map(x => `<span><i class="bd-d ${x[0]}"></i>${x[1]}</span>`).join("");
+  /* 그림 한 쪽 — 윤곽(세지 않는 바탕) 위에 부위를 칠하고, 바깥 여백에 이름표(누르면 그 부위). 앞은 이름표가 왼쪽, 뒤는 오른쪽 */
+  const side = (M, cap) => { const L = M.at === "L", W = BODYMAP.W, PD = BODYMAP.PAD, hat = "bd-hat-" + M.at, ps = (c, D) => D.map(d => `<path class="${c}"${c === "hat" ? ` fill="url(#${hat})"` : ""} d="${d}"/>`).join("");
+    const reg = Object.keys(M.reg).map(k => { const x = S[k], c = vol ? "v" + bdVol(x.s7) : x.st;
+      return `<g data-bdr="${k}"${sel === k ? ' class="sel"' : ""}><title>${esc(BODY.BY[k].name)} — ${vol ? "7일 " + bdN(x.s7) + "세트" : BD_ST[x.st]}</title>${ps(c, M.reg[k])}${!vol && x.st === "rest" ? ps("hat", M.reg[k]) : ""}</g>`; }).join("");
+    const lab = M.lab.map(([k, T, y, px, py]) => { const tx = L ? -3 : W + 3, lx = L ? -1.6 : W + 1.6;
+      return `<g class="lb${sel === k ? " sel" : ""}" data-bdr="${k}"><rect x="${L ? -PD : W}" y="${y - 11}" width="${PD}" height="22"/><path d="M${lx},${y} L${px},${py}"/><circle cx="${px}" cy="${py}" r="1.1"/><text x="${tx}" y="${y}" text-anchor="${L ? "end" : "start"}">${T.map((t, i) => `<tspan x="${tx}" dy="${i ? "1.1em" : (0.35 - (T.length - 1) * 0.55) + "em"}">${esc(t)}</tspan>`).join("")}</text></g>`; }).join("");
+    return `<figure><svg viewBox="${L ? -PD : 0} 0 ${W + PD} ${BODYMAP.H}" role="img" aria-label="몸 ${cap}모습 — 부위 상태는 아래 목록에 글로 있어요"><defs><pattern id="${hat}" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="3" stroke="var(--surface)" stroke-width="1"/></pattern></defs>${ps("b", M.body)}${ps("n", M.n)}${reg}${lab}</svg><figcaption>${cap}</figcaption></figure>`; };
+  const lg = (vol ? [["v0", "0"], ["v1", "1~3"], ["v2", "4~9"], ["v3", "10세트 이상"]] : [["rest", "쉬는 중"], ["near", "거의 회복"], ["ok", "운동 가능"], ["", "28일 기록 없음"]]).concat([["b", "세지 않는 곳"]]).map(x => `<span><i class="bd-d ${x[0]}"></i>${x[1]}</span>`).join("");
   const parts = [...new Set(BODY.REG.map(r => r.part))];
   const chip = r => { const x = S[r.k], sub = vol ? `7일 ${bdN(x.s7)}세트` : x.st === "none" ? BD_ST.none : x.st === "ok" ? `운동 가능 · ${bdAgo(x.last)}일 전` : `${BD_ST[x.st]} · ${x.left}시간 남음`;
     return `<a class="bd-r" href="${bdHref(r.k)}"${sel === r.k ? ' aria-current="true"' : ""}><i class="bd-d ${vol ? "v" + bdVol(x.s7) : x.st}" aria-hidden="true"></i><span>${esc(r.name)}<small>${sub}</small></span></a>`; };

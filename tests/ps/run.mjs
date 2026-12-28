@@ -1646,8 +1646,25 @@ await test(24, "💪 내 몸 — 회복 · 추천 · 러닝 · 빠진 기록 · 
   const T = await ev(`Object.fromEntries(["bd-gap", "bd-map", "bd-rec", "bd-run", "bd-lift", "bd-garmin"].map(k => [k, document.getElementById(k).textContent.replace(/\\s+/g, " ")]))`), all = await ev(`document.querySelector('main').textContent`);
   ok(/80분, 적힌 세트 3개/.test(T["bd-gap"]), "빠진 기록 " + T["bd-gap"]); ok(/이두쉬는 중|이두거의 회복/.test(T["bd-map"]) && /허벅지 앞운동 가능 · 10일 전/.test(T["bd-map"]), "부위 상태 " + T["bd-map"].slice(0, 500));
   ok(/뭔지 모를 것/.test(T["bd-lift"]), "모르는 기록"); ok(!/이두/.test(T["bd-rec"].split("지금 쉬는 부위")[0]), "추천 머리"); ok(await ev(`![...document.querySelectorAll('.bd-rec h3 a')].some(x => x.textContent === "이두")`), "쉬는 이두는 추천 안 함");
-  ok(/3km20분6:40130/.test(T["bd-run"].replace(/\s/g, "")), "러닝 표 " + T["bd-run"]); ok(/일 전 자료/.test(T["bd-garmin"]) && /40일 전 자료/.test(all), "오래된 자료 표시"); ok(await ev(`document.querySelectorAll('#bd-map polygon.rest').length + document.querySelectorAll('#bd-map polygon.near').length`) > 0, "그림 색");
+  ok(/3km20분6:40130/.test(T["bd-run"].replace(/\s/g, "")), "러닝 표 " + T["bd-run"]); ok(/일 전 자료/.test(T["bd-garmin"]) && /40일 전 자료/.test(all), "오래된 자료 표시"); ok(await ev(`document.querySelectorAll('#bd-map path.rest').length + document.querySelectorAll('#bd-map path.near').length`) > 0, "그림 색");
   await shot("n4-body", true); await size(390, 844);
+  /* 몸 그림(2026-12-28 다시 그림 — 「색이 안 칠해진 몸에 반칸 … 삼두근 이두근처럼 해부학적으로」): 앞뒤 같은 키 · 다각형 없음 · 누르기 전에도 팔 이름표 · 이름표 누르면 그림 · 목록 · 자세히가 같은 부위 · 세지 않는 곳 따로 */
+  let r = await ev(`(() => { const S = [...document.querySelectorAll('#bd-map svg')], hb = s => { const b = [...s.querySelectorAll('path.b')].map(p => p.getBoundingClientRect()); return Math.round(Math.max(...b.map(x => x.bottom)) - Math.min(...b.map(x => x.top))); };
+    const pointers = S.flatMap(s => [...s.querySelectorAll('.lb')].map(l => {
+      const c = l.querySelector('circle'), point = new DOMPoint(c.cx.baseVal.value, c.cy.baseVal.value);
+      return [...s.querySelectorAll('g:not(.lb) path:not(.hat)')].some(path => path.parentNode.dataset.bdr === l.dataset.bdr && path.isPointInFill(point));
+    }));
+    return { pointers, patterns: new Set(S.map(s => s.querySelector('pattern').id)).size, n: S.length, poly: document.querySelectorAll('#bd-map polygon').length, h: S.map(hb), lab: S.map(s => [...s.querySelectorAll('.lb text')].map(t => t.textContent)), lg: document.querySelector('.bd-lg').textContent,
+      fill: getComputedStyle(document.querySelector('#bd-map path.b')).fill, none: (document.querySelector('#bd-map path.none') && getComputedStyle(document.querySelector('#bd-map path.none')).fill) || "",
+      font: Math.min(...[...document.querySelectorAll('#bd-map .lb text')].map(t => t.getBoundingClientRect().height)) }; })()`);
+  ok(r.n === 2 && !r.poly && Math.abs(r.h[0] - r.h[1]) <= 1, "앞뒤 키 같음 · 다각형 없음 " + JSON.stringify(r.h));
+  ok(r.pointers.length === 10 && r.pointers.every(Boolean) && r.patterns === 2, "이름표 점이 근육 안에 있고 앞뒤 빗금 구분");
+  ok(JSON.stringify(r.lab) === JSON.stringify([["어깨전면", "이두", "전완", "허벅지앞", "종아리"], ["어깨후면", "삼두", "전완", "허벅지뒤", "종아리"]]), "이름표 " + JSON.stringify(r.lab));
+  ok(/세지 않는 곳/.test(r.lg) && /28일 기록 없음/.test(r.lg) && r.none && r.fill !== r.none, "기록 없음 ≠ 세지 않는 곳 " + JSON.stringify([r.fill, r.none])); ok(r.font >= 11, "이름표 글 크기 390 " + r.font);
+  await tapq('#bd-map .lb[data-bdr="tri"]', 400);
+  r = await ev(`({ h: decodeURIComponent(location.hash), det: document.querySelector('#bd-det h3').textContent, cur: (document.querySelector('a.bd-r[aria-current]') || {}).textContent || "", sel: [...document.querySelectorAll('#bd-map .sel')].map(g => g.dataset.bdr + (g.classList.contains('lb') ? ":lb" : "")) })`);
+  ok(r.h === "#body/삼두" && r.det === "삼두" && /^삼두/.test(r.cur) && JSON.stringify(r.sel) === JSON.stringify(["tri", "tri:lb"]), "이름표 → 삼두 그림 · 목록 · 자세히 " + JSON.stringify(r));
+  await tapq('#bd-map .lb[data-bdr="bi"]', 400); ok(decodeURIComponent(await ev(`location.hash`)) === "#body/이두" && await ev(`[...document.querySelectorAll('#bd-map .sel')].map(g => g.dataset.bdr).every(k => k === "bi")`), "이름표 → 이두"); await go("#body"); await waitFor(`document.querySelector('#bd-map')`, 4000, "다시");
   await tapq('#bd-map g[data-bdr="bi"]', 400); ok(decodeURIComponent(await ev(`location.hash`)) === "#body/이두" && /덤벨 컬 4세트/.test(await ev(`document.getElementById('bd-det').textContent`)), "부위 자세히"); const inv = await ev(`(() => { const b = document.getElementById('bd-det').getBoundingClientRect(); return b.top < innerHeight && b.bottom > 0; })()`); ok(inv, "자세히가 화면에 보임"); await shot("n4-detail");
   await tapq('[data-bdmode="vol"]'); ok(/7일 5\.5세트/.test(await ev(`document.querySelector('a.bd-r[href="${"#body/" + encodeURIComponent("이두")}"]').textContent`)), "7일 양"); await tapq('[data-bdmode="rec"]');
   ok(JSON.stringify((await fdb())["checks/" + dAgo(1)]) === before && await ev(`Object.keys(JSON.parse(localStorage.getItem("__fakedb"))).length`) === await ev(`window.__w0 || ${Object.keys(await fdb()).length}`), "읽기만");
@@ -1655,7 +1672,7 @@ await test(24, "💪 내 몸 — 회복 · 추천 · 러닝 · 빠진 기록 · 
   await go("#body/" + encodeURIComponent("전완")); await waitFor(`document.getElementById('bd-det')`, 4000, "부위 주소로 바로");
   await ev(`localStorage.setItem("__fail", JSON.stringify({ get: "garmin/" })), true`); await go("#body"); await waitFor(`/가민 기록을 못 읽었어요/.test(document.querySelector('main').textContent)`, 8000, "읽기 실패 알림"); ok(await ev(`/다시 읽기/.test(document.querySelector('[data-bdload]').textContent) && !!document.querySelector('#bd-map')`), "다시 읽기 · 나머지는 보임");
   await ev(`localStorage.removeItem("__fail"), true`); await tapq('[data-bdload]', 900); ok(await ev(`!/못 읽었어요/.test(document.querySelector('main').textContent) && !!document.querySelector('.bd-bars')`), "다시 읽기 됨");
-  await size(320, 700); await go("#body/" + encodeURIComponent("광배")); await waitFor(`document.querySelector('.bd-bars')`, 5000, "320"); await sleep(400); fitOk(await fit(".bd-r,.bd-x .btn,.bd-det .btn,#bd-map .seg button"), "320"); await shot("n4-320", true);
+  await size(320, 700); await go("#body/" + encodeURIComponent("광배")); await waitFor(`document.querySelector('.bd-bars')`, 5000, "320"); await sleep(400); fitOk(await fit(".bd-r,.bd-x .btn,.bd-det .btn,#bd-map .seg button"), "320"); ok(await ev(`Math.min(...[...document.querySelectorAll('#bd-map .lb text')].map(t => t.getBoundingClientRect().height))`) >= 10, "이름표 글 크기 320"); await shot("n4-320", true);
   await size(1280, 900); await go("#body"); await waitFor(`document.querySelector('.bd-bars')`, 5000, "1280"); fitOk(await fit(".bd-r"), "1280"); await shot("n4-1280", true); await size(390, 844);
 });
 await test(25, "다른 기기와 같이 쓰기 — 오늘 루틴 · 루틴 ★ 연속 · ★ 자세 · 되돌리기 · 20개 · 무게 — 남의 바꿈이 안 지워짐 · 못 쓰면 화면도 되돌림", async () => {
