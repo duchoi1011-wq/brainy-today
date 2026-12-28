@@ -117,7 +117,7 @@ const noErrors = what => { const bad = logs.filter(l => !/favicon|BlockedByClien
 const hidden = sel => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); return !e || !e.getClientRects().length || getComputedStyle(e).display === "none"; })()`;
 
 await test(1, "「🛠 작업실」 칸 — 보기 줄에서 바로 · 홈 탭 그대로 · 틀 안은 작업실 본문만 · 앱 모음 타일도 탭 안으로", async () => {
-  await home("#today");
+  await home("#today/run");
   const tile = await ev(`(() => { const a = [...document.querySelectorAll("#my-apps a.appi")].find(a => /프로젝트 작업실/.test(a.textContent)); return a ? a.getAttribute("href") : ""; })()`);
   ok(tile === "#work/pw", "앱 모음 「프로젝트 작업실」 타일이 탭 안 작업실이 아님: " + tile);
   await ev(`location.hash = "#work", 1`); await waitFor(`document.querySelector('.wseg [data-v="#work/pw"]')`, 8000, "보기 줄 🛠 작업실 단추");

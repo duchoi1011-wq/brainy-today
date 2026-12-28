@@ -107,7 +107,7 @@ const laneOf = (sel) => ev(`[...document.querySelectorAll(${JSON.stringify(sel)}
 await test(1, "네 칸 — 차례 · 작은 묶음 · 결정 줄 · 딱지 · 누락 막는 한 줄 · 실습 · 대기는 내 결정 아님", async () => {
   await home("#today/ops"); await waitFor(opsReady, 8000, "업무 화면");
   const cells = await ev(`[...document.querySelectorAll('.ops-lc')].map(b => b.getAttribute('aria-label'))`);
-  ok(/^내 결정 2개 — 사업 방향 · 정책 · 지출 · 바깥 관문$/.test(cells[0]) && /^직접 할 일 7개 — 오류 1 · 외부 단계 1 · 자료 필요 1 · 실습 1 · 현장 1 · 실측 1 · 마무리 1$/.test(cells[1]) && /^AI가 처리한 일 4개 — AI 준비 1 · 확정 1 · 대기 2$/.test(cells[2]) && /^참고자료 1개 — 참고 1$/.test(cells[3]), "칸 " + JSON.stringify(cells));
+  ok(/^내 결정 2개 — 사업 방향 · 정책 · 지출 · 바깥 관문 · 영상 대본 수는 못 읽음$/.test(cells[0]) && /^직접 할 일 7개 — 오류 1 · 밖에서 할 일 1 · 자료 필요 1 · 실습 1 · 현장 1 · 실측 1 · 마무리 1$/.test(cells[1]) && /^AI가 처리한 일 4개 — AI 준비 1 · 확정 1 · 대기 2$/.test(cells[2]) && /^참고자료 1개 — 참고 1$/.test(cells[3]), "칸 " + JSON.stringify(cells));
   ok((await ev(`[...document.querySelectorAll('.ops-lane')].map(s => s.id).join("|")`)) === "ops-lane-decide|ops-lane-do|ops-lane-ai|ops-lane-ref", "칸 차례");
   ok(await ev(`[...document.querySelectorAll('#ops-lane-ai .ops-row, #ops-lane-ref .ops-row')].every(r => r.getBoundingClientRect().height === 0)`), "AI 처리 · 참고는 접힘");
   ok(JSON.stringify(await laneOf("#ops-lane-decide")) === JSON.stringify(["d-pick", "d-reco"]), "내 결정 = 조건 없는 결정 · AI 추천안");
@@ -119,7 +119,7 @@ await test(1, "네 칸 — 차례 · 작은 묶음 · 결정 줄 · 딱지 · �
   ok(/^결정: 장소 · 비용 · 보낼 문구\(A 또는 B\)$/.test(d1), "결정 줄 글 " + d1);
   ok(/뒤에 정할 것 1/.test(await txt("#ops-i-c-later .ops-tags")) && /자료 필요/.test(await txt("#ops-i-l-lack .ops-pill")) && /준비만 함 · 실행 안 함/.test(await txt("#ops-i-x-ext .ops-tags")), "딱지");
   const note = await txt(".ops-lnote");
-  ok(/오류 1 · 외부 단계 보류 1 · 자료 필요 1/.test(note) && /다른 업무는 계속 진행할 수 있어요/.test(note), "누락 막는 한 줄 " + note);
+  ok(/오류 1 · 밖에서 할 일 남음 1 · 자료 필요 1/.test(note) && /다른 업무는 계속 진행할 수 있어요/.test(note), "누락 막는 한 줄 " + note);
 });
 
 await test(2, "기존 연결 — 자세히 · 주소 · 접힌 칸 · 칸 거르기 풀기 · 업무별 목표 · 새로고침 뒤 칸", async () => {
@@ -153,7 +153,7 @@ await test(3, "폰 390 · 320(터치) · 컴퓨터 1280 — 넘침 · 44px · �
       return { over: document.documentElement.scrollWidth - innerWidth,
         wide: [...document.querySelectorAll('#app .ops-lanes *, #app .ops-list *, #app .ops-dwf *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest('.ops-dw-w')).map(e => e.className).slice(0, 4),
         small: [...document.querySelectorAll('#app .ops-lanes button, #app .ops-list .ops-head, #app .ops-dwf button')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16)),
-        cols: new Set(cells.map(c => Math.round(c.top))).size, firstRow: document.querySelector('#ops-lane-decide .ops-row').getBoundingClientRect().top, ih: innerHeight,
+        cols: new Set(cells.map(c => Math.round(c.top))).size, firstRow: document.querySelector('#ops-decide .hf-it').getBoundingClientRect().top, ih: innerHeight,
         above: [...document.querySelectorAll('#today-ops > *, #ops-lanes > *, .ops-lnote > *')].map(e => [e.id || e.className.split(' ')[0] || e.tagName, Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().height)]).filter(a => a[2] > 0) };
     })()`);
     ok(r.over <= 1 && !r.wide.length, `${w} 가로 넘침 ${r.over} ${JSON.stringify(r.wide)}`);
@@ -168,7 +168,7 @@ await test(4, "⏱ 화면 체류 — 보이는 동안만 · 다른 탭이면 안
   await home("#today/ops"); await waitFor(opsReady, 8000, "업무 화면");
   const vis = () => ev(`(() => { const r = JSON.parse(localStorage.getItem("brainy-ops-dwell") || "null"); if (!r) return -1; const k = Object.keys(r.days).sort().pop(); return r.days[k].vis; })()`);
   await sleep(11500);
-  await hop("#today"); await sleep(300);
+  await hop("#today/run"); await sleep(300);
   const v1 = await vis();
   ok(v1 >= 9000 && v1 <= 16000, "보이는 동안 쌓임 " + v1);
   await sleep(6000);
@@ -176,7 +176,7 @@ await test(4, "⏱ 화면 체류 — 보이는 동안만 · 다른 탭이면 안
   ok(v2 - v1 <= 200, "다른 탭에선 안 쌓임 " + v1 + " → " + v2);
   await hop("#today/ops"); await sleep(300);
   await click("#ops-i-d-pick .ops-head"); await sleep(300);
-  await hop("#today"); await sleep(300);
+  await hop("#today/run"); await sleep(300);
   const open = await ev(`(() => { const r = JSON.parse(localStorage.getItem("brainy-ops-dwell")); const k = Object.keys(r.days).sort().pop(); return r.days[k].open.decide + "/" + r.days[k].ses; })()`);
   ok(/^1\/[12]$/.test(open), "연 항목(결정 칸) · 연 횟수 " + open);
   ok((await ev(`window.__FAKELOG.filter(x => /dwell|체류/.test(JSON.stringify(x))).length`)) === 0, "서버로 안 보냄");
@@ -247,7 +247,7 @@ await test(6, "위 머리 짧게(2026-12-27) — 지금 상태 한 칸 · ⚙ �
       return { over: document.documentElement.scrollWidth - innerWidth, topH: Math.round(top.getBoundingClientRect().height), nowT: (now || {}).textContent || "", inTop: !!(more && top.contains(more)),
         afterList: !!(more && list && (list.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING)), moreOpen: !!(more && more.querySelector('.fold.open')),
         topTxt: top.textContent, gob: VIS(document.querySelector('.lrn-gob')), lrnVis: VIS(document.querySelector('#lrn-go')),
-        lanes: Math.round(document.querySelector('#ops-lanes').getBoundingClientRect().top), nowH: Math.round(now.getBoundingClientRect().height), ih: innerHeight,
+        od: Math.round(document.querySelector('#ops-decide .hf-it').getBoundingClientRect().top), lanes: Math.round(document.querySelector('#ops-lanes').getBoundingClientRect().top), nowH: Math.round(now.getBoundingClientRect().height), ih: innerHeight,
         small: [...document.querySelectorAll('#app .ops-top button, #app .ops-more .fhead, #app .ops-now .fhead, #app .lrn-gob')].filter(VIS).filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16)),
         wide: [...document.querySelectorAll('#app .ops-top *, #app .ops-more *')].filter(VIS).filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.className).slice(0, 4) };
     })()`);
@@ -256,7 +256,7 @@ await test(6, "위 머리 짧게(2026-12-27) — 지금 상태 한 칸 · ⚙ �
     ok(/⏸ 전체 일시정지 새 일 시작 안 함/.test(r.nowT) && /■ /.test(r.nowT) && /넘긴 일 2/.test(r.nowT), `${w} 지금 상태 한 칸 ${r.nowT.slice(0, 120)}`);
     ok(!/가상 — 자동 진행을 껐어요/.test(r.topTxt) && !/자동 진행으로 한 일/.test(r.topTxt) && !/⚙ 자동 진행 설정/.test(r.topTxt.replace(/⚙ 설정 · 기록 · 안내[\s\S]*$/, "")) || r.inTop, `${w} 위 머리에 기록 · 설정 글 없음`);
     ok(!r.moreOpen && r.gob && !r.lrnVis, `${w} 접힘 · 📒 단추 보임 · 학습 줄은 접기 안`);
-    if (w <= 600) { ok(!r.inTop && r.afterList, `${w} 폰 — 접기는 목록 아래`); ok((w !== 390 || r.lanes < r.ih - 120) && r.nowH <= (w < 360 ? 200 : 170), `${w} 네 칸이 첫 화면 밖이거나 상태 칸이 큼 — 네 칸 ${r.lanes} / ${r.ih} · 상태 칸 ${r.nowH}`); }
+    if (w <= 600) { ok(!r.inTop && r.afterList, `${w} 폰 — 접기는 목록 아래`); ok((w !== 390 || r.od < r.ih - 120) && r.nowH <= (w < 360 ? 200 : 170), `${w} 내가 정할 것이 첫 화면 밖이거나 상태 칸이 큼 — ${r.od} / ${r.ih} · 상태 칸 ${r.nowH}`); }
     else { ok(r.inTop && r.topH < 260, `${w} 넓은 화면 — 접기는 위 머리 · 높이 ${r.topH}`); }
     await click('.ops-more .fhead'); await sleep(200);
     const o = await ev(`(() => { const VIS = e => { const r = e && e.getBoundingClientRect(); return !!r && r.height > 0; }; const m = document.querySelector('.ops-more'); return { auto: VIS(m.querySelector('.ops-auto')), lrn: VIS(m.querySelector('#lrn-go')), did: /자동 진행으로 한 일 1/.test(m.textContent), st: /가상 — 자동 진행을 껐어요/.test(m.textContent), exp: m.querySelector('.fhead').getAttribute('aria-expanded') }; })()`);

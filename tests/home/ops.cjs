@@ -270,8 +270,8 @@ t("13 화면 글 조립(home-ops-view.js) — 가짜 받침으로 함수만 돌�
   ok((st0.match(/t-warn/g) || []).every(() => true) && !/t-warn">(?:직접|AI 준비|대기|보류|처리 중)/.test(st0), "경고색은 오류 · 멈춤 · 맥 소식 없음만");
   ok(/id="ops-s-latest" href="#today\/ops\/b-rev"/.test(st0), "오류가 첫 줄이어도 최근 자료 링크는 남김");
   const lc = (id) => (new RegExp('data-v="' + id + '"[^>]*aria-label="([^"]*)"').exec(h) || [])[1] || "";   /* 네 칸(home-ops-board.js) — 결재로 몰지 않음: 실습 · 보류 · 오류 · 진행은 내 결정 아님 */
-  ok(/^내 결정 0개/.test(lc("decide")) && /^직접 할 일 3개 — 오류 1 · 외부 단계 1 · 실습 1/.test(lc("do")) && /^AI가 처리한 일 4개 — 확정 1 · 진행 중 1 · 대기 2/.test(lc("ai")) && /^참고자료 0개/.test(lc("ref")), "업무 화면 — 네 칸 개수 · 작은 묶음: " + [lc("decide"), lc("do"), lc("ai"), lc("ref")].join(" | "));
-  ok(/다른 업무는 계속 진행할 수 있어요/.test(h) && /오류 1<\/b> · 외부 단계 보류 1/.test(h) && h.indexOf('id="ops-lane-do"') < h.indexOf('id="ops-lane-ai"') && !/id="ops-lane-decide"/.test(h), "업무 화면 — 누락 막는 한 줄 · 칸 차례 · 빈 칸은 안 그림");
+  ok(/^내 결정 0개/.test(lc("decide")) && /^직접 할 일 3개 — 오류 1 · 밖에서 할 일 1 · 실습 1/.test(lc("do")) && /^AI가 처리한 일 4개 — 확정 1 · 진행 중 1 · 대기 2/.test(lc("ai")) && /^참고자료 0개/.test(lc("ref")), "업무 화면 — 네 칸 개수 · 작은 묶음: " + [lc("decide"), lc("do"), lc("ai"), lc("ref")].join(" | "));
+  ok(/다른 업무는 계속 진행할 수 있어요/.test(h) && /오류 1<\/b> · 밖에서 할 일 남음 1/.test(h) && h.indexOf('id="ops-lane-do"') < h.indexOf('id="ops-lane-ai"') && !/id="ops-lane-decide"/.test(h), "업무 화면 — 누락 막는 한 줄 · 칸 차례 · 빈 칸은 안 그림");
   ok(/class="ops-ov-r" href="#today\/ops\/b-rev" data-act="opsopen"/.test(h) && /자료 나온 일 1 \/ /.test(h), "개관 — 준비 수 · 최근 자료 바로 열기(거르기 단추 밖 링크)");
   V.opsSetLearn({ version: 1, get items() { throw new Error("x"); } }); ok(/notes\/#today/.test(V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW)), "학습 판이 깨져도 자세히는 그대로");
   S.opsErr = "unavailable"; ok(/이전 자료/.test(V.viewOpsBoard()), "서버 실패 — 이전 자료로 표시"); S.opsErr = "";
@@ -465,7 +465,7 @@ t("16 자료가 쌓여도 — 배지 · 첫 화면은 「내 결정 N건」으�
   const B = O.norm({ version: 1, updatedAt: NOW - 1000, items }, BASE), g = O.glance(B, [], NOW);
   ok(g.badge === 0 && g.first.id === "new1" && g.latest.id === "new1", "오류 없음 → 경고 배지 0 · 첫 줄 = 가장 최근 자료(옛 초안 아님)");
   const ti = O.tabInfo(g);
-  ok(ti.badge === "" && ti.tone === "" && /내 결정 0개/.test(ti.aria) && /AI 준비 자료 41개\(승인 · 완료 아님\)/.test(ti.aria) && /처리 중 1개/.test(ti.aria) && /대기 2개/.test(ti.aria) && /외부 단계 보류 1개/.test(ti.aria) && /계속 진행/.test(ti.aria), "탭 — 준비 자료는 결정으로 안 셈(배지 없음) · 읽어 주는 글에 따로: " + JSON.stringify(ti));
+  ok(ti.badge === "" && ti.tone === "" && /내 결정 0개/.test(ti.aria) && /AI 준비 자료 41개\(승인 · 완료 아님\)/.test(ti.aria) && /처리 중 1개/.test(ti.aria) && /대기 2개/.test(ti.aria) && /밖에서 할 일 남음 1개/.test(ti.aria) && /계속 진행/.test(ti.aria), "탭 — 준비 자료는 결정으로 안 셈(배지 없음) · 읽어 주는 글에 따로: " + JSON.stringify(ti));
   /* 동욱만 정할 결정이 있으면 — 배지는 내 결정 수(조용한 숫자) · 첫 줄은 그 결정 · 최근 자료는 따로 남김 */
   const dd = "## 초안\n가상 표\n\n## 남은 결정·실행 (동욱)\n- 결정: 다음 주 예산 비중\n";
   const gd = O.glance(O.norm({ version: 1, updatedAt: NOW - 1000, items: items.concat([it("dec1", "review", { summary: "가상 결정 자료", text: dd, updatedAt: NOW - 5000 })]) }, BASE), [], NOW);
@@ -481,7 +481,7 @@ t("16 자료가 쌓여도 — 배지 · 첫 화면은 「내 결정 N건」으�
   ok(G[0].key === "project:가상 C" && G[0].latest.id === "new1", "개관 — 최근에 움직인 묶음 먼저 · 최근 자료: " + G.map(x => x.key));
   const A = G.filter(x => x.key === "project:가상 A")[0];
   ok(A.c.blocked === 1 && A.c.decide === 20 && A.c.running === 1 && A.latest.id === "r1", "묶음 수 · 최근 자료 = 그 묶음 가장 최근");
-  ok(O.STATES.review.label === "준비된 자료" && O.STATES.blocked.label === "외부 단계 보류" && /계속 진행/.test(O.STATES.review.help) && /계속 진행/.test(O.STATES.blocked.help), "상태 이름 · 안내");
+  ok(O.STATES.review.label === "준비된 자료" && O.STATES.blocked.label === "밖에서 할 일 남음" && /계속 진행/.test(O.STATES.review.help) && /계속 진행/.test(O.STATES.blocked.help), "상태 이름 · 안내");
   ok(/기다리지 않아요/.test(O.decideText({ state: "review" })) && O.decideText({ state: "waiting" }) === "", "결정할 것 — 강요하지 않음");
   ok(O.STATES.accepted.help.indexOf("완료는 아니에요") >= 0, "확정 ≠ 완료(자동 컨펌인 척 안 함)");
 });
@@ -552,7 +552,7 @@ t("21 자동 진행 화면 — 위 단추 · 진행 칸 · 넘긴 일 링크 · 
   ok(/data-a="undelegate"[^>]*>■ 자동 진행 종료</.test(h) && !/data-a="undelegate"[^>]*disabled/.test(h), "켜짐 — 멈춤 단추 켜짐");
   ok(/자동 진행 중/.test(h) && /초안 3 · 새 판 1 · 미리 준비 2 · 넘긴 일 2/.test(h) && /가상 상태/.test(h), "진행 칸 — 셈 · 상태");
   ok(/class="ops-dg-a" href="#today\/ops\/b-rev" data-act="opsopen"/.test(h) && /내가 정할 것 — 가상/.test(h) && /바깥 단계 — 가상/.test(h), "넘긴 일 — 까닭 · 바로 열기");
-  ok(h.indexOf("내가 정할 것 1") >= 0 && h.indexOf("직접 할 일 · 바깥 일 1") >= 0, "넘긴 일 갈래 수");
+  ok(h.indexOf("그때 정하라고 넘긴 것 1") >= 0 && h.indexOf("직접 할 일 · 바깥 일 1") >= 0, "넘긴 일 갈래 수");
   ok(/▶ 자동 진행 중/.test(V.opsStrip()), "첫 화면 한 줄 알약");
   const d = V.opsDetail(O.itemOf(S.ops, "b-rev"), NOW);
   const dTop = d.split("</section>")[0], dMore = d.slice(dTop.length);
@@ -637,7 +637,7 @@ t("22 맥락 줄 — 요약 먼저 · 단정 없음 · 칸(OPSL.lane)대로 지�
   ok(/뒤에 정할 것/.test(wd) && /회의 장소를 고르세요/.test(wd.slice(wd.indexOf("뒤에 정할 것"))) && !/그때 다시 결재/.test(wd), "wait — 정할 것은 더 보기(뒤에 정할 것) 안 · 재결재 말 없음");
   ok(!/data-a="retry"/.test(sect(DT("wait", { next: "앞일 뒤" }, "blocked", { reason: "자료 없음" }))), "wait 이고 보류여도 다시 시도 유도 없음");
   for (const k of ["ready", "human", "done"]) { const d = sect(DT(k, { next: "다음" })); ok((k === "human" ? /ops-doc-k">지금 할 일<\/span><b class="ops-now">다음 단계 fd<\/b>/ : /지금 상태/).test(d) && !/결정할 것/.test(d) && !/<dt>확정하면<\/dt>|<dt>확정 전에도<\/dt>/.test(d) && /<dt>자료 확정<\/dt><dd>선택이에요/.test(d) && /data-a="accept"/.test(d) && !/btn primary ops-btn" data-act="opscmd" data-a="accept"/.test(d) && /보안 허가 · 발송 · 집행/.test(d) && /ops-app/.test(d), k + " — 재결재 없음 · 확정은 선택(부차 단추) · 자료만"); }
-  /* 검수 보완 — 보류(blocked)여도 선행 대기 · 보안/방향 결정 · 맥 내부 진행이면 「지금 할 일」로 행동을 시키지 않는다. 사람 몫(human) · 흐름 없는 보류만 */
+  /* 검수 보완 — 보류(blocked)여도 앞 일 기다림 · 보안/방향 결정 · 맥 내부 진행이면 「지금 할 일」로 행동을 시키지 않는다. 사람 몫(human) · 흐름 없는 보류만 */
   for (const k of ["wait", "security", "direction", "ready", "done"]) { const d = sect(DT(k, { why: "가상", next: "다음" }, "blocked", { step: "가상 단계" })); ok(!/ops-doc-k">지금 할 일/.test(d) && !/ops-now/.test(d), k + " + 보류 — 지금 할 일 아님: " + (/<p class="ops-doc-h">(.*?)<\/p>/.exec(d) || [])[1]); }
   ok(/ops-doc-k">지금 할 일<\/span><b class="ops-now">가상 단계<\/b>/.test(sect(DT("human", { next: "다음" }, "blocked", { step: "가상 단계" }))) && /ops-doc-k">지금 할 일<\/span><b class="ops-now">가상 단계<\/b>/.test(sect(DT(null, null, "blocked", { step: "가상 단계" }))), "human + 보류 · 흐름 없는 보류 — 지금 할 일 그대로");
   ok(!/ops-now/.test(sect(DT("human", { next: "다음" }, "running", { step: "가상 단계" }))), "처리 중(running)은 사람 몫이어도 지금 할 일 아님");

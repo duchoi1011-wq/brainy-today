@@ -107,7 +107,7 @@ const opsReady = `document.querySelector('#today-ops') && document.querySelector
 await test(1, "판 없음 — 한 줄 없음 · 빈 안내 · 기존 탭 그대로", async () => {
   await reseed(SEED_NO);
   try {
-    await home("#today"); await sleep(600);
+    await home("#today/run"); await sleep(600);
     ok(!(await ev(`!!document.querySelector('#ops-strip')`)), "판 없는데 첫 화면 한 줄");
     ok(await ev(`document.querySelectorAll('.tabs .tab').length === 5 && !!document.querySelector('#sb-ops')`), "아래 탭 다섯 · 업무진행 칸 줄의 맡긴 업무(2026-12-27)");
     ok(await ev(`!!document.querySelector('#sec-bar') && document.querySelector('#today-pane').getAttribute('data-pane') === 'run'`), "진행 칸 그대로");
@@ -121,26 +121,26 @@ await test(1, "판 없음 — 한 줄 없음 · 빈 안내 · 기존 탭 그대�
 });
 
 await test(2, "첫 화면 한 줄 · 위 탭 배지 → 그 항목 자세히 · 뒤로", async () => {
-  await home("#today"); await waitFor(`document.querySelector('#ops-strip')`, 6000, "한 줄");
+  await home("#today/run"); await waitFor(`document.querySelector('#ops-strip')`, 6000, "한 줄");
   const s = await txt("#ops-strip");
   ok(/직접 3/.test(s) && /AI 준비 1/.test(s) && /처리 중 1/.test(s) && /대기 1/.test(s) && !/진행 2/.test(s) && !/내 결정/.test(s), "한 줄 글 — 네 칸과 같은 셈(결정 0이면 결정 알약 없음 · 직접 · AI 준비 · 처리 중 · 대기 나눔): " + s);
   ok(/최근 자료 · 가상 대본 초안/.test(await txt("#ops-s-latest")) && (await ev(`document.querySelector('#ops-s-latest').getAttribute('href')`)) === "#today/ops/b-rev", "오류가 첫 줄이어도 최근 자료 링크 유지");
   /* 배지는 오류만(준비된 자료를 「내 결정」으로 부풀리지 않음 — OPS.tabInfo) · 한 줄을 누르면 오류부터 */
-  ok((await ev(`document.querySelector('#sb-ops .td-st').textContent`)) === "1" && (await ev(`document.querySelector('#sb-ops .td-st').className`)).indexOf("warn") >= 0, "위 탭 배지 — 오류만 1");
+  ok((await ev(`document.querySelector('#sb-ops .td-st').textContent`)) === "꺼짐" && (await ev(`document.querySelector('#sb-ops .td-st').className`)).indexOf("warn") >= 0, "위 탭 배지 — 자동 진행 상태 · 오류면 경고색: " + await ev(`document.querySelector('#sb-ops').textContent`));
   ok(/오류 ·/.test(s) && /<img src=x/.test(s), "한 줄 둘째 줄 — 오류 먼저: " + s);
   ok(await ev(`document.querySelector('#sec-bar').getBoundingClientRect().top < document.querySelector('#ops-strip').getBoundingClientRect().top && document.querySelector('#ops-strip').getBoundingClientRect().top < document.querySelector('#today-run').getBoundingClientRect().top`), "한 줄이 칸 줄 아래 · 오늘 할 일 위(2026-12-27)");
   await click("#ops-strip"); await waitFor(`document.querySelector('#ops-d-e-err')`, 4000, "오류 자세히");
   ok((await ev("location.hash")) === "#today/ops/e-err", "주소 — 오류 우선 " + (await ev("location.hash")));
   ok(/다시 시도할지/.test(await txt("#ops-d-e-err")) && !!(await ev(`document.querySelector('#ops-d-e-err [data-a="retry"]')`)), "오류 결재서 — 결정할 것 · 다시 시도");
   await ev("history.back()"); await sleep(500);
-  ok((await ev("location.hash")) === "#today", "뒤로 → 첫 화면 " + (await ev("location.hash")));
+  ok((await ev("location.hash")) === "#today/run", "뒤로 → 첫 화면 " + (await ev("location.hash")));
   /* 실제 준비 자료는 따로 열어 본다 */
   await hop("#today/ops/b-rev"); await waitFor(`document.querySelector('#ops-d-b-rev')`, 4000, "준비된 자료 자세히");
   const d = await txt("#ops-d-b-rev");
   ok(/가상 요약 한 줄/.test(d) && /40\. 가상 결과 본문/.test(d) && /확정하면이 자료가 맞다고 정해요/.test(d.replace(/\n/g, "")) && /확정 전에도자료는 지금 바로 써도 되고, 다른 업무는 계속 진행돼요/.test(d.replace(/\n/g, "")) && /↗ 강의 실습에서 이어 하기/.test(d), "결재서 — 준비된 자료 · 원문(펼쳐 보기) · 확정하면 · 확정 범위 · 앱 이름 열기");
   ok(await ev(`document.querySelectorAll('#ops-d-b-rev .ops-go a[href="/course/#c3"]').length === 1`), "같은 강의 실습으로 가는 버튼은 하나만");
   await ev("history.back()"); await sleep(500);
-  ok((await ev("location.hash")) === "#today", "뒤로 → 첫 화면 " + (await ev("location.hash")));
+  ok((await ev("location.hash")) === "#today/run", "뒤로 → 첫 화면 " + (await ev("location.hash")));
 });
 
 await test(3, "거르기 — 네 칸(내 결정 · 직접 할 일 · AI 처리 · 참고) 개수 · 칸 누르기 · 찾기 · 프로젝트 · 0개 안내 · 풀기", async () => {
@@ -149,7 +149,7 @@ await test(3, "거르기 — 네 칸(내 결정 · 직접 할 일 · AI 처리 �
     await home("#today/ops"); await waitFor(opsReady, 6000, "업무 화면");
     const cells = await ev(`[...document.querySelectorAll('.ops-lc')].map(b => b.querySelector('.ops-lc-h').textContent.replace(/\\s+/g, "") + b.querySelector('.ops-lc-n').textContent)`);
     ok(JSON.stringify(cells) === JSON.stringify(["🖊내결정0", "✋직접할일3", "🤖AI가처리한일3", "📎참고자료0"]), "네 칸 " + JSON.stringify(cells));
-    ok(/오류 1 · 외부 단계 1 · 실습 1/.test(await txt('.ops-lc.l-do')) && /확정 1 · 진행 중 1 · 대기 1/.test(await txt('.ops-lc.l-ai')), "작은 묶음 — 실습 · 보류 · 오류는 결정이 아님");
+    ok(/오류 1 · 밖에서 할 일 1 · 실습 1/.test(await txt('.ops-lc.l-do')) && /확정 1 · 진행 중 1 · 대기 1/.test(await txt('.ops-lc.l-ai')), "작은 묶음 — 실습 · 보류 · 오류는 결정이 아님");
     ok(await ev(`[...document.querySelectorAll('.ops-lane')].map(s => s.id).join("|")`).then(v => v === "ops-lane-do|ops-lane-ai"), "칸 차례(빈 칸은 안 그림)");
     ok(await ev(`[...document.querySelectorAll('#ops-lane-ai .ops-row')].every(r => r.getBoundingClientRect().height === 0)`), "AI 처리는 접힘");
     ok(await ev(`document.querySelector('.ops-lc.l-do').getBoundingClientRect().bottom < innerHeight - 60`), "폰 390 — 네 칸이 첫 화면 안(아래 탭 위)");
@@ -248,7 +248,7 @@ await test(6, "다시 시도 · 전체 일시정지 · 위험한 주소 · 꾸�
   ok(await ev(`document.querySelector('[data-act="opscmd"][data-a="pause"]').disabled`), "보낸 뒤 꺼짐");
   await remoteBoard({ paused: true, acks: { [C[0].id]: { ok: true, message: "" } } }); await sleep(400);
   ok(/전체 일시정지 새 일 시작 안 함/.test(await txt(".ops-top")) && !!(await ev(`document.querySelector('[data-act="opscmd"][data-a="resume"]:not([disabled])')`)), "일시정지 표시 · 전체 다시 진행 켜짐");
-  await hop("#today"); ok(/전체 일시정지/.test(await txt("#ops-strip")), "첫 화면 한 줄에도 일시정지");
+  await hop("#today/run"); ok(/전체 일시정지/.test(await txt("#ops-strip")), "첫 화면 한 줄에도 일시정지");
 });
 
 await test(7, "연결 — 판 오래됨 · 인터넷 끊김 · 지금 다시 받기 · 모르는 판 형식", async () => {
@@ -272,8 +272,8 @@ await test(7, "연결 — 판 오래됨 · 인터넷 끊김 · 지금 다시 받
 await test(8, "폰 390 · 320(터치) · 컴퓨터 1280 두 칸", async () => {
   for (const w of [390, 320]) {
     await size(w, w === 320 ? 640 : 844, true);
-    for (const h of ["#today", "#today/ops/b-rev", "#today/ops/c-blk"]) {
-      await home(h); await waitFor(h === "#today" ? `document.querySelector('#ops-strip')` : opsReady, 6000, "화면 " + h); await sleep(200);
+    for (const h of ["#today/run", "#today/ops/b-rev", "#today/ops/c-blk"]) {
+      await home(h); await waitFor(h === "#today/run" ? `document.querySelector('#ops-strip')` : opsReady, 6000, "화면 " + h); await sleep(200);
       const m = await ev(`(() => {
         const VIS = e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.width > 0; };
         const tabs = [...document.querySelectorAll('.tabs .tab, #sec-bar .tj')].map(b => ({ t: b.textContent, cut: [...b.querySelectorAll('.tb-lb, .tj-l')].some(l => l.scrollWidth > l.clientWidth + 1), r: b.getBoundingClientRect().right }));
@@ -282,8 +282,8 @@ await test(8, "폰 390 · 320(터치) · 컴퓨터 1280 두 칸", async () => {
       })()`);
       ok(m.over <= 1 && !m.wide.length, `${w} ${h} 가로 넘침 ${m.over} · ${JSON.stringify(m.wide)}`);
       ok(!m.small.length, `${w} ${h} 44px 안 되는 것: ${JSON.stringify(m.small)}`);
-      ok(m.tabs.length === 9 && !m.tabs.some(t => t.cut) && m.tabs.every(t => t.r <= w + 1), `${w} 위 탭 잘림 ${JSON.stringify(m.tabs)}`);
-      if (h === "#today") { const sh = await ev(`Math.round(document.querySelector('#ops-strip').getBoundingClientRect().height)`); ok(sh <= 80, `${w} 첫 화면 한 줄 높이 ${sh} > 80`); }
+      ok(m.tabs.length === 10 && !m.tabs.some(t => t.cut) && m.tabs.every(t => t.r <= w + 1), `${w} 위 탭 잘림 ${JSON.stringify(m.tabs)}`);
+      if (h === "#today/run") { const sh = await ev(`Math.round(document.querySelector('#ops-strip').getBoundingClientRect().height)`); ok(sh <= 80, `${w} 첫 화면 한 줄 높이 ${sh} > 80`); }
       if (h === "#today/ops/b-rev") {
         ok(await ev(`(() => { const b = document.querySelector('#ops-d-b-rev [data-a="accept"]'), t = document.querySelector('#ops-d-b-rev .ops-text'), a = document.querySelector('#ops-d-b-rev .ops-app'); return !!b && !!t && !!a && t.getBoundingClientRect().height === 0 && a.getBoundingClientRect().top < b.getBoundingClientRect().top; })()`), `${w} 결재 칸 — 앱 열기 · 확정 단추가 보이고 긴 원문은 접힘`);
         await click('#ops-d-b-rev .ops-body .fhead'); await sleep(200);

@@ -97,7 +97,7 @@ const dayReady = `document.querySelector('#today-day') && !/서버에서 읽는 
 async function fresh() {
   await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(150);
   await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), true`); await sleep(100);
-  await P.send("Page.navigate", { url: BASE + "/home/index.html#today" }); await sleep(200);
+  await P.send("Page.navigate", { url: BASE + "/home/index.html#today/run" }); await sleep(200);
   await waitFor(homeReady, 12000, "홈 화면"); await waitFor(dayReady, 8000, "오늘 하루 읽기");
   await ev(`location.hash = "#today/morning", true`);
   await waitFor(`document.querySelector('#today-settle .mopk-list')`, 6000, "아침 제안 고르기 목록");

@@ -3,7 +3,7 @@
    맥 실행기(ops_runner.py)가 지금 쓰는 글 꼴 그대로를 넣는다 — 새 칸(필드)에 기대지 않는다.
    1 남은 결정·실행 읽기 — 결정 · 앞일에 달린 결정 · 실행 · 「없음」 · 괄호 안 쉼표
    2 칸 — 판단 · 추천은 내 결정, 실습 · 현장 · 실측 · 자료 필요 · 바깥 · 오류는 직접 할 일, 대기 · 완료는 AI, 가리킴은 참고
-   3 딱지 · 누락 막기 — 원본 바뀜 · 자료 필요 · 외부 보류 · 오류 수 · 차례(내 결정 → 직접 → AI → 참고)
+   3 딱지 · 누락 막기 — 노트가 바뀜 · 자료 필요 · 외부 보류 · 오류 수 · 차례(내 결정 → 직접 → AI → 참고)
    4 화면 체류 — 보이는 동안만 · 한 토막 15초 상한 · 1분 넘게 손 안 대면 조작 아님 · 14일만 · 복사 글에 이름 없음
    돌리기: node tests/home/ops-lane.cjs */
 "use strict";
@@ -109,7 +109,7 @@ t("2d 미리 만든 다음 초안(prepared) — 딱지 · 확정 전", () => {
 
 t("3 딱지 · 누락 막기 · 차례", () => {
   const w = L(it("w", "review", { reason: "⚠ 이 판 뒤에 원본이 바뀌었어요 · " + R_ASK(1), text: draft(["결정: 장소"]) }));
-  ok(w.tags.some((g) => g.t === "원본 바뀜" && g.tone === "warn"), "원본 바뀜 " + JSON.stringify(w.tags));
+  ok(w.tags.some((g) => g.t === "노트가 바뀜" && g.tone === "warn"), "노트가 바뀜 " + JSON.stringify(w.tags));
   const B = OPSL.board([
     it("1", "waiting", { reason: "AI 초안 차례 대기" }), it("2", "error", { reason: "실패" }), it("3", "blocked", { reason: R_EXT, summary: "가" }),
     it("4", "review", { reason: R_ASK(1), text: draft(["결정: 장소"]) }), it("5", "review", { reason: R_USE, summary: "자료가 없어 미확인", text: "## 초안\n가" }),

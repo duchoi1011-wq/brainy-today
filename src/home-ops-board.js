@@ -1,7 +1,7 @@
   /* ---------- 🛰 업무 판 네 칸 · ⏱ 화면 체류 (2026-12-25 — 동욱 승인: 자율 처리 강화 · 업무판 개편) ----------
      · 맨 위 네 칸 = 거르기 단추: 🖊 내 결정 → ✋ 직접 할 일 → 🤖 AI가 처리한 일 → 📎 참고자료 (+ 전체). 칸 개수는 지금 고른 프로젝트 · 찾는 말 기준.
        계산은 home-ops-lane.js OPSL(맥 실행기 판 그대로 · 새 필드 없음). 목록 · 자세히(home-ops-view.js) · 🧭 업무별 목표는 그대로 이어 쓴다.
-     · 누락 막기: 오류 · 외부 단계 보류 · 자료 필요는 칸 아래 한 줄에 따로 센다(어느 칸에 있어도).
+     · 누락 막기: 오류 · 밖에서 할 일 남음 · 자료 필요는 칸 아래 한 줄에 따로 센다(어느 칸에 있어도).
      · ⏱ 화면 체류(1주 시험): 업무 화면이 보이고 창에 초점이 있을 때만 이 기기(localStorage)에 잰다 — 서버로 안 보냄 · 항목 이름 안 적음.
        「보임」은 화면이 떠 있던 시간, 「조작」은 그중 마지막 손길 60초 안 — 둘 다 실제 업무 시간이 아니다. */
   (function () {   /* 저장된 거르기 — 옛 상태 묶음(stuck · run · done)은 전체로, 네 칸 id 는 그대로 */
@@ -9,6 +9,8 @@
     S.opsF.st = f.st === "all" || OPSL.LANE[f.st] ? f.st : "all";
   })();
   function opsLaneIds(st) { return OPSL.LANE[st] ? [st] : OPSL.LANES.map(function (l) { return l.id; }); }
+  /* 직접 할 일 — 중요도 C · D(뒤로 둔 일)는 같은 묶음 맨 뒤로. 수는 그대로 */
+  function opsLowLast(LB) { if (typeof hfPrioLow === "function") { var lo = LB.by.do.filter(hfPrioLow); if (lo.length) LB.by.do = LB.by.do.filter(function (x) { return lo.indexOf(x) < 0; }).concat(lo); } return LB; }
   function opsLaneList(LB, st) { var out = []; opsLaneIds(st).forEach(function (k) { out = out.concat(LB.by[k]); }); return out; }
   /* 지금 거르기(프로젝트 · 찾기 · 칸)에 이 항목이 보이는지 */
   function opsVisible(it) {
@@ -65,14 +67,17 @@
       var n = LB.n[l.id], on = st === l.id, subs = OPSL.subsOf(LB, l.id);
       var flowSub = l.id === "decide" && subs.some(function (s) { return s.id !== "pick"; });
       var sub = l.id === "decide" && !flowSub ? (n ? "사업 방향 · 정책 · 지출 · 바깥 관문" : "지금 정할 것 없음") : subs.length ? subs.map(function (s) { return s.label + " " + s.n; }).join(" · ") : "없음";
+      var tot = l.id === "decide" && typeof hfTotal === "function" && !S.opsF.q && S.opsF.proj === "*" && !S.opsF.mis ? hfTotal() : null;   /* 거르지 않았으면 첫 화면과 같은 수 — 대본은 콘텐츠 기획에서 정한다 */
+      if (l.id === "decide" && tot == null && typeof hfState === "function" && hfState() === "err") sub += " · 영상 대본 수는 못 읽음";
+      if (tot != null && tot !== n) { sub = "이 목록 " + (tot - hfScripts()) + " · 영상 대본 " + hfScripts() + " (한눈에서)"; n = tot; }
       return '<button type="button" class="ops-lc l-' + l.id + (n ? "" : " zero") + '" role="tab" data-act="opsst" data-v="' + (on ? "all" : l.id) + '" aria-selected="' + on + '" aria-pressed="' + on + '" aria-label="' + esc(l.label + " " + n + "개 — " + sub + (on ? " · 다시 누르면 전체" : "")) + '">' +
         '<span class="ops-lc-h"><span aria-hidden="true">' + l.icon + "</span> " + esc(l.label) + '</span><span class="ops-lc-n num">' + n + '</span><span class="ops-lc-s">' + esc(sub) + "</span></button>";
     };
     var note = [];
     if (LB.err) note.push('<b class="t-warn">오류 ' + LB.err + "</b>");
-    if (LB.ext) note.push("외부 단계 보류 " + LB.ext);
+    if (LB.ext) note.push("밖에서 할 일 남음 " + LB.ext);
     if (LB.lack) note.push("자료 필요 " + LB.lack);
-    if (LB.sub["ref:wait"]) note.push("선행 조건 대기 " + LB.sub["ref:wait"]);
+    if (LB.sub["ref:wait"]) note.push("앞 일 기다림 " + LB.sub["ref:wait"]);
     if (LB.prep) note.push('<span class="ops-lnx">AI가 자료를 만든 일 ' + LB.prep + (LB.prepMine ? "(그중 내 몫이 남은 일 " + LB.prepMine + ")" : "") + "</span>");
     var allOn = !OPSL.LANE[st];
     return '<section class="ops-lanes" id="ops-lanes" aria-label="업무 네 칸 — 눌러 그 칸만 보기"><div class="ops-lg" role="tablist">' + OPSL.LANES.map(cell).join("") + "</div>" +

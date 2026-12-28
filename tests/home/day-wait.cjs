@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 오늘 추천(src/home-day.js dayRecs)에서 업무판 flow.kind=wait 인 일을 「추천에서 뺀 일」로 미루는 시험 — 가상 자료만, 브라우저 · 바깥 연결 없음.
    tests/day 는 이 사본에 없어 dayWaitOf · dayRecs 를 글에서 떼어 가짜 앱 도구와 함께 돈다.
-   1 미룸 — 같은 태스크 · 같은 프로젝트로 분명한 조건 대기만, 사유(선행 대기 · 이유 · 먼저 할 일)와 함께 「추천에서 뺀 일」로 · 개수(back)도 올라감
+   1 미룸 — 같은 태스크 · 같은 프로젝트로 분명한 조건 대기만, 사유(앞 일 기다림 · 이유 · 먼저 할 일)와 함께 「추천에서 뺀 일」로 · 개수(back)도 올라감
    2 옛 동작 — flow 없음 · 대기 아님(사람 몫 · 내부 진행) · 판 없음 · 못 읽은 판 · 오래된 판 · 대기여도 오류 · 처리 중 · 확정됨은 추천에 그대로
    3 분명하지 않으면 안 미룸 — 다른 프로젝트 같은 이름 · 같은 태스크로 읽히는 항목 중 하나라도 대기가 아님 · 강의 · 프로젝트 점검 항목은 태스크가 아님
    4 홈 프로젝트 이름으로도 같음 · 둘 다 프로젝트 없음도 같음 · 보류 일은 두 사유가 같이 · 판은 읽기만(얼려 둔 판에서도 돎)
@@ -56,9 +56,9 @@ const T = [tk("가 일"), tk("나 일"), tk("다 일")];
 t("1 미룸 — 분명한 조건 대기만, 사유와 함께 「추천에서 뺀 일」", () => {
   const r = run(T, BOARD([it("a", "가 일", "waiting", W()), it("b", "나 일", "review", { kind: "human", why: "로그인" })]));
   eq(r.list, ["나 일", "다 일"], "대기만 추천에서 빠짐");
-  eq([r.back, r.skipped], [1, ["가 일|선행 대기 · 앞 일 확정을 기다려요 (먼저 앞 태스크 · 다른 태스크)"]], "개수 · 사유(이유 · 먼저 할 일 둘까지)");
-  eq(run(T, BOARD([it("a", "가 일", "ready", W({ why: "", needs: [] }))])).skipped, ["가 일|선행 대기 · 앞 일 확정 뒤 시작"], "이유가 없으면 재개 조건");
-  eq(run(T, BOARD([it("a", "가 일", "blocked", W({ why: "", next: "", needs: ["앞 태스크"] }))])).skipped, ["가 일|선행 대기 (먼저 앞 태스크)"], "이유 · 재개 조건이 없으면 먼저 할 일만");
+  eq([r.back, r.skipped], [1, ["가 일|앞 일 기다림 · 앞 일 확정을 기다려요 (먼저 앞 태스크 · 다른 태스크)"]], "개수 · 사유(이유 · 먼저 할 일 둘까지)");
+  eq(run(T, BOARD([it("a", "가 일", "ready", W({ why: "", needs: [] }))])).skipped, ["가 일|앞 일 기다림 · 앞 일 확정 뒤 시작"], "이유가 없으면 재개 조건");
+  eq(run(T, BOARD([it("a", "가 일", "blocked", W({ why: "", next: "", needs: ["앞 태스크"] }))])).skipped, ["가 일|앞 일 기다림 (먼저 앞 태스크)"], "이유 · 재개 조건이 없으면 먼저 할 일만");
   const cut = run(T, BOARD([it("a", "가 일", "review", W({ why: "가".repeat(100) }))])).skipped[0];
   ok(cut.indexOf("가".repeat(59) + "…") > 0 && cut.indexOf("가".repeat(60)) < 0, "사유는 60자에서 말줄임 — " + cut);
 });
@@ -89,14 +89,14 @@ t("3 분명하지 않으면 안 미룸 — 다른 프로젝트 · 항목 중 하
   keep(BOARD([it("a", "가 일", "waiting", W(), { kind: "project" })]), "프로젝트 점검 항목은 태스크가 아님");
   keep(BOARD([it("a", "가 일", "waiting", W(), { project: "" })]), "판은 프로젝트 없음 · 태스크는 프로젝트 있음");
   keep(BOARD([it("a", "가 일 비슷", "waiting", W())]), "비슷한 이름으로 잇지 않음");
-  eq(run(T, BOARD([it("a", "가 일", "waiting", W()), it("a2", "가 일", "ready", W({ why: "또 대기" }), { updatedAt: NOW - 1000 })])).skipped[0], "가 일|선행 대기 · 또 대기 (먼저 앞 태스크 · 다른 태스크)", "같은 태스크 항목이 모두 대기면 미루고 가장 최근 사유");
+  eq(run(T, BOARD([it("a", "가 일", "waiting", W()), it("a2", "가 일", "ready", W({ why: "또 대기" }), { updatedAt: NOW - 1000 })])).skipped[0], "가 일|앞 일 기다림 · 또 대기 (먼저 앞 태스크 · 다른 태스크)", "같은 태스크 항목이 모두 대기면 미루고 가장 최근 사유");
 });
 
 t("4 홈 프로젝트 이름으로도 같음 · 프로젝트 없음끼리 · 보류 일은 두 사유 · 오늘 목록은 그대로 · 판은 읽기만", () => {
   eq(run([tk("가 일", { raw: "다른 표기", proj: "홈 가" })], BOARD([it("a", "가 일", "waiting", W())]), { home: { "원본 가": "홈 가" } }).back, 1, "원래 이름은 달라도 홈 프로젝트 이름이 같음");
   eq(run([tk("가 일", { raw: "다른 표기", proj: "홈 가" })], BOARD([it("a", "가 일", "waiting", W())])).back, 0, "홈 이름도 모르면 분명하지 않음");
   eq(run([tk("가 일", { raw: "", proj: "", solo: true })], BOARD([it("a", "가 일", "waiting", W(), { project: "" })])).back, 1, "둘 다 프로젝트 없음");
-  eq(run([tk("가 일", { hold: true })], BOARD([it("a", "가 일", "waiting", W())])).skipped, ["가 일|보류 · 선행 대기 · 앞 일 확정을 기다려요 (먼저 앞 태스크 · 다른 태스크)"], "보류 일은 두 사유가 같이");
+  eq(run([tk("가 일", { hold: true })], BOARD([it("a", "가 일", "waiting", W())])).skipped, ["가 일|보류 · 앞 일 기다림 · 앞 일 확정을 기다려요 (먼저 앞 태스크 · 다른 태스크)"], "보류 일은 두 사유가 같이");
   eq(run([tk("가 일", { hold: true })], null).skipped, ["가 일|보류"], "판이 없으면 옛 사유 그대로");
   /* 이미 오늘 목록에 있는 일은 추천에 원래 안 나옴 — 미룸 목록에도 새로 안 얹는다 */
   const r = run(T, BOARD([it("a", "가 일", "waiting", W())]), { today: [{ id: "i1", task: "가 일", text: "가 일", state: "todo" }] });
@@ -127,7 +127,7 @@ const NT = [tk("가 일", { ord: 0 }), tk("나 일", { ord: 1 }), tk("다 일", 
 t("5 지금 한 걸음 — 대기만 건너뛰고 바로 다음 가능한 일 · 오늘 추천과 같은 규칙", () => {
   const board = BOARD([it("a", "가 일", "waiting", W())]);
   eq(runNx(NT, null), "가 일", "판 없음 = 옛 동작(맨 앞 일)");
-  eq(runNx(NT, board), "나 일", "맨 앞 일이 선행 대기면 건너뛰고 다음 가능한 일");
+  eq(runNx(NT, board), "나 일", "맨 앞 일이 앞 일 기다림면 건너뛰고 다음 가능한 일");
   eq(runNx(NT, BOARD([it("a", "가 일", "waiting", W()), it("b", "나 일", "ready", W())])), "다 일", "둘 다 대기면 그다음");
   eq(runNx(NT, BOARD(NT.map((x, i) => it("w" + i, x.title, "waiting", W())))), null, "모두 대기면 추천 없음(대기를 억지로 권하지 않음)");
   eq(runNx(NT, BOARD([it("a", "가 일", "waiting", W())], { updatedAt: NOW - 13 * H })), "가 일", "오래된 판은 옛 동작");
@@ -148,11 +148,11 @@ t("5-1 dayWaitOf 없는 분리 환경은 옛 동작 · 우선순위 · 직접 �
   eq(runNx([NT[0], tk("나 일", { ord: 1, hold: true }), NT[2]], board), "다 일", "보류는 옛대로 건너뜀");
   eq(runNx(NT, board, { pd: { "나 일": 1 } }), "다 일", "오늘 체크한 일은 옛대로 건너뜀");
   /* 수동 지정(prioManual)도 대기 일은 권하지 않는다 — 대기가 풀리면(판이 바뀌면) 그대로 돌아옴 */
-  eq(runNx(NT, board, { man: { "가 일": 1 } }), "나 일", "직접 정한 일이어도 선행 대기면 지금은 건너뜀");
+  eq(runNx(NT, board, { man: { "가 일": 1 } }), "나 일", "직접 정한 일이어도 앞 일 기다림면 지금은 건너뜀");
   eq(runNx(NT, BOARD([it("a", "가 일", "ready", { kind: "ready", why: "x" })]), { man: { "가 일": 1 } }), "가 일", "대기가 풀리면 직접 정한 일이 그대로 돌아옴");
 });
 
-/* stepNow — 이미 담은 오늘 계획 줄도 선행 대기인 동안은 지금 한 걸음으로 안 권하고 다음 가능한 줄을 권함. 계획 배열 원본은 그대로 */
+/* stepNow — 이미 담은 오늘 계획 줄도 앞 일 기다림인 동안은 지금 한 걸음으로 안 권하고 다음 가능한 줄을 권함. 계획 배열 원본은 그대로 */
 const HT_JS = fs.readFileSync(path.join(__dirname, "..", "..", "src", "home-today.js"), "utf8");
 function runStep(plan, tasks, ops, o) {
   o = o || {};
@@ -177,7 +177,7 @@ t("6 지금 한 걸음(stepNow) — 이미 담은 계획 줄도 대기인 동안
   eq(runStep(mk(), T, BOARD([it("a", "가 일", "waiting", W())], { updatedAt: NOW - 13 * H })).text, "가 일", "오래된 판은 옛 동작");
   eq(runStep(mk(), T, BOARD([it("a", "가 일", "waiting", W()), it("b", "나 일", "ready", W())])).text, "직접 쓴 일", "둘 다 대기면 태스크 없는 직접 쓴 줄");
   const all = runStep([{ text: "가 일", task: "가 일" }], T, board);
-  ok(all.all && /선행 대기/.test(all.text), "모두 대기면 안내에 선행 대기도 — " + all.text);
+  ok(all.all && /앞 일 기다림/.test(all.text), "모두 대기면 안내에 앞 일 기다림도 — " + all.text);
   eq(runStep(mk(), T, deepFreeze(BOARD([it("a", "가 일", "waiting", W())]))).text, "나 일", "얼린 판에서도 돎");
   eq(runStep(mk(), T, BOARD([it("a", "가 일", "review", { kind: "human", why: "x" })])).text, "가 일", "사람 몫은 건너뛰지 않음");
 });

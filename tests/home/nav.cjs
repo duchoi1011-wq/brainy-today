@@ -14,7 +14,7 @@ t("1 다섯 구역 · 순서(제안·점검은 프로젝트 탭 안 · 2026-12-2
 });
 t("2 옛 주소 전부가 구역으로 간다(링크 보존)", () => {
   const M = {
-    "#today": ["run", "run"], "#today/run": ["run", "run"], "#today/day": ["run", "add"], "#today/pick": ["run", "pick"],
+    "#today": ["run", "first"], "#today/run": ["run", "run"], "#today/day": ["run", "add"], "#today/pick": ["run", "pick"],
     "#today/ops": ["run", "ops"], "#today/ops/item-1": ["run", "ops"], "#today/ops/learn/week": ["run", "ops"],
     "#today/routine": ["rec", "routine"], "#notes/cal": ["rec", "cal"], "#notes/cal/2026-12-01": ["rec", "cal"],
     "#today/morning": ["work", "morning"], "#today/daily": ["work", "daily"], "#today/weekly": ["work", "weekly"], "#today/monthly": ["work", "monthly"],

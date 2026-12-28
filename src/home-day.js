@@ -688,7 +688,7 @@
     var F = hit.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); })[0].flow, needs = (F.needs || []).slice(0, 2).join(" · ");
     var why = String(F.why || F.next || "").replace(/\s+/g, " ").trim();
     why = why.length > 60 ? why.slice(0, 59) + "…" : why;
-    return "선행 대기" + (why ? " · " + why : "") + (needs ? " (먼저 " + needs + ")" : "");
+    return "앞 일 기다림" + (why ? " · " + why : "") + (needs ? " (먼저 " + needs + ")" : "");
   }
   /* 추천 — 아침 추천 + 아직 오늘에 안 넣은 열린 태스크 + 데일리 노트 오늘 계획 줄, 이유와 점수 */
   function dayRecs() {
@@ -1137,7 +1137,7 @@
     var w = S.db && !S.readOnly, F = (S.dpaF && S.dpaF.proj === name) ? S.dpaF : { proj: name, text: "", pr: "", mis: "" };
     var ms = []; try { ms = missionsOf(name).map(function (m) { return m.name; }).filter(Boolean); } catch (e) {}
     var H = dayHeldMap(), mine = dayItems().filter(function (x) { return !H[x.id] && x.proj === name && !x.task; });
-    var h = '<section class="card dq-pa" id="proj-add" aria-labelledby="dpa-h"><div class="progress-row"><h2 id="dpa-h">＋ 이 프로젝트 할 일</h2><a class="small" href="#today">▶ 업무진행에서 보기 →</a></div>' +
+    var h = '<section class="card dq-pa" id="proj-add" aria-labelledby="dpa-h"><div class="progress-row"><h2 id="dpa-h">＋ 이 프로젝트 할 일</h2><a class="small" href="#today/run">▶ 업무진행에서 보기 →</a></div>' +
       '<p class="small muted">적고 담으면 오늘 할 일에 이 프로젝트' + (ms.length ? " · 미션" : "") + "을 붙여 저장해요 — 업무진행에 중요도 순으로 떠요</p>" +
       '<div class="dq-add" role="group" aria-label="이 프로젝트 할 일 추가"><label class="sr" for="day-prj">이 프로젝트 할 일</label>' +
       '<input id="day-prj" data-dayprj="1" data-ime="1" maxlength="120" autocomplete="off" enterkeyhint="done" placeholder="＋ 예: 상세페이지 초안 검토" value="' + esc(F.text || "") + '"' + (w ? "" : " disabled") + ">" +

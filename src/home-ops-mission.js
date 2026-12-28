@@ -126,7 +126,7 @@
   /* 진짜 미션(mission · arch)이 하나라도 있는지 — 첫 화면에 「미션별로 보기」를 꺼낼지 */
   function hasMissions(I) { return !!(I && I.list.some(function (e) { return e.kind === "mission" || e.kind === "arch"; })); }
 
-  /* 칸 수 — 진행(처리 중 · 대기 · 기다림) · 보류(외부 단계) · 오류 · 내 결정 · 직접 · AI 처리 · 참고 · 확정 · 개별 멈춤.
+  /* 칸 수 — 진행(처리 중 · 대기 · 기다림) · 보류(밖에서 할 일) · 오류 · 내 결정 · 직접 · AI 처리 · 참고 · 확정 · 개별 멈춤.
      laneOf(x) → 칸 id(decide · do · ai · ref) — 업무 화면 네 칸(OPSL.lane)과 같은 셈을 넘겨받는다 */
   function tally(items, laneOf) {
     var c = { all: 0, run: 0, running: 0, wait: 0, hold: 0, err: 0, done: 0, paused: 0, decide: 0, do: 0, ai: 0, ref: 0 };

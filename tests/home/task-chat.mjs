@@ -354,7 +354,7 @@ await test(6, "대화방 — 그 일의 말이 전부 이어 보임 · 보내도
 });
 
 await test(7, "앞의 말 — 넘치면 앞 쪽 문서로 옮기고 지우지 않음 · 실패면 그대로 · 다시 열면 「앞의 말 더 보기」", async () => {
-  await home("#today");
+  await home("#today/run");
   const pad2 = n => String(n).padStart(2, "0"), T = new Date().toISOString(), ANS = "확인했어요 — 꾸민 답";
   const turns = Array.from({ length: 25 }, (_, i) => [{ role: "user", content: "옛질문-" + pad2(i + 1), acts: [], err: "" }, { role: "assistant", content: "옛답-" + pad2(i + 1), acts: [], err: "" }]).flat();
   const WANT = turns.map(t => t.content).concat(["새질문-26", ANS, "새질문-27", ANS]);   /* 옮기기 전후 통틀어 있어야 할 말 전부 · 차례 그대로 */
@@ -379,7 +379,7 @@ await test(7, "앞의 말 — 넘치면 앞 쪽 문서로 옮기고 지우지 �
   let m = await msgs(); ok(WANT.every(c => m.includes(c)) && m.indexOf("옛질문-01") < m.indexOf("옛질문-13") && m.indexOf("옛질문-13") < m.indexOf("새질문-27"), "옮긴 뒤 이 화면에서 앞의 말이 사라짐");
   /* 새로 받으면 — 최근 말만 먼저, 「앞의 말 더 보기」로 처음까지 */
   await closeSheet();
-  await go("/__blank"); await home("#today", false);
+  await go("/__blank"); await home("#today/run", false);
   await ev(`document.getElementById('fab').click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
   m = await msgs(); ok(m.includes("옛질문-13") && m.includes("새질문-27") && !m.includes("옛질문-01") && !m.includes("옛답-12"), "새로 받았을 때 최근 말: " + m.slice(0, 160));
   ok(await ev(`(() => { const b = document.querySelector('#msgs [data-act="chatolder"]'); return !!b && b.getBoundingClientRect().height >= 44; })()`), "「앞의 말 더 보기」가 없거나 누르는 자리가 44px 보다 작음");
@@ -398,7 +398,7 @@ await test(7, "앞의 말 — 넘치면 앞 쪽 문서로 옮기고 지우지 �
 
 await test(8, "한 방 지키기 — 답 받는 중 다른 곳에서 쓴 말이 남음 · 듣기 눌러도 보던 자리 · 앞의 말 못 찾으면 단추 아래 안내", async () => {
   await size(390, 844, true);
-  await home("#today");
+  await home("#today/run");
   const T = new Date(Date.now() - 60000).toISOString(), LONGA = "긴 답 ".repeat(40);
   const base = Array.from({ length: 8 }, (_, i) => [{ role: "user", content: "한방질문-" + (i + 1), acts: [], err: "" }, { role: "assistant", content: LONGA + (i + 1), acts: [], err: "" }]).flat();
   const doc = { at: T, updatedAt: T, project: null, task: null, ops: null, title: "한방질문-1", old: ["s9-nope"], oldT: 4, turns: base };

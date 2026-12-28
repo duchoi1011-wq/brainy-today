@@ -55,7 +55,7 @@
   var GO_ON = "다른 업무는 계속 진행할 수 있어요";
   var STATES = {
     review: { label: "준비된 자료", short: "자료", tone: "accent", group: "decide", rank: 0, help: "준비된 자료를 검토하고 필요하면 수정을 요청하세요. 검토 전에도 " + GO_ON },
-    blocked: { label: "외부 단계 보류", short: "보류", tone: "", group: "stuck", rank: 1, help: "맥이 할 수 없는 바깥 단계(직접 할 일 · 승인 · 자료)라 이 일만 멈춰 뒀어요 — 준비자료를 보고 직접 하거나 다시 시도하면 돼요. " + GO_ON },
+    blocked: { label: "밖에서 할 일 남음", short: "보류", tone: "", group: "stuck", rank: 1, help: "맥이 할 수 없는 바깥 단계(직접 할 일 · 승인 · 자료)라 이 일만 멈춰 뒀어요 — 준비자료를 보고 직접 하거나 다시 시도하면 돼요. " + GO_ON },
     error: { label: "오류", short: "오류", tone: "warn", group: "stuck", rank: 2, help: "실행 중 오류가 나 이 일만 멈췄어요 — 다시 시도하거나 지시를 보내 주세요. " + GO_ON },
     running: { label: "처리 중", short: "처리 중", tone: "run", group: "run", rank: 3, help: "맥에서 지금 하고 있어요" },
     ready: { label: "시작 대기", short: "대기", tone: "", group: "run", rank: 4, help: "차례가 오면 맥이 시작해요" },
@@ -65,7 +65,7 @@
   var GROUPS = [
     { id: "all", label: "전체", full: "전체" },
     { id: "decide", label: "준비된 자료", full: "준비된 자료" },
-    { id: "stuck", label: "보류 · 오류", full: "외부 단계 보류 · 오류" },
+    { id: "stuck", label: "보류 · 오류", full: "밖에서 할 일 남음 · 오류" },
     { id: "run", label: "진행", full: "처리 중 · 대기" },
     { id: "done", label: "확정", full: "확정" }
   ];
@@ -75,7 +75,7 @@
   var CAPS_KNOWN = ["delegate", "itemPause", "context", "refresh", "missionPause", "ask"];
   function isMis(action) { return action === "pauseMission" || action === "resumeMission"; }
   /* 자동 진행 중 넘긴 갈래 — 차례 = 동욱이 먼저 볼 것 */
-  var HAND = { decide: { label: "내가 정할 것", rank: 0 }, me: { label: "직접 할 일 · 바깥 일", rank: 1 }, error: { label: "오류", rank: 2 }, unsure: { label: "확인 필요 · 원본 바뀜", rank: 3 },
+  var HAND = { decide: { label: "내가 정할 것", rank: 0 }, me: { label: "직접 할 일 · 바깥 일", rank: 1 }, error: { label: "오류", rank: 2 }, unsure: { label: "확인 필요 · 노트가 바뀜", rank: 3 },
     practice: { label: "실습(직접)", rank: 4 }, hold: { label: "판정 대기", rank: 5 }, stop: { label: "개별 멈춤", rank: 6 } };
   var DLG_END = { done: "할 수 있는 일을 다 진행하고 끝났어요", stopped: "멈췄어요", expired: "시간이 지나 끝났어요", idle: "더 나아갈 일이 없어 끝났어요" };
   /* 명령 이름 — 이 일 스위치(끔 · 켬)는 판 전체 일시정지와 다르게 부른다 */
@@ -543,7 +543,7 @@
   function tabInfo(g) {
     if (!g || !g.show) return { badge: "", tone: "", aria: "" };
     var c = g.c, L = g.L || { decide: 0, do: 0, prep: 0 }, n = function (v) { return v > 99 ? "99+" : String(v); };
-    var parts = ["내 결정 " + L.decide + "개", "직접 할 일 " + L.do + "개", "AI 준비 자료 " + L.prep + "개(승인 · 완료 아님)", "처리 중 " + c.running + "개", "대기 " + c.wait + "개", "외부 단계 보류 " + c.blocked + "개"];
+    var parts = ["내 결정 " + L.decide + "개", "직접 할 일 " + L.do + "개", "AI 준비 자료 " + L.prep + "개(승인 · 완료 아님)", "처리 중 " + c.running + "개", "대기 " + c.wait + "개", "밖에서 할 일 남음 " + c.blocked + "개"];
     if (c.error) parts.unshift("오류 " + c.error + "개 — 다시 시도 필요");
     var aria = parts.join(" · ") + " — " + GO_ON;
     if (g.paused) return { badge: "⏸", tone: "warn", aria: "전체 일시정지 · " + aria };

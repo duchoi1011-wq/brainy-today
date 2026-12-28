@@ -163,7 +163,7 @@ await test(1, "폰 390 — 막힌 업무에서 「💬 이 업무 묻기 · 정�
   await waitFor(sheetOpen, 3000, "대화창"); await sleep(300);
   const s = await ev(`({ ctx: document.getElementById('chat-ctx').textContent, msgs: document.getElementById('msgs-in').textContent, top: document.getElementById('msgs').scrollTop, ph: document.getElementById('chat-input').placeholder,
     bar: ${bar}.hidden ? null : ${bar}.textContent, barH: Math.round(${bar}.getBoundingClientRect().height), doc: document.documentElement.scrollWidth, sheetW: document.getElementById('sheet').scrollWidth - document.getElementById('sheet').clientWidth })`);
-  ok(/업무: 가상 자료 정리 · 외부 단계 보류/.test(s.ctx), "대화창 맥락 줄: " + s.ctx);
+  ok(/업무: 가상 자료 정리 · 밖에서 할 일 남음/.test(s.ctx), "대화창 맥락 줄: " + s.ctx);
   ok(/막힌 이유\s*가상 원본 파일이 없어요/.test(s.msgs) && /안건\s*다음 단계 c-blk/.test(s.msgs) && /다음 걸음\s*원본 파일을 받으면 정리표를 다시 만들어요/.test(s.msgs), "연결된 업무 맥락: " + s.msgs.slice(0, 400));
   ok(/정한 답은 아래 「📤 정한 답 업무로 넘기기」/.test(s.msgs), "묻기와 넘기기 구분 안내 없음");
   ok(s.top === 0, "빈 업무 대화가 맨 위부터 안 보임: " + s.top);
@@ -463,7 +463,7 @@ await test(8, "재접속 · 섞임 — 답이 본 판이 남음 · 판 기록 �
   const T0 = new Date(Date.now() - 3600000).toISOString(), T1 = new Date().toISOString();
   await ev(`(window.__fakeRemoteSet("chat/s7", { at: ${JSON.stringify(T0)}, updatedAt: ${JSON.stringify(T0)}, project: null, task: null, ops: null, title: "일반 볼트 대화", turns: [{ role: "user", content: "일반 볼트 질문" }, { role: "assistant", content: "일반 볼트 답" }] }),
     window.__fakeRemoteSet("chat/s8", { at: ${JSON.stringify(T1)}, updatedAt: ${JSON.stringify(T1)}, project: null, task: null, ops: "b-rev", title: "업무 대화", turns: [{ role: "user", content: "업무만의 질문", orev: "r7" }, { role: "assistant", content: "업무만의 답", orev: "r7" }] }), true)`); await sleep(600);
-  await hop("#today"); await sleep(200);
+  await hop("#today/run"); await sleep(200);
   await ev(`document.getElementById('fab').click(), true`); await waitFor(sheetOpen, 3000); await sleep(300);
   const g = await ev(`({ ctx: document.getElementById('chat-ctx').textContent, m: document.getElementById('msgs-in').textContent, bar: !document.getElementById('chat-ops').hidden })`);
   ok(!/업무만의/.test(g.m) && !/^업무:/.test(g.ctx) && !g.bar, "일반 대화에 업무 대화가 섞여 열림: " + JSON.stringify({ ctx: g.ctx, bar: g.bar }));

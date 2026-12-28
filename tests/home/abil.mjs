@@ -480,7 +480,7 @@ await test(11, "판 · 출처에 묶기 — 검토 전엔 추천 안 함 · 승�
 
 await test(12, "받는 때 — 일반 홈에서는 목록을 안 받음 · 열 때 한 번 · 다녀오기 · 다시 받기 · 늦게 옴 · 실패 · 다시 열기", async () => {
   /* ① 일반 홈 — 오늘 · 업무 현황 · 업무 항목. 맥이 그 사이 새 목록을 올려도 받지 않는다 */
-  await home("#today"); const n0 = await settle();
+  await home("#today/run"); const n0 = await settle();
   ok(!(await has("#today-abil")) && (await gets()) === 0, "#today — 목록 받기 0번 (" + await gets() + ")");
   ok(await ev(`!/["']ops\\.abil["']/.test(document.documentElement.outerHTML)`), "홈이 켤 때 통째로 받는 묶음에 맥 목록(ops.abil)이 없음");
   await hop("#today/ops"); await waitFor(`document.querySelector('#abil-go')`, 6000, "업무 현황의 들어가는 단추");
@@ -514,7 +514,7 @@ await test(12, "받는 때 — 일반 홈에서는 목록을 안 받음 · 열 �
   ok((await gets()) === 4 && (await since(n0)).length === 0 && (await others()) === 0, "받기는 읽기만 — 쓴 것 · 명령 · AI 요청 0 " + JSON.stringify(await since(n0)));
   /* ⑥ 새로고침 — 그 쪽에서 다시 한 번(이 기기에 남겨 두지 않으므로) · 일반 홈으로 새로 열면 0 */
   await home("#today/ops/skills", false); await waitFor(abReady); ok((await gets()) === 1 && (await names()).length === 40, "새로고침 뒤 한 번 (" + await gets() + ")");
-  await home("#today", false); await sleep(600); ok((await gets()) === 0, "일반 홈으로 다시 열면 0번 (" + await gets() + ")");
+  await home("#today/run", false); await sleep(600); ok((await gets()) === 0, "일반 홈으로 다시 열면 0번 (" + await gets() + ")");
 });
 
 await test(13, "맥 격리 현황 — 후보·조합 탭 · 상태 · 시각 · 수 · 종류 · 이유 · 사람 후보와 따로 · 펼치기뿐 · 확인 불가 · 320", async () => {

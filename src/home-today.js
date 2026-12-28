@@ -1,7 +1,7 @@
   function viewToday() {
     /* 오늘 탭 몸통 — 아래 탭 다섯 칸 중 🔁 루틴·기록 · ▶ 업무진행과 📁 프로젝트·제안의 점검 칸이 여기서 그려진다(2026-12-27 개편 · 칸 정하기는 home-nav.js HNAV).
        2026-12-27 추가 지시로 제안·점검은 「📁 프로젝트·제안」 탭 안 칸이 됐다(아래 탭 다섯). 칸마다 머리(이름 · 날짜) → 윗줄 하나(#sec-bar) → 고른 칸 내용. 예전 「오늘 실행 · 업무 · 브리핑·결산 · 확인」 위 줄과 「진행 · 루틴 · 기록 · 추천」 안쪽 줄 두 겹을 하나로 합쳤다.
-       주소는 그대로: 루틴 #today/routine · 오늘 할 일 #today(#today/run) · 말로 추가 #today/day · 제안 담기 #today/pick · 맡긴 업무 #today/ops/… ·
+       주소는 그대로: 루틴 #today/routine · 첫 화면 #today · 오늘 할 일 #today/run · 말로 추가 #today/day · 제안 담기 #today/pick · 맡긴 업무 #today/ops/… ·
        아침 #today/morning · 저녁 #today/daily · 주간 #today/weekly · 월간 #today/monthly · 확인 #today/confirm */
     var m = S.main, d = NOW, tv = tdCur(), sc = secCur();
     var date = (d.getMonth() + 1) + "월 " + d.getDate() + "일 " + DOW[d.getDay()] + " · W" + isoWeek(d);
@@ -13,6 +13,7 @@
       if (tv === "auto") return h0 + viewAuto();
       return h0 + tdSettlePanel(tv, canCmd, m);
     }
+    if (sc.sec === "run") hfLoad();   /* 정할 것 셈 재료 — 업무진행 어느 칸으로 바로 들어와도 같은 수 */
     dayAuto();   /* 말 입력 정리 검토 — 어느 칸이든 먼저 맞춰 둔다(오늘 할 일 칸 안내 · 말로 추가 칸 검토) */
     if (sc.sec === "rec") {
       var rc = m ? rtTally(m) : { dn: 0, all: 0 };
@@ -24,6 +25,7 @@
     var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic"' + (gOn ? ' data-gdict-for="day-input"' : "") + ' aria-pressed="' + !!(S.dayListen || gRec) + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : gRec ? "■ 녹음 끝" : "🎤 오늘 할 일 말하기") + "</button></div>";
     var h = headView("업무진행", date) + statusNotice();
     if (sc.sub !== "ops") h = headView("업무진행", date, topActs) + statusNotice();
+    if (tv !== "ops" && tdPane() === "first") return headView("한눈에", date) + statusNotice() + secBar(sc) + viewFirst();   /* 🏠 첫 화면(home-first-view.js) — 다른 칸과 같은 윗줄(2026-12-28 동욱 「위에다가도 … 볼 수 있게」) */
     h += secBar(sc);
     if (tv === "ops") return h + viewOpsBoard();
     var pane = tdPane();
@@ -64,10 +66,12 @@
     if (sec === "run") {
       var H = dayHeldMap(), items = dayItems().filter(function (x) { return !H[x.id] && x.state !== "later"; }), dn = items.filter(function (x) { return x.state === "done"; }).length;
       var doing = items.filter(function (x) { return x.state === "doing"; })[0], R = S.main ? dayRecs() : { list: [] }, oi = opsTabInfo();
+      o.first = { n: "" };
       o.run = { n: doing ? "하는 중" : items.length ? dn + "/" + items.length : S.main ? "비었음" : "…" };
       o.add = { n: "말·글" };
       o.pick = { n: S.main ? (R.list.length ? R.list.length + "개" : "없음") : "…" };
-      o.ops = { badge: oi.badge, tone: oi.tone, aria: oi.aria };
+      var au = typeof hfAuto === "function" ? hfAuto() : null;   /* 맡긴 업무 — 자동 진행 상태 + 내가 정할 것 수(첫 화면과 같은 셈). 오류 · 멈춤은 경고색 */
+      o.ops = au ? { badge: au.short + (au.n == null ? "" : " " + (au.n > 99 ? "99+" : au.n)), tone: au.warn || oi.tone === "warn" ? "warn" : au.on ? "good" : "", aria: au.label + (au.n == null ? "" : " · 내가 정할 것 " + au.n + "개") + " · " + oi.aria } : { badge: oi.badge, tone: oi.tone, aria: oi.aria };
     }
     if (sec === "work") {
       var gl = typeof cfGlance === "function" ? cfGlance().badge : 0, st = BRIEF.tabState(S.reports, S.morning, TODAY, gl), nl = typeof ledgerOpen === "function" ? ledgerOpen().length : 0;
@@ -86,13 +90,13 @@
       var on = sc.sub === s.id, i = I[s.id] || {}, idA = s.id === "confirm" ? ' id="tab-confirm"' : ' id="sb-' + s.id + '"';
       var lab = s.full + (i.n ? " " + i.n : "") + (i.aria ? " — " + i.aria : "");
       var tail = i.n != null && i.n !== "" ? '<span class="tj-n num" aria-hidden="true">' + esc(i.n) + "</span>" : tdBadge({ badge: i.badge, tone: i.tone }, i.id ? ' id="' + i.id + '"' : "", "tj-b");
-      return '<a class="tj"' + idA + ' role="tab" href="' + s.hash + '" data-act="secsub" data-h="' + s.hash + '" aria-selected="' + on + '"' + (on ? ' aria-current="page"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + s.icon + '</span><span class="tj-l">' + esc(s.label) + "</span></span>" + tail + "</a>";
+      return '<a class="tj"' + idA + ' role="tab" href="' + s.hash + '" data-act="secsub" data-h="' + s.hash + '" aria-selected="' + on + '"' + (on ? ' aria-current="page"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + s.icon + '</span><span class="tj-l">' + esc(s.label).replace("할 일", "할&nbsp;일") + "</span></span>" + tail + "</a>";
     }).join("") + "</nav>";
   }
   /* 윗줄 칸 누름 — 같은 탭 안이면 제자리에서 내용만, 다른 탭이면 맨 위로 */
   function secGo(hash, ev) {
     if (ev) ev.preventDefault();
-    if (hash === "#today" || TD_PANE_OF[hash]) { tdPaneGo(TD_PANE_OF[hash] || "run", null); return true; }
+    if (hash === "#today" || TD_PANE_OF[hash]) { tdPaneGo(TD_PANE_OF[hash] || "first", null); return true; }
     if (/^#today\//.test(hash)) { tdGo(BRIEF.fromHash(hash), false); return true; }
     var nm = /^#notes\/([a-z]+)$/.exec(hash);
     if (nm) { nvGo(nm[1], false); tdPaneTop(); return true; }
@@ -122,10 +126,10 @@
     bn.textContent = txt; bn.hidden = !n; bn.className = "tb-n" + (gl ? "" : " soft");
     bt.setAttribute("aria-label", "프로젝트·제안" + (gl ? " — 확인할 것 " + gl + "개" : bs.badge ? " — " + bs.aria : ""));
   }
-  /* 오늘 칸 — 진행(#today · #today/run) · 루틴 · 말로 추가(#today/day) · 제안 담기(#today/pick). 칸은 주소가 정한다(다시 그려도 · 뒤로 · 새로 열어도 같은 칸) */
+  /* 오늘 칸 — 첫 화면(#today) · 진행(#today/run) · 루틴 · 말로 추가(#today/day) · 제안 담기(#today/pick). 칸은 주소가 정한다(다시 그려도 · 뒤로 · 새로 열어도 같은 칸) */
   var TD_PANE_OF = { "#today/run": "run", "#today/routine": "routine", "#today/day": "day", "#today/pick": "pick" };
-  var TD_PANE_HASH = { run: "#today", routine: "#today/routine", day: "#today/day", pick: "#today/pick" };
-  function tdPane() { return TD_PANE_OF[location.hash] || "run"; }
+  var TD_PANE_HASH = { first: "#today", run: "#today/run", routine: "#today/routine", day: "#today/day", pick: "#today/pick" };
+  function tdPane() { return TD_PANE_OF[location.hash] || "first"; }
   function tdPaneHash(p) { return TD_PANE_HASH[p] || "#today"; }
   /* 윗줄이 화면 위로 지나갔으면 윗줄을 위로 — 이미 보이면 그대로(제자리에서 내용만 바뀜) */
   function tdPaneTop() {
@@ -204,7 +208,7 @@
      그다음 지금 할 한 가지(home-map.js nxHome — A · B › 진행 프로젝트의 다음 일), 근거가 없으면 예전 순서(아직 안 올린 아침 제안 › 어젯밤 브리핑).
      오늘 계획을 다 끝냈으면 「이어서」로 지금 할 한 가지를 보인다 */
   /* 2026-12-18 검수 ①: 오늘 계획 · 아침 제안 줄이 이어진 태스크(줄의 task)가 끝 · 보류 · C · D · 안 열린 광고 과 · 오늘 이미 체크한 일이면 그 줄은 건너뛴다
-     (보류 A 가 계획에 남아 할 수 있는 B 보다 먼저 뜨던 것). 상태는 새로 올라온 쪽(stLive). 이어진 태스크가 없는 줄(직접 쓴 일)은 그대로 — 계획 목록 자체는 안 바꾼다. 업무판 선행 대기(nxWait)인 줄도 대기인 동안만 건너뛴다 */
+     (보류 A 가 계획에 남아 할 수 있는 B 보다 먼저 뜨던 것). 상태는 새로 올라온 쪽(stLive). 이어진 태스크가 없는 줄(직접 쓴 일)은 그대로 — 계획 목록 자체는 안 바꾼다. 업무판 앞 일 기다림(nxWait)인 줄도 대기인 동안만 건너뛴다 */
   function stepNow(m) {
     var lv = liveOf(), mo = S.morning && S.morning.date === TODAY ? S.morning : null, nx, pd = planDoneMap();
     var live = function (x) { var t = x && x.task ? taskByName(x.task) : null; return !t || (!nxSkip(t, pd) && (typeof nxWait !== 'function' || !nxWait(t))); };
@@ -213,7 +217,7 @@
       if (px) return { text: px.text, task: px.task, from: "오늘 계획" };
       nx = nxHome();
       if (nx) return { nx: nx, text: nx.it.t.title, from: (left.length ? "오늘 계획 남은 줄은 뒤로 둔 일 · " : "오늘 계획 끝 · 이어서 ") + nx.label };
-      return left.length ? { text: "오늘 계획에 남은 일은 지금 뒤로 둔 일이에요 — 보류 · C · D · 선행 대기이거나 아직 안 열린 과", all: true, from: "오늘 계획" } : { text: "오늘 계획을 다 끝냈어요", all: true, from: "오늘 계획" };
+      return left.length ? { text: "오늘 계획에 남은 일은 지금 뒤로 둔 일이에요 — 보류 · C · D · 앞 일 기다림이거나 아직 안 열린 과", all: true, from: "오늘 계획" } : { text: "오늘 계획을 다 끝냈어요", all: true, from: "오늘 계획" };
     }
     var fin = mo && mo.status === "올림" && mo.final && mo.final.length ? mo.final.filter(live)[0] : null;
     if (fin) return { text: fin.what || "", task: fin.task, from: "아침 제안" };

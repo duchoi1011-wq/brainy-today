@@ -2,8 +2,8 @@
 /* 업무 판 flow(맥이 정한 다음 걸음) 받기 · 칸 나누기 · 접힌 카드 표시 단위 시험 — 꾸민 자료만, 브라우저 · 바깥 연결 · 돈 드는 호출 없음.
    flow = { kind: ready|wait|security|direction|human|done, why, next, needs[] } — 선택 칸. 없거나 틀리면 옛 셈 그대로.
    1 받기(OPS.norm) — 꼴 맞으면 읽고 길이 자름 · 틀린 kind · 배열 · 글자 아님은 null · 없으면 null · 판 읽기는 안 깨짐 · 검색에 사유가 걸림
-   2 칸 — 보안 · 방향만 내 결정 · 사람 몫은 직접 할 일 · 조건 대기는 참고자료 선행 대기(직접 할 일 아님) · 내부 진행은 AI 가능한 일 · 끝난 일
-   3 상태 구분 유지 — 오류 · 처리 중 · 확정됨은 flow 가 있어도 자리 그대로 · 보류는 보류로(보안 · 방향이면 내 결정 · 대기면 선행 대기, 보류 수는 그대로 셈)
+   2 칸 — 보안 · 방향만 내 결정 · 사람 몫은 직접 할 일 · 조건 대기는 참고자료 앞 일 기다림(직접 할 일 아님) · 내부 진행은 AI 가능한 일 · 끝난 일
+   3 상태 구분 유지 — 오류 · 처리 중 · 확정됨은 flow 가 있어도 자리 그대로 · 보류는 보류로(보안 · 방향이면 내 결정 · 대기면 앞 일 기다림, 보류 수는 그대로 셈)
    4 옛 판 — flow 없는 항목 · 틀린 flow 는 flow 를 뺀 같은 항목과 결과가 똑같음 · 글에서 읽은 동욱 몫은 칸이 바뀌어도 「뒤에 정할 것」으로 남음(누락 없음)
    5 카드에 보이는 조건 — 사유 · 재개 조건 · 선행 태스크(판 안 이름이면 상태 붙임) · 칸 줄을 대신하는 일과 상태가 먼저인 일 · 접힌 카드 줄(opsRow)에 글만(단추 없음)
    돌리기: node tests/home/ops-flow.cjs */
@@ -61,7 +61,7 @@ t("2 칸 — 보안 · 방향만 내 결정, 나머지는 결정으로 올리지
   eq(e("security", "review"), "decide:security", "보안"); eq(e("direction", "review"), "decide:direction", "방향");
   eq(e("security", "ready"), "decide:security", "대기 중이어도 보안은 내 결정"); eq(e("direction", "waiting"), "decide:direction", "기다림이어도 방향은 내 결정");
   eq(e("human", "review"), "do:hand", "사람 몫은 직접 할 일"); eq(e("human", "ready"), "do:hand", "시작 대기여도 사람 몫");
-  eq(e("wait", "review"), "ref:wait", "조건 대기는 참고자료 선행 대기"); eq(e("wait", "waiting"), "ref:wait", "기다림 · 조건 대기"); eq(e("wait", "ready"), "ref:wait", "시작 대기 · 조건 대기");
+  eq(e("wait", "review"), "ref:wait", "조건 대기는 참고자료 앞 일 기다림"); eq(e("wait", "waiting"), "ref:wait", "기다림 · 조건 대기"); eq(e("wait", "ready"), "ref:wait", "시작 대기 · 조건 대기");
   eq(e("ready", "review"), "ai:prep", "검토 자료 + 내부 진행 = AI 준비"); eq(e("ready", "ready"), "ai:can", "내부에서 진행 가능"); eq(e("ready", "waiting"), "ai:can", "대기여도 내부 진행 가능");
   eq(e("done", "review"), "ai:prep", "끝난 일로 표시된 확정 전 자료는 AI 준비(승인 · 완료 아님)");
   for (const k of ["human", "wait", "ready", "done"]) for (const st of ["review", "ready", "waiting"]) ok(OPSL.lane(Object.assign(raw("z", st), { flow: F(k) })).lane !== "decide", k + "/" + st + " 는 내 결정이 아님");
@@ -69,7 +69,7 @@ t("2 칸 — 보안 · 방향만 내 결정, 나머지는 결정으로 올리지
   const txt = "요약: 가상\n\n## 초안\n가\n\n## 남은 결정·실행 (동욱)\n- 결정: 장소, 비용\n";
   eq(at(raw("t", "review", { text: txt })), "decide:pick", "flow 없으면 글대로 내 결정");
   eq(at(raw("t", "review", { text: txt, flow: F("ready") })), "ai:prep", "flow ready 면 AI 준비");
-  eq(at(raw("t", "review", { text: txt, flow: F("wait") })), "ref:wait", "flow wait 면 선행 대기");
+  eq(at(raw("t", "review", { text: txt, flow: F("wait") })), "ref:wait", "flow wait 면 앞 일 기다림");
   eq(at(raw("t", "review", { text: txt, flow: F("human") })), "do:hand", "flow human 이면 직접");
 });
 
@@ -89,11 +89,11 @@ t("3 상태 구분 — 오류 · 처리 중 · 확정됨은 그대로, 보류는
     eq(at(raw("r", "running", { flow: F(k) })), "ai:run", k + " + 처리 중은 처리 중");
     eq(at(raw("a", "accepted", { flow: F(k) })), "ai:done", k + " + 확정됨은 확정");
   }
-  eq(at(raw("b", "blocked", { flow: F("human") })), "do:ext", "보류 + 사람 몫 = 외부 단계 보류 그대로");
+  eq(at(raw("b", "blocked", { flow: F("human") })), "do:ext", "보류 + 사람 몫 = 밖에서 할 일 남음 그대로");
   eq(at(raw("b", "blocked", { flow: F("ready") })), "do:ext", "보류 + 내부 진행 = 보류 그대로(보류는 내부에서 못 푼다)");
   eq(at(raw("b", "blocked", { flow: F("done") })), "do:ext", "보류 + 끝난 일 = 보류 그대로");
   eq(at(raw("b", "blocked", { flow: F("security") })), "decide:security", "보류 + 보안 = 내 결정");
-  eq(at(raw("b", "blocked", { flow: F("wait") })), "ref:wait", "보류 + 조건 대기 = 선행 대기");
+  eq(at(raw("b", "blocked", { flow: F("wait") })), "ref:wait", "보류 + 조건 대기 = 앞 일 기다림");
   /* 세는 법 — 보류 · 오류 수는 칸이 바뀌어도 그대로 */
   const LB = OPSL.board([raw("b1", "blocked", { flow: F("security") }), raw("b2", "blocked", { flow: F("wait") }), raw("b3", "blocked"), raw("e1", "error", { flow: F("wait") })]);
   eq([LB.ext, LB.err, LB.n.decide, LB.n.ref, LB.n.do], [3, 1, 1, 1, 2], "보류 3 · 오류 1 — 칸은 결정 1 · 참고 1 · 직접 2");
@@ -115,14 +115,14 @@ t("4 옛 판 · 누락 없음 — flow 없음 · 틀린 flow 는 결과 같음, 
   eq([S.lane + ":" + S.sub, S.picks], ["decide:security", ["장소", "비용"]], "보안이면 글에서 읽은 결정 조각이 그대로 보임");
 });
 
-t("4b 차례 — 내 결정 안 보안 → 방향 → 글로 읽은 결정 · 선행 대기는 참고 뒤 · 가능한 일은 AI 준비 다음", () => {
+t("4b 차례 — 내 결정 안 보안 → 방향 → 글로 읽은 결정 · 앞 일 기다림는 참고 뒤 · 가능한 일은 AI 준비 다음", () => {
   const LB = OPSL.board([raw("d", "review", { flow: F("direction"), updatedAt: 9000 }), raw("p", "review", { updatedAt: 9500, reason: "동욱 결정이 걸린 단계", step: "정하기", text: "## 남은 결정·실행 (동욱)\n- 결정: 계속 할지\n" }), raw("s", "review", { flow: F("security"), updatedAt: 1 }),
     raw("w", "waiting", { flow: F("wait"), updatedAt: 9999 }), raw("n", "review", { text: "요약: 가", summary: "참고", step: "현황 요약", updatedAt: 1 }), raw("c", "ready", { flow: F("ready"), updatedAt: 3 }), raw("m", "review", { flow: F("ready"), updatedAt: 2 }), raw("q", "waiting", { reason: "AI 초안 차례 대기", updatedAt: 8 })]);
   eq(LB.by.decide.map((x) => x.id), ["s", "d", "p"], "결정 칸 차례 — 보안 · 방향 · 글");
-  eq(LB.by.ref.map((x) => x.id), ["n", "w"], "참고 칸 — 참고 먼저 · 선행 대기 뒤");
+  eq(LB.by.ref.map((x) => x.id), ["n", "w"], "참고 칸 — 참고 먼저 · 앞 일 기다림 뒤");
   eq(LB.by.ai.map((x) => x.id), ["m", "c", "q"], "AI 칸 — AI 준비 · 가능한 일 · 대기");
   eq(OPSL.subsOf(LB, "decide").map((s) => s.label + s.n), ["보안1", "방향1", "결정1"], "결정 칸 묶음 이름");
-  eq(OPSL.subsOf(LB, "ref").map((s) => s.label + s.n), ["참고1", "선행 대기1"], "참고 칸 묶음 이름");
+  eq(OPSL.subsOf(LB, "ref").map((s) => s.label + s.n), ["참고1", "앞 일 기다림1"], "참고 칸 묶음 이름");
   eq(OPSL.SUB_LABEL["ai:can"], "가능한 일", "AI 가능한 일 이름");
 });
 
@@ -134,7 +134,7 @@ t("5 카드에 보이는 조건 — 사유 · 재개 조건 · 선행(판 안 �
   eq(rows[3].t, "밖의 일", "판 안 태스크가 아니면 선행 태스크로 부르지 않음");
   eq(OPSL.flowRows(OPSL.flowOf(F("wait", { needs: ["동욱 로그인", "자료"] })), []).map((r) => r.lb + ":" + r.t), ["대기 이유:이유 wait", "재개 조건:다음 wait", "필요한 것:동욱 로그인 · 자료"], "태스크 아닌 선행만 있으면 필요한 것만");
   const nw = OPSL.flowRows(OPSL.flowOf(F("wait", { needs: ["선행 가", "선행 나"] })), [{ id: "p1", title: "선행 가", state: "review", flow: { kind: "wait", why: "더 앞 일" } }, { id: "p2", title: "선행 나", state: "review" }], true, { review: "준비된 자료" });
-  eq(nw[2].t, "선행 가 (선행 대기) · 선행 나 (준비된 자료)", "그 태스크도 flow wait 면 (선행 대기)");
+  eq(nw[2].t, "선행 가 (앞 일 기다림) · 선행 나 (준비된 자료)", "그 태스크도 flow wait 면 (앞 일 기다림)");
   eq(OPSL.flowRows(Object.assign(OPSL.flowOf(F("done")), { prep: true }), [], true)[0].lb, "준비 마침", "review 자료 준비 끝은 「끝난 일」 이름표가 아님");
   eq(OPSL.lane(raw("dn", "review", { flow: F("done") })).why.indexOf("끝난 일"), -1, "칸 사유에 끝난 일 말 없음");
   eq(OPSL.flowRows(OPSL.flowOf(F("wait", { needs: ["x1"] })), [{ id: "x1", title: "다른 이름", state: "review" }], true, { review: "준비된 자료" })[2].t, "x1 (준비된 자료)", "id 가 같아도 붙음");
@@ -167,10 +167,10 @@ function renderRow(items, id, o) {
   const C = o.group ? vm.runInContext("opsFlowCommon", ctx)(LB.by[x.lane.lane].filter((y) => y.lane.sub === x.lane.sub)) : undefined;
   return vm.runInContext("opsRow", ctx)(x, false, 6000, C);
 }
-t("5b 접힌 카드 줄 — 선행 대기는 사유 · 재개 조건 · 선행이 다 보이고 단추가 없음", () => {
+t("5b 접힌 카드 줄 — 앞 일 기다림는 사유 · 재개 조건 · 선행이 다 보이고 단추가 없음", () => {
   const html = renderRow([raw("w1", "waiting", { title: "참고 일", flow: F("wait", { why: "앞 일이 끝나야 해요", next: "앞 일을 확정하면 시작", needs: ["가상 pre"] }) }), raw("pre", "review", { title: "가상 pre" })], "w1");
-  ok(/class="ops-row[^"]* l-ref ls-wait"/.test(html), "참고 칸 · 선행 대기 묶음 클래스");
-  ok(/ops-lp[^>]*>선행 대기</.test(html), "알약 이름 선행 대기");
+  ok(/class="ops-row[^"]* l-ref ls-wait"/.test(html), "참고 칸 · 앞 일 기다림 묶음 클래스");
+  ok(/ops-lp[^>]*>앞 일 기다림</.test(html), "알약 이름 앞 일 기다림");
   ok(/대기 이유<\/span><span class="ops-fv">앞 일이 끝나야 해요/.test(html) && /재개 조건<\/span><span class="ops-fv">앞 일을 확정하면 시작/.test(html), "사유 · 재개 조건");
   ok(/선행 태스크<\/span><span class="ops-fv">가상 pre \(준비된 자료\)/.test(html), "선행 태스크와 지금 상태");
   ok(!/ops-l2/.test(html), "사유가 칸 줄을 대신함(말줄임 없이)");
@@ -207,14 +207,14 @@ t("5c2 접힌 카드 — 묶음 카드 전부에 같은 흐름 안내만 묶음�
   /* ③ 카드 하나뿐인 묶음은 공통으로 올리지 않음 */
   ok(shared(four.slice(0, 1)) === "" && /바깥 일 — 지시 뒤 직접/.test(renderRow(four.slice(0, 1), "h1", { group: true })), "한 장짜리 묶음 — 카드에 그대로");
 });
-t("5d 네 칸 단추 — 결정 칸에 보안 · 방향 수가 보이고 선행 조건 대기 수가 따로 셈(누락 없음)", () => {
+t("5d 네 칸 단추 — 결정 칸에 보안 · 방향 수가 보이고 앞 일 기다림 수가 따로 셈(누락 없음)", () => {
   const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const grid = (items) => { const ctx = { OPS, OPSL, esc }; vm.createContext(ctx); vm.runInContext(fnSrc(BOARD_JS, "opsLaneGrid"), ctx); return vm.runInContext("opsLaneGrid", ctx)(OPSL.board(board(items).items), "all"); };
   const g = grid([raw("s", "review", { flow: F("security") }), raw("d", "review", { flow: F("direction") }), raw("w", "waiting", { flow: F("wait") }), raw("b", "blocked", { flow: F("wait") })]);
   ok(/보안 1 · 방향 1/.test(g), "결정 칸 묶음 수");
-  ok(/선행 조건 대기 2/.test(g) && /외부 단계 보류 1/.test(g), "선행 대기 2 · 보류 1 따로 셈");
+  ok(/앞 일 기다림 2/.test(g) && /밖에서 할 일 남음 1/.test(g), "앞 일 기다림 2 · 보류 1 따로 셈");
   const old = grid([raw("p", "review", { reason: "동욱 결정이 걸린 단계", step: "정하기", text: "## 남은 결정·실행 (동욱)\n- 결정: 계속 할지\n" })]);
-  ok(/사업 방향 · 정책 · 지출 · 바깥 관문/.test(old) && !/선행 조건 대기/.test(old), "flow 없는 판은 옛 글 그대로");
+  ok(/사업 방향 · 정책 · 지출 · 바깥 관문/.test(old) && !/앞 일 기다림/.test(old), "flow 없는 판은 옛 글 그대로");
 });
 
 console.log("\n" + pass + "/" + (pass + fail) + " 통과"); process.exit(fail ? 1 : 0);

@@ -555,7 +555,7 @@
       var bs = (d && Array.isArray(d.brands)) ? d.brands : null;
       S.cw = bs ? bs.map(function (b) { return { id: String(b.id || ""), name: String(b.name || ""), alias: String(b.alias || ""),
         works: (b.works || []).map(function (w) { return { key: String(w.key || ""), title: String(w.title || ""), next: String(w.next || ""), finished: !!w.finished }; }),
-        scripts: ((b.plan && b.plan.scripts) || []).length }; }).filter(function (b) { return b.id; }) : null;
+        scripts: ((b.plan && b.plan.scripts) || []).length, inactive: HFIRST.slim(b).inactive, scr: HFIRST.slim(b).scripts }; }).filter(function (b) { return b.id; }) : null;
       S.cwErr = "";
     }, function () { S.cwErr = "관제 채널을 못 읽었어요 (연결)"; }).then(function () { S.cwBusy = false; S.cwAt = Date.now(); softRender(); });
   }

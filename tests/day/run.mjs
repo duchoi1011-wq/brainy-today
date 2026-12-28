@@ -198,7 +198,7 @@ async function apply() { await pane("day"); ok(await click('#day-plan [data-act=
 const SENT = "10시에 운동 30분 하고, 점심 먹고 따로 콘텐츠 대본 T3로 쓰고, 3시에 광고 점검, 저녁엔 단어 복습 20분";
 
 await test(2, "빈 오늘 — 맨 위 입구 · 열린 태스크 추천과 이유 · 보류 · C 뺌 · 예전 지금 한 걸음 그대로", async () => {
-  await home("#today");
+  await home("#today/run");
   /* 2026-12-23 — 그냥 들어오면 ▶ 진행 칸 하나(오늘 담은 일이 없으면 ☀️ 추천 · ✍ 기록 탭으로 가는 안내), 루틴 · 기록 · 추천은 탭을 눌러 제자리에서 */
   const t0 = await ev(`({ pane: document.getElementById('today-pane')?.getAttribute('data-pane'), first: document.querySelector('#today-pane > section')?.id, run: !!document.getElementById('today-run'), others: ["today-checks", "today-write", "today-pick"].filter(x => document.getElementById(x)), go: [...document.querySelectorAll('#today-run .dz-empty a[data-act="tdpane"]')].map(a => a.getAttribute('data-p')).join() })`);
   ok(t0.pane === "run" && t0.first === "today-day" && t0.run && !t0.others.length, "#today 첫 칸이 ▶ 진행 하나가 아님: " + JSON.stringify(t0));
@@ -229,7 +229,7 @@ await test(2, "빈 오늘 — 맨 위 입구 · 열린 태스크 추천과 이�
 });
 
 await test(3, "말 → 계획 검토 — 저장 · 연결 없이 제안 · 고른 태스크 열쇠 · 오늘 할 부분 그대로 · 확인한 줄만 · 중복 안 넣음", async () => {
-  await home("#today");
+  await home("#today/run");
   await plan(SENT);
   const d0 = await dayDoc();
   ok(!d0 || !(d0.items || []).length, "검토 전에 저장됨: " + JSON.stringify(d0).slice(0, 200));
@@ -275,7 +275,7 @@ await test(3, "말 → 계획 검토 — 저장 · 연결 없이 제안 · 고�
 });
 
 await test(4, "중간에 고치기 — 먼저 · 빼 · 옮기기 · 되돌리기 · 시작 · 완료 · 미루기 · 다음 · 순서 · ✏", async () => {
-  await home("#today", false);
+  await home("#today/run", false);
   await plan("먼저 메일 정리");
   await confirmAll(); await apply();
   let r = await rows(); ok(r.some(x => x.t === "메일 정리하기"), "넣기: " + r.map(x => x.t));
@@ -339,7 +339,7 @@ await test(4, "중간에 고치기 — 먼저 · 빼 · 옮기기 · 되돌리�
 });
 
 await test(5, "추천에서 고르기 — 넣기 · ▶ 바로 시작 · 자세히 · T3 → 프로젝트 탭 그 줄 · 앱 그 자리", async () => {
-  await home("#today", false);
+  await home("#today/run", false);
   const r0 = await recs(), first = r0.find(x => x.t === "강의 실습 마치기 Part 3"), other = r0.find(x => x.t === "하위 일 하나");
   ok(first && other, "추천 후보: " + r0.map(x => x.t));
   await click(`#today-day li[data-k="${other.k}"] [data-act="dayadd"]`); await sleep(300);
@@ -362,7 +362,7 @@ await test(5, "추천에서 고르기 — 넣기 · ▶ 바로 시작 · 자세�
 });
 
 await test(6, "다시 들어오기 · 기기 사이 — 새로고침 · #today/day · 다른 기기 변경 · 어제 못 한 일", async () => {
-  await home("#today", false);
+  await home("#today/run", false);
   const n0 = (await rows()).length;
   await P.send("Page.reload", {}); await waitFor(homeReady, 10000); await waitFor(dayReady, 6000); await sleep(300);
   ok((await rows()).length === n0, "새로고침 뒤 줄 수가 다름");
@@ -385,7 +385,7 @@ await test(6, "다시 들어오기 · 기기 사이 — 새로고침 · #today/d
 });
 
 await test(7, "저장 실패 — 되돌리고 알림 · 글 남음 · 다음엔 저장", async () => {
-  await home("#today", false);
+  await home("#today/run", false);
   const n0 = (await dayDoc()).items.length;
   await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "day/" })), true`);
   await plan("6시 저녁 장보기 실패 시험");
@@ -404,7 +404,7 @@ await test(7, "저장 실패 — 되돌리고 알림 · 글 남음 · 다음엔 
 });
 
 await test(8, "말로 넣기 · 폰 390 넘침 없음 · 누를 곳 44px · 어둡게", async () => {
-  await home("#today", false);
+  await home("#today/run", false);
   await pane("day");
   ok(await ev(`!!document.querySelector('[data-act="daymic"]')`), "받아쓰기 단추 없음");
   await click('[data-act="daymic"]'); await sleep(400);
@@ -416,7 +416,7 @@ await test(8, "말로 넣기 · 폰 390 넘침 없음 · 누를 곳 44px · 어�
   ok((await dayDoc()).items.some(x => x.text === "기도" && x.time === "08:00"), "받아쓴 말로 세팅 안 됨");
   for (const dark of [false, true]) {
     await P.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: dark ? "dark" : "light" }] });
-    await size(390, 844, true); await home("#today", false);
+    await size(390, 844, true); await home("#today/run", false);
     for (const pn of ["run", "day", "pick"]) {   /* 오늘 실행 탭마다 — 진행 · 기록 · 추천 */
       await pane(pn);
       if (pn === "run") { await click('#today-run ol.dq-list > li [data-act="daymore"]'); await sleep(200); }
@@ -434,7 +434,7 @@ await test(8, "말로 넣기 · 폰 390 넘침 없음 · 누를 곳 44px · 어�
 });
 
 await test(9, "끊어진 진입 없음 — 오늘 탭 링크가 모두 열림", async () => {
-  await home("#today", false);
+  await home("#today/run", false);
   const all = new Set();
   for (const pn of ["run", "routine", "day", "pick"]) {   /* 오늘 실행 탭마다 링크를 모은다(고른 칸 하나만 그림) */
     await pane(pn);
@@ -455,7 +455,7 @@ await test(9, "끊어진 진입 없음 — 오늘 탭 링크가 모두 열림", 
 });
 
 await test(10, "미소속 일로 이동하면 접힌 묶음이 열리고 완료한 마지막 일은 오늘 다시 권하지 않음", async () => {
-  await home("#today");
+  await home("#today/run");
   await click('.dq-rec:first-child [data-act="daypick"]');
   await waitFor("document.querySelector('.dq-now [data-act=daydone]')");
   await click('.dq-now [data-act="daydone"]');
@@ -471,7 +471,7 @@ await test(10, "미소속 일로 이동하면 접힌 묶음이 열리고 완료�
 });
 
 await test(11, "다시 정리 — 미시작 말 입력만 원문으로 · 반영 전 보존 · 취소 · 간단히 정리 · 진행·끝·추천 줄 그대로 · 되돌리기 · 폰 가림 없음", async () => {
-  await home("#today");
+  await home("#today/run");
   const T0 = TODAY + "T01:00:00Z", base = { time: "", slot: "", dur: 0, how: "", app: "", t3: false, at: T0 };
   const bad = ["오전 회의", "점심 약속도", "다녀와서 사진 정리", "정리 앱으로 편집 진행", "그렇게 진행", "연습 한 개 정도", "보고서 하나 진행"].map((t, i) =>
     Object.assign({}, base, { id: "b" + i, text: t, raw: "그리고 " + t, task: i === 3 ? "하위 일 하나" : "", src: "말", state: "todo" }));
@@ -480,7 +480,7 @@ await test(11, "다시 정리 — 미시작 말 입력만 원문으로 · 반영
     Object.assign({}, base, { id: "k3", text: "강의 실습 마치기 Part 3", task: "강의 실습 마치기 Part 3", src: "추천", state: "todo" })];
   const doc = { date: TODAY, items: keep.slice(0, 1).concat(bad, keep.slice(1)), cur: "k1", updatedAt: new Date(Date.now() + 1000).toISOString() };
   await ev(`(window.__fakeRemoteSet("day/${TODAY}", ${JSON.stringify(doc)}), true)`);
-  await home("#today", false);
+  await home("#today/run", false);
   /* 2026-12-23 — 그냥 들어오면 ▶ 진행 칸: 미확인 말은 진행에 안 넣고 맨 위 한 줄로 알림 → 「✍ 기록에서 확인」이면 검토가 이미 펼쳐져 있음 */
   await waitFor(`/말로 넣은 줄 7개가 확인을 기다려요/.test(document.querySelector('#today-run .dq-held')?.textContent || "")`, 6000, "진행 칸에 말 입력 정리 대기 안내");
   ok((await rows()).every(x => !bad.some(b => b.id === x.id)), "미확인 말이 실행 목록에 노출");
@@ -534,7 +534,7 @@ await test(11, "다시 정리 — 미시작 말 입력만 원문으로 · 반영
 
 await test(12, "저장된 말만 있는 폰 첫 화면에서 실행 전 제안 확인·수정·삭제·복원·추가·태스크 연결", async () => {
   await size(390, 844, true);
-  await home("#today");
+  await home("#today/run");
   const source = ["오늘 사에이치 회의 할 거야","점심도 먹을 거고","갔다 와서 찍어 둔 영상 편집할 거야","편집 씨 앱 이용해서 편집 진행 할 거고","그렇게 진행할 거야","강의 실습 마치기 Part 3","광고 실습 하나"];
   const items = source.map((raw, i) => ({ id:"old"+i, text:raw, raw, src:"말", state:"todo" }));
   const doc = { date:TODAY, items, cur:"old0", updatedAt:new Date().toISOString() };
@@ -595,7 +595,7 @@ await test(12, "저장된 말만 있는 폰 첫 화면에서 실행 전 제안 �
 });
 
 await test(13, "상단 🎤 오늘 할 일 말하기 · 말 끝 즉시 정리 · 프로젝트/미션 새 태스크 분류 · 한 번에 컨펌", async () => {
-  await home("#today");
+  await home("#today/run");
   /* 1. 상단 첫 화면에 주요 🎤 오늘 할 일 말하기 단추 */
   const topBtn = await ev(`(() => { const b = document.querySelector('[data-act="dayquickmic"]'); if (!b) return null; const r = b.getBoundingClientRect(); return { t: b.textContent.trim(), top: r.top, h: r.height }; })()`);
   ok(topBtn && /오늘 할 일 말하기/.test(topBtn.t) && topBtn.top < 260 && topBtn.h >= 44, "상단 주요 음성 단추 없음/위치/크기: " + JSON.stringify(topBtn));
@@ -645,7 +645,7 @@ await test(13, "상단 🎤 오늘 할 일 말하기 · 말 끝 즉시 정리 ·
   const metaTxt = await ev(`document.querySelector('#today-day li[data-id="${savedP.id}"] .dq-meta').textContent`);
   ok(metaTxt.includes(projPicked), "오늘 목록에 프로젝트 배지 없음: " + metaTxt);
   /* 4. 폰 390px 상단 음성 버튼 · 검토 드롭다운 넘침 0 · 44px */
-  await size(390, 844, true); await home("#today", false);
+  await size(390, 844, true); await home("#today/run", false);
   await plan("가 프로젝트 큰 방향 안내문 초안 만들기");
   const ph = await ev(`(() => {
     const top = document.querySelector('[data-act="dayquickmic"]').getBoundingClientRect();

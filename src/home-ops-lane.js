@@ -2,7 +2,7 @@
    맥 실행기(ops_runner.py)가 올리는 지금 판 그대로를 읽는다 — 새 필드에 기대지 않는다(state · reason · step · summary · text · kind · title 만).
    네 칸 = 동욱이 다음에 해야 할 것 기준 하나씩(겹치지 않음):
      decide 내 결정      — 판단 · 추천안 승인(조건 없는 「결정:」 줄 · 맥이 「동욱 결정」으로 표시한 단계 · AI 추천안)
-     do     직접 할 일   — 오류 · 외부 단계 보류 · 실습(학습) · 자료 필요 · 현장 · 실측 · 마무리
+     do     직접 할 일   — 오류 · 밖에서 할 일 남음 · 실습(학습) · 자료 필요 · 현장 · 실측 · 마무리
      ai     AI가 처리한 일 — 완료(확정) · 준비(내 몫 없이 쓰면 되는 자료) · 진행 · 대기
      ref    참고자료     — 다른 항목에서 보는 일 · 현황 정리
    결재로 몰지 않는다: 실습안 · 빈 표 · 참고 · 단순 대기는 내 결정이 아니다. 「…이면 / 점검 후 / 할 때」 처럼 앞일에 달린 결정도 지금 결정이 아니다.
@@ -15,9 +15,9 @@
    누락 막기: 오류 · 외부 보류 · 자료 필요는 어느 칸에 있든 딱지로 남기고 따로 센다.
    2026-12-25 flow(맥이 정한 다음 걸음 — 동욱 「보안 · 방향만 내 결정, 나머지는 자동 진행」): 항목에 flow { kind, why, next, needs } 가 있으면 글을 읽어 맞추기보다 그 말을 먼저 믿는다. 없거나 꼴이 틀리면 위 셈 그대로.
      security 보안 · direction 방향  → 내 결정(동욱만 정할 것)        human 사람 몫 → 직접 할 일(직접)
-     wait 조건 대기 → 참고자료 「선행 대기」(당장 직접 할 일이 아님)      ready 내부에서 진행 가능 → AI 「가능한 일」 · 검토 자료면 「AI 준비」
+     wait 조건 대기 → 참고자료 「앞 일 기다림」(당장 직접 할 일이 아님)      ready 내부에서 진행 가능 → AI 「가능한 일」 · 검토 자료면 「AI 준비」
      done 끝난 일 → 확정된 항목이면 「확정」 · 확정 전 자료면 「AI 준비」(승인 · 완료 아님)
-     상태가 먼저인 것 — 오류 · 처리 중 · 확정됨은 flow 가 있어도 자리를 안 옮긴다(오류는 다시 시도, 처리 중은 그대로). 외부 단계 보류는 보류로 두되 보안 · 방향 결정이 걸렸으면 내 결정으로, 조건 대기면 선행 대기로 옮긴다(보류 수는 그대로 센다).
+     상태가 먼저인 것 — 오류 · 처리 중 · 확정됨은 flow 가 있어도 자리를 안 옮긴다(오류는 다시 시도, 처리 중은 그대로). 밖에서 할 일 남음는 보류로 두되 보안 · 방향 결정이 걸렸으면 내 결정으로, 조건 대기면 앞 일 기다림로 옮긴다(보류 수는 그대로 센다).
      flow 때문에 칸이 바뀐 일은 글에서 읽은 「동욱만 정할 것」을 버리지 않고 「뒤에 정할 것」으로 남긴다(누락 없음). 대기를 다시 시작하거나 승인을 보내지 않는다 — 읽기만.
    읽는 글 꼴(ops_runner.py review_reason · local_material · 초안 「## 남은 결정·실행 (동욱)」 · 옛 초안 「## 동욱이 확인·결정할 것」)이 바뀌면 여기와 tests/home/ops-lane.cjs 를 같이.
    ⏱ 화면 체류(1주 시험) — 이 기기 localStorage 에만. 서버 · 개인정보 없음. 화면이 보이고 창에 초점이 있을 때만 잼(실제 업무 시간이 아님).
@@ -34,9 +34,9 @@
   /* 칸 안의 작은 묶음 — 차례 = 먼저 볼 것 */
   var SUBS = {
     decide: [["security", "보안"], ["direction", "방향"], ["pick", "결정"]],
-    do: [["error", "오류"], ["ext", "외부 단계"], ["data", "자료 필요"], ["learn", "실습"], ["field", "현장"], ["check", "실측"], ["finish", "마무리"], ["hand", "직접"]],
+    do: [["error", "오류"], ["ext", "밖에서 할 일"], ["data", "자료 필요"], ["learn", "실습"], ["field", "현장"], ["check", "실측"], ["finish", "마무리"], ["hand", "직접"]],
     ai: [["prep", "AI 준비"], ["can", "가능한 일"], ["done", "확정"], ["run", "진행 중"], ["wait", "대기"]],
-    ref: [["ref", "참고"], ["wait", "선행 대기"]]
+    ref: [["ref", "참고"], ["wait", "앞 일 기다림"]]
   };
   var SUB_LABEL = {}, SUB_RANK = {};
   Object.keys(SUBS).forEach(function (k) { SUBS[k].forEach(function (s, i) { SUB_LABEL[k + ":" + s[0]] = s[1]; SUB_RANK[k + ":" + s[0]] = i; }); });
@@ -152,7 +152,7 @@
   var FLOW_KIND = { ready: "내부 진행", wait: "조건 대기", security: "보안 결정", direction: "방향 결정", human: "사람 몫", done: "끝난 일" };
   var FLOW_LB = { ready: "진행 가능", wait: "대기 이유", security: "보안 결정", direction: "방향 결정", human: "직접 할 일", done: "끝난 일" };
   var FLOW_LINE = { security: "보안: ", direction: "방향: ", human: "직접: ", wait: "대기: ", ready: "", done: "" };
-  var FLOW_STATE = { review: "준비된 자료", blocked: "외부 단계 보류", error: "오류", running: "처리 중", ready: "시작 대기", waiting: "기다림", accepted: "확정됨" };
+  var FLOW_STATE = { review: "준비된 자료", blocked: "밖에서 할 일 남음", error: "오류", running: "처리 중", ready: "시작 대기", waiting: "기다림", accepted: "확정됨" };
   /* 웹 읽기(OPS.norm)가 이미 다듬은 flow 도, 맥 판을 바로 넣은 시험 자료도 받는다 — 꼴이 틀리면 null */
   function oneLine(v, n) { return typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, n) : ""; }
   function flowOf(f) {
@@ -173,7 +173,7 @@
       F.needs.forEach(function (n) {
         var hit = null; for (var i = 0; i < list.length; i++) { var y = list[i]; if (y && (y.id === n || (y.title && y.title === n))) { hit = y; break; } }
         if (!hit) { other.push(n); return; }
-        var hf = flowOf(hit.flow), sl = hf && hf.kind === "wait" ? "선행 대기" : lbOf[hit.state];   /* 그 태스크도 앞일을 기다리면 「준비된 자료」가 아니라 선행 대기 */
+        var hf = flowOf(hit.flow), sl = hf && hf.kind === "wait" ? "앞 일 기다림" : lbOf[hit.state];   /* 그 태스크도 앞일을 기다리면 「준비된 자료」가 아니라 앞 일 기다림 */
         task.push(sl ? n + " (" + sl + ")" : n);
       });
       /* 판 안 태스크(id · 제목 일치)만 「선행 태스크」 — 로그인 · 자료 · 날짜 같은 것은 「필요한 것」 */
@@ -223,14 +223,14 @@
       var k = F.kind, prac = practice(x) && st === "review";   /* ready 는 맥이 내부에서 준비하는 중 — 실습이어도 직접 칸(do:learn)이 아니라 AI 준비 · 실습은 human 일 때만 직접 */
       if (k === "security" || k === "direction") { flowSet("decide", k, FLOW_KIND[k] + " — 동욱만 정할 것"); if (!r.picks.length) r.picks = [F.why || FLOW_KIND[k]]; return true; }
       if (k === "wait") return flowSet("ref", "wait", "조건 대기 — 지금은 할 일 없음");
-      if (st === "blocked") return k === "human" ? flowSet("do", "ext", "외부 단계 보류 — 직접") : false;
+      if (st === "blocked") return k === "human" ? flowSet("do", "ext", "밖에서 할 일 남음 — 직접") : false;
       if (k === "human") return prac ? flowSet("do", "learn", "실습 — 직접 해 보는 일") : flowSet("do", "hand", "사람 몫 — 직접 할 일");
       if (k === "ready") return st === "review" ? flowSet("ai", "prep", "AI 준비 — 내부에서 진행 가능(승인 · 완료 아님)") : flowSet("ai", "can", "내부에서 진행할 수 있는 일");
       if (k === "done") return st === "review" ? flowSet("ai", "prep", "자료 준비 마침 — 확정 전 자료(승인 · 태스크 완료 아님)") : false;
       return false;
     };
     if (st === "error") set("do", "error", "오류", reason || step);
-    else if (st === "blocked") { if (!flowRoute()) set("do", "ext", "외부 단계 보류", "직접: " + (step || sum)); }
+    else if (st === "blocked") { if (!flowRoute()) set("do", "ext", "밖에서 할 일 남음", "직접: " + (step || sum)); }
     else if (st === "accepted") set("ai", "done", "확정됨", sum || step);
     else if (st === "running") set("ai", "run", "처리 중", step || reason);
     else if (st === "ready" || st === "waiting") {
@@ -259,7 +259,7 @@
       if (blankCand) tag("빈 후보 표 · 고를 것 없음");
       if (r.later.length) tag("뒤에 정할 것 " + r.later.length);
       if (qs.length && r.sub !== "data") tag("답할 질문 " + qs.length, "warn");
-      if (/^⚠/.test(reason)) tag("원본 바뀜", "warn");
+      if (/^⚠/.test(reason)) tag("노트가 바뀜", "warn");
     }
     if (r.lack && r.sub !== "data") tag("자료 필요", "warn");
     if (prepared.length) tag("다음 초안 " + prepared.length + " · 확정 전");

@@ -184,7 +184,7 @@ await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대�
   await home("#work/tasks");
   await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
   await click(prioBtn(KEY_A, "A")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "A"`, 4000);
-  await click('#tab-run'); await waitFor(`location.hash === "#today" && document.getElementById('today-pane')?.getAttribute('data-pane') === "run"`, 4000, "오늘 탭 = ▶ 진행 칸");
+  await click('#tab-run'); await waitFor(`location.hash === "#today" && !!document.getElementById('hf-now')`, 4000, "업무진행 탭 = 🏠 한눈에"); await ev(`location.hash = "#today/run", true`); await waitFor(`document.getElementById('today-pane')?.getAttribute('data-pane') === "run"`, 4000, "▶ 진행 칸");
   await click('#sb-pick'); await waitFor(`location.hash === "#today/pick" && document.querySelector('#today-prio')`, 4000, "오늘 A·B 칸(☀️ 추천 탭 아래)");
   const t = await ev(`({ ab: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), cd: document.querySelector('#today-prio [data-k="tdCD"]') ? document.querySelector('#today-prio [data-k="tdCD"]').closest('.fold').classList.contains('open') : null, cdTx: (document.querySelector('#today-prio [data-k="tdCD"]') || {}).textContent || "" })`);
   /* 직접 A 가 맨 앞, 나머지는 자동 — 상위 두 갈래(가 · 그 하위 나, 다)의 열린 일이 B. 프로젝트 밖(단독 태스크 · 미분류)은 D, 보류는 A·B · C·D 어디에도 없음 */
@@ -379,7 +379,7 @@ await test(10, "공통 뒤로 · 앞으로 · 홈 — 탭 사이 · 스크롤 ·
   await ev(`document.querySelector('[data-anav-go="fwd"]').click(), true`);
   await waitFor(`location.hash === "#wiki"`, 3000, "앞으로");
   await ev(`document.querySelector('[data-anav-go="home"]').click(), true`);
-  await waitFor(`location.hash === "#today"`, 3000, "홈 단추 → 오늘");
+  await waitFor(`location.hash === "#today"`, 3000, "홈 단추 → 오늘"); await ev(`location.hash = "#today/run", true`); await sleep(200);
   /* 하루 결산의 어젯밤 브리핑 — 다른 앱을 다녀와도 펼친 채로 */
   await ev(`window.__fakeRemoteSet("reports/test-10", { kind:"daily", date:"${TODAY}", createdAt:"${TODAY}T10:00:00Z", title:"가상 결산", status:"새로", lines:["가상"], items:[] }), true`);
   await waitFor(`document.querySelector('#tab-work-n:not([hidden])')`, 3000, "결산 배지(아래 탭 프로젝트·제안)");
@@ -636,7 +636,7 @@ await test(15, "학습 탭 · 작업실 기록 · C·D 는 지금/다음 추천�
 const NAV_APPS = ["home", "shortcuts", "vocab", "course", "ad", "ads", "hub", "cw", "pose", "bigrock", "palace", "pw", "notes", "vocal"];
 if (existsSync(join(ROOT, "..", "content-plan", "index.html"))) NAV_APPS.push("content-plan");
 await test(16, `공통 이동 단추 가림 없음 — ${NAV_APPS.length}개 앱 · 폰 390 터치 · PC 1280 · 절약 켬 · 스크롤 전후 (elementFromPoint)`, async () => {
-  await home("#today");
+  await home("#today/run");
   const now = new Date().toISOString();
   await ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")); d["mac/main"] = { data: { seenAt: ${JSON.stringify(now)}, every: 60, saver: true }, updated_at: ${JSON.stringify(now)} }; d["mac/datasaver"] = { data: { on: true, at: ${JSON.stringify(now)}, from: "home" }, updated_at: ${JSON.stringify(now)} }; localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);
   const bad = [];
@@ -950,7 +950,7 @@ await test(23, "단독 태스크 — project 가 빈 일은 오류가 아닌 정
   await click('[data-act="daypkall"][data-v="on"]'); await click('[data-act="daypkgo"]:not([disabled])');
   await waitFor(`(window.__fakeDocs()["day/${TODAY}"] || { data: { items: [] } }).data.items.filter(x => /어디에도 없는 일|따로 하는 두 번째/.test(x.text)).length === 2`, 5000, "오늘에 둘 다 담김");
   /* 오늘 하루 줄 · 오늘 추가 검색 결과에도 내부 값(미소속) 대신 「단독 태스크」 */
-  await home("#today", false);
+  await home("#today/run", false);
   await waitFor(`/어디에도 없는 일/.test((document.getElementById('today-day') || {}).textContent || "") && /따로 하는 두 번째/.test(document.getElementById('today-day').textContent)`, 6000, "오늘 하루에 단독 태스크 둘");
   const day = await ev(`document.getElementById('today-day').textContent`);
   ok(/어디에도 없는 일/.test(day) && /따로 하는 두 번째/.test(day), "오늘 하루에 담은 단독 태스크가 없음");
@@ -1092,7 +1092,7 @@ await test(25, "옛 한눈에 주소(#work/tree) → 단계별 보기 · 멈춘 
   await click('.ol-side [data-g="pr"][data-v="C"]'); await sleep(250);
   ok((await olPs()).join("|") === "가 프로젝트 큰 방향" && (await rows()).join("|") === "광고 세트 만들기", "중요도 C: " + (await olPs()).join("|") + " / " + (await rows()).join("|"));
   /* 거르기는 이 창에 남음 — 다른 탭 다녀와도 · 새로고침해도 */
-  await home("#today", false); await home("#work", false);
+  await home("#today/run", false); await home("#work", false);
   ok(await ev(`document.querySelector('.ol-side [data-g="pr"][data-v="C"]').getAttribute('aria-pressed') === "true"`), "탭 다녀온 뒤 거르기가 풀림");
   await P.send("Page.reload", {}); await waitFor(homeReady, 10000); await sleep(400);
   ok(await ev(`document.querySelector('.ol-side [data-g="pr"][data-v="C"]').getAttribute('aria-pressed') === "true"`), "새로고침 뒤 거르기가 풀림");
@@ -1100,7 +1100,7 @@ await test(25, "옛 한눈에 주소(#work/tree) → 단계별 보기 · 멈춘 
   ok(await ev(`!document.querySelector('.ol-side [data-act="olfclear"]') && document.querySelector('.ol-side [data-g="pr"][data-v="all"]').getAttribute('aria-pressed') === "true"`), "거르기 풀기");
   await shot("25-outline-pc");
   /* 오늘 탭 한 줄 알림 → #work/tree(옛 주소 그대로) */
-  await home("#today");
+  await home("#today/run");
   await waitFor(`document.querySelector('.stall-note a')`, 6000, "오늘 알림");
   ok(await ev(`/멈춘 허브 3개/.test(document.querySelector('.stall-note a').textContent) && document.querySelector('.stall-note a').getAttribute('href') === "#work/tree"`), "오늘 알림 글 · 링크");
   /* 폰 320 · 390 — 넘침 없음 · 누를 곳 44px · 거르기 칸은 줄기 뒤(2026-12-20 「항목별 확인보다 단계가 먼저」) · 멈춘 허브 칸은 그 뒤, 옛 주소면 그 자리로 */
@@ -1144,7 +1144,7 @@ await test(26, "✅ 확인(오늘 상단 통합) — 옛 주소 → #today/confi
   await waitFor(`Object.keys(((window.__fakeDocs()["marks/alerts"] || {}).data || {}).seen || {}).length === 2`, 4000, "모두 확인 저장");
   await waitFor(`document.getElementById('tab-confirm-n').hidden && (document.getElementById('tab-work-n').hidden || document.getElementById('tab-work-n').classList.contains('soft')) && !document.querySelector('[data-act="alall"]')`, 3000, "모두 확인 뒤 배지 없음");
   await home("#confirm", false); await waitFor(`location.hash === "#today/confirm"`, 4000, "옛 주소 #confirm → #today/confirm");
-  await home("#today", false);
+  await home("#today/run", false);
   ok(await ev(`!document.querySelector('#app a.cf-line[href="#today/confirm"]')`), "확인할 것 0인데 오늘 탭 줄");
   await size(390, 844, true); await home("#confirm/claude%3Ab", false);
   await waitFor(`${cfDet("claude:b")} && location.hash === "#today/confirm/claude%3Ab"`, 6000, "옛 주소 하위 → 바로 그 줄 자세히");
@@ -1176,7 +1176,7 @@ await test(27, "✅ 확인 탭 — 결산 · 예약 · 후크 · 한눈에 · �
   ok(await ev(`[...document.querySelectorAll('#cf-hook .cf-row b')].map(b => b.textContent).join("|").includes("바 고친 파일") && !document.querySelector('#cf-sched [data-id="hook:edit"]')`), "후크는 후크 묶음에");
   ok(/결산이 안 돌았을 수 있어요/.test(await text("#cf-settle")), "원장 30시간 경고");
   /* 오늘 탭 한 줄 → 오늘 확인 탭 */
-  await home("#today", false);
+  await home("#today/run", false);
   await waitFor(`document.querySelector('#app a.cf-line[href="#today/confirm"]')`, 4000, "오늘 탭 한 줄");
   ok(/결산 대기 2 · 새 점검 1 · 예약 2 · 후크 오류 1/.test(await text('#app a.cf-line')), "오늘 탭 줄 글: " + await text('#app a.cf-line'));
   await click('#app a.cf-line'); await waitFor(`location.hash === "#today/confirm" && document.getElementById('cf-sched')`, 3000, "줄 → 확인 탭");
@@ -1587,7 +1587,7 @@ await test(32, "재검수 — 보관 허브 띄어쓰기 · 줄임 이름 · 구
 await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑·결산 · 확인) — 오늘 실행 안쪽 탭(진행 기본 · 루틴 · 기록 · 추천 제자리 교체 · 스크롤 없음 · 뒤로 · 쓰던 글 · 말하기) · 아침 제안 담기 · 브리핑·결산 안 아침 · 하루 · 주간 · 월간 · 뒤로 · 12건 초과 리포트 · 390/320 폰 44px · 320×640 첫 화면 시작·완료 · 첫 루틴 체크", async () => {
   const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
   const shift = (n) => { const d = new Date(Date.now() - n * 86400000); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
-  await home("#today");
+  await home("#today/run");
   /* 아침 제안 + 16일치 일간/아침(30건 넘음) + 주간 + 마찰 + 월간 리포트 투입 — 예전 limit(12) 면 주간·월간이 잘렸음 */
   await putDoc("morning/main", { date: TODAY, status: "대기", coach: "가상 오늘 아침 코치 한 줄이에요.", rows: [{ time: "", what: "가상 아침 할 일 1", task: "" }, { what: "끝난 제안 설명과 시간", task: "T-이미 마친 작업" }], live: { date: TODAY, tasks: { "이미 마친 작업": { status: "완료" } }, plan: [] }, skipped: [{ what: "가상 미룬 일", why: "내일" }], calN: 0, updatedAt: TODAY + "T06:30:00+09:00" });
   for (let i = 1; i <= 15; i++) {
@@ -1606,7 +1606,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
      고른 칸 하나만 그린다(고르지 않은 긴 목록은 화면에 없음) · 누르면 주소 한 칸 · 스크롤 그대로 · 뒤로로 이전 칸 */
   const pane = () => ev(`document.getElementById('today-pane')?.getAttribute('data-pane') || ""`);
   const only = (id) => ev(`["today-run", "today-checks", "today-write", "today-pick"].filter(x => document.getElementById(x)).join() === ${JSON.stringify(id)}`);
-  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#today,#today/day,#today/pick,#today/ops"`), "업무진행 칸 넷(오늘 할 일 · 말로 추가 · 제안 담기 · 맡긴 업무) 순서 · 주소");
+  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#today,#today/ops,#today/run,#today/pick,#today/day"`), "업무진행 칸 다섯(한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가) 순서 · 주소");
   ok(await pane() === "run" && await only("today-run") && await ev(`document.querySelector('#sb-run').getAttribute('aria-selected') === "true" && document.querySelector('#sec-bar').getAttribute('role') === "tablist" && document.getElementById('today-pane').getAttribute('role') === "tabpanel"`), "#today 기본 = ▶ 진행 칸 하나만(루틴 · 기록 · 추천 목록 없음)");
   ok(await ev(`!document.querySelector('#today-run .stepnow, #today-run .dq-now') && !/가상 아침 할 일 1|가상 오늘 아침 코치/.test(document.querySelector('#today-run').textContent) && !!document.querySelector('#today-run .dz-empty a[data-p="pick"]')`), "빈 진행 칸 — 추천은 안 섞고 ☀️ 추천 탭 링크");
   const y0 = await ev(`Math.round(scrollY)`);
@@ -1621,13 +1621,13 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
   await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => /가상 아침 할 일 1/.test(x.text)) && !/가상 아침 할 일 1/.test(document.querySelector('#today-pick ol.dq-recs')?.textContent || "")`, 4000, "아침 추천 → 오늘에 담기");
   ok(await ev(`/넣음: 가상 아침 할 일 1/.test(document.querySelector('#today-pick .dq-msg').textContent) && !!document.querySelector('#today-pick .dq-msg [data-act="dayundo"]') && !!document.querySelector('#today-pick .dq-msg a[data-p="run"]')`), "담은 뒤 추천 칸에 알림 · 되돌리기 · 진행 보기");
   await click('#today-pick .dq-msg a[data-p="run"]');
-  await waitFor(`location.hash === "#today" && /가상 아침 할 일 1/.test((document.querySelector('#today-run ol.dq-list') || {}).textContent || "")`, 3000, "진행 보기 → ▶ 진행 칸에 담은 줄");
+  await waitFor(`location.hash === "#today/run" && /가상 아침 할 일 1/.test((document.querySelector('#today-run ol.dq-list') || {}).textContent || "")`, 3000, "진행 보기 → ▶ 진행 칸에 담은 줄");
   ok(await ev(`document.querySelectorAll('#today-run .dq-list .dq-now').length === 1 && document.querySelectorAll('#today-run .dq-tx').length === 1 && document.querySelector('#sb-run .tj-n').textContent.includes("0/1")`), "담은 일 한 건 · 탭 수 0/1");
   /* 뒤로 → 추천 칸, 앞으로 → 진행 */
   await ev(`history.back(), true`);
   await waitFor(`location.hash === "#today/pick" && document.getElementById('today-pane')?.getAttribute('data-pane') === "pick"`, 3000, "뒤로 → 추천 칸");
   await ev(`history.forward(), true`);
-  await waitFor(`location.hash === "#today" && document.getElementById('today-pane')?.getAttribute('data-pane') === "run"`, 3000, "앞으로 → 진행 칸");
+  await waitFor(`location.hash === "#today/run" && document.getElementById('today-pane')?.getAttribute('data-pane') === "run"`, 3000, "앞으로 → 진행 칸");
   /* ✍ 기록 — 쓰던 글은 탭을 오가도 남음 · 다시 그려도 칸 그대로 */
   await click('#sb-add');
   await waitFor(`location.hash === "#today/day" && !!document.getElementById('day-input')`, 3000, "기록 탭");
@@ -1691,7 +1691,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
 
   /* 오늘 실행으로 복귀 */
   await click('#tab-run');
-  await waitFor(`location.hash === "#today" && document.getElementById('today-pane')?.getAttribute('data-pane') === "run" && !!document.getElementById("today-run") && !document.getElementById('today-sub')`, 4000, "오늘 본 화면(▶ 진행) 복귀");
+  await waitFor(`location.hash === "#today/run" && document.getElementById('today-pane')?.getAttribute('data-pane') === "run" && !!document.getElementById("today-run") && !document.getElementById('today-sub')`, 4000, "오늘 본 화면(▶ 진행) 복귀");
 
   /* 모바일 390 & 320 — 가로 넘침 0 · 위 줄 · 두 번째 줄 · 바로가기 44px 이상 · 세 칸이 한 줄(기록 → 추천 → 진행) */
   for (const w of [390, 320]) {
@@ -1703,7 +1703,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
     ok(pm.over <= 0 && !pm.small.length && !pm.cut.length, w + "px 폰 브리핑: " + JSON.stringify(pm));
     ok(await ev(`(() => { const a = Array.from(document.querySelectorAll('#sec-bar .tj')), tops = [...new Set(a.map(b => b.offsetTop))]; return a.length === 7 && tops.length <= 2 && a.every(b => b.scrollWidth <= b.clientWidth + 1); })()`), w + "px 프로젝트·제안 칸 일곱 — 두 줄 이하 · 안 잘림");
     await shot("33-today-morning-" + w);
-    await home("#today", false);
+    await home("#today/run", false);
     await waitFor(`!!document.getElementById("today-run")`, 4000, "폰 오늘 실행 " + w);
     const pr = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, wide: [...document.querySelectorAll('#app *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > innerWidth + 1).length, jump: [...document.querySelectorAll('#sec-bar a.tj')].filter(a => a.getBoundingClientRect().height < 44 || a.scrollWidth > a.clientWidth + 1).map(a => a.textContent), jumpTop: Math.round(document.getElementById('sec-bar').getBoundingClientRect().top) })`);   /* 2026-12-27 — 칸 줄은 #sec-bar */
     ok(pr.over <= 0 && !pr.wide && !pr.jump.length && pr.jumpTop < 400, w + "px 폰 오늘 실행: " + JSON.stringify(pr));
@@ -1721,7 +1721,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
     await putDoc("day/" + yd, { date: yd, items: [{ id: "y1", text: "가상 어제 못 한 일", state: "todo" }] });
     await putDoc("marks/routines", { list: Array.from({ length: 24 }, (_, i) => ({ id: "fr" + i, title: "생활 루틴 " + (i + 1), days: [], paused: false, time: i < 3 ? "0" + (6 + i) + ":00" : "" })), recSeeded: true });
     await size(320, 640, true);
-    await home("#today", false);
+    await home("#today/run", false);
     await waitFor(`/가상 첫 화면 지금 할 일/.test(document.querySelector('#today-run .dq-now')?.textContent || "")`, 5000, "320 지금 할 일 카드");
     await ev(`document.fonts.ready.then(() => true)`); await sleep(200);
     const F = await ev(`(() => { const bar = document.querySelector('.tabs').getBoundingClientRect().top, b = (q) => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { t: Math.round(r.top), b: Math.round(r.bottom) }; };

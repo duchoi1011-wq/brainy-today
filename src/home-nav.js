@@ -22,10 +22,11 @@
       { id: "auto", hash: "#today/auto", icon: "⏰", label: "훅·예약", full: "훅 · 예약 — 내가 만든 예약 작업과 후크 전체 · 종류 · 시점 · 상태" }
     ] },
     { id: "run", icon: "▶", label: "업무진행", full: "업무진행 — 오늘 확정한 일을 중요도 순으로 · 추가 · 맡긴 업무", subs: [
-      { id: "run", hash: "#today", icon: "▶", label: "오늘 할 일", full: "오늘 할 일 — 확정한 일을 중요도 순으로" },
-      { id: "add", hash: "#today/day", icon: "🎤", label: "말로 추가", full: "말로 추가 — 할 일을 말하거나 적으면 정리해 담기" },
+      { id: "first", hash: "#today", icon: "🏠", label: "한눈에", full: "한눈에 — 지금 정할 것 · 내 프로젝트" },
+      { id: "ops", hash: "#today/ops", icon: "🛰", label: "맡긴 업무", full: "맡긴 업무 — 자동 진행 · 결재 · 준비된 자료" },
+      { id: "run", hash: "#today/run", icon: "▶", label: "오늘 할 일", full: "오늘 할 일 — 확정한 일을 중요도 순으로" },
       { id: "pick", hash: "#today/pick", icon: "☀️", label: "제안 담기", full: "제안 담기 — 아침 추천 · 우선순위에서 오늘에 담기" },
-      { id: "ops", hash: "#today/ops", icon: "🛰", label: "맡긴 업무", full: "맡긴 업무 — 자동 진행 · 결재 · 준비된 자료" }
+      { id: "add", hash: "#today/day", icon: "🎤", label: "말로 추가", full: "말로 추가 — 할 일을 말하거나 적으면 정리해 담기" }
     ] },
     { id: "body", icon: "", label: "몸", full: "몸 — 가민 · 체중 · 운동 기록 한눈에", subs: [] },
     { id: "wiki", icon: "", label: "학습", full: "학습 — 단어 복습 · 학습장 자료 · 위키", subs: [] }
@@ -55,21 +56,22 @@
       if (k === "routine") return { sec: "rec", sub: "routine" };
       if (k === "day") return { sec: "run", sub: "add" };
       if (k === "pick") return { sec: "run", sub: "pick" };
-      return { sec: "run", sub: "run" };   /* #today/run · 예전 칸 주소 */
+      return { sec: "run", sub: k === "run" ? "run" : "first" };
     }
-    if (/^#today(\/|$)/.test(s)) return { sec: "run", sub: "run" };
+    if (/^#today(\/|$)/.test(s)) return { sec: "run", sub: "first" };
     return null;
   }
   /* 지금 화면(탭 · 오늘 보기 · 오늘 칸 · 기록 보기) → 칸 — 주소가 아직 안 붙은 첫 그리기에도 맞게 */
   function secOfState(tab, todayView, pane, noteView) {
     if (tab === "notes") return noteView === "cal" ? { sec: "rec", sub: "cal" } : noteView === "led" ? { sec: "work", sub: "confirm" } : { sec: "work", sub: "" };
     if (tab === "work") return { sec: "work", sub: "proj" };
-    if (tab !== "today") return IDS.indexOf(tab) >= 0 ? { sec: tab, sub: "" } : { sec: "run", sub: "run" };
+    if (tab !== "today") return IDS.indexOf(tab) >= 0 ? { sec: tab, sub: "" } : { sec: "run", sub: "first" };
     if (todayView === "ops") return { sec: "run", sub: "ops" };
     if (todayView === "confirm" || todayView === "auto" || SETTLE.indexOf(todayView) >= 0) return { sec: "work", sub: todayView };
     if (pane === "routine") return { sec: "rec", sub: "routine" };
     if (pane === "day") return { sec: "run", sub: "add" };
     if (pane === "pick") return { sec: "run", sub: "pick" };
+    if (pane === "first") return { sec: "run", sub: "first" };
     return { sec: "run", sub: "run" };
   }
   /* 아래 탭을 누르면 갈 주소 — 그 칸에서 마지막에 본 윗줄 칸(있으면) › 칸의 첫 자리 */
