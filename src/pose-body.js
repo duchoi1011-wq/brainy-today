@@ -2,7 +2,7 @@
    계산은 body-load.js(BODY), 그림 칸은 body-map.js(BODYMAP). 읽기만 한다 — checks/<날짜>(세트) · garmin/main(러닝 · 근력 시간 · 회복) · snapshot/main(체중 · 턱걸이). 쓰는 것은 「＋ 오늘」(기존 data-today)뿐.
    이 화면을 열 때만 읽는다. 최근 7일은 열 때마다 다시(지난 날짜를 고쳐 적을 수 있어서), 그 앞은 하루 한 번(「새로 읽기」는 28일 전부). 이 기기에는 세트 줄 [이름, kg, 횟수, 시각] 만 남긴다. */
 const BD_KEY = "ps.bodyhist", BD_DAYS = 28;
-const BD = { h: (h => h && h.v === 1 && h.days ? h : { v: 1, days: {} })(lsGet(BD_KEY, null)), g: undefined, m: undefined, gErr: false, mErr: false, miss: 0, busy: false, at: 0 };
+const BD = { h: (h => h && h.v === 1 && h.days ? h : { v: 1, days: {} })(lsGet(BD_KEY, null)), g: undefined, m: undefined, gErr: false, mErr: false, miss: 0, okD: {}, op: {}, day: "", rtAt: 0, busy: false, at: 0 };   // okD = 이번에 서버에서 확인한 날 · op = 펼쳐 둔 칸 · day = 읽은 날짜
 const bdDay = n => { const t = new Date(); t.setDate(t.getDate() - n); return dayKey(t); };
 const bdMd = d => { const p = String(d).split("-"), t = new Date(+p[0], p[1] - 1, +p[2]); return isNaN(t) ? "" : (+p[1]) + "/" + (+p[2]) + " (" + "일월화수목금토"[t.getDay()] + ")"; };
 const bdAgo = d => { const p = String(d || "").slice(0, 10).split("-"); if (p.length < 3) return 0; const t = new Date(); t.setHours(12, 0, 0, 0); return Math.round((t - new Date(+p[0], p[1] - 1, +p[2], 12)) / 864e5); };
@@ -13,13 +13,13 @@ async function bodyLoad(force){
   const td = dayKey(), old = bdDay(BD_DAYS), D0 = BD.h.days, want = [];
   Object.keys(D0).forEach(d => { if (d < old || d >= td) delete D0[d]; });
   for (let n = 1; n <= BD_DAYS; n++) { const d = bdDay(n); if (force || n <= 7 || !D0[d] || D0[d].t !== td) want.push(d); }
-  let miss = 0;
+  let miss = 0;   // 전에 읽어 둔 값이 있어도 이번에 못 읽었으면 센다 — 낡은 값을 새 값처럼 보이지 않게
   await Promise.all(want.map(d => freshDoc("checks/" + d).then(b => {
-    D0[d] = { t: td, s: WOLOG.entries(((b && b.notes) || {}).workout).map(e => e.raw != null ? [null, e.raw] : [e.ex, +e.kg || 0, +e.rep, e.at || ""]) };
-  }, () => { if (!D0[d]) miss++; else D0[d].t = ""; }))
+    D0[d] = { t: td, s: WOLOG.entries(((b && b.notes) || {}).workout).map(e => e.raw != null ? [null, e.raw] : [e.ex, +e.kg || 0, +e.rep, e.at || ""]) }; BD.okD[d] = true;
+  }, () => { miss++; BD.okD[d] = false; if (D0[d]) D0[d].t = ""; }))
     .concat(freshDoc("garmin/main").then(v => { BD.g = v || null; BD.gErr = false; }, () => { BD.gErr = true; }),
       freshDoc("snapshot/main").then(v => { BD.m = (v && v.health) || null; BD.mErr = false; }, () => { BD.mErr = true; })));
-  BD.miss = miss; BD.busy = false; BD.at = Date.now(); lsPut(BD_KEY, BD.h);
+  BD.miss = miss; BD.busy = false; BD.at = Date.now(); BD.day = td; lsPut(BD_KEY, BD.h);
   if (route().v === "body") safeRender();
 }
 function bdCalc(){
@@ -32,6 +32,10 @@ function bdCalc(){
   const state = BODY.state(days, now), legKm = BODY.legKm(acts, now);
   return { now, days, state, acts, legKm, poses, done, gaps: BODY.gaps(acts, days, now), rec: all => BODY.recommend({ state, poses, done, legKm, all }) };
 }
+/* 추천해도 되나 — 오늘과 지난 사흘(가장 긴 회복 72시간)을 이번에 서버에서 다 읽었을 때만 */
+const bdSure = () => !RT_ERR && RT_READY && RT_DAY_KEY === dayKey() && [1, 2, 3].every(n => BD.okD[bdDay(n)]);
+const bdStale = () => !!BD.at && (BD.day !== dayKey() || (!RT_ERR && !!RT_DAY_KEY && RT_DAY_KEY !== dayKey()));   // 화면을 켜 둔 채 자정이 지남
+const bdOp = k => ` data-bdo="${k}"${BD.op[k] ? " open" : ""}`;
 const BD_ST = { rest: "쉬는 중", near: "거의 회복", ok: "운동 가능", none: "28일 기록 없음" };
 const bdHref = k => "#body/" + encodeURIComponent(BODY.BY[k].name);
 const bdNames = ks => ks.map(k => BODY.BY[k].name).join(" · ");
@@ -73,11 +77,11 @@ function bdMapHtml(C, sel){
     <div class="bd-map">${side(BODYMAP.front, "앞")}${side(BODYMAP.back, "뒤")}</div><p class="bd-lg">${lg}</p>
     ${sel ? bdDetail(C, sel) : `<p class="small muted" style="text-align:center;margin-top:8px">그림이나 아래 부위를 누르면 자세히 나와요.</p>`}
     ${parts.map(p => { const R = BODY.REG.filter(r => r.part === p); return `<div class="bd-p"><h3>${p}</h3><div class="bd-g">${R.map(chip).join("")}</div></div>`; }).join("")}
-    <details style="margin-top:12px"><summary class="small muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">어떻게 계산하나요?</summary><p class="small muted">적은 세트로 어림한 <b>추정</b>이에요. 주로 쓰는 부위는 1세트, 같이 쓰는 부위는 0.5세트로 세요. 하체 · 가슴 · 등은 72시간, 어깨 · 팔 · 종아리 · 코어는 48시간을 기준으로, 세트가 적은 날은 더 짧게 봐요. 72 · 48시간은 흔히 쓰는 경험 기준이라 사람마다 달라요 — 통증이나 뻐근함이 있으면 몸이 먼저예요. 러닝은 데미지에 넣지 않고 추천에서 「가볍게」로 알려요.</p></details></section>`;
+    <details${bdOp("how")} style="margin-top:12px"><summary class="small muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">어떻게 계산하나요?</summary><p class="small muted">적은 세트로 어림한 <b>추정</b>이에요. 주로 쓰는 부위는 1세트, 같이 쓰는 부위는 0.5세트로 세요. 하체 · 가슴 · 등은 72시간, 어깨 · 팔 · 종아리 · 코어는 48시간을 기준으로, 세트가 적은 날은 더 짧게 봐요. 72 · 48시간은 흔히 쓰는 경험 기준이라 사람마다 달라요 — 통증이나 뻐근함이 있으면 몸이 먼저예요. 러닝은 데미지에 넣지 않고 추천에서 「가볍게」로 알려요.</p></details></section>`;
 }
 function bdExRow(x, own){   // own = 자세히 보는 부위(그 부위가 쉬는 중이라는 말은 위에 이미 있음)
   const f = x.form, n = f ? f["이름"] : "", im = f && imgOf(f["사진"]), m = musOf(x.e, f), key = rowKey(x.e.name, n);
-  const why = [x.fav ? "★" : "", f ? esc(fnm(f)) : ""].filter(Boolean).join(" "), tired = x.tired.filter(k => k !== own), tail = tired.length ? `<small class="bd-old">${esc(bdNames(tired))} 아직 쉬는 중</small>` : m && m.also.length ? `<small>같이 쓰는 곳 ${esc(bdNames(m.also))}</small>` : "";
+  const why = [x.fav ? "★" : "", f ? esc(fnm(f)) : ""].filter(Boolean).join(" "), tired = x.tired.filter(k => k !== own), tail = tired.length ? `<small class="bd-old">${esc(bdNames(tired))} 아직 덜 쉬었어요</small>` : m && m.also.length ? `<small>같이 쓰는 곳 ${esc(bdNames(m.also))}</small>` : "";
   return `<div class="bd-x"><a class="go" href="${f ? bookHref(x.e, f) : "#ex/" + encodeURIComponent(x.e.name)}">${im ? `<img src="${esc(im)}" alt="" loading="lazy">` : `<span class="noimg"></span>`}<span><b>${esc(x.e.name)}</b>${why ? `<small>${why}</small>` : ""}${tail}</span></a>
     ${inToday(key) ? `<a class="btn sm" href="#today" style="color:var(--ok)" aria-label="${esc(key)} 오늘 루틴에 들어 있음">✓ 오늘</a>` : `<button type="button" class="btn sm" data-today="${esc(x.e.name)}|${esc(n)}" aria-label="${esc(key)} 오늘 루틴에 넣기"${WO_BUSY ? " disabled" : ""}>＋ 오늘</button>`}</div>`;
 }
@@ -87,15 +91,17 @@ function bdDetail(C, k){
   return `<div class="bd-det" id="bd-det"><div class="row"><h3>${esc(r.name)}</h3><span class="pill">${BD_ST[x.st]}</span><span class="sp"></span><a class="btn sm" href="#body" aria-label="${esc(r.name)} 자세히 닫기">닫기</a></div>
     ${x.st === "none" ? `<p class="small muted" style="margin-top:6px">최근 28일에 적힌 기록이 없어요.</p>` : `<div class="bd-meter" role="img" aria-label="회복 ${x.pct}% 추정"><i class="${x.st}" style="width:${x.pct}%"></i></div><p class="small">회복 ${x.pct}% <span class="muted">(추정)</span>${x.left ? ` · 약 ${x.left}시간 뒤 다 쉬어요` : ""} · 최근 7일 ${bdN(x.s7)}세트</p>`}
     ${D1.length ? `<ul class="how small" style="margin-top:6px">${D1.map(line).join("")}</ul>` : ""}
-    <p class="small" style="margin-top:10px"><b>${x.st === "rest" || x.st === "near" ? "다 쉬면 할 운동" : "지금 하기 좋은 운동"}</b></p>
+    <p class="small" style="margin-top:10px"><b>${x.st === "rest" || x.st === "near" ? "다 쉬면 할 운동" : x.st === "none" || !bdSure() ? "이 부위 운동" : "지금 하기 좋은 운동"}</b></p>
     ${R && R.ex.length ? R.ex.slice(0, 4).map(y => bdExRow(y, k)).join("") : `<p class="small muted">운동 사전에 이 부위를 주로 쓰는 운동이 아직 없어요.</p>`}</div>`;
 }
 function bdRec(C){
-  const R = C.rec(false).filter(x => x.ex.length), none = BODY.REG.filter(r => C.state[r.k].st === "rest" || C.state[r.k].st === "near");
-  const one = x => { const s = C.state[x.k]; return `<div class="bd-rec"><h3><a href="${bdHref(x.k)}" style="color:inherit">${esc(BODY.BY[x.k].name)}</a><small>${s.st === "none" ? "28일 기록 없음" : `${bdAgo(s.last)}일 쉼`}${x.run ? ` · <span class="bd-old">이틀 동안 ${C.legKm}km 달림 — 가볍게</span>` : ""}</small></h3>${x.ex.slice(0, 2).map(y => bdExRow(y)).join("")}</div>`; };
-  return `<section class="card" id="bd-rec"><h2 style="margin:0">오늘 추천 운동</h2><p class="small muted" style="margin-top:4px">다 쉰 부위를 오래 쉰 차례로 — ★ 자세와 해 본 운동이 먼저예요.${none.length ? ` 지금 쉬는 부위: ${esc(none.map(r => r.name).join(" · "))}` : ""}</p>
+  const sure = bdSure(), A = sure ? C.rec(false).filter(x => x.ex.length) : [], R = A.filter(x => x.st === "ok"), N = A.filter(x => x.st === "none"), none = BODY.REG.filter(r => C.state[r.k].st === "rest" || C.state[r.k].st === "near");
+  const one = x => { const s = C.state[x.k]; return `<div class="bd-rec"><h3><a href="${bdHref(x.k)}" class="bd-ra">${esc(BODY.BY[x.k].name)}</a><small>${s.st === "none" ? "28일 기록 없음" : `${bdAgo(s.last)}일 쉼`}${x.run ? ` · <span class="bd-old">이틀 동안 ${C.legKm}km 달림 — 가볍게</span>` : ""}</small></h3>${x.ex.slice(0, 2).map(y => bdExRow(y)).join("")}</div>`; };
+  if (!sure) return `<section class="card" id="bd-rec"><h2 style="margin:0">오늘 추천 운동</h2><p class="empty">${BD.busy || !BD.at || !RT_READY ? "최근 기록을 확인하는 중이에요…" : "최근 사흘 기록을 다 못 읽어서 추천을 쉬어요 — 아직 쉬는 부위를 권할 수 있어서예요. 맨 위 「다시 읽기」를 눌러 주세요."}</p></section>`;
+  return `<section class="card" id="bd-rec"><h2 style="margin:0">오늘 추천 운동</h2><p class="small muted" style="margin-top:4px">다 쉰 부위를 오래 쉰 차례로 — ★ 자세와 해 본 운동이 먼저고, 덜 쉰 부위를 같이 쓰는 운동은 뺐어요.${none.length ? ` 지금 쉬는 부위: ${esc(none.map(r => r.name).join(" · "))}` : ""}</p>
     ${C.gaps.length ? `<p class="small bd-old" style="margin-top:6px">${esc(C.gaps.map(g => bdMd(g.day)).join(" · "))} 기록이 덜 적힌 것 같아요 — 그날 한 부위가 추천에 섞일 수 있어요.</p>` : ""}
-    ${R.length ? R.slice(0, 4).map(one).join("") + (R.length > 4 ? `<details style="margin-top:10px"><summary class="small muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">다른 쉰 부위 ${R.length - 4}곳 더 보기</summary>${R.slice(4).map(one).join("")}</details>` : "") : `<p class="empty">${exs().length ? "지금은 다 쉰 부위가 없어요. 오늘은 쉬거나 가볍게 달려요." : "운동 사전을 불러오는 중이에요…"}</p>`}</section>`;
+    ${R.length ? R.slice(0, 4).map(one).join("") + (R.length > 4 ? `<details${bdOp("more")} style="margin-top:10px"><summary class="small muted" style="cursor:pointer;min-height:44px;display:flex;align-items:center">다른 쉰 부위 ${R.length - 4}곳 더 보기</summary>${R.slice(4).map(one).join("")}</details>` : "") : `<p class="small muted" style="margin-top:10px">${!exs().length ? "운동 사전을 불러오는 중이에요…" : N.length ? "기록으로 다 쉰 걸 확인한 부위의 운동이 없어요 — 아래에서 골라요." : "지금은 권할 운동이 없어요. 오늘은 쉬거나 가볍게 달려요."}</p>`}
+    ${N.length ? `<details data-bdo="none"${BD.op.none === undefined ? (R.length ? "" : " open") : BD.op.none ? " open" : ""} style="margin-top:10px"><summary class="small" style="cursor:pointer;min-height:44px;display:flex;align-items:center">28일 기록이 없는 부위 ${N.length}곳에서 고르기</summary><p class="small muted">안 했거나 안 적은 부위예요 — 최근에 했다면 건너뛰고, 오랜만이면 가볍게 시작해요.</p>${N.map(one).join("")}</details>` : ""}</section>`;
 }
 function bdRun(C){
   if (!BD.g) return `<section class="card" id="bd-run"><h2>러닝</h2><p class="small muted">${BD.gErr ? "가민 기록을 못 읽었어요 — 맨 위 「다시 읽기」를 눌러 주세요." : BD.busy || !BD.at ? "가민 기록을 불러오는 중이에요…" : "가민 기록이 아직 없어요."}</p></section>`;
@@ -123,19 +129,20 @@ function bdGarmin(){
 function renderBody(name){
   const head = `<section class="card"><h2 style="margin:0 0 10px">💪 내 몸</h2>`;
   if (!db) return `${head}<p class="empty">${loaded ? "로그인하면 운동 · 러닝 기록으로 몸 상태를 보여 줘요." : "불러오는 중이에요…"}</p></section>`;
-  const C = bdCalc(), sel = (BODY.REG.find(r => r.name === name) || {}).k || "", empty = !BD.at && !Object.keys(BD.h.days).length;
+  if (bdStale() && !BD.busy) setTimeout(() => { if (!bdStale() || BD.busy) return; if (RT_DAY_KEY !== dayKey() && Date.now() - BD.rtAt > 5000) { BD.rtAt = Date.now(); loadRoutines(); } if (BD.day !== dayKey()) bodyLoad(true); }, 0);
+  const C = bdCalc(), sel = (BODY.REG.find(r => r.name === name) || {}).k || "", empty = bdStale() || !BD.at && !Object.keys(BD.h.days).length;
   const bad = [BD.miss ? `운동 기록 ${BD.miss}일` : "", RT_ERR ? "오늘 운동 기록" : "", BD.gErr ? "가민 기록" : "", BD.mErr ? "체중 · 턱걸이" : ""].filter(Boolean);
   const jump = (id, l) => `<a href="#" data-jump="${id}">${l}</a>`;
   return `${head}${bdTiles(C)}
       ${BD.busy ? `<p class="small muted" role="status" style="margin-top:8px">${BD.at || !empty ? "새 기록을 확인하는 중이에요…" : "최근 28일 기록을 불러오는 중이에요…"}</p>` : ""}
-      ${bad.length ? `<p class="small bd-old" role="alert" style="margin-top:8px">${bad.join(" · ")}을 못 읽었어요 — 아래 값이 모자랄 수 있어요. <button type="button" class="btn sm" data-bdload="1">다시 읽기</button></p>` : ""}
+      ${bad.length ? `<p class="small bd-old" role="alert" style="margin-top:8px">${bad.join(" · ")}을 못 읽었어요 — 전에 읽은 값이거나 모자랄 수 있어요. <button type="button" class="btn sm" data-bdload="1">다시 읽기</button></p>` : ""}
       <div class="parts">${jump("bd-map", "근육")}${jump("bd-rec", "추천 운동")}${jump("bd-run", "러닝")}${jump("bd-lift", "근력한 날")}${BD.g ? jump("bd-garmin", "가민") : ""}${!BD.busy && !bad.length ? `<button type="button" class="btn sm" data-bdload="1">↻ 새로 읽기</button>` : ""}</div></section>
     ${C.gaps.length ? `<section class="card bd-warn" id="bd-gap"><p><b>빠진 운동 기록이 있는 것 같아요</b></p>${C.gaps.map(g => `<p class="small">${esc(bdMd(g.day))} — 가민 근력 ${Math.round(g.min)}분, 적힌 세트 ${g.app}개</p>`).join("")}<p class="small muted" style="margin-top:4px">그날 한 종목을 적으면 회복 · 추천이 맞아져요.</p><div class="btns" style="margin-top:8px"><a class="btn sm" href="../home/#notes/cal">Brainy 홈에서 그날 기록 적기</a></div></section>` : ""}
-    ${empty ? `<section class="card"><p class="empty">${BD.busy ? "기록을 불러오면 근육 그림이 떠요…" : "운동 기록을 아직 못 읽었어요."}</p></section>` : bdMapHtml(C, sel) + bdRec(C)}
+    ${empty ? `<section class="card"><p class="empty">${BD.busy || bdStale() ? "기록을 불러오면 근육 그림이 떠요…" : "운동 기록을 아직 못 읽었어요."}</p></section>` : bdMapHtml(C, sel) + bdRec(C)}
     ${bdRun(C)}${empty ? "" : bdLift(C)}${bdGarmin()}`;
 }
 /* 옆 창 · 같이 하기에 보내는 몸 상태 글 — 이 화면을 한 번이라도 열어 읽은 뒤에만 */
 function bdText(){
-  if (!BD.at) return ""; const C = bdCalc(), by = s => BODY.REG.filter(r => C.state[r.k].st === s).map(r => r.name).join(", ") || "없음";
-  return `## 내 몸 (적은 세트로 어림한 추정)\n- 쉬는 중: ${by("rest")} · 거의 회복: ${by("near")}\n- 운동 가능: ${by("ok")} · 28일 기록 없음: ${by("none")}\n- 이틀 러닝 ${C.legKm}km${C.gaps.length ? "\n- 덜 적힌 날: " + C.gaps.map(g => g.day + " 가민 " + Math.round(g.min) + "분 / " + g.app + "세트").join(", ") : ""}`;
+  if (!BD.at || bdStale()) return ""; const C = bdCalc(), by = s => BODY.REG.filter(r => C.state[r.k].st === s).map(r => r.name).join(", ") || "없음";
+  return `## 내 몸 (적은 세트로 어림한 추정)\n- 쉬는 중: ${by("rest")} · 거의 회복: ${by("near")}\n- 운동 가능: ${by("ok")}${bdSure() ? "" : " (최근 사흘 기록을 다 못 읽음 — 확실하지 않음)"} · 28일 기록 없음: ${by("none")}\n- 이틀 러닝 ${C.legKm}km${C.gaps.length ? "\n- 덜 적힌 날: " + C.gaps.map(g => g.day + " 가민 " + Math.round(g.min) + "분 / " + g.app + "세트").join(", ") : ""}`;
 }

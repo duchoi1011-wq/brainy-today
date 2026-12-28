@@ -82,3 +82,4 @@
 .mus{font-size:12px;color:var(--muted)}
 #bd-map .seg button,.bd-det .btn,.bd-warn .btn,main .parts .btn[data-bdload],#my-fav .star{min-height:44px}
 #ires{display:flex;flex-direction:column;gap:16px;min-width:0}
+.bd-ra{color:inherit;display:inline-flex;align-items:center;min-height:44px}

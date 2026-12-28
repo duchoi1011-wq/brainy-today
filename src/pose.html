@@ -666,6 +666,42 @@ function driver(e, f){
    ★ 는 운동이 아니라 자세(그 자세를 알려 주는 카드)에 단다 — 2026-12-11 동욱 「즐겨찾기도 부위별 즐겨찾기가 아니라 자세를 알려주는 컨텐츠 기준으로 즐겨찾기로 바꿔」.
    예전 운동 ★(fav)는 처음 한 번 그 운동의 카메라 기본 자세 ★ 로 옮긴다(migrateFav) ── */
 let PREF = { ffav: [], hidden: [] };
+/* 쓰기는 이 기기에서 바꾼 것만 서버의 지금 값에 얹는다(casDoc) — 통째로 덮으면 다른 기기에서 넣은 ★ · 숨김이 지워진다 (2026-12-28 Codex 검수).
+   PREF_BASE = 마지막으로 맞춘 값(바꾼 것 = PREF 와의 차이) · PREF_SRV = 서버 값 · PREF_PEND = 아직 저장 중인 바꿈. 못 쓰면 그 바꿈만 화면에서 되돌린다 */
+const jcopy = x => JSON.parse(JSON.stringify(x));
+let PREF_SRV = jcopy(PREF), PREF_BASE = jcopy(PREF), PREF_PEND = [], PREF_Q = Promise.resolve();
+const isMap = x => !!x && typeof x === "object" && !Array.isArray(x), PREF_SETS = ["ffav", "hidden", "fav"];
+function prefDiff(a, b){
+  const P = [];
+  new Set(Object.keys(a).concat(Object.keys(b))).forEach(k => { const x = a[k], y = b[k]; if (k === "updatedAt" || JSON.stringify(x) === JSON.stringify(y)) return;
+    if (PREF_SETS.includes(k)) P.push({ k, add: (y || []).filter(v => !(x || []).includes(v)), del: (x || []).filter(v => !(y || []).includes(v)) });
+    else if (isMap(y) && (isMap(x) || x === undefined)) Object.keys(Object.assign({}, x, y)).forEach(n => { if (JSON.stringify((x || {})[n]) !== JSON.stringify(y[n])) P.push({ k, n, v: y[n] }); });
+    else P.push({ k, v: y }); });
+  return P;
+}
+function prefApply(d, P){
+  P.forEach(o => { if (o.add) d[o.k] = (d[o.k] || []).filter(v => !o.del.includes(v) && !o.add.includes(v)).concat(o.add);
+    else if (o.n !== undefined) { d[o.k] = Object.assign({}, d[o.k]); if (o.v === undefined) delete d[o.k][o.n]; else d[o.k][o.n] = o.v; }
+    else if (o.v === undefined) delete d[o.k]; else d[o.k] = o.v; });
+  return d;
+}
+function prefFrom(v){ v = Object.assign({ hidden: [] }, v); PREF_SRV = jcopy(v); PREF = PREF_PEND.reduce(prefApply, jcopy(v)); PREF_BASE = jcopy(PREF); }
+function prefPush(){   // 지금까지 바꾼 것을 저장 → true(됨) · false(못 씀 — 화면도 되돌림)
+  const P = prefDiff(PREF_BASE, PREF); PREF_BASE = jcopy(PREF); if (!P.length) return Promise.resolve(true);
+  PREF_PEND.push(P); const off = () => { PREF_PEND = PREF_PEND.filter(x => x !== P); };
+  const run = PREF_Q.then(() => casDoc("ps.pref/main", d => Object.assign(prefApply(d || {}, P), { updatedAt: new Date().toISOString() })))
+    .then(r => { off(); prefFrom(r.doc); return true; }, () => { off(); prefFrom(PREF_SRV); if (route().v === "go") goPaintPick(); safeRender(); return false; });
+  PREF_Q = run; return run;
+}
+/* 다른 앱 · 다른 기기와 같이 쓰는 문서 쓰기 한 길 — 서버에서 지금 값을 읽어 mut(값) 이 돌려준 문서를, 그 판이 그대로일 때만 쓴다(shim BRAINY.read/put).
+   그사이 바뀌었으면 새로 읽어 mut 을 다시 부른다(mut 은 여러 번 불려도 되게 쓴다). mut 이 안 돌려주면 쓰지 않는다 */
+async function casDoc(path, mut){
+  for (let i = 0; ; i++) {
+    const c = await BRAINY.read(path), doc = mut(c.data);
+    if (!doc) return { ok: false, doc: c.data };
+    try { await BRAINY.put(path, doc, c.at); return { ok: true, doc }; } catch (e) { if (!(e && e.code === "conflict" && i < 4)) throw e; }
+  }
+}
 const fkey = (n, f) => n + "|" + f;
 const isFF = (n, f) => (PREF.ffav || []).includes(fkey(n, f));
 const isFav = n => (PREF.ffav || []).some(k => k.startsWith(n + "|"));   // ★ 자세가 있는 운동 (고르기 칸 · 목록 순서 · 기록 거르기)
@@ -673,9 +709,10 @@ function favForms(){   // ★ 자세 — 나중에 누른 것이 먼저 · 숨�
   return (PREF.ffav || []).slice().reverse().map(k => { const i = k.indexOf("|"), e = exOf(k.slice(0, i)), f = e && formOf(e, k.slice(i + 1)); return f && !hidE(e.name) && !hidF(e.name, f["이름"]) ? { e, f } : null; }).filter(Boolean);
 }
 function migrateFav(){
-  if (!D || !Array.isArray(PREF.fav) || !PREF.fav.length || PREF.ffav) return;
+  if (migrateFav.done || !D || !Array.isArray(PREF.fav) || !PREF.fav.length || PREF.ffav) return;
+  migrateFav.done = 1;   // 못 쓰면 다음에 열 때 다시
   PREF.ffav = PREF.fav.map(n => { const e = exOf(n), f = e && camForm(e); return f ? fkey(n, f["이름"]) : ""; }).filter(Boolean);
-  PREF.fav = []; if (db) db.doc("ps.pref/main").set(Object.assign({}, PREF, { updatedAt: new Date().toISOString() })).catch(() => {});
+  PREF.fav = []; if (db) prefPush();
 }
 const hidE = n => (PREF.hidden || []).includes("e:" + n);
 const hidF = (n, f) => (PREF.hidden || []).includes("f:" + n + "|" + f);
@@ -743,10 +780,9 @@ function exOptions(sel, extra){
   return (fav.length ? `<optgroup label="★ 내 자세가 있는 운동">${fav.map(o).join("")}</optgroup>` : "") + byPart(rest).flatMap(([p, A]) => bySub(p, A).map(([sb, B]) => `<optgroup label="${esc(p + (sb ? " · " + sb : ""))}">${B.map(o).join("")}</optgroup>`)).join("");
 }
 function savePref(msg){
-  PREF.updatedAt = new Date().toISOString();
   if (!db) { toast("로그인하지 않아 이 기기에서만 바뀌었어요."); render(); return; }
   render();
-  db.doc("ps.pref/main").set(PREF).then(() => msg && toast(msg), () => toast("못 저장했어요. 연결을 확인해 주세요."));
+  prefPush().then(ok => ok ? msg && toast(msg) : toast("못 저장해서 원래대로 돌렸어요. 연결을 확인해 주세요."));
 }
 function togglePref(list, key, on){
   const A = PREF[list] = (PREF[list] || []).filter(x => x !== key);
@@ -856,6 +892,8 @@ function bookTop(on){
 function renderFind(){ return `${bookTop("find")}<div id="ires">${infoResults()}</div>`; }
 function renderInfoList(){
   lsPut("ps.bkmode", "info");
+  const g = route().grp, hv = x => igroup(x) === g && (lsGet("ps.infokind", "doc") === "vid") === isVidInfo(x);   // #info/g/<부위> 로 처음 왔는데 그 부위 글이 다른 칸(정리 글 | 요약)에만 있으면 그 칸으로
+  if (g && render.jv !== location.hash && infos().some(x => igroup(x) === g) && !infos().some(hv)) lsPut("ps.infokind", lsGet("ps.infokind", "doc") === "vid" ? "doc" : "vid");
   if (!infos().length) return `${bookTop("info")}<div id="ires"><section class="card"><p class="empty">${INFO ? "정보 글이 아직 없어요." : "정보 글을 불러오는 중이에요…"}</p></section></div>`;
   return `${bookTop("info")}<div id="ires">${infoBody()}</div>`;
 }
@@ -875,7 +913,7 @@ function renderInfo(id){
   const x = infoOf(id);
   if (!x) return `<section class="card"><p class="empty">${INFO ? "그 글을 못 찾았어요." : "불러오는 중이에요…"}</p><div class="btns"><a class="btn" href="#info">← 교과서 · 정보 글</a></div></section>`;
   fetchInfo(x); const b = INFO_BODY[x.key], E = (x.ex || []).filter(n => exOf(n));
-  return `<section class="card"><p class="small" style="margin:0"><a href="#info">← 교과서 · 정보 글</a></p>
+  return `<section class="card"><p class="small" style="margin:0">${INFO_FROM === "find" ? `<a href="#find">← 찾기 「${esc(IQ.trim())}」</a>` : `<a href="#info">← 교과서 · 정보 글</a>`}</p>
       <div class="fhead" style="margin-top:4px"><h3 style="font-size:20px">${esc(iname(x))}</h3><button type="button" class="star ${isIF(x.id) ? "on" : ""}" data-ifav="${esc(x.id)}" aria-pressed="${isIF(x.id)}" aria-label="${esc(x.name)} ★">${isIF(x.id) ? "★" : "☆"}</button></div>
       <p style="margin-top:4px"><span class="pill">${esc(igroup(x))}${x.sub ? " · " + esc(x.sub) : ""}</span> <span class="pill">${esc(x.page || "글")}</span></p>
       ${x.tldr ? `<p class="muted" style="margin-top:8px">${inline(x.tldr)}</p>` : ""}
@@ -1001,24 +1039,24 @@ function woRows(){
   const p = woPlanNow(); if (!p) return [];
   return WOPLAN.progress(p, woEntriesNow()).rows.map(r => Object.assign(r, { href: camHref(r.ex) }));
 }
-/* 세트 칸 기본값 — 오늘 그 운동 마지막 세트 → 이 기기 마지막 무게(ps.kg) · 홈 무게(marks/workout.kg) → 목표 횟수 */
+/* 세트 칸 기본값 — 오늘 그 운동 마지막 세트 → 루틴에 정해 둔 무게 · 횟수 → 이 기기 마지막 무게(ps.kg) · 홈 무게(marks/workout.kg) → 목표 횟수 */
 function woIn(ex){
   if (WO_IN[ex]) return WO_IN[ex];
   const es = woSetsOf(ex), last = es[es.length - 1], lr = last && WOLOG.runOf(last) ? last.run[last.run.length - 1] : last;
-  const pe = poseExOf(ex), name = pe ? pe.name : ex, it = extraOf(ex), hk = (WO_MARK && WO_MARK.kg) || {}, lk = lsGet("ps.kg", {});
-  const kg = lr ? +lr.kg || 0 : +lk[ex] || +hk[ex] || +lk[name] || +hk[name] || 0;   // 그 자세 줄 무게 먼저, 없으면 운동 무게
-  const rep = lr ? +lr.rep : it ? +it.reps : 10;
+  const pr = ((woPlanNow() || {}).items || []).find(x => x.ex === ex) || {}, pe = poseExOf(ex), name = pe ? pe.name : ex, it = extraOf(ex), hk = (WO_MARK && WO_MARK.kg) || {}, lk = lsGet("ps.kg", {});
+  const kg = lr ? +lr.kg || 0 : pr.kg != null ? +pr.kg : +lk[ex] || +hk[ex] || +lk[name] || +hk[name] || 0;   // 그 자세 줄 무게 먼저, 없으면 운동 무게
+  const rep = lr ? +lr.rep : it && it.reps ? +it.reps : +pr.reps || 10;
   return { kg: kg ? WOLOG.kgStr(kg) : "", rep: String(rep > 0 ? rep : 10) };
 }
-/* 홈 날짜 문서에 한 번 쓰기 — mut(b, at) 가 false 면 쓰지 않는다 */
+/* 홈 날짜 문서에 한 번 쓰기 — mut(b, at) 가 false 면 쓰지 않는다. 다른 기기가 먼저 바꿨으면 새 값에 mut 을 다시 부른다(casDoc) */
 function homeDay(mut){
   const run = async () => {
     if (!woReady()) throw new Error("not ready");
-    const dk = dayKey(), at = new Date().toISOString(), b = (await freshDoc("checks/" + dk)) || {};
-    b.date = dk; b.items = b.items || {}; b.answers = b.answers || {}; b.notes = b.notes || {}; b.meals = b.meals || []; b.spend = b.spend || [];
-    const res = mut(b, at);
-    if (res !== false) { b.updatedAt = at; await db.doc("checks/" + dk).set(b); }
-    RT_DAY = b; RT_DAY_KEY = dk; return res !== false;
+    const dk = dayKey(); let b = null;
+    const r = await casDoc("checks/" + dk, d => { const at = new Date().toISOString(); b = d || {};
+      b.date = dk; b.items = b.items || {}; b.answers = b.answers || {}; b.notes = b.notes || {}; b.meals = b.meals || []; b.spend = b.spend || [];
+      if (mut(b, at) === false) return null; b.updatedAt = at; return b; });
+    RT_DAY = b; RT_DAY_KEY = dk; return r.ok;
   };
   return woQueue(run);
 }
@@ -1037,27 +1075,29 @@ function wpSet(b, at, fn){
 }
 const woWhy = () => !db ? "로그인해야 Brainy 홈 오늘 루틴과 이어져요." : "Brainy 홈 오늘 기록을 아직 못 읽어서 저장하지 않았어요 — 잠시 뒤 다시 눌러 주세요.";
 /* 루틴에 넣기 — L = [{ex(이 앱 운동 이름), form, sets, reps}] · 홈 줄 이름은 rowKey(자세가 있으면 「운동 · 자세」) */
-const addRows = (it, L) => { let a = it; L.forEach(x => { if (!a.some(y => y.ex === x.key)) a = WOPLAN.toggle(a, x.key, x.sets); }); return a.length === it.length ? null : a; };
+const addRows = (it, L) => { const a = WOPLAN.items(it.concat(L.map(x => Object.assign({ ex: x.key, sets: x.sets }, x.kg != null ? { kg: x.kg } : {}, x.rep != null ? { reps: x.rep } : {})))); return a.length === it.length ? null : a; };   // 같은 줄은 원래 것 그대로 · 20개까지
 async function addToday(L){
   if (!woReady()) { toast(woWhy()); return; }
   L = L.filter(x => x.ex).map(x => Object.assign({}, x, { form: x.form || "", key: rowKey(x.ex, x.form) }))
     .filter((x, i, a) => !inToday(x.key) && a.findIndex(y => y.key === x.key) === i);
   if (!L.length) { toast("이미 오늘 루틴에 있어요."); return; }
-  ensurePlan(); const back = JSON.stringify(PLAN.items);
-  L.forEach(x => { const old = PLAN.items.find(y => rowKey(y.ex, y.form) === x.key);
-    if (old) old.reps = x.reps; else PLAN.items.push({ id: uid(), ex: x.ex, form: x.form, sets: x.sets, reps: x.reps }); });
-  PLAN.home = 1;
-  try {
-    await homeDay((b, at) => wpSet(b, at, it => addRows(it, L)));
-    savePlan().catch(() => {});
-    toast(L.length > 1 ? `오늘 루틴에 ${L.length}개 넣었어요 — Brainy 홈 운동에도 떠요` : `오늘 루틴에 넣었어요 — ${L[0].key} ${L[0].sets}세트 · Brainy 홈 운동에도 떠요`);
-  } catch (e) { PLAN.items = JSON.parse(back); safeRender(); toast("Brainy 홈 오늘 루틴에 넣지 못했어요. 연결을 확인해 주세요."); }
+  let had = [];
+  try { await homeDay((b, at) => wpSet(b, at, it => { had = it.map(x => x.ex); return addRows(it, L); })); }
+  catch (e) { toast("Brainy 홈 오늘 루틴에 넣지 못했어요. 연결을 확인해 주세요."); return; }
+  const got = L.filter(x => inToday(x.key) && !had.includes(x.key)), out = L.filter(x => !inToday(x.key)).length;   // 서버의 지금 루틴에 실제로 들어간 것만
+  if (got.length) {
+    ensurePlan(); got.forEach(x => { const old = PLAN.items.find(y => rowKey(y.ex, y.form) === x.key);
+      if (old) old.reps = x.reps; else PLAN.items.push({ id: uid(), ex: x.ex, form: x.form, sets: x.sets, reps: x.reps }); });
+    PLAN.home = 1; savePlan().catch(() => {}); safeRender();
+  }
+  const full = out ? `오늘 루틴은 ${WOPLAN.MAX_ITEMS}개까지라 ${out}개는 못 넣었어요` : "";
+  toast(!got.length ? full || "이미 오늘 루틴에 있어요." : (got.length > 1 ? `오늘 루틴에 ${got.length}개 넣었어요` : `오늘 루틴에 넣었어요 — ${got[0].key} ${got[0].sets}세트`) + (full ? " · " + full : " · Brainy 홈 운동에도 떠요"));
 }
 function addItem(ex, form, sets, reps){ addToday([{ ex, form, sets: Math.min(WOPLAN.MAX_SETS, Math.max(1, +sets || WOPLAN.DEF_SETS)), reps: Math.min(100, Math.max(1, +reps || 10)) }]); }
 /* 예전에 이 앱 「오늘」에만 넣은 운동(ps.plan, home 표시 없음)은 처음 한 번 홈 루틴으로 옮긴다 */
 function woMigrate(){
   const dk = dayKey();
-  if (!PLAN || PLAN.date !== dk || PLAN.home || !items().length || !woReady() || woMigrate.k === dk) return;
+  if (route().v === "body" || !PLAN || PLAN.date !== dk || PLAN.home || !items().length || !woReady() || woMigrate.k === dk) return;
   woMigrate.k = dk; const L = items().map(x => ({ key: rowKey(x.ex, x.form), sets: Math.min(WOPLAN.MAX_SETS, Math.max(1, +x.sets || WOPLAN.DEF_SETS)) }));
   homeDay((b, at) => wpSet(b, at, it => addRows(it, L)))
     .then(() => { PLAN.home = 1; return savePlan(); }).catch(() => { woMigrate.k = ""; });
@@ -1320,21 +1360,22 @@ function myRtCard(){
 async function mrToday(id){
   const r = (GO_LISTS || []).find(x => x.id === id); if (!r) return;
   if (!woReady()) { toast(woWhy()); return; }
-  const L = r.items.filter(x => !inToday(x.ex)); if (!L.length) { toast("이미 오늘 루틴에 있어요."); return; }
-  const room = WOPLAN.MAX_ITEMS - ((woPlanNow() || { items: [] }).items.length);
-  if (L.length > room) { toast(`오늘 루틴은 ${WOPLAN.MAX_ITEMS}개까지예요 — 자리가 ${Math.max(0, room)}개라 넣지 않았어요.`); return; }
-  try { await homeDay((b, at) => wpSet(b, at, it => addRows(it, L.map(x => ({ key: x.ex, sets: x.sets }))))); toast(`「${r.name}」 ${L.length}개를 오늘 루틴에 넣었어요 — Brainy 홈에도 떠요`); }
-  catch (e) { toast("오늘 루틴에 넣지 못했어요. 연결을 확인해 주세요."); }
+  let n = 0, room = 0;
+  try {
+    const ok = await homeDay((b, at) => wpSet(b, at, it => { const L = r.items.filter(x => !it.some(y => y.ex === x.ex)); n = L.length; room = WOPLAN.MAX_ITEMS - it.length;   // 자리는 서버의 지금 루틴으로 센다
+      return !n || n > room ? null : addRows(it, L.map(x => ({ key: x.ex, sets: x.sets, kg: x.kg, rep: x.reps }))); }));
+    toast(ok ? `「${r.name}」 ${n}개를 오늘 루틴에 넣었어요 — Brainy 홈에도 떠요` : !n ? "이미 오늘 루틴에 있어요." : `오늘 루틴은 ${WOPLAN.MAX_ITEMS}개까지예요 — 자리가 ${Math.max(0, room)}개라 넣지 않았어요.`);
+  } catch (e) { toast("오늘 루틴에 넣지 못했어요. 연결을 확인해 주세요."); }
 }
 async function mrRename(id, v){
   const name = WOPLAN.clean(v), was = (GO_LISTS || []).find(x => x.id === id); if (!was) return;
   if (!name) { toast("루틴 이름을 써 주세요."); return; }
   if (name === was.name) { MR.edit = ""; render(); return; }
   let err = "";
-  const r = await goListsEdit(L => { if (!L.some(x => x.id === id)) { err = "gone"; return null; } if (WOPLAN.nameTaken(L, name, id)) { err = "taken"; return null; } return L.map(x => x.id === id ? Object.assign({}, x, { name }) : x); });
+  const r = await goListsEdit(L => { err = ""; if (!L.some(x => x.id === id)) { err = "gone"; return null; } if (WOPLAN.nameTaken(L, name, id)) { err = "taken"; return null; } return L.map(x => x.id === id ? Object.assign({}, x, { name }) : x); });
   if (!r) { if (err) toast(err === "taken" ? `「${name}」 이름의 루틴이 이미 있어요 — 다른 이름을 써 주세요.` : "그 루틴이 다른 곳에서 지워졌어요."); return; }
   if (G.src === id) { G.name = name; goSave(); }
-  MR.edit = ""; render(); toast(`루틴 이름을 「${name}」로 바꿨어요`, () => goListsEdit(L => L.map(x => x.id === id ? Object.assign({}, x, { name: was.name }) : x)).then(z => { if (!z) return; if (G.src === id) { G.name = was.name; goSave(); } render(); toast("되돌렸어요"); }));
+  MR.edit = ""; render(); toast(`루틴 이름을 「${name}」로 바꿨어요`, () => goListUndo(L => L.some(x => x.id === id && x.name === name) && !WOPLAN.nameTaken(L, was.name, id) ? L.map(x => x.id === id ? Object.assign({}, x, { name: was.name }) : x) : null, () => { if (G.src === id) G.name = was.name; }));
 }
 async function mrDel(id){
   const was = (GO_LISTS || []).find(x => x.id === id); if (!was) return;
@@ -1343,21 +1384,21 @@ async function mrDel(id){
   const r = await goListsEdit(L => { at = L.findIndex(x => x.id === id); if (at < 0) return null; gone = L[at]; return L.filter(x => x.id !== id); });
   if (!r) { render(); return; }
   if (G.src === id) { G.src = ""; goSave(); }
-  render(); toast(`「${was.name}」 루틴을 지웠어요`, () => goListsEdit(L => { if (L.some(x => x.id === id)) return null; const a = L.slice(); a.splice(Math.min(at, a.length), 0, gone); return a; }).then(z => { if (z) { render(); toast("되돌렸어요"); } }));
+  render(); toast(`「${was.name}」 루틴을 지웠어요`, () => goListUndo(goPutBack(gone, at)));
 }
 async function mrSave(v){
   const p = woPlanNow(), name = WOPLAN.clean(v); if (!p) return;
   if (!name) { toast("루틴 이름을 써 주세요."); return; }
   let err = "", id = "";
-  const r = await goListsEdit(L => { const s = WOPLAN.saveNew(L, name, p.items, true); if (s.err) { err = s.err; return null; } id = s.id; return s.list; });
+  const r = await goListsEdit(L => { err = ""; const s = WOPLAN.saveNew(L, name, p.items, true); if (s.err) { err = s.err; return null; } id = s.id; return s.list; });
   if (!r) { if (err) toast(err === "taken" ? `「${name}」 이름의 루틴이 이미 있어요 — 다른 이름을 써 주세요.` : err === "full" ? `내 루틴은 ${WOPLAN.MAX_LIST}개까지예요 — 안 쓰는 루틴을 지워 주세요.` : "저장할 운동이 없어요."); return; }
-  MR.save = false; render(); toast(`★ 「${name}」 내 루틴으로 저장했어요`, () => goListsEdit(L => L.filter(x => x.id !== id)).then(z => { if (z) { render(); toast("되돌렸어요"); } }));
+  MR.save = false; render(); toast(`★ 「${name}」 내 루틴으로 저장했어요`, () => goListUndo(goTakeBack(r.list, id)));
 }
 function mrClick(v){
   const i = v.indexOf("|"), a = v.slice(0, i), id = v.slice(i + 1), r = (GO_LISTS || []).find(x => x.id === id);
   if (a !== "del") MR.ask = "";
   if (a === "fav") goRFav(id); else if (a === "today") mrToday(id); else if (a === "del") mrDel(id);
-  else if (a === "go") { const s = goSources().find(x => x.src === id); if (s) { goUse(s.k); location.hash = "go"; } }
+  else if (a === "go") { const s = goSources().find(x => x.src === id); if (s) { window.addEventListener("hashchange", () => goUse(s.k), { once: true }); location.hash = "go"; } }   // 화면을 옮긴 뒤 담는다 — 담던 목록을 되돌리는 단추가 그 화면에 남게
   else if (a === "ren" && r) { MR = { edit: id, ask: "", name: r.name, save: false }; render(); const el = document.getElementById("mr-name"); if (el) { el.focus(); el.select(); } }
   else if (a === "save") { MR = { edit: "", ask: "", name: "", save: true }; render(); const el = document.getElementById("mr-sname"); if (el) el.focus(); }
   else if (a === "cancel") { MR = { edit: "", ask: "", name: "", save: false }; render(); }
@@ -1812,7 +1853,7 @@ const route = () => { const h = decodeURIComponent((location.hash || "#book").sl
   return { v: ["today", "go", "ex", "cam", "log", "info", "find"].includes(a[0]) ? a[0] : "book" }; };
 document.addEventListener("input", ev => { const wi = ev.target && ev.target.dataset && ev.target.dataset.woin;
   if (wi) { const i = wi.indexOf("|"), kind = wi.slice(0, i), ex = wi.slice(i + 1); WO_IN[ex] = Object.assign({}, woIn(ex), { [kind]: ev.target.value }); return; } });
-document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.classList && d.classList.contains("wo-more")) WO_MORE[d.dataset.woex] = d.open; }, true);
+document.addEventListener("toggle", ev => { const d = ev.target; if (d && d.classList && d.classList.contains("wo-more")) WO_MORE[d.dataset.woex] = d.open; if (d && d.dataset && d.dataset.bdo) BD.op[d.dataset.bdo] = d.open; }, true);
 document.addEventListener("input", ev => { if (ev.target && ev.target.id === "iq") { IQ = ev.target.value;
   if (route().v !== "find") { if (!IQ.trim()) return; history.pushState(null, "", "#find"); render.v = location.hash; document.body.dataset.view = "find"; document.querySelectorAll(".bktop [data-bkm]").forEach(b => { b.classList.remove("on"); b.setAttribute("aria-selected", "false"); }); window.scrollTo(0, 0); }
   const r = document.getElementById("ires"); if (r) r.innerHTML = infoResults(); }
@@ -1827,7 +1868,7 @@ function render(){
   if (r.v !== "cam") CAM.stop();
   if (r.v === "cam") { CAM.show(main, r); return; }
   if (r.v === "3d") { if (window.SQ3D) { SQ3D.show(main); return; } location.replace("#book"); return; }
-  migrateFav();
+  if (r.v !== "body") migrateFav();   // 내 몸은 읽기만 하는 화면 — 옛 자료 옮기기도 여기서는 안 한다
   const y = render.v === location.hash ? window.scrollY : 0;
   main.innerHTML = r.v === "book" ? renderBook(r) : r.v === "info" ? (r.id ? renderInfo(r.id) : renderInfoList()) : r.v === "ex" ? (r.hidden ? renderHidden() : r.vid ? renderVid(r.name, r.vid) : r.name ? renderEx(r.name, r.form) : renderExList()) : r.v === "log" ? renderLog(r.ex) : r.v === "go" ? renderGo() : r.v === "body" ? renderBody(r.name) : r.v === "find" ? renderFind() : renderToday();
   WT.mount();
@@ -1847,7 +1888,8 @@ function render(){
 const typing = () => { const a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && !(route().v === "cam"); };
 function safeRender(){ if (typing()) { safeRender.wait = true; return; } if (route().v === "cam") { CAM.refresh(); return; } if (route().v === "3d" && window.SQ3D) { SQ3D.refresh(); return; } render(); }
 document.addEventListener("focusout", () => setTimeout(() => { if (safeRender.wait && !typing()) { safeRender.wait = false; render(); } }, 50));
-window.addEventListener("hashchange", () => { const T = document.getElementById("toast"); if (T) T.hidden = true; const v = route().v; if (!(v === "body" && document.body.dataset.view === "body")) window.scrollTo(0, 0); MR = { edit: "", ask: "", name: "", save: false }; render();
+let INFO_FROM = "";   // 정보 글을 찾기 결과에서 열었나 — 「←」가 찾던 자리로
+window.addEventListener("hashchange", ev => { if (route().v === "info") { const o = String(ev.oldURL).split("#")[1] || ""; if (!/^info\/(?!g\/)/.test(o)) INFO_FROM = o === "find" && IQ.trim() ? "find" : ""; } const T = document.getElementById("toast"); if (T) T.hidden = true; const v = route().v; if (!(v === "body" && document.body.dataset.view === "body")) window.scrollTo(0, 0); MR = { edit: "", ask: "", name: "", save: false }; render();
   if (db && (v === "today" || v === "go" || v === "body") && !WO_BUSY) loadRoutines(); if (db && (v === "go" || v === "today")) goLoadLists(); if (db && v === "go") goLoadHist(); if (v === "body") bodyLoad(); });   /* 홈에서 바꾼 루틴 · 세트 · 내 루틴을 오늘 · 카운팅 화면에 다시 */
 
 document.addEventListener("change", ev => {
@@ -1917,7 +1959,8 @@ document.addEventListener("click", ev => {
     togglePref("hidden", k, true);
     if (k.startsWith("e:")) PREF.ffav = (PREF.ffav || []).filter(x => !x.startsWith(k.slice(2) + "|")); else togglePref("ffav", k.slice(2), false);   // 숨기면 ★ 도 뺀다
     if (k.startsWith("e:") && route().name === k.slice(2)) location.hash = "ex";
-    savePref(); toast(`${n} — 숨겼어요 (위키는 그대로) · 「운동 사전 › 숨긴 것」에서 다시 보이기`, () => { togglePref("hidden", k, false); PREF.ffav = was; savePref(`${n} — 다시 보여요`); }); return; }
+    const gone = was.filter(x => !(PREF.ffav || []).includes(x));
+    savePref(); toast(`${n} — 숨겼어요 (위키는 그대로) · 「운동 사전 › 숨긴 것」에서 다시 보이기`, () => { togglePref("hidden", k, false); gone.forEach(x => togglePref("ffav", x, true)); savePref(`${n} — 다시 보여요`); }); return; }
   const uh = t.closest && t.closest("[data-unhide]");
   if (uh) { const k = uh.dataset.unhide; togglePref("hidden", k, false); savePref(`${k.slice(2).replace("|", " · ")} — 다시 보여요`); return; }
   const td = t.closest && t.closest("[data-today]");
@@ -2038,8 +2081,8 @@ async function init(){
   const listenPlan = () => { const k = dayKey(); if (planUnsub && listenPlan.k === k) return; listenPlan.k = k; if (planUnsub) planUnsub();
     planUnsub = db.doc("ps.plan/" + k).onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.items)) PLAN = v; else if (!PLAN || PLAN.date !== k) PLAN = { date: k, items: [] }; safeRender(); woMigrate(); }, () => {}); };
   db.doc("ps.data/info").onSnapshot(s => { INFO = s.exists ? s.data() : null; safeRender(); }, () => {});
-  db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) PREF = Object.assign({ hidden: [] }, v); if (route().v === "go") goPaintPick(); safeRender(); }   /* 카운팅 찾기 칸에 쓰는 중이면 결과 칸만 */, () => {});
-  listenPlan(); setInterval(listenPlan, 60000);   // 자정이 지나면 새 날
+  db.doc("ps.pref/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v) prefFrom(v); if (route().v === "go") goPaintPick(); safeRender(); }   /* 카운팅 찾기 칸에 쓰는 중이면 결과 칸만 */, () => {});
+  listenPlan(); setInterval(() => { listenPlan(); if (RT_DAY_KEY && RT_DAY_KEY !== dayKey() && !WO_BUSY && !document.hidden) loadRoutines(); if (route().v === "body" && BD.at && BD.day !== dayKey()) safeRender(); }, 60000);   // 자정이 지나면 새 날 — 홈 기록도 새 날짜로
   loadRoutines(); goLoadLists(); if (route().v === "go") goLoadHist(); if (route().v === "body") bodyLoad();   /* 지난 무게 · 횟수는 카운팅을 열 때만 읽는다 */
   document.addEventListener("visibilitychange", () => { if (!document.hidden && db) { loadRoutines(); const v = route().v; if (v === "go" || v === "today") goLoadLists(); if (v === "go") goLoadHist(); if (v === "body") bodyLoad(); } });
   db.collection("ps.log").onSnapshot(snap => { const m = {}; snap.docs.forEach(d => { if (d.exists) m[d.id] = d.data(); }); LOGS = m; if (route().v !== "cam") safeRender(); }   /* 내 기록은 오늘 · 운동 화면에도 뜬다 */, () => {});

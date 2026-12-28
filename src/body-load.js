@@ -18,7 +18,7 @@ var BODY = (function () {
   /* 위키 세부 부위가 비었거나 「그 밖」일 때 */
   var PART = { "하체": ["quad", "glute"], "가슴": ["chest"], "등": ["lat", "upback"], "어깨": ["fdelt", "sdelt"], "팔": ["bi", "tri"], "코어": ["abs"] };
   /* 자세 「타깃」 글 → 부위 (앞에서부터 모두 찾는다) */
-  var TGT = [[/엉덩이|둔근/, "glute"], [/허벅지\s*뒤|뒷?허벅지|햄스트링/, "ham"], [/허벅지\s*앞|앞허벅지|대퇴\s*사두/, "quad"], [/종아리/, "calf"], [/광배/, "lat"], [/승모|등\s*상부|능형/, "upback"], [/가슴/, "chest"],
+  var TGT = [[/엉덩이|둔근/, "glute"], [/허벅지\s*뒤|뒤\s*허벅지|뒷\s*허벅지|햄스트링/, "ham"], [/허벅지\s*앞|앞\s*허벅지|대퇴\s*사두/, "quad"], [/종아리/, "calf"], [/광배/, "lat"], [/승모|등\s*상부|능형/, "upback"], [/가슴/, "chest"],
     [/삼두/, "tri"], [/상완근|이두/, "bi"], [/전완|팔뚝|상완요골|손목|손가락/, "fore"], [/복근/, "abs"], [/옆구리|복사근/, "obl"], [/전면\s*어깨|어깨\s*전면/, "fdelt"], [/측면\s*어깨|어깨\s*측면/, "sdelt"], [/후면\s*어깨|어깨\s*후면/, "rdelt"]];
   /* 같이 쓰는 부위 — 위키 운동 이름 기준. main = 위키에 세부 부위가 없는 맨몸운동의 주 부위 */
   var ROW = ["upback", "rdelt", "bi"], PRESS = ["tri", "fdelt"];
@@ -41,6 +41,8 @@ var BODY = (function () {
   };
   /* 위키에 없지만 부위가 분명한 운동 */
   var OWN = { "데드리프트": { main: ["ham", "glute"], also: ["lowback", "upback", "fore"] }, "레그프레스": { main: ["quad"], also: ["glute"] }, "힙쓰러스트": { main: ["glute"], also: ["ham"] }, "플랭크": { main: ["abs"], also: ["obl"] }, "크런치": { main: ["abs"], also: [] }, "윗몸일으키기": { main: ["abs"], also: [] } };
+  /* 뜻이 여럿인 짧은 별명 — 다른 부위 말이 붙으면 부분으로 맞추지 않는다(「맥길 컬업」은 코어, 「글루트 킥백」은 엉덩이) */
+  var NOT = { "맥길": /./, "킥백": /글루트|둔근|엉덩이|힙|레그|동키/ };
   var SKIP = ["준비운동", "달리기"];
 
   function nk(s) { return String(s == null ? "" : s).replace(/\s+/g, "").toLowerCase(); }
@@ -56,7 +58,7 @@ var BODY = (function () {
     if (OWN[Object.keys(OWN).filter(function (k) { return nk(k) === q0; })[0]]) return { own: OWN[Object.keys(OWN).filter(function (k) { return nk(k) === q0; })[0]] };
     /* 앞뒤에 말이 더 붙은 이름(「중량 풀업」 「뉴트럴 그립 풀업」 「인클라인 벤치프레스」) — 가장 길게 들어맞는 것 */
     var byN = {}; (exs || []).forEach(function (x) { if (x && x.name) byN[x.name] = 1; });
-    var L = longest(q0, Object.keys(byN).concat(Object.keys(ALIAS), Object.keys(OWN))); if (!L) return null;
+    var L = longest(q0, Object.keys(byN).concat(Object.keys(ALIAS).filter(function (k) { return !(NOT[k] && NOT[k].test(q0)); }), Object.keys(OWN))); if (!L) return null;
     e = find(L) || (ALIAS[L] && find(ALIAS[L])); if (e) return { e: e, form: null };
     return OWN[L] ? { own: OWN[L] } : null;
   }
@@ -112,21 +114,23 @@ var BODY = (function () {
   function isRun(a) { return !!a && /러닝|달리기|running/i.test(a.type || ""); }
   function isLift(a) { return !!a && /근력|웨이트|strength/i.test(a.type || ""); }
   function legKm(acts, now) { return Math.round((acts || []).filter(function (a) { var t = actT(a); return isRun(a) && t <= now + 864e5 && now - t <= 48 * 36e5; }).reduce(function (s, a) { return s + (+a.km || 0); }, 0) * 10) / 10; }
-  /* 추천 — 다 쉰 부위를 오래 쉰 차례로(기록 없음이 맨 앞 · 러닝 뒤 하체는 뒤로). 부위마다 그 부위를 주로 쓰는 운동: 같이 쓰는 부위도 쉰 것 → ★ → 해 본 것 → 위키 차례. o.all 이면 쉬는 부위까지(부위 자세히) */
+  /* 추천 — 부위마다 { st } 를 같이 준다: ok = 다 쉰 것을 기록으로 확인한 부위, none = 28일 기록이 없는 부위(다 쉬었다고 단정하지 않는다 — 화면이 따로 보인다). ok 먼저 · 오래 쉰 차례 · 러닝 뒤 하체는 뒤로.
+     운동은 그 부위를 주로 쓰는 것 중 주 · 같이 쓰는 부위가 하나라도 쉬는 중 · 거의 회복이면 뺀다. ★ → 해 본 것 → 위키 차례. o.all 이면 쉬는 부위 · 덜 쉰 운동까지(부위 자세히 — tired 로 표시) */
   function recommend(o) {
     var st = o.state, heavy = (o.legKm || 0) >= 5, done = o.done || {}, out = [];
     REG.forEach(function (r, i) {
       var s = st[r.k]; if (!o.all && s.st !== "ok" && s.st !== "none") return;
       var L = []; (o.poses || []).forEach(function (p, j) {   /* poses = [{ e, form, fav }] 보이는 자세 전부 */
         var m = muscles(p.e, p.form); if (!m || m.skip || m.main.indexOf(r.k) < 0) return;
-        var tired = uniq(m.main.concat(m.also)).filter(function (k) { return st[k].st === "rest"; });
+        var tired = uniq(m.main.concat(m.also)).filter(function (k) { return st[k].st === "rest" || st[k].st === "near"; });
+        if (tired.length && !o.all) return;
         L.push({ e: p.e, form: p.form, fav: !!p.fav, tired: tired, did: !!done[p.e.name], j: j });
       });
       L.sort(function (a, b) { return (a.tired.length > 0) - (b.tired.length > 0) || b.fav - a.fav || b.did - a.did || a.j - b.j; });
       var seen = {}; L = L.filter(function (x) { if (seen[x.e.name]) return false; seen[x.e.name] = 1; return true; });
-      out.push({ k: r.k, i: i, t: s.t, run: heavy && LEGS.indexOf(r.k) >= 0, ex: L });
+      out.push({ k: r.k, i: i, st: s.st, t: s.t, run: heavy && LEGS.indexOf(r.k) >= 0, ex: L });
     });
-    return out.sort(function (a, b) { return a.run - b.run || (a.ex.length === 0) - (b.ex.length === 0) || a.t - b.t || a.i - b.i; });
+    return out.sort(function (a, b) { return (a.st === "none") - (b.st === "none") || a.run - b.run || (a.ex.length === 0) - (b.ex.length === 0) || a.t - b.t || a.i - b.i; });
   }
   /* 가민 근력 시간에 견줘 적힌 세트가 너무 적은 날 — 빠진 기록이 있으면 추천이 틀린다. 세트 하나에 8분 넘게 걸린 셈이거나 가민 세트 수가 더 많으면 */
   function gaps(acts, days, now) {

@@ -96,39 +96,51 @@ function goAdd(L){
   toast(n ? `${n}개 담았어요${dup ? ` · 이미 있는 ${dup}개는 뺐어요` : ""} — 중량만 정하고 횟수는 세면서 0부터` : dup ? "이미 목록에 있어요." : `목록은 ${WOPLAN.MAX_ITEMS}개까지예요.`);
   return n;
 }
-/* marks/woplans 쓰기 — 늘 서버에서 바로 읽은 목록으로(못 읽으면 안 씀, 앱 규칙 19 · 26). fn(L) 이 새 목록(없으면 안 씀)을 돌려준다 */
-async function goListsEdit(fn){
-  if (!db) { toast("로그인해야 Brainy 홈 내 루틴에 저장돼요."); return null; }
-  let L;
-  try { const d = await freshDoc("marks/woplans"); L = WOPLAN.list(d, woN); GO_KEEP = WOPLAN.keep(d); } catch (e) { toast("내 루틴 목록을 못 읽어서 저장하지 않았어요 — 잠시 뒤 다시 눌러 주세요."); return null; }
-  const nx = fn(L); if (!nx) return null;
-  GO_BUSY = true; render();
-  try { await db.doc("marks/woplans").set(WOPLAN.toDoc(nx, "", GO_KEEP)); }
-  catch (e) { GO_BUSY = false; render(); toast("내 루틴을 저장하지 못했어요. 연결을 확인해 주세요 — 원래 그대로예요."); return null; }
-  GO_BUSY = false; GO_LISTS = nx; return { prev: L, list: nx };
+/* marks/woplans 쓰기 — 늘 서버에서 바로 읽은 목록에, 그 판이 그대로일 때만(casDoc · 앱 규칙 19 · 26). fn(L) 이 새 목록(없으면 안 씀)을 돌려준다 — 다른 기기가 먼저 바꿨으면 새 목록으로 다시 불린다.
+   한 줄로 세운다(GO_WQ) — 빨리 두 번 눌러도 앞 저장이 끝난 목록에 얹힌다. 늦은 누름이 화면을 바꾸지 않게 읽기 전부터 잠근다 */
+let GO_WQ = Promise.resolve(), GO_WN = 0;
+function goListsEdit(fn){
+  if (!db) { toast("로그인해야 Brainy 홈 내 루틴에 저장돼요."); return Promise.resolve(null); }
+  GO_WN++; GO_BUSY = true; safeRender();
+  const run = GO_WQ.then(async () => { let nx = null;
+    try { const r = await casDoc("marks/woplans", d => { const L = WOPLAN.list(d, woN); GO_KEEP = WOPLAN.keep(d); GO_LISTS = L; nx = fn(L); return nx ? WOPLAN.toDoc(nx, "", GO_KEEP) : null; }); if (!r.ok) return null; GO_LISTS = nx; return { list: nx }; }
+    catch (e) { toast("내 루틴을 저장하지 못했어요. 연결을 확인해 주세요 — 원래 그대로예요."); return null; }
+  }).finally(() => { if (!--GO_WN) GO_BUSY = false; safeRender(); });
+  GO_WQ = run; return run;
 }
+/* 되돌리기 — 내가 바꾼 그 줄이 그대로일 때만(그사이 다른 기기가 고쳤으면 그쪽을 남긴다). fn 은 goListsEdit 와 같고, 못 되돌리면 null */
+async function goListUndo(fn, after){
+  let no = false; const z = await goListsEdit(L => { const n = fn(L); no = !n; return n; });
+  if (z) { if (after) after(); if (!z.list.some(r => r.id === G.src)) G.src = ""; goSave(); render(); toast("되돌렸어요"); }
+  else if (no) toast("그사이 다른 곳에서 바뀌어서 되돌리지 않았어요 — 지금 루틴은 그대로예요.");
+}
+const goRow = (L, id) => JSON.stringify((L || []).find(x => x.id === id) || null);
+const goTakeBack = (mine, id) => L => goRow(L, id) !== "null" && goRow(L, id) === goRow(WOPLAN.list(WOPLAN.toDoc(mine, "", null), woN), id) ? L.filter(x => x.id !== id) : null;   // 새로 저장한 것 취소
+const goPutBack = (row, at) => L => { if (!row || L.length >= WOPLAN.MAX_LIST || L.some(x => x.id === row.id) || WOPLAN.nameTaken(L, row.name, "")) return null; const a = L.slice(); a.splice(Math.min(at, a.length), 0, row); return a; };   // 지운 것 제자리에
 /* 💾 새 루틴으로 저장 — 늘 새 줄(같은 이름이면 거절 → 원본 보존). 불러온 루틴을 고쳐 바꾸려면 「덮어쓰기」 (2026-12-27 13:13 「루틴에 이름을 붙일 수도」) */
 async function goSaveList(){
   const inp = document.getElementById("go-name"), name = WOPLAN.clean(inp ? inp.value : GO_NAMEV), its = WOPLAN.ofSession(G.items);
   if (!its.length) { toast("담은 운동이 없어요."); return; }
   if (!name) { toast("루틴 이름을 써 주세요."); if (inp) inp.focus(); return; }
   let id = "", err = "";
-  const r = await goListsEdit(L => { const s = WOPLAN.saveNew(L, name, its, GO_SFAV); if (s.err) { err = s.err; return null; } id = s.id; return s.list; });
+  const r = await goListsEdit(L => { err = ""; const s = WOPLAN.saveNew(L, name, its, GO_SFAV); if (s.err) { err = s.err; return null; } id = s.id; return s.list; });
   if (!r) {
     if (err) { toast(err === "taken" ? `「${name}」 이름의 루틴이 이미 있어요 — 다른 이름으로 저장해요${goSrc() && WOPLAN.nameTaken([goSrc()], name, "") ? " (고친 대로 바꾸려면 「덮어쓰기」)" : ""}` : err === "full" ? `내 루틴은 ${WOPLAN.MAX_LIST}개까지예요 — 안 쓰는 루틴을 지워 주세요.` : "담은 운동이 없어요."); const i = document.getElementById("go-name"); if (i) i.focus(); }
     return;
   }
   G.name = name; G.src = id; GO_NAMEV = ""; goSave(); render();
-  toast(`${GO_SFAV ? "★ " : ""}「${name}」 내 루틴으로 저장했어요 — Brainy 홈 바로 세기에도 떠요`, () => goPutLists(r.prev, "되돌렸어요"));
+  toast(`${GO_SFAV ? "★ " : ""}「${name}」 내 루틴으로 저장했어요 — Brainy 홈 바로 세기에도 떠요`, () => goListUndo(goTakeBack(r.list, id)));
 }
 /* ✎ 불러온 루틴을 지금 목록으로 바꾸기 — 두 번 눌러 · 이름 · ★ · id 그대로 · 되돌리기 */
 async function goOver(){
   const cur = goSrc(); if (!cur || !goOverOk()) return;
   if (GO_ASK !== "over") { GO_ASK = "over"; render(); toast(`한 번 더 누르면 「${cur.name}」 루틴을 지금 목록(${G.items.length}개)으로 바꿔요 — 되돌릴 수 있어요`); return; }
   GO_ASK = "";
-  const r = await goListsEdit(L => WOPLAN.overwrite(L, cur.id, WOPLAN.ofSession(G.items)));
+  let old = null; const its = WOPLAN.ofSession(G.items), itOf = L => JSON.stringify(((L || []).find(x => x.id === cur.id) || {}).items || null);
+  const r = await goListsEdit(L => { old = L.find(x => x.id === cur.id) || null; return WOPLAN.overwrite(L, cur.id, its); });
   if (!r) { render(); return; }
-  render(); toast(`「${cur.name}」 루틴을 고친 대로 바꿨어요 — Brainy 홈에도 같아요`, () => goPutLists(r.prev, "되돌렸어요"));
+  const mine = itOf(WOPLAN.list(WOPLAN.toDoc(r.list, "", null), woN));
+  render(); toast(`「${cur.name}」 루틴을 고친 대로 바꿨어요 — Brainy 홈에도 같아요`, () => goListUndo(L => old && itOf(L) === mine ? L.map(x => x.id === cur.id ? Object.assign({}, x, { items: old.items }) : x) : null));
 }
 /* ☆/★ 루틴 — 그 줄 fav 만(운동 · 이름 · 차례 그대로) */
 async function goRFav(id){
@@ -137,17 +149,14 @@ async function goRFav(id){
   if (!r) return;
   render(); toast(was.fav ? `「${was.name}」 ★ 를 뺐어요` : `★ 「${was.name}」 — 맨 앞에 떠요 (Brainy 홈 바로 세기에도)`);
 }
-async function goPutLists(L, msg){
-  try { await db.doc("marks/woplans").set(WOPLAN.toDoc(L, "", GO_KEEP)); GO_LISTS = L; if (!L.some(r => r.id === G.src)) G.src = ""; goSave(); render(); toast(msg); }
-  catch (e) { toast("저장하지 못했어요. 연결을 확인해 주세요."); }
-}
 async function goDelList(){
   const cur = goSrc(); if (!cur || !db) return;
   if (!confirm(`「${cur.name}」 루틴을 내 루틴에서 지울까요? Brainy 홈 루틴 목록에서도 빠져요. 지금 담은 목록과 지난 기록은 그대로예요.`)) return;
-  const r = await goListsEdit(L => L.filter(x => x.id !== cur.id));
+  let at = 0, gone = null;
+  const r = await goListsEdit(L => { at = L.findIndex(x => x.id === cur.id); if (at < 0) return null; gone = L[at]; return L.filter(x => x.id !== cur.id); });
   if (!r) return;
   G.src = ""; goSave(); render();
-  toast(`「${cur.name}」 루틴을 지웠어요`, () => goPutLists(r.prev, "되돌렸어요"));
+  toast(`「${cur.name}」 루틴을 지웠어요`, () => goListUndo(goPutBack(gone, at)));
 }
 const goSrc = () => (GO_LISTS || []).find(r => r.id === G.src) || null;
 const goOverOk = () => { const s = goSrc(); return !!(s && G.items.length && !WOPLAN.sameAsSession(s.items, G.items)); };
@@ -183,10 +192,10 @@ function goPaintPick(){ const b = document.getElementById("go-pickbody"); if (b)
 /* ☆/★ — 운동 사전 자세 카드의 ★ 와 같은 ps.pref/main.ffav(Brainy 홈 바로 세기도 같이). 숨김 · 영상 순위 · 📚 ★ 는 그대로 */
 function goFav(ex, form){
   const k = fkey(ex, form), on = !isFF(ex, form); if (!PREF.ffav) PREF.ffav = [];
-  togglePref("ffav", k, on); PREF.updatedAt = new Date().toISOString();
+  togglePref("ffav", k, on);
   render();
   if (!db) { toast("로그인하지 않아 이 기기에서만 바뀌었어요."); return; }
-  db.doc("ps.pref/main").set(PREF).then(() => toast(on ? `★ ${form} — 내 자세에 넣었어요 (Brainy 홈에도)` : `${form} — ★ 뺐어요`), () => toast("★ 를 못 저장했어요. 연결을 확인해 주세요."));
+  prefPush().then(ok => toast(!ok ? "★ 를 못 저장해서 원래대로 돌렸어요. 연결을 확인해 주세요." : on ? `★ ${form} — 내 자세에 넣었어요 (Brainy 홈에도)` : `${form} — ★ 뺐어요`));
 }
 /* ＋ 담기 · ✓ 담김(다시 누르면 뺌 — 끝낸 세트가 없을 때만) */
 function goAddPose(ex, form){
