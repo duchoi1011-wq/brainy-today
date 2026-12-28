@@ -107,6 +107,7 @@
       var ta = taskApp(t), crv = r.course ? thCourseRv(r, t) : null;
       if (crv) go.push('<a class="btn" href="' + esc(crv.href) + '" title="보기만 — 강의 실습 그 강의 · 그 칸">👀 ' + esc(crv.label) + " 보기</a>");
       else if (!appWait(t)) { var ah = appHref(ta.app, t); if (ah && ah !== room) go.push('<a class="btn" href="' + esc(ah) + '" title="보기만 — 승인은 그 앱의 승인 칸이나 업무 결재에서">👀 ' + esc(appLabel(ta.app, t)) + " 보기</a>"); }
+      if (typeof T3R === "object") T3R.put(go, bits, T3R.view((pwOf(t) || {}).t3, { wk: TALKHUB.handKey(r), sent: ((S.prio && S.prio.sent) || {})[t.key], touch: typeof t3Touch === "function" && t3Touch() }), esc, kstText);   /* 🧵 원래 T3 대화 이어 열기 — 새 초안보다 먼저 (t3-resume.js · 맥 pw_t3.py) */
       go.push('<button type="button" class="btn quiet" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">🧵 T3</button>');
     } else if (r.opsId) {
       go.push('<a class="btn" href="' + esc(opsHref(r.opsId)) + '">🛰 업무 자세히 →</a>');
