@@ -301,6 +301,7 @@ function scJump(){
   try{ var u = new URL(location.href); u.searchParams.delete("sc"); history.replaceState(history.state, "", u.pathname + u.search + u.hash) }catch(e){}
   if(!el){ toast(SC_TAB === "refpage" ? "이 대본의 주제 레퍼런스를 참고 페이지에서 못 찾았어요 — 아직 안 적혔을 수 있어요." : "그 대본을 이 브랜드 대본 칸에서 못 찾았어요 — 지웠거나 제목이 바뀌었을 수 있어요."); return }
   var old = window.BRAINY_OWN_RESTORE; window.BRAINY_OWN_RESTORE = true; try{ if(window.ANAV) ANAV.restore() }finally{ window.BRAINY_OWN_RESTORE = old }   // 공통 자리 되돌리기(app-nav)를 멈춘다
+  if(typeof tfJump === "function") tfJump(key);   // ?tf=1 — 그 대본의 🎛 템플릿 워크플로우 창을 바로 (촬영실 「기획 앱에서 고치기」)
   el.classList.add("scjump"); setTimeout(function(){ document.querySelectorAll("#view .scjump").forEach(function(x){ x.classList.remove("scjump") }) }, 2600);
   /* 위 칸(다른 자료 · 알림 줄)이 늦게 와 카드가 밀리므로 4초 동안 다시 맞춘다 — 손으로 스크롤 · 누르면 바로 멈춤 (2026-12-22 실제 화면: 맞춘 뒤 320px 밀림) */
   SC_HOLD = { key: key, until: Date.now() + 4000 };
@@ -324,7 +325,8 @@ function scToolsHtml(x){
   var ed = "<details class=\"prbar sc-fold\" data-scopen=\"" + esc(scOpenKey(x, "e")) + "\"" + (scOpenOn(x, "e", prDraft("script:" + x.rec)) ? " open" : "") + ">" + scFoldSum("✍️ 이 대본 고치기 · 첨삭") +
     promptBoxHtml("script:" + x.rec, "무엇을 고칠까요?", "예: 도입 3초를 시청자에게 던지는 질문으로 바꾸고, 두 번째 소주제를 실제 사례로 바꿔 줘", "scriptedit") + "</details>";
   var tp = typeof tplRecHtml === "function" ? tplRecHtml(x) : "";
-  return "<div class=\"sc-tools\">" + ed + tp + "</div>";
+  var tf = typeof tfBarHtml === "function" ? tfBarHtml(x) : "";   /* 🎛 템플릿 워크플로우 입구 — 그림 · 요약 한 줄 (content-tplflow.js · 2026-12-28 동욱 「드리미처럼 워크플로우로」) */
+  return "<div class=\"sc-tools\">" + tf + ed + tp + "</div>";
 }
 function viewScript(){
   var b = B(), sc = part("script"); if(!b) return "<p class=\"empty\">브랜드를 먼저 고르세요.</p>";
