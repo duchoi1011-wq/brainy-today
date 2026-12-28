@@ -26,7 +26,7 @@ import { buildTemp } from "./build.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url)), REPO = join(HERE, "..", "..");
 const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
-const ONLY = process.argv[2] || "";
+const ONLY = (process.argv[2] || "").split(",").filter(Boolean);   // 번호 하나나 여럿(「1,2,8」) — 셋으로 나눠 같이 돌릴 때는 콘솔 오류를 보는 8을 묶음마다 넣는다
 const B = buildTemp(REPO), ROOT = B.dir;
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 const server = http.createServer((q, s) => {
@@ -73,7 +73,7 @@ const title = () => ev(`((document.querySelector('.bk-title') || {}).firstChild 
 const fdb = () => ev(`JSON.parse(localStorage.getItem("__fakedb") || "{}")`);
 const results = [];
 async function test(no, name, fn) {
-  if (ONLY && ONLY !== String(no)) return;
+  if (ONLY.length && !ONLY.includes(String(no))) return;
   try { await fn(); results.push([no, name, "통과"]); } catch (e) { results.push([no, name, "실패 — " + e.message]); }
 }
 const ok = (c, m) => { if (!c) throw new Error(m); };
@@ -1691,6 +1691,44 @@ await test(26, "내 몸 — 옛 자료가 있어도 쓰기 0 · 못 읽은 날�
   await ev(`INFO.list.push({ id: "등 영상", key: "v1", name: "등 영상 요약", part: "등", page: "영상·글 요약", ex: [] }), localStorage.setItem("ps.infokind", '"doc"'), true`); const has = await ev(`infos().some(x => igroup(x) === "등" && isVidInfo(x)) && !infos().some(x => igroup(x) === "등" && !isVidInfo(x))`);
   if (has) { await ev(`location.hash = "#info/g/" + encodeURIComponent("등"), true`); await sleep(400); ok(/등 영상 요약/.test(await ev(`document.getElementById('ires').textContent`)), "부위 글이 있는 칸으로"); await tapq('[data-ikind="doc"]'); ok(await ev(`document.querySelector('[data-ikind="doc"]').classList.contains("on")`), "칸은 다시 바꿀 수 있음"); }
   ok(has, "정보 글 꾸민 자료 모양");
+});
+await test(27, "다른 기기가 먼저 바꿨을 때 — 세트 빼기 · 습관 카운트 · 이름 · 지우기 · 뺀 줄 되돌리기 · 늦은 읽기 · 예전 줄 · 쓰던 이름 · 다시 읽는 동안 추천", async () => {
+  await size(390, 844); await go("", { fresh: true });
+  const D0 = "checks/" + dAgo(0), C = (ex, sets, x) => Object.assign({ ex, sets }, x), W = (id, name, items) => ({ id, name, items, at: "" }), WL = (...list) => ({ list, updatedAt: "" });
+  const day = (items, sets, x) => Object.assign({ date: dAgo(0), items: {}, notes: sets ? { workout: sets } : {}, woPlan: { items, name: "", src: "", startedAt: "", at: "" } }, x);
+  const sq = (...reps) => ev(`(() => { const log = WOLOG.log(${JSON.stringify(reps)}.map((rep, i) => ({ ex: "스쿼트", kg: 40, rep, at: "09:0" + i }))); return { sets: WOLOG.text(log), log }; })()`), two = await sq(10, 10), three = await sq(10, 10, 7);
+  const doc = async k => ((await fdb())[k] || {}).data || {}, toastT = () => ev(`document.getElementById('toast').textContent`), J = JSON.stringify;
+  const other = (path, data) => ev(`(() => { const d = JSON.parse(localStorage.getItem("__fakedb")); d[${J(path)}] = { data: ${J(data)}, updated_at: new Date().toISOString() + "x" }; localStorage.setItem("__fakedb", JSON.stringify(d)); return true; })()`);   // 알림 없이 서버만 바뀜
+  const slow = (path, ms) => ev(`localStorage.setItem("__latp", JSON.stringify({ [${J(path)}]: ${ms} })), localStorage.setItem("__snapStart", "1"), true`), fast = () => ev(`localStorage.removeItem("__latp"), localStorage.removeItem("__snapStart"), true`);
+  await seedDb({ [D0]: day([C("스쿼트", 3, { kg: 40, reps: 8 }), C("덤벨 컬", 3)], two), "marks/woplans": WL(W("w1", "하나", [C("스쿼트", 2)]), W("w2", "둘", [C("런지", 2)])), "marks/routines": { list: [{ id: "r1", title: "물", goal: 5, unit: "잔" }] } });
+  await go("#today"); await waitFor(`document.querySelector('[data-mr="fav|w1"]:not([disabled])') && RT_READY && woSetsOf("스쿼트").length === 2`, 6000, "준비"); await ev(`window.confirm = () => true, true`);
+  /* 1 확인한 뒤 다른 기기가 세트를 더함 → 남의 새 세트를 빼지 않는다 */
+  await other(D0, day([C("스쿼트", 3, { kg: 40, reps: 8 }), C("덤벨 컬", 3)], three)); await ev(`undoSet("스쿼트"), true`); await sleep(500);
+  ok((await doc(D0)).notes.workout.log.length === 3 && /빼지 않았어요/.test(await toastT()), "남의 새 세트 그대로 " + J((await doc(D0)).notes)); await ev(`undoSet("스쿼트"), true`); await sleep(500); ok((await doc(D0)).notes.workout.log.length === 2 && await ev(`woSetsOf("스쿼트").length`) === 2, "다시 누르면 보이는 마지막 세트");
+  /* 2 습관 카운트가 다른 기기의 오늘 루틴을 안 덮음 */
+  const hd = await doc(D0); await slow(D0, 200); await ev(`rtApplyCount("r1", 1), true`); await sleep(120); await other(D0, Object.assign({}, hd, { woPlan: Object.assign({}, hd.woPlan, { items: hd.woPlan.items.concat([C("런지", 5)]) }) })); await sleep(1500); await fast();
+  let d = await doc(D0); ok(d.woPlan.items.some(x => x.ex === "런지" && x.sets === 5) && d.routineCount && J(d.routineCount).includes("1"), "카운트 + 남의 줄 둘 다 " + J(d));
+  /* 3 뺀 줄 되돌리기 — 무게 · 횟수까지 · 그사이 차면 말한다 */
+  await ev(`removeToday("스쿼트"), true`); await sleep(500); ok(!(await doc(D0)).woPlan.items.some(x => x.ex === "스쿼트"), "뺌"); await tapq('#toast button', 500); d = await doc(D0); ok(d.woPlan.items[0].ex === "스쿼트" && d.woPlan.items[0].kg === 40 && d.woPlan.items[0].reps === 8, "무게 · 횟수까지 되돌림 " + J(d.woPlan.items));
+  await ev(`WO_IN["덤벨 컬"] = { kg: "99", rep: "1" }, removeToday("덤벨 컬"), true`); await sleep(500); ok(await ev(`!WO_IN["덤벨 컬"]`), "뺀 줄의 옛 칸 값도 비움"); await other(D0, day(Array.from({ length: 20 }, (_, i) => C("운동" + i, 3)))); await tapq('#toast button', 500); ok((await doc(D0)).woPlan.items.length === 20 && /차서 되돌리지 못했어요/.test(await toastT()), "20개로 차면 그렇게 말함");
+  /* 4 이름 · 지우기 — 보던 것과 다르면 쓰지 않고, 저장 직후 바로 이어 고치는 것은 된다 */
+  await other("marks/woplans", WL(W("w1", "남이 바꾼 이름", [C("스쿼트", 2)]), W("w2", "둘", [C("런지", 2), C("덤벨 컬", 4)]))); await ev(`mrRename("w1", "내 이름"), true`); await sleep(500); ok((await doc("marks/woplans")).list[0].name === "남이 바꾼 이름" && /저장하지 않았어요/.test(await toastT()), "남의 이름 그대로");
+  await other("marks/woplans", WL(W("w1", "남이 바꾼 이름", [C("스쿼트", 2)]), W("w2", "둘", [C("런지", 9)]))); await ev(`mrDel("w2"), mrDel("w2"), true`); await sleep(500); ok((await doc("marks/woplans")).list.length === 2 && /저장하지 않았어요/.test(await toastT()), "남이 고친 루틴은 안 지움");
+  await ev(`mrRename("w2", "새 둘"), true`); await sleep(400); await ev(`goRFav("w2"), true`); await sleep(400); await ev(`mrDel("w2"), mrDel("w2"), true`); await sleep(500); ok((await doc("marks/woplans")).list.length === 1, "내가 방금 고친 것은 바로 지워짐 " + await toastT());
+  /* 5 저장 전에 떠난 읽기가 늦게 와도 화면이 뒤로 안 감 */
+  await other(D0, day([C("스쿼트", 3)])); await ev(`loadRoutines(), true`); await sleep(500); await slow(D0, 300); await ev(`loadRoutines(), homeDay((b, at) => wpSet(b, at, it => it.concat([{ ex: "런지", sets: 2 }]))), true`); await sleep(1800); await fast(); ok(await ev(`woPlanNow().items.length`) === 2 && (await doc(D0)).woPlan.items.length === 2, "늦은 읽기 — 화면 · 서버 같음");
+  await slow("marks/woplans", 300); await ev(`goLoadLists(), goRFav("w1"), true`); await sleep(1800); await fast(); ok(await ev(`GO_LISTS[0].fav === true`), "루틴 목록도");
+  /* 6 아직 안 옮긴 예전 줄 + 추천에서 넣기 */
+  await other(D0, day([])); await ev(`PLAN = { date: dayKey(), items: [{ id: "a", ex: "런지", form: "백 런지", sets: 3, reps: 10 }] }, RT_DAY = { date: dayKey(), items: {} }, addToday([{ ex: "덤벨 컬", form: "스탠딩 컬", sets: 3, reps: 12 }]), true`); await sleep(500); ok(J((await doc(D0)).woPlan.items.map(x => x.ex)) === J(["런지 · 백 런지", "덤벨 컬 · 스탠딩 컬"]), "예전 줄도 같이 " + J((await doc(D0)).woPlan));
+  /* 7 저장하는 사이 쓰기 시작한 다음 이름 */
+  await ev(`G.items = [goMake("런지", { sets: 3, kg: 5 })], G.src = "", G.run = null, goSave(), location.hash = "#go", true`); await waitFor(`document.getElementById('go-name')`, 4000, "이름 칸"); await sleep(400); await slow("marks/woplans", 300);
+  await ev(`document.getElementById('go-name').focus(), document.getElementById('go-name').value = "첫째", document.getElementById('go-name').dispatchEvent(new Event("input", { bubbles: true })), goSaveList(), true`); await sleep(100); await ev(`(() => { const i = document.getElementById('go-name'); i.focus(); i.value = "둘째 쓰는 중"; i.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`); await sleep(1600); await fast();
+  ok((await doc("marks/woplans")).list.some(x => x.name === "첫째") && await ev(`document.getElementById('go-name').value`) === "둘째 쓰는 중" && await ev(`document.activeElement.id`) === "go-name", "쓰던 다음 이름 · 커서 그대로");
+  await ev(`document.activeElement.blur(), true`);
+  /* 8 다시 읽는 동안 추천 쉼 · 자리 높이 지킴  9 자세히 — 지금 · 다음에 */
+  await seedDb(Object.assign({ [D0]: day([]) }, wob(1, "덤벨 컬 8kg 10·10·10·10"), wob(9, "덤벨 로우 · 원암 로우 20kg 10·10·10"))); await go("#body"); await waitFor(`document.querySelector('#bd-rec .bd-rec')`, 6000, "추천"); await sleep(500); const h0 = await ev(`document.getElementById('bd-rec').offsetHeight`);
+  await slow("checks/", 500); await ev(`bodyLoad(true), true`); await sleep(150); let r = await ev(`({ n: document.querySelectorAll('#bd-rec [data-today]').length, h: document.getElementById('bd-rec').offsetHeight, t: document.getElementById('bd-rec').textContent })`); ok(!r.n && Math.abs(r.h - h0) <= 2 && /확인하는 중/.test(r.t), "읽는 동안 추천 쉼 · 높이 " + h0 + " " + J(r)); await fast(); await waitFor(`document.querySelector('#bd-rec .bd-rec')`, 6000, "다시 추천");
+  await ev(`location.hash = "#body/" + encodeURIComponent("광배"), true`); await waitFor(`document.getElementById('bd-det')`, 4000, "광배"); await sleep(200); r = await ev(`document.getElementById('bd-det').textContent`); ok(/다음에 — 같이 쓰는 부위가 덜 쉬었어요/.test(r) && !/지금 하기 좋은 운동[^]*원암 로우[^]*다음에/.test(r), "이두 쓰는 로우는 다음에 " + r.slice(0, 400));
 });
 await test(8, "콘솔 오류 · 카메라 호출 0", async () => {
   const gum = await ev("window.__gum");
