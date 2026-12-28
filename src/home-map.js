@@ -227,8 +227,17 @@
     return (S.pwP = window.BRAINY.fetch("pw.data/main").then(function (d) {
       var by = {}, pj = {}; ((d && d.tasks) || []).forEach(function (x) { var k = tkey(x && x.name); if (k) by[k] = x; });
       ((d && d.projects) || []).forEach(function (p) { if (p && p.name) pj[p.name] = { about: p.about || "", deliverable: p.deliverable || "" }; });
-      S.pw = { by: by, proj: pj, at: (d && d.updatedAt) || "" }; S.pwErr = "";
-    }, function () { S.pwErr = "작업실 기록을 못 읽었어요 (연결)"; }).then(function () { S.pwBusy = false; S.pwAt = Date.now(); softRender(); if (typeof roomPing === "function") roomPing(); }));
+      S.pw = { by: by, proj: pj, at: (d && d.updatedAt) || "" }; S.pwErr = ""; S.pwOk = true;
+    }, function () { S.pwErr = "작업실 기록을 못 읽었어요 (연결)"; S.pwOk = false; }).then(function () { S.pwBusy = false; S.pwAt = Date.now(); softRender(); if (typeof roomPing === "function") roomPing(); }));
+  }
+  /* 🔄 처리함 전용 — 누른 뒤 시작한 읽기가 성공했을 때만 참(옛 사본이 남아 있어도 이번 읽기가 실패면 거짓). 누르기 전에 시작된 읽기는 기다린 뒤 한 번 더 */
+  function pwFresh() {
+    var t0 = Date.now();
+    return Promise.resolve(S.pwBusy ? S.pwP : null).then(null, function () {}).then(function () {
+      var p = pwLoad(true);
+      if (!p) return false;
+      return p.then(function () { return S.pwOk === true && S.pwAt >= t0 && !!S.pw; }, function () { return false; });
+    });
   }
   /* 이름 열쇠가 글자 조합(맥 파일명 NFD)만 다르면 같은 일 — 저장 열쇠(tkey)는 그대로 두고 찾을 때만 맞춘다 */
   function nfKey(s) { s = tkey(s); return s.normalize ? s.normalize("NFC") : s; }
@@ -249,7 +258,8 @@
     if (twMemo.src !== S.tw || twMemo.v !== (S.twV || 0)) {
       var by = {};
       /* 홈에서 저장에 실패한 체크(hcBad — 그 시각의 값)는 화면 사본에 남아 있어도 들이지 않는다 */
-      Object.keys(S.tw || {}).forEach(function (id) { var d = S.tw[id], k = d && d.synced === false && !(S.hcBad[id] && S.hcBad[id] === d.updatedAt) && tkey(d.task); if (k) (by[k] = by[k] || []).push(d); });
+      /* 🔄 처리함 문서(kind settle)는 맥이 노트와 대조해 답하기 전엔 들이지 않는다 — 서버가 거절할 「완료」로 업무판에서 빼거나 오늘 줄을 끝내지 않게(2026-12-28 검수) */
+      Object.keys(S.tw || {}).forEach(function (id) { var d = S.tw[id], k = d && d.synced === false && d.kind !== "settle" && !(S.hcBad[id] && S.hcBad[id] === d.updatedAt) && tkey(d.task); if (k) (by[k] = by[k] || []).push(d); });
       Object.keys(by).forEach(function (k) {
         var ds = by[k].sort(function (a, b) { return String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")); }), o = { steps: {}, stepAt: {}, st: "", next: "", log: [], from: [], at: "" };
         ds.forEach(function (d) {
@@ -370,10 +380,29 @@
      맥 task_sync 가 노트와 대조해 같을 때만 노트 · 허브 · 데일리에 쓰고 결과(res)를 같은 문서로 돌려준다 — 홈은 taskwork 를 늘 받아 바로 보인다.
      보류 · 결재 대기 · 잠긴 광고 과는 막고 까닭만 · 기준이 남았으면 「진행」까지만 · 다른 칸 · 다른 앱 문서는 안 건드린다. */
   S.stLocal = {};
-  function stOps(t) { var it = (S.ops && S.ops.items) || []; for (var i = 0; i < it.length; i++) if (it[i].kind === "task" && tkey(it[i].title) === t.key) return it[i]; return null; }
+  /* 업무판 항목 — 맥 판 그대로(S.opsRaw · 끝난 일 빼기 전) 에서 이름이 정확히 같은 태스크. 화면 판(S.ops)은 홈 셈으로 일부를 빼서 결재 대기를 놓칠 수 있다 */
+  function stOps(t) {
+    var B = S.opsRaw && S.opsRaw.ok ? S.opsRaw : S.ops, it = (B && B.items) || [], k = TSET.nameKey(t.key);
+    for (var i = 0; i < it.length; i++) if (it[i].kind === "task" && TSET.nameKey(it[i].title) === k && TSET.opsHold(it[i])) return it[i];
+    return null;
+  }
+  /* 아직 노트에 안 들어간 다른 앱 · 홈의 체크 · 상태(처리함 문서 빼고) — 있으면 그 글, 없으면 "" */
+  function stPend(t) {
+    var n = critLive(t).filter(function (c) { return c.pend; }).length, w = twLive(t), x = pwOf(t);
+    var sp = w && w.st && x && stNorm(w.st) !== stNorm(x.status) ? w.st : "";
+    if (!n && !sp) return "";
+    return (n ? "앱에서 바꾼 완료 기준 " + n + "칸" : "") + (n && sp ? "과 " : "") + (sp ? "다른 앱에서 보낸 상태 「" + sp + "」" : "") + "이 아직 노트에 반영 전이에요";
+  }
+  /* 셈은 정본 사본(작업실 기록)만 — 사본이 없으면 맞출 것도 없음(누르면 어차피 다시 읽음). 반영 전 체크 · 상태가 있으면 「기다림」 까닭 */
   function stPlan(t) {
-    var cc = critCount(t), x = pwOf(t);
-    return TSET.plan({ st: stLive(t), raw: x ? x.status : "", n: cc.n, N: cc.N, ops: stOps(t), block: adBlock(t) ? "광고 실습에서 이 과가 아직 안 열렸어요 — 앞 과를 먼저" : "" });
+    var x = pwOf(t);
+    if (!x) { if (!S.pw) pwLoad(); return { op: "", why: "", stop: "" }; }   /* 오늘 탭(업무진행 줄)에서 처음 그릴 때도 사본을 한 번 읽게 — 5분에 한 번까지 */
+    var C = (x.crit || []), n = C.filter(function (c) { return c && c.done; }).length, st = stNorm(x.status), pend = stPend(t);
+    if (pend) {   /* 반영 전 것이 맞출 일을 바꿀 때만 기다림을 보인다 — 그냥 한 칸 체크한 일까지 목록에 올리지 않게 */
+      var cc = critCount(t), live = TSET.plan({ st: stLive(t), n: cc.n, N: cc.N });
+      if (!live.op && !TSET.plan({ st: st, n: n, N: C.length }).op) pend = "";
+    }
+    return TSET.plan({ st: st, raw: x.status || "", n: n, N: C.length, arch: !!x.archived, pend: pend, ops: stOps(t), block: adBlock(t) ? "광고 실습에서 이 과가 아직 안 열렸어요 — 앞 과를 먼저" : "" });
   }
   function stDoc(t) { return (S.tw || {})[TSET.idOf(t.key)] || null; }
   function stBeat() { return (S.alDoc && S.alDoc.updatedAt) || ""; }
@@ -383,12 +412,12 @@
     return TSET.state(stDoc(t), L, Date.now(), stBeat());
   }
   /* 다른 앱이 쓴 반영 대기 문서 중 가장 오래된 것이 늦었으면 그 이유 */
-  function stLag(t) {
+  function stLagOf(key) {
     var tw = S.tw || {}, old = null;
-    Object.keys(tw).forEach(function (id) { var d = tw[id]; if (d && d.synced === false && d.kind !== "settle" && tkey(d.task) === t.key && (!old || String(d.updatedAt || "") < String(old.updatedAt || ""))) old = d; });
+    Object.keys(tw).forEach(function (id) { var d = tw[id]; if (d && d.synced === false && d.kind !== "settle" && tkey(d.task) === key && (!old || String(d.updatedAt || "") < String(old.updatedAt || ""))) old = d; });
     return old ? TSET.lag(old, Date.now(), stBeat()) : "";
   }
-  /* 화면 조각 — 맞출 게 있거나 보낸 결과가 있을 때만. 보기 전용 · 연결 전이면 단추를 끄고 까닭 */
+  function stLag(t) { return stLagOf(t.key); }
   /* 맥이 「됨」을 돌려주면 작업실 기록을 한 번 다시 읽는다(문서 시각마다 한 번) — 프로젝트 · 진척 칸이 새 상태로 */
   S.stKick = {};
   function stFresh(t, v) {
@@ -396,52 +425,89 @@
     if (d && (v.k === "ok" || v.k === "same") && S.stKick[t.key] !== d.updatedAt) { S.stKick[t.key] = d.updatedAt; setTimeout(function () { pwLoad(true); }, 0); }
     return !!v.recent;
   }
+  /* 화면 조각 — 맞출 게 있거나 보낸 결과가 있을 때만. 보기 전용 · 연결 전이면 단추를 끄고 까닭 */
   function stBox(t) {
     var p0 = stPlan(t), v = stView(t), lagTx = stLag(t), w = S.db && !S.readOnly, busy = v.k === "send" || v.k === "wait";
-    var p = stFresh(t, v) ? { op: "", why: p0.why, stop: "" } : p0;   /* 방금 맞춘 일 — 화면 사본이 따라올 때까지 단추를 다시 내지 않음 */
+    /* 방금 맞춘 그 동작만 — 화면 사본이 따라올 때까지 같은 단추를 다시 내지 않음(다른 동작 단추는 그대로) */
+    var p = stFresh(t, v) && p0.op && (!v.op || v.op === p0.op) ? { op: "", why: p0.why, stop: "" } : p0;
     if (!p.op && !p.stop && !v.k && !lagTx) return "";
-    var h = '<span class="tb-settle sv-' + (v.k || (p.stop ? "stop" : "todo")) + '" role="status">';
-    if (p.op && !busy) h += '<button type="button" class="btn small primary" data-act="tksettle" data-k="' + esc(t.key) + '"' + (w ? "" : " disabled") + ' title="' + esc(w ? "작업실 기록을 다시 읽고, 맥이 노트와 대조해 「" + p.op + "」로 맞춰요" : S.readOnly ? "보기 전용" : "서버에 연결된 뒤에") + '">✓ 처리함 → ' + esc(p.op) + "</button> ";
+    var h = '<span class="tb-settle sv-' + (v.k || (p.stop ? (p.wait ? "wait" : "stop") : "todo")) + '" role="status">';
+    if (p.op && !busy) h += '<button type="button" class="btn small primary" data-act="tksettle" data-k="' + esc(t.key) + '" data-op="' + esc(p.op) + '"' + (w ? "" : " disabled") + ' title="' + esc(w ? "작업실 기록을 다시 읽고, 맥이 노트와 대조해 「" + p.op + "」로 맞춰요" : S.readOnly ? "보기 전용" : "서버에 연결된 뒤에") + '">✓ 처리함 → ' + esc(p.op) + "</button> ";
     if (p.op && !busy) h += muted(esc(p.why)) + " ";
-    if (p.stop) h += '<span class="small">⏸ ' + esc(p.stop) + "</span> ";
+    if (p.stop) h += '<span class="small">' + (p.wait ? "⏳ " : "⏸ ") + esc(p.stop) + "</span> ";
     if (v.tx) h += '<span class="small tb-stv">' + (v.k === "ok" || v.k === "same" ? "✓ " : v.k === "stop" || v.k === "late" || v.k === "fail" ? "⚠️ " : "⏳ ") + esc(v.tx) + "</span> ";
     if (lagTx && v.k !== "ok") h += '<span class="small tb-stv">⚠️ ' + esc(lagTx) + "</span>";
     return h + "</span>";
   }
-  function stGo(key) {
+  /* 완료 직전 — 업무판을 새로 읽는다(화면에 있는 판은 몇 분 묵었을 수 있음). 못 읽으면 null → 막음. 문서가 아예 없으면 빈 판 */
+  function stOpsFresh() {
+    if (!(window.BRAINY && window.BRAINY.fetch)) return Promise.resolve(null);
+    return window.BRAINY.fetch("ops.board/main").then(function (d) {
+      if (typeof opsSetBoard === "function") { S.opsRead = true; S.opsErr = ""; opsSetBoard(d); }
+      if (d == null) return [];
+      var B = OPS.norm(d, location.href);
+      return B.ok ? B.items : null;
+    }, function () { return null; });
+  }
+  function stNone(key, msg) { S.stLocal[key] = { state: "none", msg: msg }; render(); }
+  /* op — 누른 단추의 동작. 정본을 새로 읽어 다시 셈한 동작이 같을 때만 보낸다 */
+  function stGo(key, op) {
     var t0 = taskByKey(key);
     if (!t0) return;
-    if (!S.db || S.readOnly) { S.stLocal[key] = { state: "none", msg: S.readOnly ? "보기 전용이라 보낼 수 없어요" : "서버에 연결되기 전이에요 — 잠시 뒤 다시" }; render(); return; }
-    var at0 = new Date().toISOString();
+    if (!S.db || S.readOnly) return stNone(key, S.readOnly ? "보기 전용이라 보낼 수 없어요" : "서버에 연결되기 전이에요 — 잠시 뒤 다시");
+    var at0 = new Date().toISOString(), mine = function () { var L = S.stLocal[key]; return L && L.t0 === at0; };
     S.stLocal[key] = { state: "send", at: "", t0: at0 }; render();
-    Promise.resolve(pwLoad(true)).then(function () {
-      var L = S.stLocal[key]; if (!L || L.t0 !== at0) return;   /* 그 사이 또 누름 */
+    pwFresh().then(function (fresh) {
+      if (!mine()) return;   /* 그 사이 또 누름 */
+      if (!fresh) return stNone(key, (S.pwErr || "작업실 기록(정본 사본)을 다시 읽지 못했어요") + " — 화면에 남은 옛 기록으로는 보내지 않아요. 잠시 뒤 다시 눌러 주세요");
       var t = taskByKey(key), x = t && pwOf(t);
-      if (!t || !x) { S.stLocal[key] = { state: "none", msg: S.pwErr ? S.pwErr + " — 정본을 확인하지 못해 보내지 않았어요" : "작업실 기록에 이 태스크가 없어 정본 상태를 확인하지 못했어요 — 노트가 지워졌거나 이름이 바뀌었을 수 있어요" }; render(); return; }
+      if (!t || !x) return stNone(key, "작업실 기록에 이 태스크가 없어 정본 상태를 확인하지 못했어요 — 노트가 지워졌거나 이름이 바뀌었을 수 있어요");
       var p = stPlan(t);
-      if (!p.op) { S.stLocal[key] = { state: "none", msg: "정본을 다시 읽어 보니 — " + (p.stop || p.why) }; render(); return; }
-      var steps = critLive(t).filter(function (c) { return c.done && c.pend && c.box != null; }).map(function (c) { return c.box; });
-      var at = new Date().toISOString(), doc = TSET.doc({ task: t.title, raw: x.status, op: p.op, N: critCount(t).N, why: p.why, steps: steps, at: at });
-      S.stLocal[key] = { state: "send", at: at, t0: at0 };
-      return S.db.collection("taskwork").doc(TSET.idOf(key)).set(doc).then(function () {
-        var L2 = S.stLocal[key]; if (L2 && L2.at === at) L2.state = "sent";
-        S.twV = (S.twV || 0) + 1; softRender();
-      }, function (e) {
-        var L2 = S.stLocal[key]; if (L2 && L2.at === at) S.stLocal[key] = { state: "fail", err: (e && e.code) || "연결" };
-        render();
+      if (!p.op) return stNone(key, "정본을 다시 읽어 보니 — " + (p.stop || p.why || "맞출 게 없어요"));
+      var chg = TSET.recheck(op, p.op);
+      if (chg) return stNone(key, chg);
+      var old = TSET.stale(stDoc(t), S.pw && S.pw.at);
+      if (old) return stNone(key, old);
+      return (p.op === "완료" ? stOpsFresh() : Promise.resolve([])).then(function (items) {
+        if (!mine()) return;
+        var ow = p.op === "완료" ? TSET.opsWhy(items, x.name || t.title) : "";
+        if (ow) return stNone(key, ow);
+        var at = new Date().toISOString(), doc = TSET.doc({ task: x.name || t.title, raw: x.status, op: p.op, N: (x.crit || []).length, why: p.why, at: at });
+        S.stLocal[key] = { state: "send", at: at, t0: at0 };
+        return S.db.collection("taskwork").doc(TSET.idOf(key)).set(doc).then(function () {
+          var L2 = S.stLocal[key]; if (L2 && L2.at === at) L2.state = "sent";
+          S.twV = (S.twV || 0) + 1; softRender();
+        }, function (e) {
+          var L2 = S.stLocal[key]; if (L2 && L2.at === at) S.stLocal[key] = { state: "fail", err: (e && e.code) || "연결" };
+          render();
+        });
       });
-    });
+    }).then(null, function (e) { if (mine()) stNone(key, "처리함을 준비하다 멈췄어요 (" + ((e && e.message) || "오류") + ") — 보내지 않았어요"); });
   }
   /* 🔄 맞출 일 — 열린 일 중 처리함이 필요하거나 · 보낸 결과를 기다리거나 · 반영 대기가 늦은 것 (프로젝트 탭 「모든 태스크」 위 · 숨기지 않고 모아 보기만) */
   function stList() {
-    return tasksAll().filter(function (t) { var v = stView(t); return (stPlan(t).op && !v.recent) || (v.k && v.k !== "ok" && v.k !== "same") || stLag(t); });
+    return tasksAll().filter(function (t) { var p = stPlan(t), v = stView(t); return (p.op && !(v.recent && (!v.op || v.op === p.op))) || (p.wait && p.stop) || (v.k && v.k !== "ok" && v.k !== "same") || stLag(t); });
+  }
+  /* 목록(tasksAll)에 없는 일의 오래된 반영 대기 · 처리함 문서 — 노트가 없어져 목록에서 빠져도 까닭은 보이게 */
+  function stOrphans() {
+    var tw = S.tw || {}, seen = {}, out = [];
+    Object.keys(tw).forEach(function (id) {
+      var d = tw[id], k = d && d.synced === false && tkey(d.task);
+      if (!k || seen[k] || taskByKey(k)) return;
+      var tx = d.kind === "settle" ? (function () { var v = TSET.state(d, null, Date.now(), stBeat()); return v.k === "late" || v.k === "stop" ? v.tx : ""; })() : stLagOf(k);
+      if (!tx) return;
+      seen[k] = 1; out.push({ name: k, tx: tx });
+    });
+    return out;
   }
   function stCard() {
     pwLoad();   /* 칸 목록 · 정본 상태 — 5분 안에 읽었으면 다시 안 읽음 */
-    var L = stList();
-    if (!L.length) return "";
+    var L = stList(), O = stOrphans();
+    if (!L.length && !O.length) return "";
     var rows = L.slice(0, 12).map(function (t) { return '<li class="st-row"><a href="#work/tasks/' + esc(encodeURIComponent(t.title)) + '"><b>' + esc(noT(t.title)) + "</b></a> " + muted(esc(tgWhere(t))) + "<br>" + stBox(t) + "</li>"; }).join("");
-    return '<section class="card st-card" aria-label="노트와 맞출 일"><p><b>🔄 노트와 맞출 일 ' + L.length + "개</b></p>" +
+    rows += O.slice(0, 6).map(function (o) { return '<li class="st-row st-orphan"><b>' + esc(noT(o.name)) + "</b> " + muted("목록에 없는 일") + '<br><span class="tb-settle sv-late" role="status"><span class="small tb-stv">⚠️ ' + esc(o.tx) + "</span></span></li>"; }).join("");
+    var n = L.length + O.length;
+    return '<section class="card st-card" aria-label="노트와 맞출 일"><p><b>🔄 노트와 맞출 일 ' + n + "개</b></p>" +
       '<p class="small muted">앱에서 체크 · 진행한 것이 태스크 노트 상태와 다른 일이에요. 결과를 확인했으면 「처리함」 — 맥이 노트와 대조한 뒤에만 맞추고, 안 되면 까닭을 보여 줘요. 저절로 끝내지 않아요.</p>' +
       '<ul class="st-list">' + rows + "</ul>" + (L.length > 12 ? '<p class="small muted">그 밖 ' + (L.length - 12) + "개 — 아래 「마무리 확인」 거르기로 보세요</p>" : "") + "</section>";
   }
@@ -1704,7 +1770,7 @@
       return true;
     }
     if (act === "tkholdkeep") { setHoldKeep(t.getAttribute("data-k"), t.getAttribute("data-v") !== "undo"); return true; }
-    if (act === "tksettle") { if (!t.disabled) stGo(t.getAttribute("data-k")); return true; }   /* 🔄 처리함 — 정본 다시 읽고 노트와 대조해 맞추기 */
+    if (act === "tksettle") { if (!t.disabled) stGo(t.getAttribute("data-k"), t.getAttribute("data-op") || ""); return true; }   /* 🔄 처리함 — 정본 다시 읽고 노트와 대조해 맞추기 */
     if (act === "tkcrit") { if (!t.disabled) { var cb = t.getAttribute("data-b"); hcToggle(t.getAttribute("data-k"), /^\d+$/.test(cb || "") ? +cb : null, t.getAttribute("aria-label")); } return true; }   /* 완료 기준 한 칸 — 그 칸 전용 문서만 */
     if (act === "tkrow") {   /* 한 줄 열기 · 닫기 — 다시 그리지 않고 그 줄만, 연 것은 이 창에 남김 */
       var rk = t.getAttribute("data-k"), ron = !tkOpenOf(rk); S.tkOpen = S.tkOpen || {}; if (ron) S.tkOpen[rk] = true; else delete S.tkOpen[rk];

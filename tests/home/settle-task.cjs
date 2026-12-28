@@ -2,10 +2,12 @@
 /* 🔄 처리함(src/task-settle.js TSET) 회귀 — 꾸민 자료만, 브라우저 · 바깥 연결 없음.
    1 무엇을 맞출까: 기준 다 체크 → 완료 · 일부 체크 + 할일 → 진행 · 끝 · 기준 없음 · 남은 기준은 완료 아님
    2 막기: 보류 · 결재 대기(업무 판 review · running · ask) · 잠긴 광고 과 — 단추 없이 까닭만(진행은 업무 판이 막지 않음)
-   3 보낼 문서 꼴 = 맥 task_sync.py 계약(kind settle · expect{status, crit(완료만)} · steps 칸 번호만 · synced:false)
+   3 보낼 문서 꼴 = 맥 task_sync.py 계약(kind settle · expect{status, crit} · steps 늘 비움(반영 전 체크를 베끼지 않음) · synced:false)
    4 화면 상태: 보내는 중 · 대조 중 · 3분 넘음(맥 소식 없음 / 있음) · 됨 · 이미 그 상태 · 멈춤(까닭) · 보내기 실패 · 옛 결과는 안 믿음
    5 다른 앱 반영 대기가 15분 넘으면 까닭(맥이 적은 「노트 없음」 먼저)
    6 조립한 홈에 TSET · 처리함 단추 · 맞출 일 칸이 들어 있음(정적 확인)
+   7 (검수 뒤) 반영 전 체크 · 상태 → 기다림 · 보관 노트 막음 · 업무판 결재 대기(review · running · ask · flow 내 결정)와 못 읽음 — 이름 정확히
+   8 (검수 뒤) 누른 동작과 다시 셈한 동작이 다르면 안 보냄(진행 → 완료 절대) · 맞춘 뒤 옛 사본이면 기다림 · 「방금 맞춤」은 같은 동작만
    돌리기: python3 build.py && node tests/home/settle-task.cjs */
 "use strict";
 const path = require("path"), fs = require("fs");
@@ -43,13 +45,13 @@ t("2 보류 · 결재 대기 · 잠긴 과 — 단추 없이 까닭(진행은 �
 });
 
 t("3 보낼 문서 꼴 — 맥 task_sync 계약", () => {
-  const d = T.doc({ task: "모솔 편집", raw: "할일", op: "완료", N: 3, why: "완료 기준 3/3", steps: [0, "2", "x", null], at: "2026-12-28T14:00:00.000Z" });
+  const d = T.doc({ task: "모솔 편집", raw: "할일", op: "완료", N: 3, why: "완료 기준 3/3", steps: [0, "2"], at: "2026-12-28T14:00:00.000Z" });
   eq(Object.keys(d).sort(), ["expect", "from", "kind", "log", "status", "steps", "synced", "task", "updatedAt"], "칸");
   eq([d.task, d.kind, d.status, d.synced, d.updatedAt], ["모솔 편집", "settle", "완료", false, "2026-12-28T14:00:00.000Z"], "값");
   eq(d.expect, { status: "할일", crit: 3 }, "읽은 상태 + 칸 수");
-  eq(d.steps, { 0: true, 2: true }, "칸 번호만");
+  eq(d.steps, {}, "반영 전 체크는 넘겨도 안 실음");
   ok(/^처리함 — 완료 기준 3\/3 → 「완료」$/.test(d.log[0].text) && d.log[0].at === d.updatedAt, "로그 한 줄");
-  eq(T.doc({ task: "a", raw: "할일", op: "진행", N: 3, why: "x" }).expect, { status: "할일" }, "진행은 칸 수 대조 없음");
+  eq(T.doc({ task: "a", raw: "할일", op: "진행", N: 3, why: "x" }).expect, { status: "할일", crit: 3 }, "진행도 칸 수 대조");
   eq(T.idOf("모솔 편집"), T.idOf("모솔 편집"), "같은 태스크 같은 문서");
   ok(T.idOf("a") !== T.idOf("b") && /^st[0-9a-z]+$/.test(T.idOf("a")), "문서 번호 꼴");
 });
@@ -96,6 +98,35 @@ t("6 조립한 홈 — TSET · 처리함 단추 · 맞출 일 칸 · 업무진�
   ok(h.indexOf("처리함 — 이 줄 끝") > 0 && h.indexOf("이 줄 처리함 대기") > 0, "업무진행 줄");
   ok(h.indexOf('collection("taskwork").doc(TSET.idOf(key)).set(doc)') > 0, "처리함 문서 쓰기");
   ok(h.indexOf("root.TSET = api") < h.indexOf("function stGo("), "TSET 이 쓰는 곳보다 먼저");
+});
+
+t("7 반영 전 · 보관 · 업무판 결재 대기 — 단추 없이 까닭", () => {
+  const w = T.plan({ st: "todo", raw: "할일", n: 1, N: 2, pend: "앱에서 바꾼 완료 기준 1칸이 아직 노트에 반영 전이에요" });
+  ok(!w.op && w.wait && /반영 전이에요 — 맥이 노트에 넣은 뒤 다시 셈해요/.test(w.stop), "반영 전 체크 " + JSON.stringify(w));
+  const w2 = T.plan({ st: "todo", raw: "할일", n: 0, N: 2, pend: "x" });
+  ok(!w2.op && w2.wait, "정본 셈으로는 맞출 게 없어도 반영 전이면 기다림 (화면이 정함)");
+  const a = T.plan({ st: "doing", raw: "진행", n: 2, N: 2, arch: true });
+  ok(!a.op && /보관된 노트/.test(a.stop), "보관 " + JSON.stringify(a));
+  ok(!T.plan({ st: "hold", raw: "보류", n: 1, N: 2, pend: "x" }).wait, "보류가 기다림보다 먼저");
+  for (const x of [{ state: "review" }, { state: "running" }, { state: "ready", ask: { kind: "decide" } }, { state: "ready", flow: { kind: "security" } }, { state: "waiting", flow: { kind: "direction" } }])
+    ok(/^결재 대기 — /.test(T.opsWhy([{ kind: "task", title: "T-모솔  편집", state: "ready" }, Object.assign({ kind: "task", title: "모솔 편집" }, x)], "모솔 편집")), "업무판 " + JSON.stringify(x));
+  eq(T.opsWhy([{ kind: "task", title: "모솔 편집 2", state: "review" }, { kind: "course", title: "모솔 편집", state: "review" }, { kind: "task", title: "모솔 편집", state: "ready", flow: { kind: "wait" } }], "모솔 편집"), "", "이름이 다르거나 태스크가 아니거나 막힘이 아니면 통과(부분 일치 없음)");
+  ok(/다시 읽지 못해/.test(T.opsWhy(null, "모솔 편집")), "업무판을 못 읽으면 막음");
+  eq(T.opsWhy([], "a"), "", "빈 판은 통과");
+  ok(T.nameKey("T-모솔 편집".normalize("NFD")) === T.nameKey("모솔 편집"), "글자 조합만 다른 이름은 같음");
+  eq(T.plan({ st: "todo", raw: "할일", n: 1, N: 2, ops: { state: "review" } }).op, "진행", "진행은 업무판이 안 막음");
+});
+
+t("8 누른 동작 다시 확인 · 옛 사본 · 같은 동작만 가림", () => {
+  ok(/완료로 보내지 않아요/.test(T.recheck("진행", "완료")), "진행 → 완료 절대 안 보냄");
+  ok(/「완료」에서 「없음」/.test(T.recheck("완료", "")), "맞출 게 사라짐");
+  eq(T.recheck("완료", "완료"), "", "같으면 보냄");
+  const d = { kind: "settle", updatedAt: "u1", synced: true, res: { at: "u1", ok: true, now: "진행", doneAt: iso(60000) } };
+  ok(/아직 새로 올라오지 않았어요/.test(T.stale(d, iso(5 * 60000))), "맞춘 뒤 옛 사본");
+  eq(T.stale(d, iso(1000)), "", "맞춘 뒤 새 사본");
+  eq(T.stale(Object.assign({}, d, { res: Object.assign({}, d.res, { ok: false }) }), iso(5 * 60000)), "", "멈춘 결과는 기다리지 않음");
+  const v = T.state(d, null, NOW);
+  ok(v.recent && v.op === "진행", "됨 결과에 맞춘 동작 " + JSON.stringify(v));
 });
 
 console.log("\n" + pass + " 통과 · " + fail + " 실패");
