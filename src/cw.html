@@ -307,6 +307,32 @@ details.lg1>summary .t{color:var(--muted);font-size:12px;min-width:64px}details.
 .td-use h4 small{font-weight:400}
 .td-use .chips{display:flex;flex-wrap:wrap;gap:6px}
 .td-use select{font:inherit;font-size:16px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:0 8px}
+/* 🎛 템플릿 워크플로우 (cw-tpl.js tfPanel · 2026-12-28 — 드리미나 「이 템플릿 다시 만들기」 꼴: 왼쪽 내 조합 + 오른쪽 기존 카드 갤러리) */
+.tpl-wrap.tf-on{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+.tf-on .tpl-main .tpl-lyrow{display:flex;flex-wrap:nowrap;overflow-x:auto}
+.tf{position:sticky;top:calc(var(--hh,56px) + 8px);max-height:calc(100vh - var(--hh,56px) - 16px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);min-width:0}
+.tf-hd{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.tf-hd h3{margin:0;font-size:17px}
+.tf h4{margin:8px 0 0;font-size:14px}.tf h4 small{font-weight:400}
+.tf p{margin:0}
+.tf-slot{display:flex;gap:6px;align-items:stretch;min-width:0}
+.tf-sb{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:6px 10px;min-height:56px;cursor:pointer}
+.tf-sb>span:last-child{display:flex;flex-direction:column;min-width:0}.tf-sb small{font-size:12px;color:var(--muted)}.tf-sb b{font-size:14px;overflow-wrap:anywhere}
+.tf-slot.on .tf-sb{border:2px solid var(--accent)}
+.tf-pic{flex:none;width:44px;height:44px;border-radius:8px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;font-size:18px}.tf-pic img{width:100%;height:100%;object-fit:cover;display:block}
+.tf-rec{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface)}
+.tf-rec ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}.tf-rec li{display:flex;flex-direction:column;gap:2px}.tf-rec li .btn{align-self:flex-start;text-align:left}.tf-rec small{font-size:12px}
+.tf-part{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:0 10px}
+.tf-part summary{min-height:44px;display:flex;gap:8px;align-items:center;cursor:pointer}.tf-part[open]{padding-bottom:10px}.tf-part[open]>*:not(summary){margin-top:6px}
+.tf textarea,.tf-new input{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);padding:8px 10px;box-sizing:border-box;resize:vertical}
+.tf-add{align-items:center}.tf-new{display:flex;gap:6px;flex:1 1 200px;min-width:0}.tf-new input{flex:1;min-width:0}
+.tf-prev{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;line-height:1.5;margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);max-height:280px;overflow:auto}
+.tf-now{margin:0;padding:8px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.tf-tabs{display:none;gap:8px}.tf-tabs .btn{flex:1}.tf-tabs .btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tcw{display:flex;flex-direction:column;gap:6px;min-width:0}.tcw .tcard{flex:1}
+.tcw.no .tcard{opacity:.55}.tcw.used .tcard{border:2px solid var(--accent)}
+.tc-used{font-size:12px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.tc-put{width:100%;white-space:normal}.tc-put[disabled]{opacity:.5;cursor:default}
+@media (max-width:1179px){.tpl-wrap.tf-on{grid-template-columns:minmax(0,1fr)}.tf-tabs{display:flex;margin:8px 0}.tf{position:static;max-height:none}.tf-on[data-pane="gal"] .tf{display:none}.tf-on[data-pane="flow"] .tpl-main{display:none}}
 .td-rec{margin:0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px}
 .td-rec small{flex:1 1 100%;color:var(--muted);font-size:13px}
 .td-say{margin:4px 0 0;font-weight:600}

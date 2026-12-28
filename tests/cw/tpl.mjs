@@ -214,6 +214,105 @@ await test("1280 7 media 가 빈 영상 카드 — 카드 · 맞는 목록 · �
   noErrors();
 });
 
+/* 🎛 템플릿 워크플로우 (2026-12-28 동욱 「힉스필드나 드리미처럼 워크플로우로 … 대본이든 연출이든 각 카테고리별 추천별 등등으로 내가 지정해서 넣으면 그 템플릿과 소재등이 결합해서 결과물이 되게」) */
+const typeIn = (sel, v) => ev(`(() => { const x = document.querySelector(${JSON.stringify(sel)}); x.focus(); x.value = ${JSON.stringify(v)}; x.dispatchEvent(new Event("input", { bubbles: true })); x.blur(); return true; })()`);
+const prev = () => ev(`(document.getElementById("tf-prev") || {}).textContent || ""`);
+const click = sel => ev(`(() => { const x = document.querySelector(${JSON.stringify(sel)}); if (!x) throw new Error("없음: " + ${JSON.stringify(sel)}); x.click(); return true; })()`);
+
+await test("1280 8 워크플로우 — 전체 📝 · 🎬 · 💡 추천 · 구간 📝 🎬 · 지시 · 소재 → 결과 미리보기 → 문안만 채움", async () => {
+  await open(W("유튜브"), 1280);
+  await waitFor(`document.querySelector(".tf [data-tfslot='all-script'][aria-pressed='true']")`, 10000, "내 조합 칸 (전체 📝 고르는 중)");
+  ok(await ev(`!document.querySelector(".tpl-side")`), "워크플로우일 땐 왼쪽 분류 대신 내 조합");
+  ok(!(await ev(`document.querySelector('.tcw:has(.tcard[href$="/s/a3"]) [data-tfput]').disabled === false`)), "대본 층 없는 a3 는 📝 칸에 못 넣음");
+  await click('.tcw:has(.tcard[href$="/s/a2"]) [data-tfput]');
+  await waitFor(`/담백한 대본 흐름/.test(document.querySelector("[data-tfslot='all-script']").textContent)`, 3000, "전체 📝 에 a2");
+  ok(/✓ 전체 📝/.test(await ev(`document.querySelector('.tcw:has(.tcard[href$="/s/a2"]) .tc-used').textContent`)), "카드에 넣은 곳 표시");
+  await click("[data-tfslot='all-story']");
+  await waitFor(`document.querySelector(".tf-rec") && /전체 · 🎬 연출/.test(document.querySelector(".tf-rec").textContent)`, 3000, "🎬 칸 추천");
+  const rec = await ev(`document.querySelector(".tf-rec").innerText`);
+  ok(/같이 고른 템플릿과 같은 유형\(후기·비교\)/.test(rec), "추천 왜: " + rec);
+  await click('.tf-rec [data-tfput="a3"]');
+  await waitFor(`/비교 연출/.test(document.querySelector("[data-tfslot='all-story']").textContent)`, 3000, "전체 🎬 에 a3");
+  await click('[data-tfadd="훅"]');
+  await waitFor(`document.querySelector(".tf-part[open] [data-tfslot='p0-script'][aria-pressed='true']")`, 3000, "훅 구간 펼침 · 📝 칸");
+  await click('.tcw:has(.tcard[href$="/s/a1"]) [data-tfput]');
+  await waitFor(`/노란 자막 리뷰/.test(document.querySelector("[data-tfslot='p0-story']").textContent)`, 3000, "대본+연출 템플릿은 🎬 칸에도 같이");
+  await typeIn('.tf-part [data-tfin="say"]', "질문 한 줄로 시작");
+  await typeIn('.tf-part [data-tfin="dir"]', "손 클로즈업 3초");
+  await typeIn('.tf > [data-tfin="mat"]', "꾸민 소재 숫자 37%");
+  await typeIn('.tf > [data-tfin="prompt"]', "말투는 담백하게");
+  const p = await prev();
+  ok(/영상 전체: 📝 대본은 「담백한 대본 흐름」 템플릿의 대본 흐름\(훅 → 정리\) · 🎬 연출은 「비교 연출 \(연출만\)」 템플릿의 🎥 장면 연출 · 💬 자막/.test(p), "전체: " + p);
+  ok(/「훅」: 📝 대본은 「노란 자막 리뷰 \(대본\+연출\)」.*🎬 연출은 「노란 자막 리뷰 \(대본\+연출\)」.*빌려 쓸 것: 손으로 먼저 보여 주기 · 대본 지시: 질문 한 줄로 시작 · 연출 지시: 손 클로즈업 3초/.test(p), "구간: " + p);
+  ok(/📚 쓸 소재: 꾸민 소재 숫자 37%/.test(p) && /✍️ 추가 지시: 말투는 담백하게/.test(p), "소재 · 지시: " + p);
+  await click('.tf-tabs [data-tfpane="flow"]');   // 넓은 화면엔 탭이 안 보여도 상태만 바뀜 — 다시 그려도 글이 그대로인지
+  ok((await ev(`document.querySelector('.tf-part [data-tfin="say"]').value`)) === "질문 한 줄로 시작", "다시 그려도 쓴 지시 그대로");
+  await click("[data-tffill]");
+  await waitFor(`location.hash.indexOf("#w/t1/w1") === 0 && /템플릿 창고의 아래 조합/.test((document.getElementById("talk-in") || {}).value || "")`, 6000, "같이 하기 칸");
+  const v = await talkIn();
+  ok(v.trim() === p.trim(), "채운 문안 = 미리보기");
+  ok((await sent()) === 0, "보내지 않음");
+  noErrors();
+});
+
+await test("1280 9 같이 하기 칸에 쓰던 글 — 묻고 뒤에 이어 붙임 · 취소하면 채우지 않음 (바로 쓰기도)", async () => {
+  await open("/brainy-today/cw/index.html#w/t1/w1", 1280);
+  await waitFor(`document.getElementById("talk-in")`, 10000, "같이 하기 칸");
+  await typeIn("#talk-in", "내가 직접 쓴 글 한 줄");
+  await ev(`location.hash = "#tpl/w/t1/w1/" + encodeURIComponent("유튜브"); true`);
+  await waitFor(`document.querySelector('.tcw:has(.tcard[href$="/s/a2"]) [data-tfput]')`, 6000, "창고");
+  await click('.tcw:has(.tcard[href$="/s/a2"]) [data-tfput]');
+  await ev(`window.__ask = 0; window.confirm = () => { window.__ask++; return false; }; true`);
+  await click("[data-tffill]"); await sleep(300);
+  ok((await ev(`location.hash`)).indexOf("#tpl") === 0 && (await ev(`window.__ask`)) === 1, "취소하면 창고에 그대로");
+  await ev(`window.confirm = () => true; true`);
+  await click("[data-tffill]");
+  await waitFor(`location.hash.indexOf("#w/t1/w1") === 0 && /템플릿 창고의 아래 조합/.test((document.getElementById("talk-in") || {}).value || "")`, 6000, "이어 붙임");
+  const v = await talkIn();
+  ok(v.indexOf("내가 직접 쓴 글 한 줄") === 0 && /담백한 대본 흐름/.test(v), "쓰던 글 + 문안: " + v.slice(0, 120));
+  await ev(`location.hash = "#tpl/w/t1/w1/" + encodeURIComponent("유튜브") + "/s/a5"; true`);
+  await waitFor(`document.querySelector(".tpl-box [data-tpluse]")`, 6000, "썸네일 바로 쓰기");
+  await click(".tpl-box [data-tpluse]");
+  await waitFor(`location.hash.indexOf("#w/t1/w1") === 0 && /광고 썸네일/.test((document.getElementById("talk-in") || {}).value || "")`, 6000, "바로 쓰기도 이어 붙임");
+  ok((await talkIn()).indexOf("내가 직접 쓴 글 한 줄") === 0, "바로 쓰기도 쓰던 글 보존");
+  ok((await sent()) === 0, "보내지 않음");
+  noErrors();
+});
+
+await test("1280 10 자세히 창 「＋ 넣기」 → 갤러리로 · 글 채널 · 창고만 열면 워크플로우 없음", async () => {
+  await open(W("유튜브") + "/s/a1", 1280);
+  await waitFor(`document.querySelector('.tpl-box [data-tfput="a1"]')`, 10000, "자세히 넣기");
+  ok(await ev(`!!document.querySelector(".tpl-box [data-tpluo]")`), "기존 ▶ 바로 쓰기도 그대로");
+  await click('.tpl-box [data-tfput="a1"]');
+  await waitFor(`!document.querySelector(".tpl-box") && /노란 자막 리뷰/.test(document.querySelector("[data-tfslot='all-script']").textContent) && /노란 자막 리뷰/.test(document.querySelector("[data-tfslot='all-story']").textContent)`, 4000, "넣고 갤러리로");
+  await open(W("쓰레드"), 1280, false);
+  await waitFor(`document.querySelector(".tpl-list .tcard")`, 8000, "쓰레드 창고");
+  ok(await ev(`!document.querySelector(".tf") && !!document.querySelector(".tpl-side")`), "글 채널은 워크플로우 없음");
+  await open("/brainy-today/cw/index.html#tpl", 1280, false);
+  await waitFor(`document.querySelector(".tpl-list .tcard")`, 8000, "창고");
+  ok(await ev(`!document.querySelector(".tf") && !document.querySelector(".tcw")`), "편 없이 연 창고는 예전 그대로");
+  noErrors();
+});
+
+await test("390 11 폰 — 「🧩 내 조합 / 🖼 템플릿 고르기」 두 칸 · 넘침 없음 · 단추 44px", async () => {
+  await open(W("유튜브"), 390);
+  await waitFor(`document.querySelector(".tf-tabs")`, 10000, "두 칸 단추");
+  const vis = () => ev(`({ tf: !!(document.querySelector(".tf") || {}).offsetParent, gal: !!(document.querySelector(".tpl-main") || {}).offsetParent })`);
+  let s = await vis(); ok(!s.tf && s.gal, "처음엔 템플릿 고르기: " + JSON.stringify(s));
+  await click('.tcw:has(.tcard[href$="/s/a1"]) [data-tfput]');
+  await waitFor(`/내 조합 \\(2\\)/.test(document.querySelector('[data-tfpane="flow"]').textContent)`, 3000, "넣은 칸 수");
+  await click('[data-tfpane="flow"]');
+  s = await vis(); ok(s.tf && !s.gal, "내 조합: " + JSON.stringify(s));
+  const wd = await ev(`(() => { const small = [...document.querySelectorAll(".tf button, .tf a.btn, .tf textarea, .tf input, .tf-tabs button")].filter(e => e.offsetParent && e.getBoundingClientRect().height < 44).map(e => (e.textContent || e.placeholder).trim().slice(0, 20));
+    return { sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth, small }; })()`);
+  ok(wd.sw <= wd.W, "가로 넘침 " + JSON.stringify(wd)); ok(!wd.small.length, "44px 아래: " + wd.small.join(" / "));
+  if (process.env.SHOT) writeFileSync(`${process.env.SHOT}/cw-flow-390.png`, Buffer.from((await P.send("Page.captureScreenshot", {})).data, "base64"));
+  await click("[data-tfslot='all-story']");
+  s = await vis(); ok(!s.tf && s.gal, "칸을 고르면 템플릿 고르기로: " + JSON.stringify(s));
+  ok(/고르는 칸 전체 · 🎬 연출/.test(await ev(`document.querySelector(".tf-now").textContent`)), "고르는 칸 표시");
+  noErrors();
+});
+
 server.close(); chrome.close && chrome.close();
 const bad = results.filter(r => r[1] !== "통과");
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
