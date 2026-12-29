@@ -43,6 +43,7 @@ ok(() => { assert.equal(JSON.stringify(K.propose(K.sortTurns(T)).map(o => o.kind
   assert.match(K.propose({ rep: [], once: [], cancel: ["취소"], neg: [] })[0].why, /취소/); });
 ok(() => { for (const [content,k] of [["이번만 수정","wait"],["새 업무스킬 만들어","new"],["취소","wait"]]) assert.equal(K.propose(K.sortTurns([...T, {role:"user",content}]))[0].kind,k); });
 ok(() => assert.equal(K.sortTurns([{role:"user",content:"계속 해줘"}]).rep.length,0));
+ok(() => { const x = {key: "abcdefghijklmno-가-a"}; assert.match(K.oldKey(cA, x, "check"), /abcdefghijklmno--h/); });
 // 6 기본 대화 고르기 — 새 키 먼저 · 없고 예전 방이 단 하나면 그 방 · 여럿이면 새 키(예전 방은 따로 열기) · 다른 강의/칸 것은 안 고름
 const OTHER = ["lec-b-wk-p1-skill", "lec-a-wk-p2-skill", "lec-a-wk-p2-job", "lec-b-wk-p1-job", "lec-a-wk-p1-x-skill"];
 ok(() => { const pk = k => ({ ...K.pick(cA, x1, k) });

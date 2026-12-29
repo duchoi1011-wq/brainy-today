@@ -91,6 +91,14 @@ class T(unittest.TestCase):
         self.assertEqual(av.merge(ex, [("aaaaaaaaaa", "2026-12-29")]), ex)   # 얕은 복제의 다른 날짜
         self.assertEqual(len(av.merge(ex, [("aaaaaaaaaa", "2026-11-01"), ("bbbbbbbbbb", "2026-11-03")])), 2)
 
+    def test_rebased_dates_and_restore(self):
+        seq = [(c * 10, "2026-12-02") for c in "abc"]
+        old = av.merge([], seq)
+        revised = [(v, "2026-12-03") for v, _ in seq]
+        self.assertEqual(av.merge(old, revised), old)
+        self.assertEqual(len(av.merge(old, revised + seq[:1])), 4)
+        self.assertEqual(av.merge(old, revised + seq[:1])[-1]["version"], "a"*10)
+
     def test_notes_safe(self):
         self.assertEqual(av.safe_note("  새 대화 단추 위치 정리 "), "새 대화 단추 위치 정리")
         for bad in ("/" + "Users/x/a", "<script>", "https://x.y", "a@" + "b.co", "~/Desktop"):

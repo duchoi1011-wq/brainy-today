@@ -78,14 +78,17 @@ def git_history(root, app):
 
 
 def merge(existing, found):
-    """기존 기록 뒤에 새 판만 붙인다. 이미 있는 (판, 날짜) 와 바로 앞과 같은 판은 건너뛴다 — 지우거나 고치지 않는다."""
+    """날짜가 바뀐 과거 판은 건너뛰고 마지막 기록 이후의 변화만 붙인다. 이전 판으로 복구한 경우도 보존한다."""
     out = [dict(e) for e in existing]
-    keys = {(e.get("version"), e.get("date")) for e in out}
+    if out and found:
+        anchor = out[-1]["version"]
+        i = next((i for i in range(len(found)-1, -1, -1) if found[i][0] == anchor), None)
+        # 이력이 잘린 사본에서는 확인 가능한 현재 판만 추가한다.
+        found = found[i+1:] if i is not None else found[-1:]
     for v, d in found:
-        if (v, d) in keys or (out and out[-1].get("version") == v):
+        if out and out[-1]["version"] == v:
             continue
         out.append({"version": v, "date": d, "prev": out[-1]["version"] if out else None})
-        keys.add((v, d))
     return out
 
 

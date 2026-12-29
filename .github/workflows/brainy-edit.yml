@@ -99,10 +99,10 @@ jobs:
           git config user.name "Brainy 앱 고치기"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -q -F "$RUNNER_TEMP/msg.txt"
+          git diff --stat HEAD~1 HEAD | tail -1
           # 커밋된 앱 판만 기록한다. 나머지 빌드 결과는 기존 허용 범위를 유지한다.
           git restore --worktree -- '*/version.txt'
-          python3 -B tools/app_versions.py
+          python3 -IB tools/app_versions.py
           git add -- versions/history.json versions/index.html
           if ! git diff --cached --quiet; then git commit -q -m "앱 판 기록"; fi
           git push -q origin "brainy-edit/$REQ_ID"
-          git diff --stat HEAD~1 HEAD | tail -1

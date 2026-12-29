@@ -86,7 +86,7 @@ jobs:
           for f in pathlib.Path(".").glob("*/version.txt"):
               v = f.read_text().strip()
               if not v.startswith("moved-to-"):
-                  assert ledger[f.parent.name][-1]["version"] == v, f
+                  assert ledger.get(f.parent.name) and ledger[f.parent.name][-1]["version"] == v, f"판 기록이 없거나 다릅니다 {f}"
           PY_END
 
       - name: ③ 홈 순수 node 시험

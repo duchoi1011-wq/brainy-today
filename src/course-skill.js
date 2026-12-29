@@ -21,7 +21,7 @@ const CRSK = (() => {
   function part(s){
     s = String(s == null ? "" : s); if (!s) return "";
     if (/^[a-z0-9][a-z0-9-]{0,39}$/.test(s) && !WKSEG.test(s)) return s;
-    const a = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 16).replace(/-$/, "").replace(/(^|-)wk(?=-|$)/g, "$1w");   // 자른 뒤에 wk 마디를 지운다
+    const a = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 16).replace(/(^|-)wk(?=-|$)/g, "$1w");   // 자른 뒤에 wk 마디를 지운다
     return (a ? a + "-" : "") + "h" + hid(s);
   }
   const base = (c, x) => { const ci = part(c && c.id), xi = part(x && x.key); return ci && xi ? ci + "-wk-" + xi : null; };

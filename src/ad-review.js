@@ -282,8 +282,8 @@
     else if (d.matches("details.adrm-sep")) { var id = d.getAttribute("data-adrm-sep"); (GOAL[id] = GOAL[id] || {}).sep = d.open; } }, true);
   /* 같은 일 키에 같은 줄은 한 번만 — 쓰던 초안 뒤에만 붙이고 보내지 않는다 */
   function adFillOnce(k, kind, line) {
-    var s = kind + "|" + line; if (LASTLINE[kind + ":" + k] === s) { adToast("같은 제안은 이미 붙였어요 — 입력칸을 봐요."); return; }
-    LASTLINE[kind + ":" + k] = s; WT.fill(k, line, { send: false, append: true });
+    // WT.fill은 입력칸에 남은 글과 대조한다. 전송·삭제한 뒤에는 같은 검수를 다시 요청할 수 있다.
+    WT.fill(k, line, { send: false, append: true });
   }
   function adRoomGo(t, rid, line, sig) {
     var k = ADRV.key(t.id, rid); if (!k) { adToast("이 과 번호로는 업무 대화를 열 수 없어요."); return; }

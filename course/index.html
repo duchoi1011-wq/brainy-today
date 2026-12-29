@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b9989b17b1"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=b9989b17b1"></script>
+<script>window.BRAINY_VERSION = "d3a2345f0a"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=d3a2345f0a"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -8149,7 +8149,7 @@ const CRSK = (() => {
   function part(s){
     s = String(s == null ? "" : s); if (!s) return "";
     if (/^[a-z0-9][a-z0-9-]{0,39}$/.test(s) && !WKSEG.test(s)) return s;
-    const a = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 16).replace(/-$/, "").replace(/(^|-)wk(?=-|$)/g, "$1w");   // 자른 뒤에 wk 마디를 지운다
+    const a = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 16).replace(/(^|-)wk(?=-|$)/g, "$1w");   // 자른 뒤에 wk 마디를 지운다
     return (a ? a + "-" : "") + "h" + hid(s);
   }
   const base = (c, x) => { const ci = part(c && c.id), xi = part(x && x.key); return ci && xi ? ci + "-wk-" + xi : null; };

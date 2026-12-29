@@ -199,6 +199,8 @@ await test(5, "🧭 다음 대화 — 접힌 한 줄 · 추천 · 담당 보조 
   const v2 = await ev(`document.getElementById("wt-in").value`);
   ok(v2.startsWith(v) && (v2.match(/\[기존 스킬 보완 제안 요청/g) || []).length === 1 && /\[이번 결과 검수 요청 — C3 과에서 바로/.test(v2.slice(v.length)), "검수 줄 · 같은 제안 한 번: " + v2.slice(v.length, v.length + 200));
   ok(await ev(`location.hash`) === "#book/C3" && await ev(`WT.cur()`) === "C3", "과에서 바로가 다른 방으로 감");
+  await ev(`document.getElementById("wt-in").value="";document.getElementById("wt-in").dispatchEvent(new Event("input"));document.querySelector("#wt [data-adrm-check]").click()`);
+  ok((await ev(`document.getElementById("wt-in").value`)).startsWith("[이번 결과 검수 요청"), "빈 입력칸에서 같은 검수를 다시 요청");
   await sleep(300); ok((await docOf("ad.talk/C3")).turns.length === n0, "제안이 보내짐");
 });
 
