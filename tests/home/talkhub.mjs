@@ -881,5 +881,26 @@ await test(23, "내 일 확정안 — 컴퓨터 3단 · 고치기 세 갈래(이
   } finally { PATCH = null; await size(1280); }
 });
 
+await test(24, "반복 검수는 한곳에서, 각 일은 원래 대화에서", async () => {
+  const name = "매주 대본 검수";
+  PATCH = { "pw.data/main": pwWith(d => {
+    d.tasks.push({ key: "loop1", name, project: "가 프로젝트 큰 방향", status: "진행", next: "다음 영상 확인", log: [] },
+      { key: "loop2", name: "매주 보류 대본 검수", project: "가 프로젝트 큰 방향", status: "보류", next: "", log: [] });
+  }) };
+  try {
+    for (const w of [320,390,1280]) {
+      await size(w); await hub();
+      await waitFor('document.querySelector("#th-loop .th-lpgo")',5000,"검수 대화");
+      const box = await text("#th-loop");
+      ok(box.includes(name) && !box.includes("매주 보류 대본 검수"), "보류 제외 " + box.slice(0,120));
+      ok(await ev('document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector("#th-loop .th-lpgo").getBoundingClientRect().height>=44'), "화면 폭과 검수 버튼 "+w);
+      const chats = () => ev('Object.keys(__fakeDocs()).filter(k=>k.includes(".talk/")).sort().join("|")');
+      const before = await chats();
+      await click("#th-loop .th-lpgo"); await waitFor('WT.cur()==="pw.talk/loop1" && document.querySelector("#th-room #wt-in")',6000,"같은 업무 대화");
+      ok((await chats())===before, "열기만으로 문서가 생겼어요");
+    }
+  } finally { PATCH=null; await size(1280); }
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과")); console.log(`\n${results.length - bad.length}/${results.length} 통과`); process.exit(bad.length ? 1 : 0);

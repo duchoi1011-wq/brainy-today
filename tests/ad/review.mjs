@@ -8,7 +8,9 @@
    5 🧭 다음 대화 — 접힘 한 줄 · 추천 방 · 담당 보조 · 후보 스킬 단정 안 함 · 애매하면 후보만 · 기존 스킬 보완은 입력칸에만
    6 새 업무 대화 — 열기만으로 문서 없음 · 쓰던 글 뒤 한 줄 · 과/방 초안 따로 보존 · 대화 전환 · 다시 열기 · 첫 직접 전송 때만 문서 · 규칙에 목표
    7 업무 대화의 판단 → 내 검수 · 방의 승인 블록은 단추 없이 원래 과로 · 세부 → 상위 재검증(보내지 않음)
-   8 폰 320×640 · 390×844 · 1280 — 첫 행동 · 고른 검수 자리 보임 · 가로 넘침 없음 · 누를 곳 44 */
+   8 폰 320×640 · 390×844 · 1280 — 첫 행동 · 고른 검수 자리 보임 · 가로 넘침 없음 · 누를 곳 44
+   10 🎯 업무스킬 — 이번 결과 검수 · 기존 스킬 보완은 원래 과에서 바로 · 같은 과 업무방이 있으면 바로가기가 맨 앞 · 다른 업무방은 접힌 칸(별도 산출물 · 독립 검수 기준)
+      · 업무방 안 보완 제안은 그 방 초안 뒤에만(같은 일 키) · 열기 · 붙이기만으로 문서 없음 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -176,6 +178,9 @@ await test(5, "🧭 다음 대화 — 접힌 한 줄 · 추천 · 담당 보조 
   const box = await text("#wt .adrm-in");
   ok(/course-practice\(실습 절차\) — 후보일 뿐/.test(box), "후보 스킬 단정: " + box.slice(0, 200));
   ok(/기존 방에서 이어 쓰기/.test(box) && /이 과의 업무 대화/.test(box), "기존 방 먼저");
+  ok(/^기존 업무방 바로가기/.test(await text("#wt .adrm summary b")), "요약이 바로가기 먼저: " + await text("#wt .adrm summary b"));
+  ok(await ev(`(() => { const b = document.querySelector("#wt .adrm-here .btn"); return b && b.matches("a.primary[data-adrm-go]") && b.getAttribute("href") === "#book/C2/wk/lead"; })()`), "기존 업무방 바로가기가 맨 앞이 아님");
+  ok(!(await ev(`document.querySelector("#wt .adrm-sep").open`)) && await ev(`!!document.querySelector("#wt .adrm-sep [data-adrm-open]") && !document.querySelector("#wt .adrm-here [data-adrm-open]")`), "다른 업무방 열기가 접힌 칸 밖");
   ok(/사업 「상품 A」 한정/.test(box), "범위");
   await go("#book/C7"); await waitFor(`WT.cur() === "C7" && document.querySelector("#wt .adrm")`, 6000, "C7");
   ok(/추천 보류 — 단서 부족/.test(await text("#wt .adrm summary")) && !(await ev(`!!document.querySelector("#wt [data-adrm-open]")`)), "단서 없는 과에 방을 단정");
@@ -189,6 +194,11 @@ await test(5, "🧭 다음 대화 — 접힌 한 줄 · 추천 · 담당 보조 
   await ev(`document.querySelector("#wt [data-adrm-skill]").click()`); await sleep(300);
   const v = await ev(`document.getElementById("wt-in").value`);
   ok(/^쓰던 글\n\n\[기존 스킬 보완 제안 요청 — 실제 스킬 파일은 바꾸지 말고 제안만\]/.test(v) && /marketing-campaign\(캠페인 기획\) — 있는지 · 내용은 맥에서 먼저 확인/.test(v) && /새 자료로 다시 시험/.test(v) && /내가 검수한 뒤에만/.test(v), "제안 줄: " + v.slice(0, 260));
+  ok(await ev(`(() => { const b = document.querySelector("#wt .adrm-here [data-adrm-check]"); return !!b && b.classList.contains("primary"); })()`), "업무방 없는 과는 이번 결과 검수가 대표");
+  await ev(`document.querySelector("#wt [data-adrm-check]").click()`); await sleep(250); await ev(`document.querySelector("#wt [data-adrm-skill]").click()`); await sleep(250);
+  const v2 = await ev(`document.getElementById("wt-in").value`);
+  ok(v2.startsWith(v) && (v2.match(/\[기존 스킬 보완 제안 요청/g) || []).length === 1 && /\[이번 결과 검수 요청 — C3 과에서 바로/.test(v2.slice(v.length)), "검수 줄 · 같은 제안 한 번: " + v2.slice(v.length, v.length + 200));
+  ok(await ev(`location.hash`) === "#book/C3" && await ev(`WT.cur()`) === "C3", "과에서 바로가 다른 방으로 감");
   await sleep(300); ok((await docOf("ad.talk/C3")).turns.length === n0, "제안이 보내짐");
 });
 
@@ -198,6 +208,10 @@ await test(6, "새 업무 대화 — 열기만으로 문서 없음 · 초안 따
   ok(/세부 · 전환 측정 · 개발팀/.test(await text("#wt .adrm summary")), "C1 추천: " + await text("#wt .adrm summary"));
   await ev(`(() => { const d = document.querySelector("#wt .adrm"); d.open = true; })()`); await sleep(120);
   await ev(`(() => { const i = document.querySelector('#wt [data-adrm-f="crit"]'); i.value = "태그 발화 1회 확인"; i.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(200);
+  ok(/^이 과에서 바로 · 세부 · 전환 측정/.test(await text("#wt .adrm summary b")), "업무방 없는 과 요약: " + await text("#wt .adrm summary b"));
+  ok(!(await ev(`document.querySelector("#wt .adrm-sep").open`)), "다른 업무방 칸이 처음부터 펼침");
+  await ev(`document.querySelector("#wt .adrm-sep summary").click()`); await sleep(200);
+  ok(await ev(`document.querySelector("#wt .adrm-sep").open`), "다른 업무방 칸이 안 펼침");
   ok(/새 업무 대화 열기/.test(await text("#wt [data-adrm-open]")), "새 방 단추");
   await ev(`document.querySelector("#wt [data-adrm-open]").click()`);
   await waitFor(`location.hash === "#book/C1/wk/conv" && WT.cur() === "wk-C1-conv"`, 6000, "새 업무 대화");
@@ -293,18 +307,28 @@ await test(8, "폰 320×640 · 390×844 · 1280 — 첫 행동 · 고른 자리 
   }
 });
 
-await test(10, "🎯 업무스킬 대화 — 과 머리 버튼 · 과 · 사업/매체 · 담당 · 누르면 선택기 펼침 · 새 업무 방식 설계 방 · 같은 제안 한 번 · 320 입력 보임", async () => {
+await test(10, "🎯 업무스킬 — 결과 검수 · 스킬 보완은 원래 과에서 바로 · 기존 업무방 바로가기 우선 · 다른 업무방은 접힘 · 방 안 보완은 그 방 초안 뒤 · 같은 제안 한 번 · 320", async () => {
   await size(1280); await open("#book/C1", `WT.cur() === "C1" && document.querySelector("#wt [data-adrm-top]")`);
   const top = await text("#wt .adrm-top");
-  ok(/업무스킬 대화 (열기|이어가기)/.test(top) && /C1 · 사업 「상품 A」 한정 \/ 공통 · 담당 개발팀/.test(top), "머리 한 줄: " + top);
+  ok(/업무스킬 대화 열기/.test(top) && /C1 · 사업 「상품 A」 한정 \/ 공통 · 담당 개발팀/.test(top), "머리 한 줄: " + top);
   ok(!(await ev(`document.querySelector("#wt .adrm").open`)), "처음부터 펼침");
+  const n0 = (await docs()).length, t0 = (await docOf("ad.talk/C1")).turns.length;
   await ev(`document.querySelector("#wt [data-adrm-top]").click()`); await sleep(300);
   ok(await ev(`document.querySelector("#wt .adrm").open`), "눌러도 안 펼침");
   ok(/이번 건 추천/.test(await text("#wt .adrm-it")) && /직접 골라요/.test(await text("#wt .adrm-it")), "근거 없는데 단정: " + await text("#wt .adrm-it"));
-  ok(await ev(`[...document.querySelectorAll('#wt [data-adrm-f="room"] option')].some(o => o.value === "new")`), "새 업무 방식 설계 방이 없음");
-  const n0 = (await docs()).length;
+  /* 업무방 없는 과 — 이 과에서 바로(검수가 대표) · 다른 업무방은 접힘 */
+  ok(await ev(`document.activeElement && document.activeElement.matches(".adrm-here [data-adrm-check].primary")`), "초점이 이 과에서 바로 검수가 아님");
+  ok(!(await ev(`!!document.querySelector("#wt .adrm-here [data-adrm-go]")`)) && !(await ev(`document.querySelector("#wt .adrm-sep").open`)), "업무방 없는데 바로가기 · 다른 방이 펼침");
+  await ev(`document.getElementById("wt-in").value = "과 초안"; document.getElementById("wt-in").dispatchEvent(new Event("input"))`);
+  await ev(`document.querySelector("#wt .adrm-here [data-adrm-check]").click()`); await sleep(200);
+  await ev(`document.querySelector("#wt .adrm-here [data-adrm-check]").click()`); await sleep(200);
+  const c1 = await ev(`document.getElementById("wt-in").value`);
+  ok(/^과 초안\n\n\[이번 결과 검수 요청 — C1 과에서 바로/.test(c1) && (c1.match(/이번 결과 검수 요청/g) || []).length === 1 && await ev(`WT.cur()`) === "C1", "과에서 바로 검수 줄: " + c1.slice(0, 160));
+  ok(await ev(`[...document.querySelectorAll('#wt .adrm-sep [data-adrm-f="room"] option')].some(o => o.value === "new")`), "새 업무 방식 설계 방이 없음");
+  /* 별도 산출물일 때만 — 접힌 칸에서 방을 골라 연다 */
   await ev(`(() => { const s = document.querySelector('#wt [data-adrm-f="room"]'); s.value = "new"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(250);
-  await ev(`document.querySelector("#wt [data-adrm-open]").click()`);
+  ok(await ev(`document.querySelector("#wt .adrm-sep").open`), "방을 고르면 다른 업무방 칸이 접힘");
+  await ev(`document.querySelector("#wt .adrm-sep [data-adrm-open]").click()`);
   await waitFor(`location.hash === "#book/C1/wk/new" && WT.cur() === "wk-C1-new"`, 6000, "새 업무 방식 방");
   await sleep(300);
   ok(/새 업무 방식 설계/.test(await text("#wt .wt-t")) && /담당 실습 · 공통/.test(await text("#wt")) && /← C1 과/.test(await text("#wt .wt-k")), "방 머리 · 담당 · 원래 과: " + await text("#wt .wt-k"));
@@ -313,13 +337,35 @@ await test(10, "🎯 업무스킬 대화 — 과 머리 버튼 · 과 · 사업/
   ok(/점검순서/.test(await text("#wt .wt-t")) && !/[<\/]/.test(await text("#wt .wt-t")), "직접 이름: " + await text("#wt .wt-t"));
   const v1 = await ev(`document.getElementById("wt-in").value`);
   ok((v1.match(/\[업무 대화/g) || []).length === 1, "첫 줄 붙이기: " + v1.slice(0, 120));
+  /* 업무방 안 보완 — 그 방 초안 뒤에만 · 같은 일 키 · 과 초안은 그대로 */
+  await ev(`document.getElementById("wt-in").value += " 방 초안"; document.getElementById("wt-in").dispatchEvent(new Event("input"))`);
+  const v2 = await ev(`document.getElementById("wt-in").value`);
+  await ev(`document.querySelector('#wt [data-wt-tab="side"]') && document.querySelector('#wt [data-wt-tab="side"]').click()`); await sleep(150);
+  ok(/같은 일 키 wk-C1-new/.test(await text("#wt .adrm-side")), "방 옆칸 안내");
+  await ev(`document.querySelector('[data-adrm-skill="C1|new"]').click()`); await sleep(200);
+  await ev(`document.querySelector('[data-adrm-skill="C1|new"]').click()`); await sleep(200);
+  const v3 = await ev(`document.getElementById("wt-in").value`);
+  ok(await ev(`WT.cur()`) === "wk-C1-new" && v3.startsWith(v2) && (v3.match(/\[기존 스킬 보완 제안 요청/g) || []).length === 1 && /같은 일 키 wk-C1-new/.test(v3.slice(v2.length)) && /점검순서 업무방 대화/.test(v3.slice(v2.length)), "방 초안 뒤 보완 줄: " + v3.slice(v2.length, v2.length + 240));
+  /* 다시 과로 — 같은 과에 업무방이 있으니 바로가기가 맨 앞 · 과 초안 그대로 */
+  await go("#book/C1"); await waitFor(`WT.cur() === "C1" && document.querySelector("#wt .adrm-here")`, 6000, "C1 다시");
+  ok(await ev(`document.getElementById("wt-in").value`) === c1, "과 초안이 바뀜");
+  ok(/업무스킬 대화 이어가기/.test(await text("#wt .adrm-top")) && /^기존 업무방 바로가기 · 세부 · 점검순서/.test(await text("#wt .adrm summary b")), "요약: " + await text("#wt .adrm summary b"));
+  await ev(`(() => { const d = document.querySelector("#wt .adrm"); d.open = true; })()`); await sleep(150);
+  ok(await ev(`(() => { const b = document.querySelector("#wt .adrm-here .btn"); return b.matches("a.primary[data-adrm-go]") && b.getAttribute("href") === "#book/C1/wk/new"; })()`), "기존 업무방 바로가기가 맨 앞이 아님");
+  ok(await ev(`!document.querySelector("#wt .adrm-here [data-adrm-check]").classList.contains("primary")`), "바로가기와 검수가 둘 다 대표");
+  await ev(`document.querySelector("#wt .adrm-here [data-adrm-go]").click()`); await waitFor(`WT.cur() === "wk-C1-new"`, 6000, "바로가기"); await sleep(300);
+  ok(await ev(`document.getElementById("wt-in").value`) === v3, "바로가기가 방 초안을 바꿈");
+  /* 같은 제안은 두 번 안 붙음 — 접힌 칸에서 다시 열어도 */
   await go("#book/C1"); await waitFor(`WT.cur() === "C1" && document.querySelector("#wt [data-adrm-open]")`, 6000, "C1 다시");
   await ev(`(() => { const d = document.querySelector("#wt .adrm"); d.open = true; const s = document.querySelector('#wt [data-adrm-f="room"]'); s.value = "new"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(250);
   await ev(`document.querySelector("#wt [data-adrm-open]").click()`); await waitFor(`WT.cur() === "wk-C1-new"`, 6000, "다시 열기"); await sleep(300);
   ok(((await ev(`document.getElementById("wt-in").value`)).match(/\[업무 대화/g) || []).length === 1, "같은 제안이 두 번 붙음");
-  ok((await docs()).length === n0, "열기만으로 문서가 생김");
+  ok((await docs()).length === n0 && (await docOf("ad.talk/C1")).turns.length === t0, "열기 · 붙이기만으로 문서 · 말이 생김");
   await size(320, 640); await go("#book/C1"); await waitFor(`WT.cur() === "C1" && document.querySelector("#wt [data-adrm-top]")`, 6000, "320");
   ok(await overflow() <= 0, "320 넘침"); const sm = await small("#wt [data-adrm-top]"); ok(!sm.length, "320 버튼 44 미만 " + sm);
+  await ev(`(() => { const d = document.querySelector("#wt .adrm"); d.open = true; document.querySelector("#wt .adrm-sep").open = true; })()`); await sleep(250);
+  ok(await overflow() <= 0, "320 카드 넘침"); const sm2 = await small("#wt .adrm-here .btn, #wt .adrm-sep > summary, #wt .adrm-sep .btn"); ok(!sm2.length, "320 카드 44 미만 " + sm2);
+  await ev(`(() => { document.querySelector("#wt .adrm").open = false; })()`); await sleep(150);
   const g = await ev(`(() => { const i = document.getElementById("wt-in"), W = document.getElementById("wt"); return [Math.round(i.getBoundingClientRect().bottom), Math.round(W.getBoundingClientRect().bottom)]; })()`);
   ok(g[0] <= g[1] + 1, "320 입력칸이 작업 칸 밖 " + g);
   await shot("320-skill-top");

@@ -49,7 +49,7 @@ ok(A.next(L, "C1").key === "w" && A.next(L, "C3").key === "C1" && A.next(L, "없
 /* 5 새 업무 방식 방 · 이번 건 추천 — AI 발화 · 인용 · 부정 · 취소 · 명령 제외, 근거 부족이면 추측 안 함 */
 ok(A.key("C1", "new") === "wk-C1-new" && A.room("new").free && A.room("new").words.length === 0, "새 업무 방식 설계 방 — 말로 추천 안 함");
 ok(A.recommend({ name: "아무 단서 없는 과", crit: [] }, "").room === null, "새 방은 자동 추천 안 됨");
-ok(A.roomName("<b>새/방</b>  이름../") === "b새방b 이름" && A.roomName("x".repeat(50)).length === 30, "직접 이름 좁힘");
+ok(A.roomName("<b>새/방</b>  이름../") === "새방 이름" && A.roomName("x".repeat(50)).length === 30, "직접 이름 좁힘");
 const U = c => ({ role: "user", content: c }), AI = c => ({ role: "assistant", content: c });
 ok(A.intent([U("앞으로 매번 이렇게 해 줘")]).kind === "improve", "반복은 기존 스킬 먼저");
 ok(A.intent([U("새 업무스킬 만들어")]).kind === "new", "새 업무스킬 후보");
@@ -65,5 +65,6 @@ ok(A.intent([U("C1 진행해 줘")]).kind === null && /직접/.test(A.intent([])
 ok(A.intent([U("이번만"), U("앞으로 매번")]).kind === null, "엇갈리면 단정 안 함");
 ok(A.intent([], { recurring: true }).kind === null, "흐름만으로는 단정 안 함");
 
+for (const [s, expected] of [["이 문구 고쳐줘", "once"], ["헤드라인 개선해 줘", "once"], ["새 방식으로 해볼까?", null], ["클릭 말고 전환으로 매번 봐줘", "improve"], ["앞으로 이렇게 하지 마", "improve"]]) ok(A.intent([U(s)]).kind === expected, s);
 console.log((bad ? "✗ " : "✓ ") + (n - bad) + "/" + n + " 통과");
 process.exit(bad ? 1 : 0);

@@ -613,13 +613,15 @@ document.addEventListener("click", e => {
   if (d.filt) { S.filt = d.filt; render(); return; }
   if (d.unit) { const el = document.getElementById("unit-" + d.unit); if (el) { el.open = true; jumpTo(el); } return; }
 });
-/* 🧭 업무스킬 대화 — 열기(같은 칸 기존 대화 먼저) · 방 바꾸기 · 원래 실습으로. 화면만 바꾼다(문서 · 전송 · 체크 없음 — WT 는 첫 말을 보낼 때만 저장) */
+/* 🧭 업무스킬 대화 — 열기(같은 칸 기존 대화 먼저) · 목적 바꾸기(키 · 초안 · 목표 그대로) · 다른 업무 대화(이 칸의 예전 방) · 원래 실습으로.
+   화면만 바꾼다(문서 · 전송 · 체크 · 승인 없음 — WT 는 첫 말을 보낼 때만 저장) */
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-crsk]"); if (!b || b.dataset.crsk === "goal") return;
   const c = course(), x = c && cellBy(c, S.cell); if (!x || view() !== "cell") return;
   const k = b.dataset.crsk;
   if (k === "open") S.wk = { cid: c.id, cell: x.key, id: CRSK.pick(c, x, Object.keys(TALKS)).id };
-  else if (k === "room") S.wk = { cid: c.id, cell: x.key, id: CRSK.key(c, x, b.dataset.room) };
+  else if (k === "aim") { if (!S.wk || S.wk.cid !== c.id || S.wk.cell !== x.key) return; CRSK.setAim(S.wk.id, b.dataset.aim); }   // S.wk.id 그대로
+  else if (k === "old") { if (!CRSK.isWk(b.dataset.id, c, x)) return; S.wk = { cid: c.id, cell: x.key, id: b.dataset.id }; }   // 이 칸 업무 키만
   else if (k === "back") S.wk = null;
   else return;
   render();

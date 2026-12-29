@@ -72,7 +72,7 @@ function crSkOpts(c, x, id){
     crit: (x.req || []).filter(it => it.id && it.t && !it.skip).map(it => it.t).concat((x.chk || []).filter(it => it.id && it.t && !it.skip).map(it => "확인 · " + (it.q || it.t))) };
 }
 function crSkCfg(c, x, id){
-  const o = () => crSkOpts(c, x, id), rn = () => (CRSK.ROOMS.find(r => r[0] === CRSK.roomOf(id)) || ["", "업무스킬"])[1];
+  const o = () => crSkOpts(c, x, id), rn = () => CRSK.aimName(id);   // 목적(결과 검수 · 스킬 개선 · 설계) — 같은 키에서 바뀐다
   return { cls: "card", title: x.title, who: crWho, steps: false, mine: false,
     head: () => `<span class="wt-k">🧭 업무스킬 대화 · ${esc(rn())}</span><b class="wt-t">${esc(x.title)}</b>`,
     before: () => CRSK.box(o()),

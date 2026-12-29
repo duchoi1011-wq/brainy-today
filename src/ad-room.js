@@ -93,13 +93,13 @@
     return i >= 0 && items[i + 1] ? items[i + 1] : L[0];
   }
   /* 직접 정한 방 이름 — 글자 · 숫자 · 공백 · 「-·」만, 30자. 경로 · 표시 · 꺾쇠 글자는 뺀다 */
-  function roomName(v) { return nfc(v).replace(/[^\p{L}\p{N} \-·]/gu, "").replace(/\s+/g, " ").trim().slice(0, 30); }
+  function roomName(v) { return nfc(v).replace(/<[^>]*>/g, "").replace(/[^\p{L}\p{N} \-·]/gu, "").replace(/\s+/g, " ").trim().slice(0, 30); }
 
   /* 이번 건을 어떻게 다룰지 — 최근 사용자 발화(AI 발화 · 인용 · 부정 · 취소 · 명령 · 자동으로 붙인 [ ] 줄 제외)와 과 흐름(매주 되풀이)으로.
      kind once(이번만) | improve(기존 스킬 보완) | new(새 업무스킬 후보) | null(근거 부족 — 직접 고르기). why 는 찾은 말, crit 은 다음 검수 기준 제안 */
   var INTENT = [
     ["new", /새 ?(업무 ?스킬|방식|스킬)|새로 스킬로 만들/],
-    ["improve", /앞으로|매번|항상|다음에도|반복(해서|할|되는)|늘 (이렇게|하는)|틀로 만들|기존 ?(스킬|방식|절차)|보완|고쳐 ?(서|줘)|개선|더 (낫게|정확)|다음엔|다음부터/],
+    ["improve", /앞으로|매번|항상|다음에도|반복(해서|할|되는)|늘 (이렇게|하는)|틀로 만들|기존 ?(스킬|방식|절차)|스킬 ?(개선|보완|고도화)|다음엔|다음부터/],
     ["once", /이번만|이번 한 ?번|한 ?번만|일단 이번|지금만|이번 건만/]
   ];
   function userLines(turns, n) {
@@ -110,7 +110,9 @@
         l = l.trim(); if (!l) return;
         if (/^(>|\/|\[|```|「[^」]*」\s*$)/.test(l)) return;   // 인용 · 명령 · 앱이 붙인 줄
         if (/^(?:그거|방금 ?(?:거|말))?\s*(?:취소|없던 걸로|그만)[.! ]*$/.test(l)) { out.length = 0; return; }
-        if (/취소|그만|됐어|안 ?할래|하지 ?마|말고|필요 ?없|아니야|아니요/.test(l)) return;   // 부정 · 취소
+        if (/[?？]$|해\s*볼까[요]?$|취소|그만|됐어|안 ?할래|필요 ?없|아니야|아니요/.test(l)) return;
+        if (/말고/.test(l)) l = l.split("말고").pop().trim();
+        if (/하지 ?마/.test(l) && !/앞으로|다음부터|다음에도/.test(l)) return;   // 부정 · 취소
         out.push(l.replace(/「[^」]*」/g, " "));   // 따옴표 안 인용은 근거로 안 씀
       });
     });
@@ -120,6 +122,7 @@
     var L = userLines(turns, 6), hit = {}, why = {};
     L.forEach(function (l, i) { INTENT.forEach(function (it) { var m = it[1].exec(l); if (m) { hit[it[0]] = (hit[it[0]] || 0) + 1 + i / 10; why[it[0]] = m[0]; } }); });
     if (L.length && INTENT[2][1].test(L[L.length - 1])) hit = { once: 1 };
+    if (L.length && !INTENT.some(function (a) { return a[1].test(L[L.length - 1]); }) && /(고쳐|개선|바꿔|보완|수정)/.test(L[L.length - 1])) return { kind: "once", why: "반복 요청 없이 결과만 수정", crit: "지금 결과의 수정 전후를 대조" };
     var K = Object.keys(hit).sort(function (a, b) { return hit[b] - hit[a]; });
     if (!K.length || hit[K[0]] < 1 || (K[1] && hit[K[0]] - hit[K[1]] < 0.5)) return { kind: null, why: K.length ? "단서가 엇갈려요 — 직접 골라요" : "최근 내 말에 근거가 없어요 — 직접 골라요", crit: "" };
     var k = K[0];

@@ -249,7 +249,7 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
   .th-th > .th-more { margin-left: 0; }
   .th-th > .th-go { flex: 0 1 auto; }   /* 폰 — 👀 보기와 ⋯ 더보기를 한 줄에(대화 칸이 첫 화면에) */
   .th-th > .th-more:not([open]) { flex: 0 0 auto; }
-  .th-crit .small, .th-crit > summary .small { display: none; }
+  .th-crit > summary .small { display: none; }
   .th-fixp { flex-wrap: wrap; }
   .th-fixp .chip { flex: 1 1 calc(50% - 6px); white-space: normal; }
 }
@@ -270,7 +270,7 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
 
 .intake { padding: 4px 8px; min-width: 0; overflow-wrap: anywhere; }
 .intake summary { cursor: pointer; line-height: 44px; font-weight: bold; }
-.intake a, .intake button, .th-ad-review { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding-inline: 10px; }
+.intake a, .intake button, .th-ad-review, a[href^="../versions/"].btn { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding-inline: 10px; }
 .intake-list { list-style: none; padding: 0; }
 .intake-title { display: block; font-weight: 600; }
 .intake-item { border-top: 1px solid var(--line); padding-block: 8px; }
@@ -295,3 +295,12 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
   .th-conv #wt.tt-wt textarea.bg-on { flex-basis: calc(100% - 68px); margin-right: 68px; padding-right: 4px !important; }
   .th-conv #wt.tt-wt .bg-take.on { transform: translateX(calc(100% + 9px)); }
 }
+/* 🔁 반복 검수 묶음 (2026-12-29 · review-loop.js) — 내 일의 지금 할 일 · 다음 급한 일 아래. 카드 하나 = 같은 프로젝트 · 전문방 · 검수 종류 */
+.th-loop { display: grid; gap: 8px; }
+.th-loop > .th-sec { margin: 4px 0 0; }
+.th-lp { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.th-lp.now { border-left: 4px solid var(--accent); }
+.th-lph, .th-lpw, .th-lpt { margin: 0; overflow-wrap: anywhere; }
+.th-lpr { display: grid; gap: 6px; }
+.th-lpgo, .th-lpok { width: 100%; justify-content: center; min-height: 44px; text-align: center; overflow-wrap: anywhere; }
+.th-lpm { display: grid; gap: 2px; }

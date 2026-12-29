@@ -318,6 +318,7 @@
       var nx = RK.slice(1, 4);
       if (nx.length) h += '<div class="th-next" id="th-next"><p class="th-sec">다음 급한 일</p>' + nx.map(function (y) { return thRowBtn(y.r.row || y.r, false, "th-row th-nextr"); }).join("") + "</div>";
     }
+    h += thLoopHtml(B);   /* 🔁 반복 검수 묶음 — 지금 할 일 · 다음 급한 일 아래(폰 첫 화면 위쪽은 그대로) · review-loop.js */
     if (H.free) h += '<a class="small th-nowf" href="#today/run" data-act="secsub" data-h="#today/run">태스크와 잇지 않은 오늘 할 일 ' + H.free + "개 — ▶ 오늘 할 일에서 →</a>";
     var all = thAllRows(B), hold = all.filter(function (r) { return r.state.main === "hold"; }), done = all.filter(function (r) { return r.state.main === "done"; });
     var rc = thRecentHtml(B);
@@ -325,6 +326,22 @@
     h += foldHtml("th:hold", "⏸ 보류 · " + hold.length, hold.length ? '<p class="small muted">다시 시작할 조건은 일을 고르면 보여요 — 상태는 작업실 그 태스크에서 바꿔요.</p>' + hold.map(function (r) { return thRowBtn(r); }).join("") : '<p class="small muted">보류한 일이 없어요</p>', { flat: true, cls: "th-f1" });
     h += foldHtml("th:done", "✓ 끝 · " + done.length, done.length ? done.slice(0, 20).map(function (r) { return thRowBtn(r); }).join("") + (done.length > 20 ? '<p class="small muted">더 있으면 「🔎 찾기」에서 「끝」으로 봐요</p>' : "") : '<p class="small muted">끝낸 일이 없어요</p>', { flat: true, cls: "th-f1" });
     return h + "</div>";
+  }
+  /* 🔁 반복 검수 묶음 (2026-12-29) — 계산 · 글은 review-loop.js(RLOOP). 여기는 재료만 넘긴다: 화면과 같은 줄(thAllRows) · 업무판 항목(id 로만) · 검수 자리(thReview).
+     새 문서 · 로그 · 보내기 없음 — 업무판 · 태스크가 바뀌어 다시 그릴 때 저절로 새로 셈(같은 재료면 지난 셈 그대로) */
+  var thLoopM = { B: null, ops: null, G: null };
+  function thLoops(B) {
+    if (typeof RLOOP === "undefined") return [];
+    if (thLoopM.B === B && thLoopM.ops === S.ops) return thLoopM.G;
+    var by = {}; ((S.ops && S.ops.ok && S.ops.items) || []).forEach(function (x) { by[x.id] = x; });
+    var G = RLOOP.groups(thAllRows(B), { item: function (id) { return by[id] || null; },
+      review: function (r) { var t = r.src === "task" ? taskByKey(r.key) : null, v = t ? thReview(r, t) : null; return v && v.label || ""; } });
+    thLoopM = { B: B, ops: S.ops, G: G };
+    return G;
+  }
+  function thLoopHtml(B) {
+    try { return RLOOP.html(thLoops(B), { esc: esc, noT: noT, opsHref: opsHref, fold: foldHtml, decideOf: thMineOp, rowBtn: function (r) { return thRowBtn(r, false, "th-row th-lpr"); } }); }
+    catch (e) { return ""; }   /* 묶음을 못 그려도 내 일 첫 화면은 그대로 */
   }
   /* ＋ 새 일 — 비슷한 기존 일 먼저(합치지 않음) · 새 일은 지금 대화와 따로인 /log 제안(만들거나 대화 칸에 쓰지 않음) */
   function thNewSim(q) {

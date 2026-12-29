@@ -92,4 +92,5 @@
 .crsk-goal{display:flex;gap:6px;align-items:center;min-width:0}.crsk-goal input{flex:1;min-width:0;max-width:100%;min-height:44px}
 .crsk-cand{margin:0;padding-left:18px}.crsk-btns{display:flex;flex-wrap:wrap;gap:6px}.crsk-btns button,.crsk-go{min-height:44px;max-width:100%}
 .crsk-sort,.crsk-crit{font-size:.92em;min-width:0;overflow-wrap:anywhere}.crsk-btns button[aria-pressed=true]{font-weight:700;border-color:currentColor}
+.crsk-old{flex-basis:100%;min-width:0}.crsk-old summary{min-height:44px;line-height:44px;cursor:pointer}.crsk-old button{min-height:44px;max-width:100%;margin:0 6px 6px 0}
 .cellbar:has(.crsk-btns,.crsk-go){flex-wrap:wrap;gap:6px}.cellbar .crsk-btns,.cellbar .crsk-go{margin-left:auto}

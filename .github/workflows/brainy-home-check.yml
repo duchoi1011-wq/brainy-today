@@ -28,6 +28,10 @@ on:
       - "src/dictation.js"
       - "src/phone-fit.css"
       - "home/**"
+      - "*/version.txt"
+      - "tools/app_versions*"
+      - "versions/**"
+      - "tests/versions/**"
       - "tests/home/**"
       - "tests/dict/**"
       - "shim.js"
@@ -74,6 +78,16 @@ jobs:
             exit 1
           fi
           echo "✓ home/ = build.py 결과"
+          python3 -IB -m unittest discover -s tests/versions
+          git diff --exit-code -- versions/
+          python3 - <<'PY_END'
+          import json, pathlib
+          ledger = json.loads(pathlib.Path("versions/history.json").read_text())["apps"]
+          for f in pathlib.Path(".").glob("*/version.txt"):
+              v = f.read_text().strip()
+              if not v.startswith("moved-to-"):
+                  assert ledger[f.parent.name][-1]["version"] == v, f
+          PY_END
 
       - name: ③ 홈 순수 node 시험
         run: |
