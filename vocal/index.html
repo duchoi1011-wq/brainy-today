@@ -564,8 +564,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "3b2750c35a"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "vocal"}, "tb.req": {app: "pk", host: "vocal"}, "tb.edit": {app: "pk", host: "vocal"}, "px.edit": {app: "vocal"}}};</script>
-<script src="../shim.js?v=3b2750c35a"></script>
+<script>window.BRAINY_VERSION = "3e5f67a425"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "vocal"}, "tb.req": {app: "pk", host: "vocal"}, "tb.edit": {app: "pk", host: "vocal"}, "px.edit": {app: "vocal"}}};</script>
+<script src="../shim.js?v=3e5f67a425"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2465,6 +2465,18 @@ body:has(#sg-foot) main{padding-bottom:calc(var(--sg-foot-h,150px) + 12px + env(
 #wt .wt-exp b{margin-right:6px}
 #wt .tx.streaming{color:var(--g-mut);margin-top:8px}
 #wt .wr-say{margin:2px 0 0;font-size:16px;font-weight:600;line-height:1.5}
+/* 막힌 것 카드 (보고 블록 fix · 2026-12-29) — 답 맨 위 · 막힌 것 › 지금 내가 할 것(단추) › 원인 › 한 것 › 그다음 — 폰에서 할 것이 먼저 보이게 */
+#wt .wt-fix{--fx:var(--g-warn,var(--warn,#a3471d));margin:4px 0 12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--fx) 40%,var(--g-line));border-radius:12px;background:color-mix(in srgb,var(--fx) 5%,var(--g-card))}
+#wt .wt-fix.ok{--fx:var(--g-ok)}
+#wt .wt-fix h4{margin:0;font-size:14px;font-weight:700;color:var(--fx)}
+#wt .wt-fix .fx-t{margin:4px 0 8px;font-size:16px;font-weight:700;line-height:1.5;color:var(--g-fg);overflow-wrap:anywhere}
+#wt .wt-fix dl{margin:0;display:grid;gap:8px}
+#wt .wt-fix dt{font-size:14px;color:var(--g-mut)}
+#wt .wt-fix dd{margin:0;font-size:16px;line-height:1.5;color:var(--g-fg);overflow-wrap:anywhere}
+#wt .wt-fix .fx-you{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--g-card);border:1px solid var(--g-line)}
+#wt .wt-fix .fx-you b{font-size:14px;color:var(--fx)}
+#wt .wt-fix .fx-you p{margin:2px 0 0;font-size:16px;font-weight:700;line-height:1.5;color:var(--g-fg);overflow-wrap:anywhere}
+#wt .wt-fix .wt-pick{margin-top:8px;width:100%;max-width:560px}
 #wt .wr{margin-top:10px;border:1px solid var(--g-line);border-radius:10px;padding:8px 12px}
 #wt .wr h4{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--g-mut)}
 #wt .wr p{margin:0 0 4px;font-size:14px;line-height:1.5}
@@ -2827,6 +2839,21 @@ window.WT = (() => {
     if (prepareReport && r && typeof r === "object") r = prepareReport(r, choices(text));
     return { say: String(text || "").replace(RPT, "").replace(CHO, "").trim(), r: r && typeof r === "object" ? r : null };
   }
+  /* 막힌 것 카드 — 보고 블록 fix {stuck, cause, sure, did, solved, you, then} (2026-12-29 동욱 「무엇이 잘못인지 파악해서 … 바로 대처가 보일수 있게」).
+     답 맨 위에 그린다. 규칙 글은 task-talk-rules.js SOLVE. 값 꼴이 틀리면 없는 것으로 본다 */
+  function fixOf(r){
+    const f = r && r.fix, s = k => f && typeof f[k] === "string" ? f[k].trim() : "";
+    if (!f || typeof f !== "object" || !s("stuck")) return null;
+    const solved = f.solved === true;
+    return { stuck: s("stuck"), cause: s("cause"), sure: f.sure === true, did: s("did"), solved, you: solved ? "" : s("you"), then: s("then") };
+  }
+  const FIX_DONE = "했어, 이어서 풀어 줘";
+  const fixSay = f => (f.you + " — " + FIX_DONE).replace(/\s+/g, " ").trim();
+  function fixCard(f, last, ap){
+    const row = (k, v) => v ? `<div><dt>${k}</dt><dd>${links(v)}</dd></div>` : "";
+    const you = f.solved ? "" : `<div class="fx-you"><b>지금 내가 할 것</b><p>${links(f.you || "없어요 — Brainy가 이어서 해요")}</p>${last && f.you && !ap ? `<button type="button" class="wt-pick" data-wt-fill="${esc(fixSay(f))}" data-wt-send="1">했어 — 이어서 풀어 줘</button>` : ""}</div>`;
+    return `<section class="wt-fix${f.solved ? " ok" : ""}" aria-label="${f.solved ? "풀린 것" : "막힌 것"}"><h4>${f.solved ? "✅ 풀었어요" : "🔧 막힌 것"}</h4><p class="fx-t">${links(f.stuck)}</p>${you}<dl>${row(f.sure ? "원인 · 확인함" : "원인 · 추정", f.cause)}${row("한 것", f.did)}${row("그다음", f.then)}</dl></section>`;
+  }
   /* 예상 답안 블록 ```choices — JSON 배열(또는 한 줄에 하나). 닫히기 전(흐르는 중)에도 글에서 숨긴다 */
   const CHO = /```choices[ \t]*\n?([\s\S]*?)(?:\n?```|$)/;
   function choices(text){
@@ -2850,6 +2877,7 @@ window.WT = (() => {
     const { r } = report(ai.content);
     s.r = r; s.dec = r && Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : []; s.rv = r && Array.isArray(r.review) ? r.review.filter(x => x && x.file) : [];
     s.ap = !!(wait && wait(String(ai.content || "")));
+    const fx = fixOf(r); if (fx && fx.you) s.dec = [{ q: fx.you, pick: s.ap ? [] : [FIX_DONE], do: true }].concat(s.dec);   // 막힘을 풀 「내가 할 것」(do) — 첫 화면 「내 차례」 맨 앞에. 승인이 같이 열려 있으면 단추는 승인 카드만
     return Object.assign(s, { k: s.ap || s.dec.length ? "mine" : "done" });
   }
 
@@ -3211,7 +3239,8 @@ window.WT = (() => {
       const line = r && r.say ? `<p class="wr-say">${links(r.say)}</p>` : "";
       const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${links(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${links(say)}</div>`;
       const question = c.questionCard && !x.err ? c.questionCard(r, choices(x.content), last, say) : "";
-      body = line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
+      const fx = !x.err ? fixOf(r) : null;
+      body = (fx ? fixCard(fx, last, /\x60{3}approve/.test(x.content) || !!(c.wait && c.wait(x.content))) : "") + line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
     return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${made(i)}</div></div>`;
   }
   function paintLast(t){
@@ -3276,7 +3305,7 @@ window.WT = (() => {
     const s = state({ turns: T.turns }, c.wait); if (s.k !== "mine") return "";
     const L = [];
     if (s.ap) L.push("승인 카드 — 바꿀 표를 보고 「승인 · 고쳐 줘 · 하지 마」 중 하나");
-    s.dec.forEach(d => L.push("정할 것 — " + d.q));
+    s.dec.forEach(d => L.push((d.do ? "할 것 — " : "정할 것 — ") + d.q));
     s.rv.forEach(v => L.push("볼 것 — " + String(v.file).split("/").pop() + (v.look ? " · " + v.look : "")));
     return `<div class="ws-sec ws-mine"><h3>✋ 내 차례 · ${L.length}</h3><ul>${L.map(x => `<li>${esc(x)}</li>`).join("")}</ul><button type="button" class="btn" data-wt-tab="chat" data-wt-end>대화에서 답하기</button></div>`;
   }
@@ -3330,7 +3359,7 @@ window.WT = (() => {
     const t = T, e = E; if (!t || !e || !CFG[t.id]) return;
     const c = cfg(), who = c.who ? c.who(t.to || "") : "Brainy", n = now(), s = n ? null : state({ turns: t.turns }, c.wait);
     const pill = n ? `<span class="wt-live"><span class="dot" aria-hidden="true"></span><span>${esc(who)} 하는 중 · <span class="wt-hclk"></span></span></span>`
-      : s.k === "mine" && c.mine !== false ? `<span class="pill wt-mine">✋ 내 차례 — ${esc(s.ap ? "승인" : "정할 것")}</span>` : s.k === "stop" ? `<span class="pill wt-stop">■ 멈춤 · ${esc(s.why || "")}</span>` : "";
+      : s.k === "mine" && c.mine !== false ? `<span class="pill wt-mine">✋ 내 차례 — ${esc(s.ap ? "승인" : s.dec[0] && s.dec[0].do ? "할 것" : "정할 것")}</span>` : s.k === "stop" ? `<span class="pill wt-stop">■ 멈춤 · ${esc(s.why || "")}</span>` : "";
     const hd = (c.head ? c.head() : `<b class="wt-t">${esc(c.title || "같이 하기")}</b>`) + pill, H = e.querySelector("#wt-head");
     if (H._h !== hd) { H.innerHTML = hd; H._h = hd; }   /* 시계 글은 따로 — 매초 머리 줄을 통째로 다시 그리지 않게(2026-12-28 · 앱 규칙 「만들 때」 38) */
     const hc = n && H.querySelector(".wt-hclk"), ct = n ? clock(Math.round((Date.now() - n.t0) / 1000)) : ""; if (hc && hc.textContent !== ct) hc.textContent = ct;
@@ -3369,7 +3398,7 @@ window.WT = (() => {
   /* 앱 첫 화면이 쓰는 것 — live(): 이 화면에서 도는 칸 {칸 id: {id, t0, st 동작, n, doing 사람 말}} · act(동작, 지금인가, tool) 사람 말 한 줄 */
   const live = () => { const t = T; if (!t || !t.busy) return null; const st = (t.prog || {}).steps || [], c = CFG[t.id] || {};   // {칸 id: …} — 강의 실습 course-jobs 의 (WT.live() || {})[id].doing 과 같은 모양
     return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX, unsent };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, fixOf, fixSay, act, live, clock, mmss, RUN_MAX, unsent };
 })();
 
 </script>

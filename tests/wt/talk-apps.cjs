@@ -18,7 +18,7 @@ function boot(which) {
   c.WM = { toDate: v => (v ? new Date(v) : null), isLog: () => false, report: () => null, cards: () => "", steps: () => [], at: v => String(v || "") };
   vm.createContext(c);
   vm.runInContext(src("base", "work-talk.js"), c);
-  vm.runInContext(src(which, "task-talk-rules.js") + "\n;window.TTR = TTR;", c);
+  vm.runInContext(src("new", "wrap-ask.js") + "\n" + src(which, "task-talk-rules.js") + "\n;window.TTR = TTR;", c);
   vm.runInContext(src(which, "practice-talk.js") + "\n;window.practiceTalk = practiceTalk; window.practicePrepareReport = practicePrepareReport;", c);
   /* 작업실(pw.html) 쪽 가짜 함수 */
   const TASK = { key: "k1", name: "가짜 태스크", project: "가짜 프로젝트", crit: [{ box: 0, t: "초안" }] };

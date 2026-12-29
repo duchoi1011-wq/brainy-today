@@ -22,7 +22,7 @@ function ctx(which, o) {
   c.WM = { toDate: v => (v ? new Date(v) : null), isLog: () => false, report: () => null, cards: () => "", steps: () => [], at: v => String(v || "") };
   vm.createContext(c);
   vm.runInContext(src("base", "work-talk.js"), c, { filename: "work-talk.js" });
-  if (o.ttr !== false) vm.runInContext(src(which, "task-talk-rules.js") + "\n;window.TTR = TTR;", c, { filename: "task-talk-rules.js" });
+  if (o.ttr !== false) vm.runInContext(src("new", "wrap-ask.js") + "\n" + src(which, "task-talk-rules.js") + "\n;window.TTR = TTR;", c, { filename: "task-talk-rules.js" });
   vm.runInContext(src(which, "practice-talk.js") + "\n;window.practiceTalk = practiceTalk; window.practicePrepareReport = practicePrepareReport;", c, { filename: "practice-talk.js" });
   return c;
 }
