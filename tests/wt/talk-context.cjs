@@ -285,5 +285,19 @@ t("[④] 승인 카드가 같이 열려 있으면 「했어」를 승인으로 �
   assert.ok(has(L, "답한 것은 아니다") && !has(L, "줄만 승인한 것이다"), L);
 });
 
+/* 바로 갈 길 (2026-12-29 동욱 「한일이나 자료를 대화에 남기기보다 바로 일이 뚫어가기위한 대안들위주로」) */
+const WAYS = [{ go: "가상 길 하나", gain: "가상 이득" }, { go: "가상 길 둘" }];
+t("[⑤] 바로 갈 길 — 규칙이 들어가고, 두 이력에 번호로 이어지고, 진행 보고 글은 없음", () => {
+  const k = ctx(WHICH), tx = RPT({ decide: [], done: [{ part: "가", what: "나" }], next: "", ways: WAYS });
+  assert.ok(has(k.TTR.FLOW.join(), "[바로 갈 길]"));
+  [k.TTR.history(tx), k.practiceTalk.history(tx)].forEach(h => assert.ok(has(h, "1) 가상 길 하나") && has(h, "2) 가상 길 둘"), h));
+  const R = k.WT.report(tx); assert.ok(!has(k.practiceTalk.questionCard(R.r, [], true, R.say), "답변 필요 없음"));
+});
+t("[⑤] 정할 것 · 틀린 꼴이면 길 없음", () => {
+  const k = ctx(WHICH), tx = RPT({ decide: [{ q: "가상 질문?", pick: ["가"] }], ways: WAYS });
+  assert.ok(!has(k.TTR.history(tx), "바로 갈 길"));
+  [undefined, "글", [null, 3, { gain: "만" }]].forEach(w => assert.ok(!has(k.TTR.history(RPT({ decide: [], ways: w })), "바로 갈 길")));
+});
+
 console.log(out.join("\n") + `\n— ${WHICH}: ${pass} 통과 · ${fail} 실패` + (skip ? ` · ${skip} 건너뜀` : ""));
 process.exitCode = fail ? 1 : 0;

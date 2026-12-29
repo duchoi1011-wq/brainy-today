@@ -170,14 +170,14 @@ function talkRules(b, w, to){
     team ? `- 받는 곳: ${b.team.name} 팀 (그 팀 폴더 CLAUDE.md 를 따른다).` : "- 받는 곳: Brainy (볼트).",
     w ? `- 이 편 폴더: 작업/${w.key} — 이 편 일만 한다.` : "- 이 채널의 편·대본 후보 일만 한다.",
     "- 맡긴 일은 끝까지 한다. 시간 한도 없이 끝까지 돈다 — 관문 하나 전체도 이어서 한다(멈추기는 동욱의 ■). 하는 동안의 동작(읽기·쓰기·실행·스킬)은 앱이 「지금 하는 일」로 저절로 보인다.",
-    "- 답은 줄글로 쓰지 않는다 (2026-12-05 동욱 「너무 줄글로 답을 하고 내 대본 뼈대처럼 좀 시안성 좋게」). 글은 한두 줄만 쓰고, 맨 끝에 아래 보고 블록을 꼭 붙인다. 앱이 이 블록을 카드(한 일 · 검토할 것 · 다음 · 정할 것)로 그린다:",
+    "- 답은 줄글로 쓰지 않는다 (2026-12-05 동욱 「너무 줄글로 답을 하고 내 대본 뼈대처럼 좀 시안성 좋게」). 글은 한두 줄만 쓰고, 맨 끝에 아래 보고 블록을 꼭 붙인다. 앱이 이 블록을 카드(바로 갈 길 · 검토할 것 · 정할 것, 한 일은 접음)로 그린다:",
     "```report",
-    '{"say":"무엇을 했는지 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"next":"다음 한 걸음 한 줄","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
+    '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"지금 바로 할 행동 하나","gain":"무엇이 풀리나"}],"next":"","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
     "```",
     "  · part 는 주제 · 대본·글 · 완성 · 게시 준비 · 게시 중 하나(편 일이 아니면 짧은 이름). files·file 은 편 폴더 안 경로(예: 5-SNS.md · 자료/보고서.pdf) — 앱이 그 파일 미리보기를 붙인다. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움).",
     "- 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 보고 블록만 예외.",
     "- 관문 확인은 동욱이 이 화면의 확인 단추로 한다. 0-컨펌.md 를 대신 쓰거나 확인을 지어내지 않는다. 게시는 동욱이 이 칸에서 맡긴 그 편·그 채널만 — 팀 규칙대로.",
-    w ? WRAP_ASK : "",
+    TALK_WAYS.rule, w ? WRAP_ASK : "",
     "- 동욱이 고른 단추 말을 하는 법: 「보류」 = 그 편 메모리.md 「상태:」 줄을 「상태: 보류」로 · 대본 후보 「버리기」 = 콘텐츠 기획 앱 그 브랜드 대본.json 에서 제목이 같은 후보의 status 를 「버림」으로 · 「새 편 시작」 = 그 대본 후보(아래 [지금 상태]의 번호)로 관문 ① 조회부터. 동욱에게는 번호·파일 이름 대신 제목으로 말한다.",
     "- 「보여 줘·짚어 줘·정리해 줘」는 보여 주기까지. 고치기·만들기는 동욱이 「해·고쳐·만들어」라고 한 것만.",
     "- 앱 화면이 이상하거나 오류가 나면 그건 오른쪽 아래 Brainy 창(고치기 전용)에서 다룬다고 한 줄로 알려 준다.",
@@ -337,14 +337,18 @@ function talkCards(x, i){
   const line = (r && human(r.say)) || say.split("\n").find(l => l.trim()) || "";
   if (line) h += `<p class="say">${esc(line)}</p>`;
   LBS[lk + "|f"] = [];
-  if (r && Array.isArray(r.done) && r.done.length) h += `<div class="blk"><h4>한 일</h4>${r.done.map(d => `<div class="row"><span class="part">${esc(d.part || "")}</span><div><div>${esc(human(d.what))}</div>${(d.files || []).length ? `<div class="fl">${d.files.map(f => talkFileBtn(f, lk + "|f") || `<span class="fchip">${esc(human(String(f).split("/").pop()))}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
+  const ways = TALK_WAYS.of(r), tap = i === TALK.turns.length - 1 && !TALK.busy;
+  if (ways.length) h += `<div class="blk nx"><h4>바로 갈 길</h4><div class="picks">${ways.map((w, k) => tap ? `<button type="button" class="chip" style="white-space:normal;text-align:left;height:auto;min-height:44px" data-talk-fill="${esc(TALK_WAYS.say(w))}">${k ? "" : "추천 · "}${esc(human(w.go))}</button>` : `<p>${k ? "" : "추천 · "}${esc(human(w.go))}</p>`).join("")}</div>${ways[0].gain ? `<p class="small muted">추천 이유 · ${esc(human(ways[0].gain))}</p>` : ""}</div>`;
+  let lg = "";   // 한 일 · 만든 자료는 접힌 「기록」 한 줄로
+  if (r && Array.isArray(r.done) && r.done.length) lg += `<div class="blk"><h4>한 일</h4>${r.done.map(d => `<div class="row"><span class="part">${esc(d.part || "")}</span><div><div>${esc(human(d.what))}</div>${(d.files || []).length ? `<div class="fl">${d.files.map(f => talkFileBtn(f, lk + "|f") || `<span class="fchip">${esc(human(String(f).split("/").pop()))}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
   const all = talkMedia(), rv = r && Array.isArray(r.review) ? r.review : [], RL = [];
   rv.forEach(v => { const m = talkFind(all, v.file); if (m && !RL.includes(m)) RL.push(m); });
   LBS[lk] = RL.length ? RL : made;
   if (rv.length) h += `<div class="blk"><h4>검토할 것 · ${rv.length}</h4>${rv.map(v => { const m = talkFind(all, v.file), n = m ? RL.indexOf(m) : -1;
     return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="mdp">${esc(human(m.t || ""))}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : human(String(v.file || "").split("/").pop()))}</b><div class="small">${esc(human(v.look))}</div>${m ? "" : `<div class="small muted">${Date.now() - (toDate(x.done || x.at) || 0) < 120000 ? "미리보기가 곧 떠요" : "앱에서 미리 볼 수 없는 파일이에요 — 궁금하면 팀에게 내용을 물어봐요"}</div>`}</div></div>`; }).join("")}</div>`;
-  else if (made.length) h += `<div class="blk"><h4>이번에 만든 것 · ${made.length}</h4><div class="strip" data-sx="${esc(lk)}">${made.slice(0, 12).map((m, n) => thumb(m, lk, n)).join("")}</div></div>`;
-  if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(human(r.next))}</p>` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + talkRo(o) + " 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+  else if (made.length) lg += `<div class="blk"><h4>이번에 만든 것 · ${made.length}</h4><div class="strip" data-sx="${esc(lk)}">${made.slice(0, 12).map((m, n) => thumb(m, lk, n)).join("")}</div></div>`;
+  if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(human(r.next))}</p>${tap && !ways.length && !(r.decide || []).length ? `<div class="picks"><button type="button" class="chip" data-talk-fill="${esc(TALK_WAYS.FIND)}">기다리지 않고 뚫을 길 찾기</button></div>` : ""}` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + talkRo(o) + " 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+  if (lg) h += r ? `<details class="stepd"><summary>기록 · 한 일과 만든 자료</summary>${lg}</details>` : lg;
   h += talkAgents(x.agents, false) + talkSteps(x.steps, x.nsteps, false);
   const rest = r ? say : say.split("\n").slice(1).join("\n").trim();
   if (rest && rest !== line) h += !r ? `<div class="tx clamp">${esc(rest)}</div>${rest.split("\n").length > 6 || rest.length > 300 ? `<button type="button" class="linkish" data-talk-more>더 보기</button>` : ""}` : rest.length > 160 ? `<details class="full"><summary>전체 글</summary><div class="tx">${esc(rest)}</div></details>` : `<p class="small muted">${esc(rest)}</p>`;   // 긴 글만 접는다

@@ -217,7 +217,7 @@
     var k = firstOpenCrit(t), v = pwTalk(t), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
     if (me && !/진행|다음 단계|해 ?줘|만들|보고서|이어서|승인/.test(me.content || "") || me && /읽기만|만들지 말|설명|\?$/.test(String(me.content || "").trim()))
       return "질문이라 답만 와요 — 결과 폴더에 새 파일은 안 생겨요";
-    return k ? "완료 기준 「" + clip(String(k.t).replace(/\*\*|`/g, ""), 48) + "」을 채울 초안·표가 결과 폴더에 생기고, 답 끝에 한 일 · 볼 것 · 정할 것 카드가 와요"
+    return k ? "완료 기준 「" + clip(String(k.t).replace(/\*\*|`/g, ""), 48) + "」을 채울 초안·표가 결과 폴더에 생기고, 답 끝에 바로 갈 길 · 볼 것 · 정할 것 카드가 와요"
       : "완료 기준을 다 채웠어요 — 결과 폴더에 「보고서」가 생겨요";
   }
   function pwSt(t) { return WT.state(pwTalk(t), pwWait); }
