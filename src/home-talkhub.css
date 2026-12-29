@@ -279,10 +279,15 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
   .th-main > .th-guide { order: 2; }
   .th-main > .th-col { display: flex; flex-direction: column; min-width: 0; }
   .th-col > .th-conv { order: -1; }
-  .th-conv #wt.tt-wt { --wt-fit: clamp(220px, calc(100dvh - 470px - env(safe-area-inset-bottom, 0px)), 500px); }
-}
-@media (max-width: 899.98px) {
   .th-th .th-wk { display: none; }
+  .th-main:has(> .th-guide) .th-tt { flex: 1 1 calc(100% - 92px); }
+  .th-main:has(> .th-guide) .th-th > .th-go { flex: 1 1 46%; }
+  .th-main:has(> .th-guide) .th-th > .th-go .btn { min-width: 0; max-width: 100%; padding-inline: 8px; white-space: normal; overflow-wrap: anywhere; }
+  .th-main:has(> .th-guide) .th-th > .th-more:not([open]) { margin-left: auto; }
+  /* 지난 대화가 있는 일의 새 대화 단추는 입력칸 아래에 유지한다. */
+  .th-conv #wt.tt-wt { display: flex; flex-direction: column; }
+  .th-conv #wt.tt-wt > .wt-top { order: 2; }
+  .th-conv #wt.tt-wt > .wt-top [data-wt-new] { min-height: 44px; }
   .th-conv #wt.tt-wt .wt-top:has([data-wt-new][hidden]) { display: none; }
   .th-conv #wt.tt-wt { --wt-fit: clamp(202px, calc(100dvh - 472px - env(safe-area-inset-bottom, 0px)), 500px); }
 }
