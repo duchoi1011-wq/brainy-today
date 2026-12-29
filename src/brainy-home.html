@@ -624,6 +624,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include review-loop.js*/
 /*@include talk-slack.js*/
 /*@include org-flow.js*/
+/*@include org-dept.js*/
 /*@include t3-resume.js*/
 /*@include home-ops-mission.js*/
 /*@include home-abil.js*/
@@ -640,6 +641,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
 /*@include work-talk.js*/
+/*@include wrap-ask.js*/
 /*@include task-talk-rules.js*/
 /*@include explain-rich.js*/
 /*@include practice-talk.js*/
@@ -1526,6 +1528,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   /*@include home-talkhub.js*/
   /*@include home-department.js*/
   /*@include home-org.js*/
+  /*@include home-org-dept.js*/
   /*@include home-feedback-view.js*/
 
   // 한 카드가 데이터 모양 때문에 깨져도 몸 탭 전체가 비지 않게 카드마다 따로 그린다
@@ -3964,6 +3967,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     db.doc("marks/abil").onSnapshot(abilMgSnap, function (e) { S.abMgErr = (e && e.code) || "연결 확인"; fail(e); });
     /* ⭐ 내 바로가기 (home-myapps.js) — 서버에서 한 번 읽은 뒤에만 쓴다(S.myReady) */
     db.doc("marks/myapps").onSnapshot(myOnSnap, function (e) { S.myErr = true; fail(e); });
+    db.doc("marks/orgKeep").onSnapshot(okSnap, fail);   /* 🗂 조직도 「끝난 일」 답한 표시 (home-org-dept.js) — 서버에서 한 번 읽은 뒤에만 보낸다 */
     brdListen(db);   /* 🗣 큰바위 직접 훈련 — 요약(읽기만) · 빼기 표시 (home-brday.js) */
     db.doc("marks/routines").onSnapshot(function (s) {
       var d = RTN.norm(s.exists ? s.data() : null), sig = JSON.stringify(d), live = !(s.metadata && s.metadata.fromCache);

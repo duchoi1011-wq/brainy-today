@@ -333,14 +333,21 @@
       return '<li><a class="tho-room" href="' + esc(thSkillHref(id)) + '" data-tho="nav"><span>' + esc(thOrgRoomName(K)) + "</span>" + (K.skills.length ? '<span class="tho-sk">' + esc(K.skills.join(" · ")) + "</span>" : "") + "</a></li>";
     }).join("") + "</ul></details>";
   }
+  /* 부서 자료가 있으면 — 지금 대화는 한 줄로 접고, 프로젝트 › 채널 › 검수 단계는 「자세히」로 접는다. 찾을 때는 펼친다 */
+  function thOrgHereB(C) {
+    var h = thOrgHere(C); if (!thOrgD()) return h;
+    return C.r ? '<details class="tho-more tho-herew" data-oid="here"><summary>지금 대화 · ' + esc(noT(C.r.title)) + "</summary>" + h + "</details>" : "";
+  }
+  function thOrgDeptB(C) { return thOrgS.q.trim() ? "" : thDeptHtml(C); }
   function thOrgBody(C) {
-    return '<header class="tho-top"><h2 id="tho-title">🗂 세부 조직도</h2><button type="button" class="btn quiet tho-x" data-tho="close" aria-label="조직도 닫기">✕</button></header>' +
-      '<div class="tho-scroll"><div id="tho-hereb">' + thOrgHere(C) + '</div>' +
-      '<section class="tho-tree" aria-label="프로젝트 › 채널 · 사업 › 검수 단계 › 업무 대화"><h3 class="tho-h">프로젝트 › 채널 · 사업 › 검수 단계 › 업무 대화</h3>' +
-      '<div id="tho-jumpb">' + thOrgJump(C) + '</div>' +
+    return '<header class="tho-top"><h2 id="tho-title">🗂 조직도</h2><button type="button" class="btn quiet tho-x" data-tho="close" aria-label="조직도 닫기">✕</button></header>' +
+      '<div class="tho-scroll"><div id="tho-hereb">' + thOrgHereB(C) + '</div>' +
       '<input type="search" id="tho-q" class="tho-q" placeholder="채널 · 담당 · 태스크 · 대본 찾기" aria-label="조직도에서 찾기" autocomplete="off" data-ime="1" value="' + esc(thOrgS.q) + '">' +
-      '<div id="tho-list">' + thOrgTree(C, thOrgS.q) + "</div></section>" + thOrgRooms() +
-      '<p class="small tho-note">여기서는 보기 · 이동만 해요. 승인 · 보내기 · 상태 바꾸기는 하지 않아요.</p></div>';
+      '<div id="tho-keepb">' + thKeepHtml() + '</div><div id="tho-deptb">' + thOrgDeptB(C) + '</div>' +
+      '<details class="tho-tree tho-more" id="tho-flowall" data-oid="flowall"' + (thOrgD() ? "" : " open") + '><summary>프로젝트 · 채널 · 검수 단계 자세히</summary>' +
+      '<div id="tho-jumpb">' + thOrgJump(C) + '</div>' +
+      '<div id="tho-list">' + thOrgTree(C, thOrgS.q) + "</div></details>" + thOrgRooms() +
+      '<p class="small tho-note">맥에 보내는 것은 「네, 보내기」를 눌렀을 때뿐이에요. 나머지는 보기 · 이동만 해요.</p></div>';
   }
   function thOrgClose() {
     var d = thOrgS.dlg; clearInterval(thOrgS.tm); if (!d) return;
@@ -364,6 +371,8 @@
       if (a === "ext") return;   /* 새 창(Slack) — 조직도는 그대로 */
       if (a === "nav") { thOrgS.from = null; thOrgClose(); return; }
       if (a === "jump") { e.preventDefault(); thOrgGoTo(b.getAttribute("data-oid")); return; }
+      if (a === "dept") { e.preventDefault(); var dp = d.querySelector('.tho-dp[data-dept="' + b.getAttribute("data-id") + '"]'); if (dp) { try { dp.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (x) { dp.scrollIntoView(); } var h4 = dp.querySelector("h4"); h4.tabIndex = -1; h4.focus({ preventScroll: true }); } return; }
+      if (/^keep/.test(a)) { e.preventDefault(); thKeepAct(a, b); return; }
       if (a === "retry") { e.preventDefault(); thOrgRetry(); return; }   /* 링크는 그대로 따라감 — 창만 닫기 */
       if (a === "go") {
         e.preventDefault();
@@ -375,7 +384,7 @@
     });
     d.addEventListener("compositionstart", function () { thOrgS.comp = true; });
     d.addEventListener("compositionend", function (e) { thOrgS.comp = false; if (e.target && e.target.id === "tho-q") thOrgFilter(e.target.value); });
-    d.addEventListener("input", function (e) { if (e.target && e.target.id === "tho-q" && !thOrgS.comp && !e.isComposing) thOrgFilter(e.target.value); });
+    d.addEventListener("input", function (e) { if (e.target && e.target.id === "tho-kn") thK.t = e.target.value; if (e.target && e.target.id === "tho-q" && !thOrgS.comp && !e.isComposing) thOrgFilter(e.target.value); });
     window.addEventListener("hashchange", thOrgClose);
     document.body.appendChild(d);
     return (thOrgS.dlg = d);
@@ -383,6 +392,10 @@
   function thOrgFilter(v) {   /* 목록 칸만 다시 그림 — 찾기 칸(한글 조합 중)은 건드리지 않음 */
     thOrgS.q = String(v || "");
     var L = document.getElementById("tho-list"); if (L) { L.innerHTML = thOrgTree(thOrgCur(thOrgS.wk), thOrgS.q); thOrgDef(L); }
+    var D = document.getElementById("tho-deptb"), F = document.getElementById("tho-flowall"), q = !!thOrgS.q.trim();
+    if (D && (q || !D.innerHTML)) { D.innerHTML = thOrgDeptB(thOrgCur(thOrgS.wk)); thOrgDef(D); }
+    if (F && q !== thOrgS.qon) F.open = q || !thOrgD();
+    thOrgS.qon = q;
   }
   function thOrgOpen(t) {
     var wk = (t && t.getAttribute && t.getAttribute("data-wk")) || "";
@@ -390,7 +403,8 @@
     var d = thOrgEnsure(), C = thOrgCur(wk);
     if (d.open && thOrgS.wk === C.wk) { thOrgClose(); return; }   /* 같은 단추 다시 누름 — 닫기만 */
     thOrgS.wk = C.wk; thOrgS.from = t && t.focus ? t : document.activeElement;
-    thOrgS.q = ""; thOrgS.comp = false;
+    thOrgS.q = ""; thOrgS.comp = false; thOrgS.qon = false; if (!thK.busy) { thK.msg = ""; if (!thK.t) { thK.id = ""; thK.v = ""; } }   /* 적던 글이 있으면 닫았다 열어도 그대로 */
+    thOrgS.auto = !thOrgD(); thKeepOld();
     thSlackLoad(); thOrgLoad();   /* 채널 · 사업 재료 — 이미 있으면 다시 안 읽음(관제 · 기획 앱 설정은 10분에 한 번까지) */
     d.innerHTML = thOrgBody(C); thOrgDef(d);
     thOrgWatch();
@@ -418,7 +432,7 @@
   }
   /* 재료(Slack 설정 · 관제 편 · 프로젝트 문서)가 창을 연 뒤에 오면 한 번 다시 그린다 — 찾기 칸(한글 조합)은 그대로, 펼친 칸 · 스크롤도 그대로 */
   function thOrgDef(d) { d.querySelectorAll("details[data-oid]").forEach(function (x) { x.setAttribute("data-def", x.open ? "1" : "0"); }); }
-  function thOrgSig() { return [S.thSlack, S.cw, S.proj, S.ops, S.main, S.hfV, S.cwErr]; }
+  function thOrgSig() { return [S.thSlack, S.cw, S.proj, S.ops, S.main, S.hfV, S.cwErr, S.cmds, S.okeep, S.okReady, JSON.stringify(S.retrying || {}) + (S.cmdMsg || "")]; }
   /* 관제 · 기획 앱 설정(대본 컨펌 · 비활성)을 첫 화면과 같은 길로 — 관제가 늦게 오면 그 뒤에 설정을 읽는다 */
   function thOrgLoad() {
     if (typeof hfLoad !== "function") { if (typeof cwLoad === "function") cwLoad(); return; }
@@ -435,8 +449,9 @@
     var sig = thOrgSig(), n = 0;
     thOrgS.tm = setInterval(function () {
       var d = thOrgS.dlg;
-      if (!d || !d.open || ++n > 240) { clearInterval(thOrgS.tm); return; }   /* 창이 열린 동안 2분까지 — 처음 접속 때 늦게 오는 재료 */
+      if (!d || !d.open || ++n > 1800) { clearInterval(thOrgS.tm); return; }   /* 창이 열린 동안 15분까지 — 늦게 오는 재료 · 맥이 처리한 결과 */
       if (S.cw && !thOrgS.comp && S.cw.some(function (b) { return b.scr && b.scr.length && !(S.hfSetSt || {})[b.id]; })) thOrgLoad();
+      if (n % 40 === 0) thKeepOld();
       var s2 = thOrgSig(); if (s2.every(function (v, i) { return v === sig[i]; }) || thOrgS.comp) return;
       sig = s2; thOrgRefresh();
     }, 500);
@@ -446,10 +461,15 @@
     var keep = {}, sc = d.querySelector(".tho-scroll"), top = sc ? sc.scrollTop : 0;
     d.querySelectorAll("details[data-oid]").forEach(function (x) { if ((x.open ? "1" : "0") !== x.getAttribute("data-def")) keep[x.getAttribute("data-oid")] = x.open; });   /* 사람이 바꾼 칸만 — 처음 값은 새 재료로 다시 정한다 */
     var C = thOrgCur(thOrgS.wk), H = document.getElementById("tho-hereb"), J = document.getElementById("tho-jumpb"), L = document.getElementById("tho-list");
-    if (H) H.innerHTML = thOrgHere(C);
+    var D = document.getElementById("tho-deptb"), F = document.getElementById("tho-flowall"), a = document.activeElement, fw = a && D && D.contains(a) && a.getAttribute("data-wk");
+    if (H) H.innerHTML = thOrgHereB(C);
+    thKeepOld(); thKeepDraw();
+    if (D) D.innerHTML = thOrgDeptB(C);
+    if (F && thOrgS.auto && thOrgD()) { thOrgS.auto = false; if (!thOrgS.q.trim()) { F.open = false; delete keep.flowall; } }   /* 부서 자료가 늦게 왔다 — 저절로 펼친 자세히를 한 번만 접는다 */
     if (J) J.innerHTML = thOrgJump(C);
     if (L) L.innerHTML = thOrgTree(C, thOrgS.q);
     thOrgDef(d);
     d.querySelectorAll("details[data-oid]").forEach(function (x) { var k = x.getAttribute("data-oid"); if (k in keep) x.open = keep[k]; });
+    if (fw) { var fb = D.querySelector('[data-wk="' + fw + '"]'); if (fb) fb.focus({ preventScroll: true }); }
     if (sc) sc.scrollTop = top;
   }

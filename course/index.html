@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "4a44541d0f"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=4a44541d0f"></script>
+<script>window.BRAINY_VERSION = "49db400ddc"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=49db400ddc"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -8057,6 +8057,9 @@ function crHeadPill(c, x, st){
   return F.mode === "run" ? pill(st) : `<span class="pill doing" title="지도 상태: 시작했고 아직 남은 칸 — 지금 실행 중은 아님">⏳ 시작한 칸</span>`;
 }
 
+/* 🧰 마무리 질문 — 모든 업무 대화가 일을 끝낼 때 같은 말로 묻는다(작업실 · 광고 실습 · 강의 실습 · 홈 · 콘텐츠 관제). 처리 규칙은 맥 cmd.md 한 곳, 화면에서 묻는 자리는 home-org-dept.js */
+var WRAP_ASK = "- [마무리 질문] 이 일을 끝내는 답(「완료로 할까요?」를 묻거나 보고서를 쓰거나 게시까지 마친 답)에는 report decide 에 하나를 꼭 더한다 (2026-12-29 동욱 「모든 일의 마무리에 어떤 스킬을 최적화할지 묻는게 대화의 방향」): q 「이번 일로 어떤 스킬을 최적화할까요?」, pick 은 이번 일에 실제로 쓴 · 맞는 스킬 1~3개(「<스킬 이름> — 더할 것 짧게」. 볼트 .claude/skills · ~/.claude/skills · 에이전트 볼트 부서/공통/skills 에 있는 이름만) + 「이 태스크에만 남기기」 + 「남기지 않기」. 고르기 전에는 스킬을 고치지 않는다. 고르면 볼트 .claude/routines/cmd.md 「🗂 마무리된 일 남기기」 규칙대로 하고, 태스크 노트(없으면 이 일의 진행 기록) 「## 로그」에 「- [날짜] 배운 것 | …」 한 줄(남기지 않기면 「배운 것 | 남기지 않음」)을 남긴다. 그 줄이 이미 있으면 다시 묻지 않는다.";
+
   /* ---------- 태스크 대화 규칙 — 한 곳 (2026-12-27 동욱 「여기서 대화창이 광고 실습 앱처럼 대화창을 펼치기 접기 해서 여기 자체에서 대화를 해서 진행하게 …
      이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서 직접 진행할 수 있게 만들어」).
      같은 태스크의 대화를 두 곳이 연다 — 프로젝트 작업실 방(pw-talk.js · Brainy 홈 「💬 톡방」이 여는 그 방) · 광고 실습 과 작업실(ad-talk.js). 홈 업무 카드 안 접이식 대화는 2026-12-27에 없애고 톡방 하나로 모았다.
@@ -8142,7 +8145,8 @@ function crHeadPill(c, x, st){
          단추 글과 똑같을 때만 앱이 「그 답」이라고 적는다.
        · dangling(답 글) / endNote(대화): 끝난 답의 마지막 문장이 하는 중 말이면 「답 끝남 · 결과 미확인」 안내 + 확인 요청을 입력칸 끝에 덧붙이는 단추(보내지 않음). ---------- */
     var FLOW = ["- [이어 가기] 「다음 단계」 · 「진행」 · 「계속」 같은 짧은 말은 그것만으로 승인 · 완료 확인이 아니다(앞 답 보기 글과 똑같을 때만 그 보기를 고른 것). 앞 답에 열린 질문이나 승인 블록이 있으면 그 답 없이 할 수 있는 나머지를 먼저 하고, 그 답이 꼭 있어야 더 갈 수 있을 때만 「앞에서 물은 것」이라고 밝혀 같은 질문을 한 번 다시 묻는다. 말만 바꾼 같은 질문을 새로 만들지 않는다.",
-      "- [끝맺음] 답은 이번에 실제로 확인한 결과(만든 · 바꾼 파일 이름, 못 한 것과 그 이유)와 다음 한 행동으로 끝낸다. 「진행 중이에요」 · 「~할게요」처럼 하는 중인 말로 끝내지 않는다 — 답이 끝난 뒤의 결과는 이 대화에 저절로 오지 않는다. 다 못 했으면 「여기까지 함 · 남은 것 · 이어 하려면 보낼 말」을 쓴다."];
+      "- [끝맺음] 답은 이번에 실제로 확인한 결과(만든 · 바꾼 파일 이름, 못 한 것과 그 이유)와 다음 한 행동으로 끝낸다. 「진행 중이에요」 · 「~할게요」처럼 하는 중인 말로 끝내지 않는다 — 답이 끝난 뒤의 결과는 이 대화에 저절로 오지 않는다. 다 못 했으면 「여기까지 함 · 남은 것 · 이어 하려면 보낼 말」을 쓴다.",
+      WRAP_ASK];
     function cut(s, n) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
     function rep(text) { return typeof WT !== "undefined" && WT.report ? WT.report(text) : { say: String(text || ""), r: null }; }
     function cho(text) { return typeof WT !== "undefined" && WT.choices ? WT.choices(text) : []; }

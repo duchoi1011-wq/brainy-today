@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "46b38c5076"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "cw"}, "tb.req": {app: "pk", host: "cw"}, "tb.edit": {app: "pk", host: "cw"}, "px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=46b38c5076"></script>
+<script>window.BRAINY_VERSION = "b8ee0aacab"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "cw"}, "tb.req": {app: "pk", host: "cw"}, "tb.edit": {app: "pk", host: "cw"}, "px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=b8ee0aacab"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -4198,6 +4198,9 @@ window.addEventListener("hashchange", () => { render(); jump(); if (window.BRAIN
 /* 다른 부분(Brainy 연결 cw-brainy.js)이 쓰는 창구 */
 window.CW_APP = { data: () => D, route, brands, brandOf, workOf, gateOf, stageName, turns, whereOf, curBrand };
 
+/* 🧰 마무리 질문 — 모든 업무 대화가 일을 끝낼 때 같은 말로 묻는다(작업실 · 광고 실습 · 강의 실습 · 홈 · 콘텐츠 관제). 처리 규칙은 맥 cmd.md 한 곳, 화면에서 묻는 자리는 home-org-dept.js */
+var WRAP_ASK = "- [마무리 질문] 이 일을 끝내는 답(「완료로 할까요?」를 묻거나 보고서를 쓰거나 게시까지 마친 답)에는 report decide 에 하나를 꼭 더한다 (2026-12-29 동욱 「모든 일의 마무리에 어떤 스킬을 최적화할지 묻는게 대화의 방향」): q 「이번 일로 어떤 스킬을 최적화할까요?」, pick 은 이번 일에 실제로 쓴 · 맞는 스킬 1~3개(「<스킬 이름> — 더할 것 짧게」. 볼트 .claude/skills · ~/.claude/skills · 에이전트 볼트 부서/공통/skills 에 있는 이름만) + 「이 태스크에만 남기기」 + 「남기지 않기」. 고르기 전에는 스킬을 고치지 않는다. 고르면 볼트 .claude/routines/cmd.md 「🗂 마무리된 일 남기기」 규칙대로 하고, 태스크 노트(없으면 이 일의 진행 기록) 「## 로그」에 「- [날짜] 배운 것 | …」 한 줄(남기지 않기면 「배운 것 | 남기지 않음」)을 남긴다. 그 줄이 이미 있으면 다시 묻지 않는다.";
+
 /* ── 같이 하기 — 일하는 대화 칸 (앱 규칙 「만들 때」 10 · 2026-12-05 동욱 「나는 옆칸 채티창에 진행하고 싶지 않고 직접 일하는 칸은
    클로드앱처럼 너처럼 대화하는 칸을 직접 만들어서 진행하면 좋겠어 … 채팅은 모든일들의 오류등 수정할대 하는거야」)
    · 편 화면 · 채널 화면 본문에 붙는다. 말은 맥(본계정)의 그 채널 팀 폴더가 받는다 — 옆 대화창과 같은 길(shim sample → 맥 ai_runner.py, agent = 팀 폴더).
@@ -4377,6 +4380,7 @@ function talkRules(b, w, to){
     "  · part 는 주제 · 대본·글 · 완성 · 게시 준비 · 게시 중 하나(편 일이 아니면 짧은 이름). files·file 은 편 폴더 안 경로(예: 5-SNS.md · 자료/보고서.pdf) — 앱이 그 파일 미리보기를 붙인다. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움).",
     "- 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 보고 블록만 예외.",
     "- 관문 확인은 동욱이 이 화면의 확인 단추로 한다. 0-컨펌.md 를 대신 쓰거나 확인을 지어내지 않는다. 게시는 동욱이 이 칸에서 맡긴 그 편·그 채널만 — 팀 규칙대로.",
+    w ? WRAP_ASK : "",
     "- 동욱이 고른 단추 말을 하는 법: 「보류」 = 그 편 메모리.md 「상태:」 줄을 「상태: 보류」로 · 대본 후보 「버리기」 = 콘텐츠 기획 앱 그 브랜드 대본.json 에서 제목이 같은 후보의 status 를 「버림」으로 · 「새 편 시작」 = 그 대본 후보(아래 [지금 상태]의 번호)로 관문 ① 조회부터. 동욱에게는 번호·파일 이름 대신 제목으로 말한다.",
     "- 「보여 줘·짚어 줘·정리해 줘」는 보여 주기까지. 고치기·만들기는 동욱이 「해·고쳐·만들어」라고 한 것만.",
     "- 앱 화면이 이상하거나 오류가 나면 그건 오른쪽 아래 Brainy 창(고치기 전용)에서 다룬다고 한 줄로 알려 준다.",

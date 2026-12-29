@@ -126,3 +126,43 @@
   .tho-lane { margin-left: 2px; padding-left: 6px; }
   .tho-intro { margin-left: 4px; }
 }
+/* 🗂 부서별 · 끝난 일 (2026-12-29) — home-org-dept.js. 필요한 일만 보이고 나머지는 접는다 */
+.tho-keep { border: 1px solid var(--line); border-radius: 12px; padding: 2px 12px; margin: 10px 0 0; }
+.tho-keep .tho-more > summary .tho-pn { color: var(--ink); }
+.tho-act[aria-disabled=true], .btn[aria-disabled=true] { opacity: .55; cursor: default; }
+.tho-dn { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tho-dn .tho-chip { padding: 6px 10px; }
+.tho-dh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tho-dh:focus:not(:focus-visible) { outline: none; }
+.tho-keep ul, .tho-dp ul { list-style: none; margin: 0; padding: 0; }
+.tho-kp + .tho-kp, .tho-un + .tho-un { border-top: 1px solid var(--line); }
+.tho-kp, .tho-un { padding: 8px 0; }
+.tho-kt { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; overflow-wrap: anywhere; }
+.tho-kt b { font-weight: 600; min-width: 0; }
+.tho-kt .muted, .tho-dh .muted { font-size: .82rem; font-weight: 400; }
+.tho-kp .tho-acts, .tho-un .tho-acts { margin: 2px 0 0; }
+.tho-act.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); font-weight: 600; }
+.tho-act:disabled { opacity: .55; cursor: default; }
+.tho-kask { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 10px; }
+.tho-kask p { margin: 0 0 6px; font-size: .9rem; overflow-wrap: anywhere; }
+.tho-kask textarea { box-sizing: border-box; width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; resize: vertical; }
+.tho-kask .tho-acts { margin-top: 8px; }
+.tho-kask .btn { min-height: 44px; }
+.tho-kres { margin: 2px 0 0; font-size: .88rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tho-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
+.tho-more > summary::before { content: "›"; font-size: 1.1rem; font-weight: 700; }
+.tho-more[open] > summary::before { transform: rotate(90deg); }
+.tho-more > summary::-webkit-details-marker { display: none; }
+.tho-herew { margin-bottom: 8px; }
+.tho-dps { margin-top: 10px; }
+.tho-dp { border-top: 1px solid var(--line); padding: 10px 0 2px; }
+.tho-dh { margin: 0 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 1rem; }
+.tho-dp.tho-cur > .tho-dh .tho-pn { color: var(--accent); }
+.tho-ubd { margin: 2px 0; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.tho-tree.tho-more { border-top: 1px solid var(--line); margin-top: 6px; }
+.tho-kc { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tho-kc .small { min-width: 0; overflow-wrap: anywhere; }
+.tho-kc .tho-act { flex: none; }
+.tho-rec1 { padding: 8px 10px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 8px 8px 0; }
+.tho-rec1 p { margin: 0 0 4px; font-size: .92rem; overflow-wrap: anywhere; }
+.tho-rec1 .btn { min-height: 44px; }
