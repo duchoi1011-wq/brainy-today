@@ -1,0 +1,38 @@
+/* 📌 다음에도 적용할 기준 (home-feedback-view.js) — 업무 대화 방의 접힌 한 줄 · 주간 결산 카드. 홈 공통 틀(.chip · .btn · .card · .notice)을 그대로 쓰고 이 칸 배치만 */
+.fb-slot:empty { display: none; }
+.fb-slot { margin-top: 10px; min-width: 0; }
+.fb-fold, .fb-wf { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.fb-fold > summary, .fb-wf > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; padding: 8px 12px; cursor: pointer; list-style: none; box-sizing: border-box; }
+.fb-fold > summary::-webkit-details-marker, .fb-wf > summary::-webkit-details-marker { display: none; }
+.fb-fold > summary::after, .fb-wf > summary::after { content: "펼치기 ▾"; margin-left: auto; font-size: 12px; color: var(--muted); }
+.fb-fold[open] > summary::after, .fb-wf[open] > summary::after { content: "접기 ▴"; }
+.fb-fold > summary:focus-visible, .fb-wf > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+.fb-h { font-weight: 700; }
+.fb-h .num { color: var(--accent); }
+.fb-in { display: grid; gap: 8px; padding: 0 12px 12px; min-width: 0; }
+.fb-in p { margin: 0; }
+.fb-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.fb-c { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.fb-c.fb-once { opacity: .85; }
+.fb-c.fb-hit { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.fb-q { font-weight: 600; overflow-wrap: anywhere; }
+.fb-ev, .fb-ex li, .fb-ws li { overflow-wrap: anywhere; }
+.fb-orig > summary, .fb-more > summary, .fb-wd > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--muted); }
+.fb-msg { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; padding: 8px; border-radius: 8px; background: color-mix(in srgb, var(--line) 35%, transparent); max-height: 220px; overflow: auto; }
+.fb-scopes { display: flex; flex-wrap: wrap; gap: 4px; }
+.fb-scopes .chip { min-height: 44px; padding-inline: 10px; }
+.fb-scopes .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.fb-rec { font-size: 11px; padding: 1px 5px; border-radius: 6px; border: 1px solid currentColor; opacity: .8; }
+.fb-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-acts .btn, .fb-back .btn { min-height: 44px; }
+.fb-draft { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.45; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg, var(--surface)); color: var(--ink); resize: vertical; }
+.fb-ex, .fb-ws { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
+.fb-ex .btn { min-height: 44px; }
+.fb-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.fb-st { color: var(--muted); }
+.fb-week { padding: 0; overflow: hidden; }
+.fb-week .fb-wf { border: 0; }
+.fb-g { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+.fb-g h3 { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+.fb-go { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; overflow-wrap: anywhere; }
+.fb-foot { font-size: 12px; }

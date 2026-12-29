@@ -138,6 +138,7 @@
     Promise.all(C.map(function (r) {
       return window.BRAINY.fetch(TTR.doc(pwByName(r.key))).then(function (d) {
         var T = d && Array.isArray(d.turns) ? d.turns : [], z = T[T.length - 1];
+        if (typeof FBV === "object") FBV.see(TTR.doc(pwByName(r.key)), d, { wk: r.wk, proj: r.proj, kind: r.kindId });   /* 📌 이미 읽은 문서만 기준 색인에(home-feedback-view.js) — 새로 읽지 않음 */
         return { r: r, at: T.length ? Date.parse((z && z.at) || d.at || "") || 0 : 0 };
       }, function () { return { r: r, at: 0 }; });
     })).then(function (L) { var b = L.filter(function (x) { return x.at > 0; }).sort(function (x, y) { return y.at - x.at; })[0]; fin(b ? b.r.wk : ""); });
@@ -493,7 +494,9 @@
     if (r.next && r.state.main !== "done") bits.unshift('<span class="small th-nx">▶ ' + esc(clip(noT(r.next), 120)) + "</span>");
     var panel = t && S.t3Open === t.key && typeof t3Panel === "function" ? t3Panel(t3ItTask(t)) : "";
     h += '<div class="row th-go">' + go.join("") + "</div>" + (bits.length ? '<div class="th-bits">' + bits.join("") + "</div>" : "") + panel + '<p class="small th-msg" id="th-msg" role="status"></p>';
-    return h + '<div class="th-conv">' + conv + "</div></section>";
+    var fbDoc = t && window.TTR && pwByName(t.key) ? TTR.doc(pwByName(t.key)) : "";   /* 📌 다음에도 적용할 기준 — 이 일 원래 대화 아래 접힌 한 줄(home-feedback-view.js) */
+    var fb = fbDoc && typeof FBV === "object" ? FBV.slot({ doc: fbDoc, wk: r.wk, proj: r.proj, title: noT(r.title), kind: K.id, kindLabel: K.label, skills: K.skills }) : "";
+    return h + '<div class="th-conv">' + conv + "</div>" + fb + "</section>";
   }
   function viewTalkHub() {
     var R = thRoute() || {}, B = thBuild(), c = TALKHUB.counts(thFiltered(B, R), S.thQ), P = thPick(B, R);
@@ -521,6 +524,7 @@
       }, 60);
     }
     setTimeout(thDraftRestore, 0);
+    setTimeout(function () { if (typeof FBV === "object") FBV.sync(); }, 0);   /* 📌 대화 칸이 자리에 붙은 뒤 후보 찾기 */
   }
   /* 목록 칸 스크롤 — 다시 그려도 그 자리 */
   document.addEventListener("scroll", function (e) { if (e.target && e.target.id === "th-scroll") S.thScY = e.target.scrollTop; }, true);

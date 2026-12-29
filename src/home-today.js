@@ -191,6 +191,7 @@
       if (g.latest) h += reportCard(g.latest, true);
       else h += '<section class="card td-empty"><h2>📅 주간 결산</h2><p class="small muted">아직 올라온 주간 결산이 없어요. 매주 일요일 예약이 끝나면 여기 자동으로 떠요.</p></section>';
       if (g.extra) h += reportCard(g.extra, g.extra.status === "새로");
+      if (typeof FBV === "object") h += FBV.weekly();   /* 📌 여러 일에서 되풀이된 기준 — 이 기기에서 연 업무 대화만(home-feedback-view.js) */
       if (g.past.length) h += '<section class="card fcard">' + foldHtml("tdWkPast", "지난 주간 결산 " + g.past.length, g.past.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) + "</section>";
       return h + "</div>";
     }
