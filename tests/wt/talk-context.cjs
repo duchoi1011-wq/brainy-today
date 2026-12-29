@@ -87,7 +87,7 @@ t("[①] 모호한 말은 답이라 단정하지 않는다 — 번호 · 뜻 묻
 });
 t("[①] 「계속」이 보기에 있으면 그 보기 — 규칙과 모순 없음", () => {
   assert.ok(has(OL(A_GO, "계속"), PICK));
-  assert.ok(has(TTR.FLOW[0], "앞 답 보기 글과 똑같을 때만 그 보기를 고른 것"));
+  assert.ok(has(TTR.FLOW.join("\n"), "앞 답 보기 글과 똑같을 때만 그 보기를 고른 것"));
   assert.ok(has(OL(A_GO, "계속 하되 표는 빼 줘"), ASK));
 });
 t("[①] 승인: 「승인」 단추 글만 승인 · 「승인하지 마」 · 「다음 단계」는 넓히지 않음", () => {
@@ -257,6 +257,32 @@ t("[③] 강의 실습 crRules — [이어 가기] · [끝맺음] · 지금 대�
 t("[③] 홈 강의 칸(hprCfg) 규칙에도 TTR.FLOW · 지금 대화 openLines(hprWait)", () => {
   const h = src(WHICH, "home-practice-view.js"), line = h.split("\n").find(l => has(l, "rules: function () { return") && has(l, "HPR.courseRules"));
   assert.ok(line && has(line, "HPR.STOP") && has(line, "TTR.FLOW") && has(line, "TTR.openLines(WT.cur() === it.doc ? WT.turns() : [], hprWait)"), line);
+});
+
+/* ---------- [④] 막힌 것부터 푼다 (2026-12-29) ---------- */
+const FIX = { stuck: "인스타 표시가 안 뜸", cause: "링크가 스토어 홈으로 감", sure: true, did: "통계 화면 확인", solved: false, you: "폰에서 상품 링크 한 번 열기", then: "내일 통계 확인" };
+const SAY = FIX.you + " — 했어, 이어서 풀어 줘";
+t("[④] 규칙 — 막힌 것이 맨 앞 · 해결 요청 · 새 선택 금지 · 승인 규칙 유지", () => {
+  const f = TTR.FLOW.join("\n");
+  assert.ok(has(TTR.FLOW[0], "막힌 것부터 푼다") && has(TTR.FLOW[0], "승인 규칙은 그대로") && has(f, "해결 요청이다") && has(f, "새 선택지") && has(f, '"fix":{'));
+});
+t("[④] fix 카드 자료 — 내 차례 맨 앞 · 풀렸으면 할 것 없음 · 꼴이 틀리면 없는 것", () => {
+  const k = ctx(WHICH), tx = "확인했어요." + RPT({ say: "", done: [], decide: [], fix: FIX });
+  let s = k.WT.state({ turns: [{ role: "user", content: "왜 안돼?", at: "2026-01-01T00:00:00Z" }, { role: "assistant", content: tx, at: "2026-01-01T00:00:01Z" }] }, TTR.wait);
+  assert.equal(s.k, "mine"); assert.equal(s.dec[0].q + " — " + s.dec[0].pick[0], SAY);
+  assert.equal(k.WT.fixOf({ fix: Object.assign({}, FIX, { solved: true }) }).you, "");
+  [null, {}, { fix: "글" }, { fix: [] }, { fix: { stuck: 3 } }].forEach(r => assert.equal(k.WT.fixOf(r), null));
+});
+t("[④] 다음 말에 이어짐 — 앞 답 기록 · 단추로 「했어」 · 풀린 뒤엔 안 붙음", () => {
+  const k = ctx(WHICH), tx = "확인했어요." + RPT({ say: "", done: [], decide: [], fix: FIX });
+  [k.TTR.history(tx), k.practiceTalk.history(tx)].forEach(h => assert.ok(has(h, FIX.stuck) && has(h, FIX.cause) && has(h, FIX.you), h));
+  assert.ok(has(k.TTR.openLines(turns(tx, SAY), k.TTR.wait).join(), "실제로 됐는지 먼저 확인"));
+  assert.ok(has(k.TTR.openLines(turns(tx, "왜 안돼?"), k.TTR.wait).join(), "안 풀린 막힘"));
+  assert.equal(k.TTR.openLines(turns("됐어요." + RPT({ decide: [], fix: Object.assign({}, FIX, { solved: true }) }), "다음"), k.TTR.wait).length, 0);
+});
+t("[④] 승인 카드가 같이 열려 있으면 「했어」를 승인으로 치지 않음", () => {
+  const k = ctx(WHICH), tx = APPROVE.replace(/```report[\s\S]*?\n```/, "") + RPT({ decide: [], fix: FIX }), L = k.TTR.openLines(turns(tx, SAY), k.TTR.wait).join();
+  assert.ok(has(L, "답한 것은 아니다") && !has(L, "줄만 승인한 것이다"), L);
 });
 
 console.log(out.join("\n") + `\n— ${WHICH}: ${pass} 통과 · ${fail} 실패` + (skip ? ` · ${skip} 건너뜀` : ""));

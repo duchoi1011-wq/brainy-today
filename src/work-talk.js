@@ -69,6 +69,20 @@ window.WT = (() => {
     if (prepareReport && r && typeof r === "object") r = prepareReport(r, choices(text));
     return { say: String(text || "").replace(RPT, "").replace(CHO, "").trim(), r: r && typeof r === "object" ? r : null };
   }
+  /* 막힌 것 카드 — 보고 블록 fix {stuck, cause, sure, did, solved, you, then} (2026-12-29 동욱 「무엇이 잘못인지 파악해서 … 바로 대처가 보일수 있게」).
+     답 맨 위에 그린다. 규칙 글은 task-talk-rules.js SOLVE. 값 꼴이 틀리면 없는 것으로 본다 */
+  function fixOf(r){
+    const f = r && r.fix, s = k => f && typeof f[k] === "string" ? f[k].trim() : "";
+    if (!f || typeof f !== "object" || !s("stuck")) return null;
+    const solved = f.solved === true;
+    return { stuck: s("stuck"), cause: s("cause"), sure: f.sure === true, did: s("did"), solved, you: solved ? "" : s("you"), then: s("then") };
+  }
+  const FIX_DONE = "했어, 이어서 풀어 줘";
+  const fixSay = f => (f.you + " — " + FIX_DONE).replace(/\s+/g, " ").trim();
+  function fixCard(f, last, ap){
+    const row = (k, v, cls) => v ? `<div class="fx-r${cls || ""}"><dt>${k}</dt><dd>${links(v)}</dd></div>` : "";
+    return `<section class="wt-fix${f.solved ? " ok" : ""}" aria-label="${f.solved ? "풀린 것" : "막힌 것"}"><h4>${f.solved ? "✅ 풀었어요" : "🔧 막힌 것"}</h4><p class="fx-t">${links(f.stuck)}</p><dl>${row(f.sure ? "원인 · 확인함" : "원인 · 추정", f.cause)}${row("한 것", f.did)}${f.solved ? "" : row("지금 내가 할 것", f.you || "없어요", f.you ? " you" : "")}${row("그다음", f.then)}</dl>${last && f.you && !ap ? `<button type="button" class="wt-pick" data-wt-fill="${esc(fixSay(f))}" data-wt-send="1">했어 — 이어서 풀어 줘</button>` : ""}</section>`;
+  }
   /* 예상 답안 블록 ```choices — JSON 배열(또는 한 줄에 하나). 닫히기 전(흐르는 중)에도 글에서 숨긴다 */
   const CHO = /```choices[ \t]*\n?([\s\S]*?)(?:\n?```|$)/;
   function choices(text){
@@ -91,6 +105,7 @@ window.WT = (() => {
     if (ai.err) return Object.assign(s, { k: "stop", why: /멈췄어요/.test(ai.content || "") ? "내가 멈췄어요" : "오류로 멈췄어요" });
     const { r } = report(ai.content);
     s.r = r; s.dec = r && Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : []; s.rv = r && Array.isArray(r.review) ? r.review.filter(x => x && x.file) : [];
+    const fx = fixOf(r); if (fx && fx.you) s.dec = [{ q: fx.you, pick: [FIX_DONE] }].concat(s.dec);   // 막힘을 풀 「내가 할 것」 — 첫 화면 「내 차례」 맨 앞에
     s.ap = !!(wait && wait(String(ai.content || "")));
     return Object.assign(s, { k: s.ap || s.dec.length ? "mine" : "done" });
   }
@@ -453,7 +468,8 @@ window.WT = (() => {
       const line = r && r.say ? `<p class="wr-say">${links(r.say)}</p>` : "";
       const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${links(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${links(say)}</div>`;
       const question = c.questionCard && !x.err ? c.questionCard(r, choices(x.content), last, say) : "";
-      body = line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
+      const fx = !x.err ? fixOf(r) : null;
+      body = (fx ? fixCard(fx, last, !!(c.wait && c.wait(x.content))) : "") + line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
     return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${made(i)}</div></div>`;
   }
   function paintLast(t){
@@ -611,5 +627,5 @@ window.WT = (() => {
   /* 앱 첫 화면이 쓰는 것 — live(): 이 화면에서 도는 칸 {칸 id: {id, t0, st 동작, n, doing 사람 말}} · act(동작, 지금인가, tool) 사람 말 한 줄 */
   const live = () => { const t = T; if (!t || !t.busy) return null; const st = (t.prog || {}).steps || [], c = CFG[t.id] || {};   // {칸 id: …} — 강의 실습 course-jobs 의 (WT.live() || {})[id].doing 과 같은 모양
     return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
-  return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, act, live, clock, mmss, RUN_MAX, unsent };
+  return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, fixOf, fixSay, act, live, clock, mmss, RUN_MAX, unsent };
 })();

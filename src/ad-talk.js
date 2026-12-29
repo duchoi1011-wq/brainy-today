@@ -171,6 +171,8 @@
   function adPlain(s) { return String(s || "").replace(/\*\*|`/g, ""); }
   function adExpect(t) {   // 「끝나면 무엇이 나오나」 — 다음 완료 기준과 결과 폴더
     var k = firstOpenCrit(t), v = adTalk(t.id), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
+    if (me && /안\s?(돼|되|됐|됬|열|보|잡|나와)|못\s?(해|하|찾|열)|막혔|오류|뭘? ?해야/.test(me.content || ""))   // 막혔다는 말 — 설명이 아니라 해결 (task-talk-rules.js SOLVE)
+      return "막힌 원인을 직접 확인하고, 답 맨 위 「막힌 것」 카드에 원인과 지금 할 것 하나가 와요";
     if (me && !/진행|다음 단계|해 ?줘|만들|보고서|이어서|승인/.test(me.content || "") || me && /읽기만|만들지 말|설명|\?$/.test(String(me.content || "").trim()))   // 질문 — 파일이 생긴다고 약속하지 않는다
       return "질문이라 답만 와요 — 결과 폴더에 새 파일은 안 생겨요";
     return k ? "완료 기준 「" + adClip(adPlain(adCheckText(t,k)), 48) + "」을 채울 표·초안이 결과 폴더에 생기고, 답 끝에 한 일 · 볼 것 · 정할 것 카드가 와요"

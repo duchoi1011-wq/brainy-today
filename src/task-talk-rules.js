@@ -33,7 +33,7 @@
     function ad(o) {
       var where = o.where || "광고 실습 앱 교과서 「" + o.id + " " + o.name + "」 과 화면 본문에 있는 대화 칸";
       return ["[광고 실습 — 같이 하기 칸] 동욱은 지금 " + where + "에서 너와 실습하고 있다(폰일 수 있음). 이 칸이 일하는 자리다 (2026-12-05 동욱 「너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고 내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」).",
-        "- 한국어 해요체. 설명 · 개념 · 「왜」「어디서」 질문은 아래 [설명하는 법]대로 충분히 설명한다. 이 과 결과 폴더 캡처는 ```사진 블록 · ![설명](파일 이름)으로 보일 수 있다.",
+        "- 한국어 해요체. 설명 · 개념 · 「왜」「어디서」 질문은 아래 [설명하는 법]대로 충분히 설명한다(「왜 안 돼?」처럼 막혔다는 말은 [막힌 것부터 푼다]). 이 과 결과 폴더 캡처는 ```사진 블록 · ![설명](파일 이름)으로 보일 수 있다.",
         o.media || "", o.rule || "",
         "- 광고 계정(입찰 · 예산 · 켜기/끄기 · 키워드 · 문구)을 바꾸기 전에는 바꾸지 말고, 답 맨 끝에 승인 블록을 넣고 멈춘다 — 앱이 노란 승인 카드(승인 · 고쳐 줘 · 하지 마)로 그린다. 모양: 첫 줄 ```approve · 둘째 줄 「제목: 무엇을 바꾸나」 · 다음 줄부터 한 줄에 하나 「항목 · 지금 · 바꿀 값 · 이유」 · 끝 줄 ```. 동욱이 「승인」이라고 답한 줄만 바꾸고, 바꾼 뒤 무엇이 바뀌었는지 한 줄씩 알린다.",
         "- 이 과의 결과 폴더: 볼트 「" + adPath(o.id, o.name) + "/」 (없으면 만든다). 실습하며 만든 것(데이터 표·계산·초안·캡처)은 하나도 빠짐없이 이 폴더에 파일로 저장한다 — 동욱이 이 과 화면 「진행·결과」와 이 대화 칸 답 아래에서 몇 초 안에 미리보기로 본다. 파일 이름은 사람이 알아보게(예: 「1 키워드 성과 표.md」).",
@@ -82,15 +82,24 @@
        · openLines(대화, wait): 바로 앞 답에 열린 질문 · 보기 · 승인이 있었다는 것만 알린다(내용은 history). 지금 말이 그 답인지는 AI 가 원문으로 판단하고,
          단추 글과 똑같을 때만 앱이 「그 답」이라고 적는다.
        · dangling(답 글) / endNote(대화): 끝난 답의 마지막 문장이 하는 중 말이면 「답 끝남 · 결과 미확인」 안내 + 확인 요청을 입력칸 끝에 덧붙이는 단추(보내지 않음). ---------- */
-    var FLOW = ["- [이어 가기] 「다음 단계」 · 「진행」 · 「계속」 같은 짧은 말은 그것만으로 승인 · 완료 확인이 아니다(앞 답 보기 글과 똑같을 때만 그 보기를 고른 것). 앞 답에 열린 질문이나 승인 블록이 있으면 그 답 없이 할 수 있는 나머지를 먼저 하고, 그 답이 꼭 있어야 더 갈 수 있을 때만 「앞에서 물은 것」이라고 밝혀 같은 질문을 한 번 다시 묻는다. 말만 바꾼 같은 질문을 새로 만들지 않는다.",
+    /* 막힌 것부터 푼다 (2026-12-29 동욱 「막힌일 위주로 풀어가야지 쓸데없이 일을 만들어가는 방향으로 나아가는게 잘못된거야」 · 「전반적으로 일을 앞으로 해결해가는식으로 대화의 흐름을 바꿔야되」).
+       전엔 「왜 안 돼?」가 설명 질문으로 가서 확인 없이 가능성만 늘어놓았다. 답 맨 위 카드는 보고 블록 fix — 그리기는 work-talk.js fixCard */
+    var SOLVE = ["- [막힌 것부터 푼다 — 설명 · 진행 · 새 제안 규칙보다 먼저. 승인 규칙은 그대로] 이 대화의 목적은 막힌 일을 풀어 지금 남은 완료 기준을 앞으로 보내는 것이다. 답하기 전에 앞 대화 · 결과 폴더 · 진행 기록에서 지금 막힌 것 하나를 정하고 그것부터 푼다.",
+      "  · 「왜 안 돼?」 「안 됐어」 「눌렀는데?」 「지금 뭐 해야 돼?」는 설명 질문이 아니라 해결 요청이다. 가능성만 늘어놓거나 「확인해야 해요」로 끝내지 말고, 이번 답에서 직접 원본 · 실제 화면 · 공식 도움말을 열어 원인을 하나로 좁히고, 허락된 고침은 바로 한 뒤 풀렸는지 다시 확인한다. 못 좁혔으면 무엇을 열어 봤고 무엇이 남았는지 쓴다.",
+      "  · 기록에 있는 것을 동욱에게 다시 묻지 않는다. 한 번 실패한 방법을 그대로 다시 시키지 않는다 — 바꾼 점이 있을 때만 다시 시험한다.",
+      "  · 막힌 것이 남아 있으면 새 선택지 · 새 할 일 · 범위 넓히기 · 다른 주제를 꺼내지 않는다. decide 는 그 답이 없으면 이 막힘이 안 풀릴 때만, 새 파일은 막힘을 푸는 근거일 때만 만든다.",
+      "  · 로그인 · 권한 · 결제 · 시간이 지나야 풀리는 것이면 그 직전까지 준비하고 동욱이 할 것 하나만 남긴다. 그 사이 이 일의 남은 완료 기준 중 막히지 않은 것을 이어서 한다.",
+      '  · 막힌 것이 있었던 답(풀었어도)에는 보고 블록에 fix 를 넣는다 — 앱이 답 맨 위 카드로 그린다: "fix":{"stuck":"막힌 것 한 줄","cause":"원인 한 줄","sure":true,"did":"이번에 직접 확인하거나 고친 것 한 줄","solved":false,"you":"동욱이 지금 할 것 하나(어디서 무엇을). 없으면 빈 글","then":"그다음 Brainy가 할 것 한 줄"}. sure 는 원본이나 화면으로 확인한 원인일 때만 true, solved 는 풀린 것을 확인했을 때만 true. 본문은 카드를 되풀이하지 않고 필요한 근거만 짧게. next 는 비운다.'];
+    var FLOW = SOLVE.concat(["- [이어 가기] 「다음 단계」 · 「진행」 · 「계속」 같은 짧은 말은 그것만으로 승인 · 완료 확인이 아니다(앞 답 보기 글과 똑같을 때만 그 보기를 고른 것). 앞 답에 열린 질문이나 승인 블록이 있으면 그 답 없이 할 수 있는 나머지를 먼저 하고, 그 답이 꼭 있어야 더 갈 수 있을 때만 「앞에서 물은 것」이라고 밝혀 같은 질문을 한 번 다시 묻는다. 말만 바꾼 같은 질문을 새로 만들지 않는다.",
       "- [끝맺음] 답은 이번에 실제로 확인한 결과(만든 · 바꾼 파일 이름, 못 한 것과 그 이유)와 다음 한 행동으로 끝낸다. 「진행 중이에요」 · 「~할게요」처럼 하는 중인 말로 끝내지 않는다 — 답이 끝난 뒤의 결과는 이 대화에 저절로 오지 않는다. 다 못 했으면 「여기까지 함 · 남은 것 · 이어 하려면 보낼 말」을 쓴다.",
-      WRAP_ASK];
+      WRAP_ASK]);
     function cut(s, n) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
     function rep(text) { return typeof WT !== "undefined" && WT.report ? WT.report(text) : { say: String(text || ""), r: null }; }
     function cho(text) { return typeof WT !== "undefined" && WT.choices ? WT.choices(text) : []; }
     function apvTitle(text) { var m = APV.exec(String(text || "")), tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]); return m ? (tm ? tm[1].trim() : "밖으로 나가는 일") : ""; }
     function decs(r) { return r && Array.isArray(r.decide) ? r.decide.filter(function (d) { return d && typeof d.q === "string" && d.q.trim() && d.kind !== "quiz"; }) : []; }
     function quizOf(r) { return !!(r && ((r.quiz && typeof r.quiz.q === "string" && r.quiz.q.trim()) || (Array.isArray(r.decide) && r.decide.some(function (d) { return d && d.kind === "quiz"; })))); }
+    function fixOf(r) { return typeof WT !== "undefined" && WT.fixOf ? WT.fixOf(r) : null; }
     function pk(d) { return (Array.isArray(d.pick) ? d.pick : []).filter(function (x) { return typeof x === "string" && x.trim(); }); }
     function picks(L) { return L.slice(0, 6).map(function (p, i) { return (i + 1) + ") " + cut(p, 60); }).join(" "); }
     /* 그 답 끝에 보였던 것 — 줄 목록(없으면 빈 배열). choices 단추가 있으면 화면은 그 단추만 보이므로(work-talk cards) 물은 것의 pick 은 번호를 매기지 않는다 */
@@ -98,6 +107,8 @@
       var s = String(text || ""), R = rep(s), r = R.r, L = [], C = cho(s);
       if (r && typeof r.say === "string" && r.say.trim() && (R.say || "").indexOf(r.say.trim()) < 0) L.push("• 한 줄: " + cut(r.say, 200));
       if (r && typeof r.next === "string" && r.next.trim()) L.push("• 다음(그 답이 적은 것): " + cut(r.next, 200));
+      var fx = fixOf(r);
+      if (fx) L.push("• " + (fx.solved ? "풀린 것: " : "막힌 것: ") + cut(fx.stuck, 160) + (fx.cause ? " / 원인(" + (fx.sure ? "확인함" : "추정") + "): " + cut(fx.cause, 200) : "") + (fx.did ? " / 이미 한 것: " + cut(fx.did, 200) : "") + (fx.you ? " / 동욱이 할 것: " + cut(fx.you, 160) : "") + (fx.then ? " / 그다음: " + cut(fx.then, 160) : ""));
       decs(r).slice(0, 3).forEach(function (d) { var P = C.length ? [] : pk(d); L.push("• 물은 것: " + cut(d.q, 160) + (P.length ? " — 보기 " + picks(P) : "")); });
       if (C.length) L.push("• 보기 단추: " + picks(C));
       var qq = r && ((r.quiz && r.quiz.q) || (Array.isArray(r.decide) ? (r.decide.filter(function (d) { return d && d.kind === "quiz" && d.q; })[0] || {}).q : ""));
@@ -127,10 +138,11 @@
       if (ui < 1) return [];
       var ai = null; for (i = ui - 1; i >= 0; i--) { var x = L[i]; if (!x) continue; if (x.role === "user") break; if (x.role === "assistant" && x.content && !x.wait && !x.err) { ai = x; break; } }
       if (!ai) return [];
-      var tx = String(ai.content || ""), R0 = rep(tx).r, D = decs(R0), C = cho(tx), qz = quizOf(R0), ap = !!apvTitle(tx), card = !ap && !!(waitFn && waitFn(tx));
-      if (!D.length && !C.length && !qz && !ap && !card) return [];   /* 열린 것이 없으면 덧붙이지 않는다 */
-      var open = [D.length ? "질문 " + D.length + "개" : "", C.length ? "보기 단추 " + C.length + "개" : "", qz ? "복습 문제" : "", ap ? "승인 기다림" : "", card ? "답을 기다리는 확인 카드" : ""].filter(Boolean).join(" · ");
+      var tx = String(ai.content || ""), R0 = rep(tx).r, D = decs(R0), C = cho(tx), fx = fixOf(R0), stuck = !!fx && !fx.solved, qz = quizOf(R0), ap = !!apvTitle(tx), card = !ap && !!(waitFn && waitFn(tx));
+      if (!D.length && !C.length && !qz && !ap && !card && !stuck) return [];   /* 열린 것이 없으면 덧붙이지 않는다 */
+      var open = [stuck ? "안 풀린 막힘" : "", D.length ? "질문 " + D.length + "개" : "", C.length ? "보기 단추 " + C.length + "개" : "", qz ? "복습 문제" : "", ap ? "승인 기다림" : "", card ? "답을 기다리는 확인 카드" : ""].filter(Boolean).join(" · ");
       var hit = sameBtn(L[ui].content, D, C, ap);
+      if (stuck && fx.you && String(L[ui].content || "").replace(/\s+/g, " ").trim() === WT.fixSay(fx)) return ["- [바로 앞 답에 열린 것] 안 풀린 막힘 「" + cut(fx.stuck, 80) + "」 — 동욱이 「" + cut(fx.you, 80) + "」을 했다고 단추로 알렸다. 실제로 됐는지 먼저 확인하고 이어서 푼다. 다른 승인 · 선택에 답한 것은 아니다."];
       var how = hit === "ok" ? "지금 동욱의 말은 그 답 승인 카드의 「승인」 단추 글과 같다 — 그 승인 블록의 줄만 승인한 것이다."
         : hit === "no" ? "지금 동욱의 말은 그 답 승인 카드의 「하지 마」 단추 글과 같다 — 그 블록의 일은 하지 않는다."
         : hit === "pick" ? "지금 동욱의 말은 그 답 보기 단추 글과 같다 — 그 보기를 고른 답이다."
@@ -157,6 +169,7 @@
     }
     function danglingParts(say, r, C) {
       if (APV.test(say || "") || /```ask/.test(say || "") || (C && C.length)) return "";
+      if (fixOf(r)) return "";
       if (r && (decs(r).length || (Array.isArray(r.review) && r.review.some(function (v) { return v && v.file; })) || quizOf(r))) return "";
       if (doneOk(r)) return "";
       var l = lastLine(say, r);
@@ -187,5 +200,5 @@
       var l = dangling(x.content); return l ? endNoteHtml(l) : "";
     }
     return { adId: adId, doc: doc, dirName: dirName, pwPath: pwPath, adPath: adPath, pw: pw, ad: ad, homeLines: homeLines, sayRun: sayRun, wait: wait, approve: approve, BTN: BTN, APV: APV,
-      FLOW: FLOW, history: history, openLines: openLines, dangling: dangling, danglingParts: danglingParts, endNote: endNote, endNoteHtml: endNoteHtml, refill: refill, RECHECK: RECHECK };
+      SOLVE: SOLVE, FLOW: FLOW, history: history, openLines: openLines, dangling: dangling, danglingParts: danglingParts, endNote: endNote, endNoteHtml: endNoteHtml, refill: refill, RECHECK: RECHECK };
   })();
