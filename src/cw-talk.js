@@ -30,10 +30,10 @@ function ask(kind, bid, key, sid){
   const f = talkFillNext; talkFillNext = null; talkFill(f.text, f.to);
 }
 
+let TALK_EL = null;   // 칸 요소는 하나 — render() 가 화면을 통째로 다시 그려도 이 요소를 다시 붙여 쓰던 글 · 펼친 기록 · 읽던 자리를 지킨다
 function talkEl(){
-  let el = document.getElementById("talk");
-  if (el) return el;
-  el = document.createElement("section"); el.className = "card"; el.id = "talk"; el.setAttribute("aria-label", "같이 하기 — 대화 칸");
+  if (TALK_EL) return TALK_EL;
+  const el = TALK_EL = document.createElement("section"); el.className = "card"; el.id = "talk"; el.setAttribute("aria-label", "같이 하기 — 대화 칸");
   el.innerHTML = `<div class="th2"><h2>💬 같이 하기</h2><button type="button" class="chip" data-talk-new hidden>새 대화</button></div>
     <p class="small muted" id="talk-sub"></p>
     <details class="more" id="talk-past" hidden><summary></summary><div class="in"></div></details>
@@ -55,12 +55,13 @@ function talkEl(){
   ta.addEventListener("focus", () => document.documentElement.classList.add("talk-typing"));   // 폰: 쓰는 동안 아래 탭 줄을 접어 키보드 위에 쓰는 칸만
   ta.addEventListener("blur", () => document.documentElement.classList.remove("talk-typing"));
   const ms = el.querySelector("#talk-msgs"), dn = el.querySelector("#talk-down");
-  ms.addEventListener("scroll", () => { if (talkNear(ms)) dn.hidden = true; }, { passive: true });
+  ms.addEventListener("scroll", () => { if (ms.isConnected) ms._y = ms.scrollTop; if (talkNear(ms)) dn.hidden = true; }, { passive: true });
   ["wheel", "touchstart", "keydown"].forEach(k => ms.addEventListener(k, () => { ms._u = 1; }, { passive: true }));
   dn.addEventListener("click", () => { ms.scrollTop = ms.scrollHeight; dn.hidden = true; });
   el.querySelector("#talk-form").addEventListener("submit", e => { e.preventDefault(); if (TALK && TALK.busy) talkStop(); else talkSend(ta.value); });
   el.addEventListener("click", e => {
-    const c = e.target.closest("[data-talk-fill]"); if (c) { talkFill(c.dataset.talkFill, c.dataset.talkTo || ""); return; }
+    const c = e.target.closest("[data-talk-fill]"); if (c) { const dr = c.dataset.talkWay ? talkEl().querySelector("#talk-in").value.trim() : "";   // 바로 갈 길 단추는 쓰던 글을 지우지 않고 뒤에 붙인다
+      talkFill(dr.includes(c.dataset.talkFill) ? dr : (dr ? dr + "\n\n" : "") + c.dataset.talkFill, c.dataset.talkTo || ""); return; }
     const g = e.target.closest("[data-talk-go]"); if (g) { const m = el.querySelector("#talk-msgs"), n = document.getElementById("talk-live"); m.scrollTop = m.scrollHeight; (n || m).scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }   // 「보기」 = 도는 답(동작 목록)으로
     const mo = e.target.closest("[data-talk-more]"); if (mo) { const c = mo.previousElementSibling; if (c) { c.classList.toggle("open"); mo.textContent = c.classList.contains("open") ? "접기" : "더 보기"; } return; }
     if (e.target.closest("[data-talk-new]")) talkNew();
@@ -98,7 +99,7 @@ addEventListener("scroll", talkFab, { passive: true }); addEventListener("resize
 function talkMount(){
   const slot = document.getElementById("talk-slot");
   if (!slot) { talkFab(); return; }   // 칸이 없는 화면(점검·채널 목록)에선 Brainy 단추를 다시 보인다
-  const el = talkEl(), msgs = el.querySelector("#talk-msgs"), y = msgs.scrollTop;
+  const el = talkEl(), msgs = el.querySelector("#talk-msgs"), y = msgs._y || 0;
   slot.replaceWith(el); msgs.scrollTop = y;
   const bid = slot.dataset.bid, key = slot.dataset.key, id = talkId(bid, key);
   if (!TALK || TALK.id !== id) talkOpen(bid, key, id);
@@ -338,7 +339,7 @@ function talkCards(x, i){
   if (line) h += `<p class="say">${esc(line)}</p>`;
   LBS[lk + "|f"] = [];
   const ways = TALK_WAYS.of(r), tap = i === TALK.turns.length - 1 && !TALK.busy;
-  if (ways.length) h += `<div class="blk nx"><h4>바로 갈 길</h4><div class="picks">${ways.map((w, k) => tap ? `<button type="button" class="chip" style="white-space:normal;text-align:left;height:auto;min-height:44px" data-talk-fill="${esc(TALK_WAYS.say(w))}">${k ? "" : "추천 · "}${esc(human(w.go))}</button>` : `<p>${k ? "" : "추천 · "}${esc(human(w.go))}</p>`).join("")}</div>${ways[0].gain ? `<p class="small muted">추천 이유 · ${esc(human(ways[0].gain))}</p>` : ""}</div>`;
+  if (ways.length) h += `<div class="blk nx"><h4>바로 갈 길</h4><div class="picks">${ways.map((w, k) => { const tx = `<span>${k ? "" : "<b>추천</b> · "}${esc(human(w.go))}${w.gain ? `<br><small class="muted">${esc(human(w.gain))}</small>` : ""}</span>`; return tap ? `<button type="button" class="btn" style="display:block;width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;height:auto;min-height:44px;font-weight:500" data-talk-way="1" data-talk-fill="${esc(TALK_WAYS.say(w))}">${tx}</button>` : `<p>${tx}</p>`; }).join("")}</div></div>`;
   let lg = "";   // 한 일 · 만든 자료는 접힌 「기록」 한 줄로
   if (r && Array.isArray(r.done) && r.done.length) lg += `<div class="blk"><h4>한 일</h4>${r.done.map(d => `<div class="row"><span class="part">${esc(d.part || "")}</span><div><div>${esc(human(d.what))}</div>${(d.files || []).length ? `<div class="fl">${d.files.map(f => talkFileBtn(f, lk + "|f") || `<span class="fchip">${esc(human(String(f).split("/").pop()))}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
   const all = talkMedia(), rv = r && Array.isArray(r.review) ? r.review : [], RL = [];
@@ -347,7 +348,7 @@ function talkCards(x, i){
   if (rv.length) h += `<div class="blk"><h4>검토할 것 · ${rv.length}</h4>${rv.map(v => { const m = talkFind(all, v.file), n = m ? RL.indexOf(m) : -1;
     return `<div class="rv">${m ? `<button type="button" class="rvp" data-lb="${esc(lk)}|${n}" aria-label="${esc(nameOf(m))} 크게 보기">${m.k === "md" ? `<span class="mdp">${esc(human(m.t || ""))}</span>` : `<img src="${esc(m.url)}" alt="" loading="lazy">`}</button>` : `<span class="rvp none" aria-hidden="true">📄</span>`}<div><b>${esc(m ? nameOf(m) : human(String(v.file || "").split("/").pop()))}</b><div class="small">${esc(human(v.look))}</div>${m ? "" : `<div class="small muted">${Date.now() - (toDate(x.done || x.at) || 0) < 120000 ? "미리보기가 곧 떠요" : "앱에서 미리 볼 수 없는 파일이에요 — 궁금하면 팀에게 내용을 물어봐요"}</div>`}</div></div>`; }).join("")}</div>`;
   else if (made.length) lg += `<div class="blk"><h4>이번에 만든 것 · ${made.length}</h4><div class="strip" data-sx="${esc(lk)}">${made.slice(0, 12).map((m, n) => thumb(m, lk, n)).join("")}</div></div>`;
-  if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(human(r.next))}</p>${tap && !ways.length && !(r.decide || []).length ? `<div class="picks"><button type="button" class="chip" data-talk-fill="${esc(TALK_WAYS.FIND)}">기다리지 않고 뚫을 길 찾기</button></div>` : ""}` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + talkRo(o) + " 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+  if (r && (r.next || (r.decide || []).length)) h += `<div class="blk nx">${r.next ? `<h4>다음</h4><p>${esc(human(r.next))}</p>${tap && !ways.length && !(r.decide || []).length ? `<div class="picks"><button type="button" class="chip" data-talk-way="1" data-talk-fill="${esc(TALK_WAYS.FIND)}">기다리지 않고 뚫을 길 찾기</button></div>` : ""}` : ""}${(r.decide || []).map(d => `<h4>내가 정할 것</h4><p>${esc(d.q || "")}</p>${(d.pick || []).length ? `<div class="picks">${d.pick.map(o => `<button type="button" class="chip" data-talk-fill="${esc((d.q ? d.q + ": " : "") + talkRo(o) + " 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
   if (lg) h += r ? `<details class="stepd"><summary>기록 · 한 일과 만든 자료</summary>${lg}</details>` : lg;
   h += talkAgents(x.agents, false) + talkSteps(x.steps, x.nsteps, false);
   const rest = r ? say : say.split("\n").slice(1).join("\n").trim();
@@ -427,7 +428,8 @@ function talkPaint(bottom){
     : t.turns.length || job ? t.turns.map(talkTurn).join("") + job
     : `<div class="hello"><p><b>${w ? "이 편 일을 여기서 말로 맡겨요." : "이 채널 일을 여기서 말로 맡겨요."}</b></p><p class="small muted">${b.team ? `${esc(b.team.name)} 팀이 맥에서 받아 일하고, 답과 만든 것이 이 칸에 떠요. 아래 예시를 누르면 말이 채워져요 — 보내기는 직접.` : "이 채널은 아직 마케팅 팀이 없어서 Brainy(볼트)가 받아요."}</p></div>`;
   const near = talkNear(msgs), ch0 = msgs._h !== html || (t.busy && !document.getElementById("talk-live"));
-  if (ch0) { msgs.innerHTML = html; msgs._h = html; }   // 바뀐 게 있을 때만 다시 그린다 — 1초 동기화마다 글 고르기·그림이 깜빡이지 않게
+  if (ch0) { const key = d => { const m = d.closest(".tm"), q = d.querySelector("summary"); return Array.prototype.indexOf.call(msgs.children, m) + "|" + (q ? q.textContent : ""); }, op = [...msgs.querySelectorAll("details[open]")].map(key);
+    msgs.innerHTML = html; msgs._h = html; if (op.length) msgs.querySelectorAll("details").forEach(d => { if (op.includes(key(d))) d.open = true; }); }   // 펼쳐 둔 기록은 펼친 채   // 바뀐 게 있을 때만 다시 그린다 — 1초 동기화마다 글 고르기·그림이 깜빡이지 않게
   if (bottom === true) talkFollow(msgs, true); else if (ch0) talkFollow(msgs, false, true, near);
   const ch = t.busy ? "" : talkChips(b, w), cb = el.querySelector("#talk-chips"); if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
   const go = el.querySelector("#talk-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);

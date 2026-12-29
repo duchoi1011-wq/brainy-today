@@ -87,6 +87,10 @@ async function t3(name, w, doc, chk) {
 }
 let n3 = 0;
 for (const w of [320, 390, 1280]) await t3("바로 갈 길 단추 · 한 일은 접힘", w, rp(WAYS), r => { ok(r.ways.length === 2 && r.ways[0][0] === "이 길로 바로 진행해 줘 — " + WAYS.ways[0].go && r.ways[0][1] === "1" && r.ways.every(b => b[2] >= 44), JSON.stringify(r.ways)); ok(r.log.length === 1 && !r.log[0][0] && /기록 · 한 일 1/.test(r.log[0][1]), JSON.stringify(r.log)); ok(!/꾸민 한 일|답변 필요 없음/.test(r.tx), r.tx); ok(r.over <= 0 && r.inn <= 0, "넘침"); });
+await t3("막힌 것과 같이면 그 사이 길 · 추천 표시 없음", 390, rp(Object.assign({ fix: FIX }, WAYS)), r => ok(r.ways.length === 2 && /그 사이 바로 갈 길/.test(r.tx) && !/추천/.test(r.tx), r.tx));
+await t3("쓰던 글이 있으면 지우지 않고 뒤에 붙임", 1280, rp(WAYS), r => ok(true, ""));
+try { await ev(`(() => { const i = document.querySelector("#wt #wt-in"); i.value = "쓰던 글"; i.dispatchEvent(new Event("input")); document.querySelector("#wt button.wy").click(); return 1; })()`); await sleep(300);
+  const v = await ev(`document.querySelector("#wt #wt-in").value`), n = await ev(`document.querySelectorAll("#wt .tm").length`); ok(/^쓰던 글\n\n이 길로 바로 진행해 줘/.test(v) && n === 2, v + "/" + n); console.log("✓ 쓰던 글 보존"); } catch (e) { bad++; console.log("✗ 쓰던 글 보존 " + e.message); }
 await t3("옛 답 — 다음만 있으면 길 찾기 단추", 390, rp({ next: "내일 확인" }), r => ok(r.find === 1 && !r.ways.length && /내일 확인/.test(r.tx), JSON.stringify(r)));
 await t3("승인 카드가 있으면 길 단추 없음", 1280, rp(Object.assign({ next: "내일" }, WAYS), APB), r => ok(!r.ways.length && !r.plain && !r.find, JSON.stringify(r)));
 await t3("정할 것이 있으면 길 없음", 1280, rp(Object.assign({ decide: [{ kind: "work", q: "꾸민 질문?", pick: ["가"] }] }, WAYS)), r => ok(!r.ways.length && !r.plain && /꾸민 질문/.test(r.tx), JSON.stringify(r)));
@@ -96,4 +100,4 @@ await t2("강의 — 카드", "/course/index.html#book/0", `document.querySelect
 await t2("강의 첫 화면 — 내 차례에 뜸", "/course/index.html#now", `document.querySelector(".mi .mk")`, `[...document.querySelectorAll(".mi")].map(e => e.innerText).join("|")`, r => ok(/할 것/.test(r) && r.includes(FIX.you), r));
 await t2("작업실 첫 화면 — 할 것 · 승인 있으면 단추 없음", "/pw/index.html?solo=1", `document.querySelector("[data-pwpick]")`, `[[...document.querySelectorAll("[data-pwpick]")].map(e => e.dataset.pwpick), document.body.innerText]`, r => ok(r[0].length === 1 && r[0][0] === "k3|" + SAY && /할 것 — /.test(r[1]), JSON.stringify(r[0])));
 server.close(); try { chrome.kill ? chrome.kill() : chrome.close && await chrome.close(); } catch (e) {}
-console.log(bad ? "실패 " + bad : "모두 통과 14/14"); process.exit(bad ? 1 : 0);
+console.log(bad ? "실패 " + bad : "모두 통과 17/17"); process.exit(bad ? 1 : 0);

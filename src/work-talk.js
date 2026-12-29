@@ -165,7 +165,9 @@ window.WT = (() => {
       let fs = Array.from(cd.files || []); if (!fs.length) fs = Array.from(cd.items || []).filter(it => it.kind === "file").map(it => it.getAsFile());
       if (addPics(fs) && !cd.getData("text/plain")) ev.preventDefault(); });
     e.addEventListener("click", ev => {
-      const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
+      const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1", dr = c.dataset.wtWay && E && E.querySelector("#wt-in");
+        if (dr && dr.value.trim()) { fill(T && T.id, c.dataset.wtFill, { append: true }); toast("쓰던 글이 있어 그 뒤에 붙였어요 — 보고 ↑ 로 보내 주세요."); return; }   // 바로 갈 길 단추는 쓰던 글을 지우지 않는다
+        fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
       if (ev.target.closest("[data-wt-write]")) { const ta = E.querySelector("#wt-in"); try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {} return; }
       if (ev.target.closest("[data-wt-new]")) newTalk();
       if (ev.target.closest("[data-wt-resend]")) { resend(); return; }
@@ -453,13 +455,14 @@ window.WT = (() => {
   function cards(r, i, last, cho){   // cho: 이 답에 예상 답안 버튼(```choices)이 있으면 정할 것의 고르기 칩은 빼고 질문만 — 같은 답이 두 번 보이지 않게
     let h = "";
     const cw = cfg().wait, tx = T.turns[i].content || "", hold = /\x60{3}(approve|ask)/.test(tx) || !!(cw && cw(tx)), ask = last && !cho && !T.busy && !hold, W = cho || (last && hold) ? [] : waysOf(r);   // 승인 · 내 차례 카드가 열려 있으면 그것부터 — 길은 숨긴다
-    if (W.length) h += `<section class="wt-ways" aria-label="바로 갈 길"><h4>바로 갈 길${W.length > 1 ? " · " + W.length : ""}</h4>${W.map((w, k) => { const t = `<b>${k ? "" : `<span class="wy-1">추천</span> `}${esc(w.go)}</b>${w.gain ? `<small>${esc(w.gain)}</small>` : ""}`; return ask ? `<button type="button" class="wy" data-wt-fill="${esc(TALK_WAYS.say(w))}" data-wt-send="1">${t}</button>` : `<div class="wy">${t}</div>`; }).join("")}</section>`;
+    const fx = fixOf(r), wait1 = !!(fx && fx.you);   // 위 막힌 것 카드에 「지금 내가 할 것」이 있으면 그것이 먼저 — 길은 그 사이 할 수 있는 것
+    if (W.length) h += `<section class="wt-ways" aria-label="바로 갈 길"><h4>${wait1 ? "그 사이 바로 갈 길" : "바로 갈 길"}${W.length > 1 ? " · " + W.length : ""}</h4>${W.map((w, k) => { const t = `<b>${k || wait1 ? "" : `<span class="wy-1">추천</span> `}${esc(w.go)}</b>${w.gain ? `<small>${esc(w.gain)}</small>` : ""}`; return ask ? `<button type="button" class="wy" data-wt-way="1" data-wt-fill="${esc(TALK_WAYS.say(w))}" data-wt-send="1">${t}</button>` : `<div class="wy">${t}</div>`; }).join("")}</section>`;
     const rv = Array.isArray(r.review) ? r.review.filter(v => v && v.file) : [];
     if (rv.length) { const M = rv.map(v => find(v.file)), F = M.filter(Boolean), lk = "wtr|" + T.id + "|" + i;
       h += `<div class="wr"><h4>검토할 것 · ${rv.length}</h4>${rv.map((v, k) => `<div class="wr-rv">${M[k] ? WM.cards([M[k]], lk, 1, F) : `<span class="fchip">${esc(String(v.file).split("/").pop())}</span>`}<p class="small">${esc(v.look || "")}${M[k] ? "" : ' <span class="muted">· 미리보기는 몇 초 뒤 떠요</span>'}</p></div>`).join("")}</div>`; }
     const dec = !cfg().questionCard && Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
-    const find1 = ask && !W.length && typeof TALK_WAYS !== "undefined" && !fixOf(r) && !(r.quiz && r.quiz.q) && !(Array.isArray(r.decide) && r.decide.some(d => d && d.q));   // 길 없이 「다음」만 적힌 답(옛 답 포함)
-    if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${links(r.next)}</p>${find1 ? `<button type="button" class="wt-pick" data-wt-fill="${esc(TALK_WAYS.FIND)}" data-wt-send="1">기다리지 않고 뚫을 길 찾기</button>` : ""}` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && !cho && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+    const find1 = ask && !W.length && typeof TALK_WAYS !== "undefined" && !fx && !(r.quiz && r.quiz.q) && !(Array.isArray(r.decide) && r.decide.some(d => d && d.q));   // 길 없이 「다음」만 적힌 답(옛 답 포함)
+    if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${links(r.next)}</p>${find1 ? `<button type="button" class="wt-pick" data-wt-way="1" data-wt-fill="${esc(TALK_WAYS.FIND)}" data-wt-send="1">기다리지 않고 뚫을 길 찾기</button>` : ""}` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && !cho && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
     return h;
   }
   /* 마지막 답 아래 예상 답안 버튼 — 누르면 그 글을 바로 보낸다(data-wt-send) · 「직접 쓰기」는 입력칸에 초점만 */
@@ -531,7 +534,7 @@ window.WT = (() => {
     return ch;
   }
   function keepOpen(was, now){
-    const sum = d => { const s = d.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
+    const sum = d => { if (d.classList.contains("wt-log")) return "기록"; const s = d.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
     const op = []; was.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && d.open) op.push(sum(d)); }));
     if (op.length) now.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && !d.open && op.includes(sum(d))) d.open = true; }));
   }
