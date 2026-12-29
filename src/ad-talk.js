@@ -6,7 +6,18 @@
      · 대화 칸은 교과서 과 화면 본문에 하나(ad.talk/<과 번호>). ▶ Brainy 진행(실행 화면·교과서)은 그 과를 열고 그 칸에서 바로 보낸다. ---------- */
   var ADM = {};   // ad.data/media works — 과 번호 → 미리보기 목록
   function adPath(t) { return TTR.adPath(t.id, name(t)); }
-  function adMedia(t) { return ADM[t.id] || []; }
+  function adMedia(t, room) {
+    var base = (adPath(t) + "/").normalize("NFC"), tag = room && "업무 " + WT.dirName(room.label);
+    return (ADM[t.id] || []).filter(function (m) {
+      var path = String(m.p || "").normalize("NFC");
+      if (path.startsWith(base)) path = path.slice(base.length);
+      return tag ? path.startsWith(tag + "/") || path.startsWith(tag + " - ")
+        : !ADRV.ROOMS.some(function (r) {
+            var prefix = "업무 " + WT.dirName(r.label);
+            return path.startsWith(prefix + "/") || path.startsWith(prefix + " - ");
+          });
+    });
+  }
   function adReport(L) { return L.filter(function (i) { return i.k === "md" && /보고서/.test(i.p); }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })[0] || null; }
   function adToast(m) {
     var e = $("ad-toast");
@@ -38,7 +49,7 @@
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
       prog: function () { return adSw("prog") + adMapButton(t, true) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adTodo(t) + adPwk(t); },   // 🧭 실습 → 일로 — 실습 흐름 아래에 (practice-work.js · 2026-12-29)
-      extra: function () { return window.PWK ? PWK.nudge(adPwkCfg(t)) : ""; },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
+      extra: function () { return (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
@@ -91,7 +102,7 @@
       (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 누르면 볼트 노트에 체크">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
       adReferenceButton(t, "other", refs.other) + '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div>";
   }
-  function adRich(text, t) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
+  function adRich(text, t, room) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t, room) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
   /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */
   function adWait(text) { return TTR.wait(text); }   // 이 답이 승인 카드를 기다리나 — WT.state 가 「✋ 내 차례」로
   function adDeco(text, last, t) {
@@ -169,7 +180,7 @@
           '<div class="ma"><button type="button" class="btn" data-adseen="' + esc(t.id) + '">봤어요 ✓</button><button type="button" class="btn" data-adopen="' + esc(t.id) + '">작업실에서 보기</button></div></div>' });
       }
       if (s.k === "stop" && s.ai && String(s.ai.at) > seen && Date.now() - (+WM.toDate(s.ai.at) || 0) < 3 * 864e5)
-        out.push({ at: s.ai.at, h: '<div class="mi"><p class="mh">■ 멈췄어요 — ' + esc(s.why || "") + '</p><p class="ms">' + head + " · 맡긴 말: 「" + esc(adClip(s.me.content, 40)) + "」 — 이어서 맡길지 정해요.</p>" +
+        out.push({ stop: true, at: s.ai.at, h: '<div class="mi"><p class="mh">■ 멈췄어요 — ' + esc(s.why || "") + '</p><p class="ms">' + head + " · 맡긴 말: 「" + esc(adClip(s.me.content, 40)) + "」 — 이어서 맡길지 정해요.</p>" +
           '<div class="ma"><button type="button" class="btn primary" data-adresume="' + esc(t.id) + '">이어서 해 줘</button><button type="button" class="btn" data-adseen="' + esc(t.id) + '">그만둘게요</button></div></div>' });
     });
     out.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
@@ -241,10 +252,10 @@
   function adBoard() {
     if (!PLAN) return;
     var top = $("ad-top"), asks = $("ad-asks"); if (!top || !asks) return;
-    var M = adMine(), D = adDoing(), A = adAsks();
+    var D = adDoing(), A = adAsks();
     var lastDone = A[0];
-    var h = '<section class="panel admine' + (M.length ? " on" : "") + '" aria-label="내 차례"><h2>✋ 내 차례' + (M.length ? " · " + M.length : "") + "</h2>" +
-      (M.length ? M.map(function (x) { return x.h; }).join("") : '<p class="small muted">지금 Brainy가 나를 기다리는 일이 없어요. 승인 · 정할 것 · 볼 것이 생기면 여기 맨 위에 떠요.</p>') + "</section>" +
+    /* ✋ 내 검수가 맨 위 — 한 대화 한 건 · 승인 › 질문 › 미확인 결과 (ad-review.js · 2026-12-29). 멈춘 대화는 검수가 아니라 그 아래 접음 */
+    var h = adRvPanel(adMine().filter(function (x) { return x.stop; })) +
       (D.length ? '<section class="panel addoing" aria-label="지금 하는 것"><h2>● 지금 하는 것 · ' + D.length + "</h2>" + D.join("") + "</section>"
         : '<p class="adidle small muted"><b>● 지금 하는 것</b> 없음' + (lastDone ? " · 마지막으로 맡긴 일 " + esc(WM.at(lastDone.at)) : "") + "</p>");
     if (top._h !== h) { top.innerHTML = h; top._h = h; }

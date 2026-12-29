@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "48bd19c4e1"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=48bd19c4e1"></script>
+<script>window.BRAINY_VERSION = "bb1a96797e"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=bb1a96797e"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2350,6 +2350,63 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 }
 @media (pointer: coarse) { .er .er-ph { min-height: 44px; } .er a { padding-block: 2px; } }
 
+/* ✋ 내 검수 · 🧭 다음 대화(업무 대화) — 광고 실습만 (ad-review.js · 2026-12-29). 폰 44px · 가로 넘침 없음 · 상세는 접어 입력칸을 가리지 않는다 */
+.adrv { padding: 14px 16px; display: grid; gap: 8px; }
+.adrv.on { border: 2px solid var(--doing); background: color-mix(in srgb, var(--doing) 6%, var(--surface)); }
+.adrv h2 { font-size: 16px; margin: 0; }
+.adrv0 { margin: 0; padding: 0 4px; display: grid; gap: 6px; }
+.adrv-l { list-style: none; margin: 0; padding: 0; display: grid; }
+.adrv .rvi { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+.adrv .rvi:first-child { border-top: 0; padding-top: 2px; }
+.rvh, .rvw { margin: 0; overflow-wrap: anywhere; }
+.rvh b { font-size: 15px; }
+.rvk { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 0 8px; line-height: 22px; border: 1px solid var(--line); white-space: nowrap; }
+.rvk.ap { color: var(--ink); background: color-mix(in srgb, var(--doing) 24%, var(--surface)); border-color: var(--doing); }
+.rvk.dec { color: var(--accent); border-color: var(--accent); }
+.rvk.rv { color: var(--muted); border-style: dashed; }
+.adrv .rvi .btn { justify-self: start; }
+.adrv .btn.primary, .adrvbar .btn.primary, .adrm .btn.primary, .adrm-side .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.adrv-stop > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+/* 과 화면 위 띠 */
+.adrvbar { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); min-width: 0; }
+.adrvbar:has(.rvbar-top) { border: 2px solid var(--doing); background: color-mix(in srgb, var(--doing) 6%, var(--surface)); }
+.rvbar-top { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; min-width: 0; }
+.rvbar-h { margin: 0; font-size: 14px; font-weight: 600; flex: 1 1 260px; min-width: 0; overflow-wrap: anywhere; }
+.rvbar-a { display: flex; flex-wrap: wrap; gap: 6px; }
+.rvbar-f { margin: 0; padding-left: 18px; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.rvbar-sw { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; min-width: 0; }
+.rvbar-sw select, .adrm-f select, .adrm-f input { font: inherit; font-size: 16px; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-width: 0; max-width: 100%; }
+.rvbar-sw select { flex: 1 1 auto; }
+/* 과 대화 칸 아래 접힌 「🧭 다음 대화」 */
+.adrm { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 6px 0 2px; min-width: 0; }
+.adrm > summary { cursor: pointer; list-style: none; padding: 8px 12px; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 14px; }
+.adrm > summary::-webkit-details-marker { display: none; }
+.adrm > summary span { color: var(--accent); font-weight: 700; }
+.adrm > summary b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.adrm-in { display: grid; gap: 8px; padding: 0 12px 12px; min-width: 0; }
+.adrm-in p { margin: 0; overflow-wrap: anywhere; }
+.adrm-f { display: grid; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
+.adrm-f > select, .adrm-f > input { width: 100%; color: var(--ink); font-weight: 400; }
+.adrm-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.adrm-b { display: flex; flex-wrap: wrap; gap: 8px; }
+.adrm-side { display: grid; gap: 8px; min-width: 0; }
+.adrm-side h3 { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.adrm-side p { margin: 0; overflow-wrap: anywhere; }
+.ad-ok.rm-no { border-style: dashed; }
+.rv-focus { outline: 3px solid var(--doing); outline-offset: 3px; border-radius: 8px; }
+@media (max-width: 760px) {
+  .adrv .btn, .adrvbar .btn, .adrm .btn, .adrm-side .btn, .rvbar-sw select, .adrm-f select, .adrm-f input { min-height: 44px; }
+  .adrvbar { padding: 8px 10px; gap: 4px; }
+  .rvbar-h { flex-basis: 100%; font-size: 13px; }
+}
+@media (max-width: 420px) { .adrm-2 { grid-template-columns: minmax(0, 1fr); } }
+
+.rvbar-files summary { cursor: pointer; min-height: 44px; line-height: 44px; font-weight: 700; }
+.rvbar-files .rvbar-f { padding: 0; list-style: none; }
+.rvbar-files .fcs { display: block; }
+.rvbar-files .fcard { width: 100%; min-height: 44px; }
+.rvbar-files .fcard .fn { white-space: normal; overflow-wrap: anywhere; }
+
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:16px}
 /* 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 맡긴 것 · 도구 (2026-12-05 검증 지침 §0) */
@@ -2574,6 +2631,8 @@ body.work .book { gap: 16px; }
   </main>
 
   <main id="view-book" class="view" hidden>
+    <!-- ✋ 내 검수 · 대화 전환 띠 (ad-review.js adRvBar · 2026-12-29) — 검수로 왔거나 이 과에 업무 대화가 있을 때만 -->
+    <div id="ad-rvbar" class="adrvbar" role="region" aria-label="내 검수 · 대화 전환" hidden></div>
     <div class="book">
       <details class="toc panel" id="toc-box" open><summary aria-label="교과서 목차" title="교과서 목차 접기 또는 펼치기"><span class="toc-rail-icon" aria-hidden="true">☰</span><span id="toc-sum">목차</span><span class="toc-arrow muted small" aria-hidden="true">▾</span></summary><nav id="toc" aria-label="교과서 목차"></nav></details>
       <article class="lesson" id="lesson"><p class="empty">볼트 태스크 읽는 중…</p></article>
@@ -5142,6 +5201,103 @@ window.WT = (() => {
     return { adId: adId, doc: doc, dirName: dirName, pwPath: pwPath, adPath: adPath, pw: pw, ad: ad, homeLines: homeLines, sayRun: sayRun, wait: wait, approve: approve, BTN: BTN, APV: APV };
   })();
 
+/* ---------- 광고 실습 · 내 검수와 추천 업무방 계산
+   화면을 모르는 순수 계산만 — ad-review.js(화면)가 부르고, node 시험(tests/ad/review.cjs)이 require 로 부른다.
+   · 방(ROOMS): 광고 실습 과에서 갈라져 여는 업무 대화의 종류 · 담당 부서 · 관련 기존 스킬 후보. 스킬 이름은 「후보」일 뿐 — 설치 · 내용은 맥에서 확인 전(단정 금지).
+   · 방 대화 문서 열쇠: wk-<과>-<방> — 글자 · 숫자 · 「-」만(「/」 · 「_」로 시작하는 예약 이름 없음 → WT docPath 가 다른 경로로 읽지 않는다). 과 하나 · 방 종류 하나에 대화 하나.
+   · 검수 판정(classify): 실제 승인(ap) › 질문(dec) › 미확인 결과(rv). 진행 중 · 일반 완료 · 보류 · 단순 중단 · 이미 답한 질문은 검수가 아니다. ---------- */
+(function (root) {
+  "use strict";
+  var DEPT = { practice: "실습 · 공통", mk: "마케팅팀", sales: "영업팀", dev: "개발팀" };
+  var SKILL = {
+    "course-practice": "실습 절차", "learn-log": "학습 기록", "marketing-campaign": "캠페인 기획"
+  };
+  /* 단계 — 실습(공통) 다음에 어느 부서 대화로 넘기나. words 는 과 이름 · 완료 기준 · 고른 문장에서 찾는 말(사업 · 브랜드 이름은 넣지 않는다) */
+  var ROOMS = [
+    { id: "acct", label: "광고 계정 준비", dept: "mk", stage: "광고 운영", skill: "course-practice", words: ["광고 계정", "계정", "비즈니스 관리자", "권한", "결제 수단", "광고 관리자", "가입", "사업자 인증"] },
+    { id: "conv", label: "전환 측정", dept: "dev", stage: "측정 시스템 구현", skill: "course-practice", words: ["전환", "픽셀", "태그", "추적", "측정", "애널리틱스", "GA4", "전환 스크립트", "이벤트 설정"] },
+    { id: "lead", label: "문의 기록", dept: "sales", stage: "문의 대응", skill: "course-practice", words: ["문의", "상담", "리드", "계약", "고객 기록", "기록표", "CRM", "예약"] },
+    { id: "camp", label: "매체별 캠페인", dept: "mk", stage: "광고 운영", skill: "marketing-campaign", words: ["캠페인", "광고 그룹", "광고그룹", "광고 세트", "키워드", "소재", "입찰", "타깃", "타겟", "집행"] },
+    { id: "perf", label: "성과 판정", dept: "mk", stage: "광고 운영", skill: "marketing-campaign", words: ["성과", "판정", "ROAS", "CPA", "CPC", "손익", "전환율", "결과당", "효율", "끄기"] },
+    { id: "week", label: "주간 검토", dept: "mk", stage: "광고 운영", skill: "marketing-campaign", words: ["주간", "매주", "통합 리뷰", "리뷰", "회고"] }
+  ];
+  function nfc(s) { s = String(s == null ? "" : s); return s.normalize ? s.normalize("NFC") : s; }
+  function low(s) { return nfc(s).toLowerCase().replace(/\s+/g, " "); }
+  function room(id) { return ROOMS.filter(function (r) { return r.id === id; })[0] || null; }
+  function deptName(r) { return r ? DEPT[r.dept] || "" : DEPT.practice; }
+  function skillName(id) { return SKILL[id] ? id + "(" + SKILL[id] + ")" : ""; }
+
+  /* 방 대화 열쇠 — 과 번호가 안전한 글자일 때만. 아니면 "" (방을 열지 않는다) */
+  var LESSON_OK = /^[A-Za-z0-9]{1,6}(?:-[A-Za-z0-9]{1,4})?$/;
+  function key(lesson, roomId) {
+    lesson = String(lesson || ""); if (!LESSON_OK.test(lesson) || !room(roomId)) return "";
+    return "wk-" + lesson + "-" + roomId;
+  }
+  function parseKey(k) {
+    var m = /^wk-(.+)-([a-z]{3,5})$/.exec(String(k || "")); if (!m || !LESSON_OK.test(m[1]) || !room(m[2])) return null;
+    return { lesson: m[1], room: m[2] };
+  }
+
+  /* 과 하나에 맞는 방 — t { name, crit[글], recurring, channel(매체 짧은 이름 · 공통이면 "") , products[{name, goal, metric}] }, src 고른 문장.
+     점수: 과 이름 3 · 고른 문장 2 · 완료 기준 1 (말마다 한 번) · 매주 되풀이 과는 주간 검토 +2. 가장 높은 방이 2점 미만이면 단정하지 않는다(room null).
+     첫째 둘째가 같으면 ambiguous — 화면은 둘을 고르게만 하고 하나로 정하지 않는다 */
+  function recommend(t, src) {
+    t = t || {};
+    var F = [[low(t.name), 3], [low(src), 2], [low((t.crit || []).join(" ")), 1]];
+    var S = ROOMS.map(function (r, i) {
+      var sc = 0, hits = [];
+      r.words.forEach(function (w) { var lw = low(w); F.forEach(function (f) { if (f[0] && f[0].indexOf(lw) >= 0) { sc += f[1]; if (hits.indexOf(w) < 0) hits.push(w); } }); });
+      if (r.id === "week" && t.recurring) { sc += 2; hits.push("매주 되풀이 과"); }
+      return { r: r, sc: sc, hits: hits, i: i };
+    }).sort(function (a, b) { return b.sc - a.sc || a.i - b.i; });
+    var top = S[0], P = (t.products || []).filter(function (p) { return p && p.name; });
+    var biz = P.length === 1 ? P[0] : null;
+    var out = { room: null, ambiguous: false, tied: [], hits: [], why: "", business: biz ? biz.name : "", goal: biz ? biz.goal || "" : "", metric: biz ? biz.metric || "" : "",
+      scope: biz ? "사업 「" + biz.name + "」 한정" : P.length > 1 ? "여러 사업 공통" : "공통", medium: t.channel || "공통" };
+    if (!top || top.sc < 2) { out.why = "과 이름 · 완료 기준 · 고른 문장에 업무를 가를 말이 없어요"; return out; }
+    var tied = S.filter(function (x) { return x.sc === top.sc; });
+    if (tied.length > 1) { out.ambiguous = true; out.tied = tied.slice(0, 3).map(function (x) { return x.r.id; }); out.why = "「" + tied.slice(0, 3).map(function (x) { return x.r.label; }).join("」 · 「") + "」 단서가 같아요 — 하나로 정하지 않았어요"; return out; }
+    out.room = top.r; out.hits = top.hits.slice(0, 4); out.why = "「" + out.hits.join("」 「") + "」"; return out;
+  }
+  /* 기존 스킬 보완 후보 — 배운 것 문장이면 학습 기록, 캠페인 · 성과 · 주간이면 캠페인 기획, 그 밖은 실습 절차 */
+  function skillFor(roomId, srcKind) { if (srcKind === "learn") return "learn-log"; var r = room(roomId); return r ? r.skill : "course-practice"; }
+
+  /* 검수 판정 — s: WT.state 결과 · o { seen 본 시각, hold 보류인가, report 새 보고서 {at} 또는 null, roomAp 방 답에 승인 블록(방에서는 승인 금지 — 원래 과로) }
+     반환 null(검수 아님) 또는 { kind ap|dec|rv, at, n 같이 있는 볼 것 수, q 질문들, files [{file, look}] } */
+  function toDate(v) { if (!v) return null; var d = new Date(typeof v === "number" ? v : String(v)); return isNaN(d) ? null : d; }
+  function classify(s, o) {
+    o = o || {}; if (!s || o.hold || s.k === "run") return null;   // 보류 · 진행 중은 검수가 아니다
+    var talk = s.k === "mine" || s.k === "done";   // 대화 없음 · 단순 중단(맥에 안 닿음 · 오류 · 내가 멈춤)은 승인 · 질문 · 대화 속 결과를 올리지 않는다(결과 폴더의 새 보고서만)
+    var at = talk && s.ai && s.ai.at || "", seen = toDate(o.seen), aiD = toDate(at);
+    var fresh = !seen || (aiD && aiD > seen);
+    var rv = talk && fresh ? (s.rv || []).map(function (v) { return { file: String(v.file || ""), look: String(v.look || "") }; }).filter(function (v) { return v.file; }) : [];
+    var rep = o.report, repD = rep && toDate(rep.at), fromRep = false;
+    if (rep && repD && (!seen || repD > seen) && !rv.some(function (v) { return /보고서/.test(v.file); })) { rv.push({ file: String(rep.p || "보고서.md").split("/").pop(), look: "과를 끝낸 보고서 — 완료 기준 대조와 바꾼 광고 설정을 봐요", report: true }); fromRep = rv.length === 1; }
+    var dec = talk ? (s.dec || []).map(function (d) { return String(d.q || ""); }).filter(Boolean) : [];
+    if (talk && s.k === "mine" && s.ap) return { kind: "ap", at: at, q: dec, files: rv };
+    if (talk && o.roomAp) return { kind: "dec", at: at, q: ["광고 변경 요청이 왔어요 — 승인은 원래 과 대화에서만 해요"].concat(dec), files: rv, roomAp: true };
+    if (talk && s.k === "mine" && dec.length) return { kind: "dec", at: at, q: dec, files: rv };
+    if (rv.length) return { kind: "rv", at: fromRep ? String(rep.at) : at, q: [], files: rv };
+    return null;   // 일반 완료 · 이미 답한 질문(마지막 내 말 뒤 새 결정 없음)
+  }
+  var ORDER = { ap: 0, dec: 1, rv: 2 };
+  /* 한 대화 한 건 — 같은 열쇠는 하나만(늦게 온 같은 대화가 두 번 오면 앞의 것). 승인 › 질문 › 결과, 같은 칸 안에서는 새것 먼저 */
+  function sort(items) {
+    var seen = {}, out = [];
+    (items || []).forEach(function (x) { if (!x || !x.key || seen[x.key]) return; seen[x.key] = 1; out.push(x); });
+    return out.sort(function (a, b) { return ORDER[a.kind] - ORDER[b.kind] || String(b.at).localeCompare(String(a.at)); });
+  }
+  /* 다음 검수 — 지금 것 뒤, 없으면 맨 앞(지금 것 빼고) */
+  function next(items, key) {
+    var i = -1; (items || []).forEach(function (x, k) { if (x.key === key) i = k; });
+    var L = (items || []).filter(function (x) { return x.key !== key; }); if (!L.length) return null;
+    return i >= 0 && items[i + 1] ? items[i + 1] : L[0];
+  }
+  var api = { ROOMS: ROOMS, DEPT: DEPT, SKILL: SKILL, room: room, deptName: deptName, skillName: skillName, key: key, parseKey: parseKey, recommend: recommend, skillFor: skillFor, classify: classify, sort: sort, next: next };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.ADRV = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
 window.WORK_KINDS_DATA = {
  "version": 1,
  "basis": "2026-12-29",
@@ -6987,7 +7143,7 @@ var TB = (function () {
   "use strict";
   var PLAN = null, TASKS = [], CH = [], DB = null, DATA_AT = "";
   var TW = {};       // 이 앱의 작업실 문서 (taskwork/ad-<번호>)
-  var ui = { week: 1, prod: "both", open: null, lesson: "" };
+  var ui = { week: 1, prod: "both", open: null, lesson: "", rv: false, wk: "" };   // rv: #book/<과>/review · wk: #book/<과>/wk/<방> (ad-review.js)
   var queue = {};    // 문서 하나에 한 번씩 저장, 저장 중 바뀐 마지막 값까지
   var STATES = ["할일", "진행", "완료", "보류"];
 
@@ -7029,11 +7185,14 @@ var TB = (function () {
       var hp = location.hash.split("/"), id = decodeURIComponent(hp[1] || "");
       if (hp[2] === "read") ui.read = true;   // 「📖 먼저 읽기」 — 작업실 오른쪽 「교과서」로 연다
       ui.text = hp[2] === "text";   // 📘 참고서 크게 읽기 — 작업실 대신 참고서 한 단원 (2026-12-07)
+      ui.wk = hp[2] === "wk" && /^[a-z]{3,5}$/.test(hp[3] || "") ? hp[3] : "";   // 🧭 업무 대화 #book/<과>/wk/<방>[/review] — 없는 방이면 과 대화 (ad-review.js)
+      ui.rv = hp[2] === "review" || (hp[2] === "wk" && hp[4] === "review");   // ✋ 내 검수로 온 과 · 업무 대화 — 띠 + 그 자리로
       ui.lesson = id || store("ad.lesson") || "";
       if (ui.lesson) store("ad.lesson", ui.lesson);
       $("tab-book").setAttribute("href", "#book" + (ui.lesson ? "/" + ui.lesson : ""));
       $("tabbar-book").setAttribute("href", "#book" + (ui.lesson ? "/" + ui.lesson : ""));
     }
+    if (v !== "book") { ui.rv = false; ui.wk = ""; }
     /* 작업 모드 — 과 작업실은 아래 탭 줄 · 앱 설명 · 과 머리를 숨기고 작업실이 화면 높이를 다 쓴다 (UI·UX 기준 §3 작업 모드 · U1) */
     document.body.classList.toggle("work", v === "book" && ui.lesson !== "memo" && !ui.text);
     setTimeout(adFit, 0);
@@ -7043,8 +7202,12 @@ var TB = (function () {
     if (PLAN && view() === "book") {
       renderBook();
       if (was !== ui.lesson) { window.scrollTo(0, 0); if (window.matchMedia("(max-width: 760px)").matches) $("toc-box").open = false; }
+      if (ui.rv) adRvFocus();
     }
+    adRvBar();
+    if (location.hash === "#review") adRvShow();   // ✋ 내 검수 목록 고정 주소 — 오늘 화면 맨 위 그 칸으로
   });
+  function adRvShow() { setTimeout(function () { var e = $("ad-review"); if (!e) return; e.scrollIntoView({ block: "start" }); var h = $("ad-rv-h"); if (h) h.focus({ preventScroll: true }); }, 0); }
 
   /* ---------- 교과서 — 노트 마크다운을 요약집 모양으로 (explain-rich.js — GPT 대화처럼 표 · 흐름 · 목록 · 출처 · ★) ---------- */
   function inl(x) { return md(x).replace(/★/g, '<span class="star">★</span>'); }
@@ -7055,7 +7218,7 @@ var TB = (function () {
     PLAN.weeks.forEach(function (wk) { PLAN.tracks.forEach(function (tr) { TASKS.forEach(function (t) { if (t.week === wk.week && t.track === tr.id) o.push(t); }); }); });
     return o;
   }
-  function curLesson() { if (ui.lesson === "memo") return null; return taskBy(ui.lesson) || lessonList()[0] || null; }
+  function curLesson() { if (ui.lesson === "memo") return null; if ((ui.rv || ui.wk) && !taskBy(ui.lesson)) return null; return taskBy(ui.lesson) || lessonList()[0] || null; }   // 검수 · 업무 대화 주소의 과가 없으면 다른 과를 대신 열지 않는다
   var bookSig = "";
   function renderBook() {
     if (!PLAN) return;
@@ -7085,12 +7248,14 @@ var TB = (function () {
     $("toc-sum").textContent = isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
-      cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
-    var typing = document.activeElement && document.activeElement.id === "wt-in";   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호)
-    if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">아직 과가 없어요.</p>'; WT.mount(); }
+      cur ? cur.id + "|" + (ui.wk && ADRV.room(ui.wk) ? "wk:" + ui.wk + "|" : "") + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
+    var want = cur ? (ui.wk && ADRV.room(ui.wk) ? ADRV.key(cur.id, ui.wk) : cur.id) : "";
+    var typing = document.activeElement && document.activeElement.id === "wt-in" && (!want || WT.cur() === want);   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호) — 다른 대화로 옮겨 갈 때는 그린다(쓰던 글은 칸마다 WT 가 지킴 · 2026-12-29)
+    if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">' + ((ui.rv || ui.wk) && ui.lesson ? "이 주소의 과를 찾지 못했어요 — 위 띠에서 목록으로 가요." : "아직 과가 없어요.") + "</p>"; WT.mount(); }
     if (!isMemo && cur) adBookSide(cur, sig);
     syncRows();
     adProg();
+    adRvBar();
     adFit();
   }
   /* 📘 참고서 (textbook.js · 2026-12-07 「중고등학교 참고서 수준」) — 과마다 하나. 맥(textbook_gen.py)은 title(태스크 노트 이름)로 원본을 찾는다 */
@@ -7104,7 +7269,8 @@ var TB = (function () {
       return h + '<nav class="lnav" aria-label="앞뒤 과 참고서">' + (prev ? '<a href="#book/' + esc(prev.id) + '/text">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
         (next ? '<a href="#book/' + esc(next.id) + '/text">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     }
-    h += WT.slot(t.id, adCfg(t));   // 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
+    var wr = ui.wk && ADRV.room(ui.wk), wkey = wr && ADRV.key(t.id, wr.id);
+    h += wkey ? WT.slot(wkey, adRoomCfg(t, wr)) : WT.slot(t.id, adCfg(t));   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     // 한눈에 · 외울 것 · 더보기 · 확인 문제는 작업실 오른쪽 「교과서」(adBookSide) — 2026-12-05 UI·UX 설계 2차: 대화를 보면서 읽는다
     h += '<nav class="lnav" aria-label="앞뒤 과">' + (prev ? '<a href="#book/' + esc(prev.id) + '">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
@@ -7622,7 +7788,18 @@ var TB = (function () {
      · 대화 칸은 교과서 과 화면 본문에 하나(ad.talk/<과 번호>). ▶ Brainy 진행(실행 화면·교과서)은 그 과를 열고 그 칸에서 바로 보낸다. ---------- */
   var ADM = {};   // ad.data/media works — 과 번호 → 미리보기 목록
   function adPath(t) { return TTR.adPath(t.id, name(t)); }
-  function adMedia(t) { return ADM[t.id] || []; }
+  function adMedia(t, room) {
+    var base = (adPath(t) + "/").normalize("NFC"), tag = room && "업무 " + WT.dirName(room.label);
+    return (ADM[t.id] || []).filter(function (m) {
+      var path = String(m.p || "").normalize("NFC");
+      if (path.startsWith(base)) path = path.slice(base.length);
+      return tag ? path.startsWith(tag + "/") || path.startsWith(tag + " - ")
+        : !ADRV.ROOMS.some(function (r) {
+            var prefix = "업무 " + WT.dirName(r.label);
+            return path.startsWith(prefix + "/") || path.startsWith(prefix + " - ");
+          });
+    });
+  }
   function adReport(L) { return L.filter(function (i) { return i.k === "md" && /보고서/.test(i.p); }).sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); })[0] || null; }
   function adToast(m) {
     var e = $("ad-toast");
@@ -7654,7 +7831,7 @@ var TB = (function () {
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
       prog: function () { return adSw("prog") + adMapButton(t, true) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adTodo(t) + adPwk(t); },   // 🧭 실습 → 일로 — 실습 흐름 아래에 (practice-work.js · 2026-12-29)
-      extra: function () { return window.PWK ? PWK.nudge(adPwkCfg(t)) : ""; },   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
+      extra: function () { return (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
@@ -7707,7 +7884,7 @@ var TB = (function () {
       (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 누르면 볼트 노트에 체크">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
       adReferenceButton(t, "other", refs.other) + '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div>";
   }
-  function adRich(text, t) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
+  function adRich(text, t, room) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t, room) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
   /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */
   function adWait(text) { return TTR.wait(text); }   // 이 답이 승인 카드를 기다리나 — WT.state 가 「✋ 내 차례」로
   function adDeco(text, last, t) {
@@ -7785,7 +7962,7 @@ var TB = (function () {
           '<div class="ma"><button type="button" class="btn" data-adseen="' + esc(t.id) + '">봤어요 ✓</button><button type="button" class="btn" data-adopen="' + esc(t.id) + '">작업실에서 보기</button></div></div>' });
       }
       if (s.k === "stop" && s.ai && String(s.ai.at) > seen && Date.now() - (+WM.toDate(s.ai.at) || 0) < 3 * 864e5)
-        out.push({ at: s.ai.at, h: '<div class="mi"><p class="mh">■ 멈췄어요 — ' + esc(s.why || "") + '</p><p class="ms">' + head + " · 맡긴 말: 「" + esc(adClip(s.me.content, 40)) + "」 — 이어서 맡길지 정해요.</p>" +
+        out.push({ stop: true, at: s.ai.at, h: '<div class="mi"><p class="mh">■ 멈췄어요 — ' + esc(s.why || "") + '</p><p class="ms">' + head + " · 맡긴 말: 「" + esc(adClip(s.me.content, 40)) + "」 — 이어서 맡길지 정해요.</p>" +
           '<div class="ma"><button type="button" class="btn primary" data-adresume="' + esc(t.id) + '">이어서 해 줘</button><button type="button" class="btn" data-adseen="' + esc(t.id) + '">그만둘게요</button></div></div>' });
     });
     out.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
@@ -7857,10 +8034,10 @@ var TB = (function () {
   function adBoard() {
     if (!PLAN) return;
     var top = $("ad-top"), asks = $("ad-asks"); if (!top || !asks) return;
-    var M = adMine(), D = adDoing(), A = adAsks();
+    var D = adDoing(), A = adAsks();
     var lastDone = A[0];
-    var h = '<section class="panel admine' + (M.length ? " on" : "") + '" aria-label="내 차례"><h2>✋ 내 차례' + (M.length ? " · " + M.length : "") + "</h2>" +
-      (M.length ? M.map(function (x) { return x.h; }).join("") : '<p class="small muted">지금 Brainy가 나를 기다리는 일이 없어요. 승인 · 정할 것 · 볼 것이 생기면 여기 맨 위에 떠요.</p>') + "</section>" +
+    /* ✋ 내 검수가 맨 위 — 한 대화 한 건 · 승인 › 질문 › 미확인 결과 (ad-review.js · 2026-12-29). 멈춘 대화는 검수가 아니라 그 아래 접음 */
+    var h = adRvPanel(adMine().filter(function (x) { return x.stop; })) +
       (D.length ? '<section class="panel addoing" aria-label="지금 하는 것"><h2>● 지금 하는 것 · ' + D.length + "</h2>" + D.join("") + "</section>"
         : '<p class="adidle small muted"><b>● 지금 하는 것</b> 없음' + (lastDone ? " · 마지막으로 맡긴 일 " + esc(WM.at(lastDone.at)) : "") + "</p>");
     if (top._h !== h) { top.innerHTML = h; top._h = h; }
@@ -7877,6 +8054,271 @@ var TB = (function () {
     var p = e.target.closest("[data-adpick]"); if (p) { var v = p.getAttribute("data-adpick"), k = v.indexOf("|"); adFill(v.slice(0, k), v.slice(k + 1)); return; }
     var s = e.target.closest("[data-adseen]"); if (s) { adSeen(s.getAttribute("data-adseen")); return; }
     var r = e.target.closest("[data-adresume]"); if (r) { adGo(r.getAttribute("data-adresume"), "멈춘 곳부터 이어서 해 줘."); return; }
+  });
+
+  /* ---------- 광고 실습 · 내 검수와 업무 방식별 다음 대화
+     ad.html 함수 안에 끼워져 TASKS · PLAN · WT · SEENS · adSt · adTalk · adMedia 등을 같이 쓴다. 계산은 ad-room.js(ADRV) 한 곳.
+     · 내 검수: 과 대화(ad.talk/<과>) · 업무 대화(ad.talk/wk-<과>-<방>) 한 대화에 한 건 — 실제 승인 › 질문 › 미확인 결과. 열기 · 보기만으로 보내기 · 체크 · 승인 · 「봤어요」를 하지 않는다.
+       주소: 목록 #review · 과 #book/<과>/review · 업무 대화 #book/<과>/wk/<방>/review. 화면 위 띠(#ad-rvbar)에 왜 · 몇 번째 · 다음 · 목록.
+     · 다음 대화(과 대화 칸 아래 접힌 「🧭」): 고른 문장 → 개선할 업무 방식 · 상위(전체 절차 · 순서 · 인계 · 최종 검수)/세부(작업 하나의 입력 · 판정 · 출력) · 이번 수정/반복 개선 ·
+       다음 검수 기준 · 방(담당 부서는 보조) · 보완 후보 스킬(후보일 뿐). 「기존 방에서 이어 쓰기 / 새 업무 대화 열기」는 그 대화로 바꾸고 한 줄을 쓰던 글 뒤에 붙이기만 —
+       첫 말을 직접 보내기 전에는 문서를 만들지 않는다. 「기존 스킬 보완 제안」은 이 과 입력칸에 제안 요청을 붙이기만(실제 스킬은 안 바꿈).
+     · 업무 대화에서는 승인 카드를 쓰지 않는다 — 광고 변경은 원래 과 대화에서만. 세부 방은 「↑ 상위로 재검증」으로 상위 방(없으면 과 대화)에 돌아간다. ---------- */
+  var ROOMDOCS = {}, adRvReady = false, OPENED = {}, GOAL = {}, CARDOPEN = {};
+  function adCut(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+  function adClean(s) { return String(s || "").replace(/[*_`]/g, "").replace(/[「」]/g, "").trim(); }
+  function adRoomTalk(k) { return WT.cur() === k && WT.turns().length ? { turns: WT.turns() } : ROOMDOCS[k] || null; }
+  function adRoomTask(t) {
+    var ch = isCh(t.track) && PLAN.channels[t.track] ? (PLAN.channels[t.track].short || PLAN.channels[t.track].name) : "";
+    return { name: name(t), crit: (t.crit || []).map(function (k) { return adClean(adCheckText(t, k)); }), recurring: !!t.recurring, channel: ch,
+      products: (t.products || []).map(function (p) { var x = PLAN.products && PLAN.products[p]; return x ? { name: x.name, goal: x.goal, metric: x.metric } : null; }).filter(Boolean) };
+  }
+  /* 이 과의 업무 대화 — 문서가 있는 방(첫 말을 보낸 방) + 이 화면에서 연 방. 조작 없이 방이 늘지 않는다 */
+  function adRoomsOf(t) {
+    return ADRV.ROOMS.map(function (r) { var k = ADRV.key(t.id, r.id), d = k && adRoomTalk(k), has = !!(d && (d.turns || []).length); return k && (has || OPENED[k]) ? { r: r, key: k, has: has } : null; }).filter(Boolean);
+  }
+  function adGoalStore(k, g) { try { if (g) localStorage.setItem("adrm:" + k, JSON.stringify(g)); return JSON.parse(localStorage.getItem("adrm:" + k) || "null"); } catch (e) { return null; } }
+  /* 방의 목표 — 이 기기에서 고친 값 › 첫 말에 적힌 값 › 없음 */
+  function adGoalOf(t, r) {
+    var k = ADRV.key(t.id, r.id), g = adGoalStore(k);
+    if (g && g.method) return g;
+    var d = adRoomTalk(k), first = d && (d.turns || []).filter(function (x) { return x.role === "user"; })[0], c = first ? String(first.content || "") : "";
+    if (!/^\[업무 대화/.test(c)) return null;
+    var pick = function (re) { return (re.exec(c) || [])[1] || ""; };
+    return { level: /단계 상위/.test(c) ? "up" : "down", method: pick(/개선할 업무 방식: 「([^」]{1,200})」/), once: /이번 수정만/.test(c), crit: pick(/다음 검수 기준: 「([^」]{1,200})」/), src: pick(/출처 문장: 「([^」]{1,200})」/) };
+  }
+  var LV = { up: "상위 · 전체 절차", down: "세부 · 작업 하나" };
+  /* 카드 값 — 과 대화의 후보 문장(실습 → 일로와 같은 뽑기) · 추천 · 고른 값 */
+  function adCard(t) {
+    var x = adTalk(t.id), E = window.PWK ? PWK.extract((x && x.turns) || []) : { learn: [], do: [], way: [] };
+    var C = E.way.concat(E.do, E.learn).slice(0, 6), G = GOAL[t.id] || {};
+    var si = G.si != null && C[G.si] ? G.si : C.length ? 0 : -1, src = si >= 0 ? C[si] : null, st = src ? adClean(src.text) : "";
+    var rec = ADRV.recommend(adRoomTask(t), st), rid = G.room && ADRV.room(G.room) ? G.room : rec.room ? rec.room.id : "", r = ADRV.room(rid);
+    var nx = firstOpenCrit(t), critDef = nx ? adClean(adCheckText(t, nx)) : rec.metric ? "판단 지표 " + rec.metric : "";
+    var level = G.level || (rid === "week" || /전체|흐름|절차|순서|인계|최종|보고 전체/.test(st) ? "up" : "down");
+    return { C: C, si: si, src: src, st: st, rec: rec, rid: rid, r: r, level: level, once: G.once != null ? G.once : !(src && src.kind === "way"),
+      method: G.method != null ? G.method : st || (r ? r.label + " 진행 방식" : ""), crit: G.crit != null ? G.crit : critDef, skill: ADRV.skillFor(rid, src && src.kind) };
+  }
+  function adEvidence(t) { var L = adMedia(t).filter(function (m) { return !WM.isLog(m); }); var m = L[L.length - 1]; return m ? String(m.p || "").split("/").pop() : ""; }
+  function adRoomLine(t, c) {
+    var r = c.r; if (!r) return "";
+    return "[업무 대화 · 단계 " + (c.level === "up" ? "상위" : "세부") + " · " + r.label + " · 담당 " + ADRV.deptName(r) + "] 출처: " + t.id + " 과" + (c.st ? " · 출처 문장: 「" + adCut(c.st, 120) + "」" : "") +
+      " · 개선할 업무 방식: 「" + adCut(c.method || r.label, 120) + "」 · " + (c.once ? "이번 수정만" : "반복 개선") + (c.crit ? " · 다음 검수 기준: 「" + adCut(c.crit, 120) + "」" : "") +
+      " · 범위: " + c.rec.scope + " · 매체: " + c.rec.medium + " — 이 방에서 이어서 정리해 줘.";
+  }
+  function adSkillLine(t, c) {
+    var ev = adEvidence(t);
+    return "[기존 스킬 보완 제안 요청 — 실제 스킬 파일은 바꾸지 말고 제안만] 보완 후보: " + ADRV.skillName(c.skill) + " — 있는지 · 내용은 맥에서 먼저 확인 · 단계: " + (c.level === "up" ? "상위(전체 절차 · 순서 · 인계 · 최종 검수)" : "세부(작업 하나의 입력 · 판정 · 출력)") +
+      " · 개선할 업무 방식: 「" + adCut(c.method, 120) + "」 · " + (c.once ? "이번 수정만" : "반복 개선") + " · 범위: " + c.rec.scope + " · 근거: " + t.id + " 과 대화" + (c.st ? " 「" + adCut(c.st, 100) + "」" : "") + (ev ? " · 근거 파일 「" + ev + "」" : "") +
+      " · 기존 지침과 겹치는지 대조 · 내가 검수한 뒤에만 반영 · 새 자료로 다시 시험할 방법까지" + (c.crit ? " · 다음 검수 기준: 「" + adCut(c.crit, 100) + "」" : "");
+  }
+  /* 과 대화 칸 아래 접힌 「🧭 다음 대화」 — 상세는 접어 두어 입력칸 · 첫 화면을 가리지 않는다 */
+  function adRoomCard(t) {
+    if (!PLAN || !ADRV.key(t.id, "conv")) return "";
+    var c = adCard(t), R = adRoomsOf(t), r = c.r, rec = c.rec, k = r ? ADRV.key(t.id, r.id) : "", have = R.some(function (x) { return x.key === k; });
+    var one = r ? LV[c.level].split(" · ")[0] + " · " + r.label + " · " + ADRV.deptName(r) : rec.ambiguous ? "방 후보 " + rec.tied.length + "개 — 고르기 전" : "추천 보류 — 단서 부족";
+    var opt = function (v, l, on) { return '<option value="' + esc(v) + '"' + (on ? " selected" : "") + ">" + esc(l) + "</option>"; };
+    var rooms = (rec.ambiguous ? rec.tied.map(ADRV.room) : ADRV.ROOMS).filter(Boolean);
+    var same = r ? TASKS.filter(function (x) { if (x.archived || x.id === t.id || /완료|보류/.test(stateOf(x.id))) return false; var q = ADRV.recommend(adRoomTask(x), ""); return q.room && q.room.id === r.id && !q.ambiguous; })[0] : null;
+    var h = '<details class="adrm" data-adrm="' + esc(t.id) + '"' + (CARDOPEN[t.id] ? " open" : "") + '><summary><span>🧭 다음 대화</span> <b>' + esc(one) + "</b></summary><div class=\"adrm-in\">" +
+      (R.length ? '<p class="small"><b>이 과의 업무 대화</b> ' + R.map(function (x) { var g = adGoalOf(t, x.r); return '<a href="#book/' + esc(t.id) + "/wk/" + x.r.id + '">' + esc((g && g.level === "up" ? "상위" : "세부") + " · " + x.r.label) + "</a>" + (x.has ? "" : ' <span class="muted">(저장 전)</span>'); }).join(" · ") + "</p>" : "") +
+      (c.C.length ? '<label class="adrm-f"><span>출발 문장</span><select data-adrm-f="si">' + c.C.map(function (x, i) { return opt(i, ({ way: "반복 후보 · ", do: "이번 할 일 · ", learn: "배운 것 · " })[x.kind] + adCut(x.text, 60), i === c.si); }).join("") + "</select></label>"
+        : '<p class="small muted">대화에서 고를 문장이 아직 없어요 — 과 이름 · 완료 기준으로만 추천해요.</p>') +
+      '<label class="adrm-f"><span>개선할 업무 방식</span><input data-adrm-f="method" value="' + esc(c.method) + '" maxlength="200" autocomplete="off"></label>' +
+      '<div class="adrm-2"><label class="adrm-f"><span>단계</span><select data-adrm-f="level">' + opt("up", "상위 — 전체 절차 · 순서 · 인계 · 최종 검수", c.level === "up") + opt("down", "세부 — 작업 하나의 입력 · 판정 · 출력", c.level === "down") + "</select></label>" +
+      '<label class="adrm-f"><span>이번 건</span><select data-adrm-f="once">' + opt("1", "이번 수정만", c.once) + opt("0", "반복 개선(업무 방식)", !c.once) + "</select></label></div>" +
+      '<label class="adrm-f"><span>다음 검수 기준</span><input data-adrm-f="crit" value="' + esc(c.crit) + '" maxlength="200" autocomplete="off"></label>' +
+      '<label class="adrm-f"><span>방' + (rec.ambiguous ? " (후보 — 골라 주세요)" : "") + '</span><select data-adrm-f="room">' + (r ? "" : opt("", rec.ambiguous ? "고르기 전" : "추천 없음 — 직접 고르기", true)) + rooms.map(function (x) { return opt(x.id, x.label + " · 담당 " + ADRV.deptName(x) + " · " + x.stage, r && r.id === x.id); }).join("") + "</select></label>" +
+      '<p class="small muted">' + (r ? "왜: " + esc(rec.room && rec.room.id === r.id ? rec.why : "직접 고름") + " · " : esc(rec.why) + " · ") + "범위 " + esc(rec.scope) + " · 매체 " + esc(rec.medium) +
+        (rec.goal ? " · 목표 " + esc(rec.goal) : "") + "<br>보완 후보 스킬: " + esc(ADRV.skillName(c.skill)) + " — 후보일 뿐, 있는지 · 내용은 맥에서 확인 전</p>" +
+      (same ? '<p class="small">같은 업무의 기존 과: <a href="#book/' + esc(same.id) + '" data-adrm-lesson="' + esc(t.id) + "|" + esc(same.id) + '">' + esc(same.id + " " + name(same)) + " — 그 과 대화에 이어 쓰기</a></p>" : "") +
+      '<div class="adrm-b">' + (r ? '<button type="button" class="btn primary" data-adrm-open="' + esc(t.id) + "|" + r.id + '">' + (have ? "기존 방에서 이어 쓰기 →" : "새 업무 대화 열기 →") + "</button>" : "") +
+      '<button type="button" class="btn" data-adrm-skill="' + esc(t.id) + '">기존 스킬 보완 제안</button></div>' +
+      '<p class="small muted">누르면 그 대화로 바꾸고 한 줄을 쓰던 글 뒤에 붙이기만 해요 — 보내기 · 태스크 등록 · /log · 스킬 바꾸기는 하지 않아요.</p></div></details>';
+    return h;
+  }
+  /* 업무 대화 칸 설정 — 같은 공용 칸(WT) · 같은 모음(ad.talk) · 다른 열쇠 */
+  function adRoomRules(t, r) {
+    var g = adGoalOf(t, r) || {}, rec = ADRV.recommend(adRoomTask(t), g.src || ""), H = window.BRAINY_HOOK || {}, up = g.level === "up";
+    return ["[광고 실습 — 과에서 연 업무 대화] 사용자는 광고 실습 앱 「" + t.id + " " + name(t) + "」 과에서 갈라져 연 업무 대화 「" + r.label + "」에 있다(폰일 수 있음). 이 대화는 등록된 태스크가 아니다 — 태스크 노트 · /log · 새 스킬 · 자동 실행을 만들지 않는다.",
+      "- 이 대화의 목표(사용자가 고름): 개선할 업무 방식 「" + (g.method || r.label) + "」 · 단계 " + (up ? "상위 — 전체 절차 · 순서 · 단계 사이 인계 · 최종 검수를 본다" : "세부 — 작업 하나의 입력 · 판정 · 출력만 본다") + " · " + (g.once ? "이번 수정만(반복 방식으로 굳히지 않는다)" : "반복 개선 — 다음에도 쓰는 업무 방식으로 다듬는다") + (g.crit ? " · 다음 검수 기준 「" + g.crit + "」 — 답마다 이 기준에 맞는지 먼저 대조한다" : ""),
+      "- 담당 부서(보조): " + ADRV.deptName(r) + " · " + r.stage + ". 보완 후보 스킬: " + ADRV.skillName(ADRV.skillFor(r.id, "")) + " — 후보일 뿐이다. 맥에 있는지 · 내용을 확인하기 전에는 있는 스킬처럼 말하지 않고, 스킬 파일을 바꾸거나 설치하지 않는다. 보완을 말할 때는 대상 · 범위(이번 변경만 · " + rec.scope + ") · 근거 · 기존 지침과 겹침 · 검수 방법 · 새 자료로 다시 시험할 것을 제안으로만 쓴다.",
+      "- 출처: 과 " + t.id + " 대화" + (g.src ? "의 문장 「" + g.src + "」" : "") + ". 범위: " + rec.scope + " · 매체: " + rec.medium + ". 과 대화 원문을 다른 방에 옮기지 않는다 — 필요한 근거만 이 방 첫 말에 있다.",
+      "- 광고 계정 변경 · 승인 블록(```approve)은 이 방에서 쓰지 않는다. 바꿀 것이 생기면 report decide 로 「원래 과 대화에서 승인 요청하기」를 묻고 멈춘다. 문자 · 메일 · 게시 · 업로드 · 결제도 하지 않는다.",
+      up ? "- 상위 방이다: 세부 방에서 보완한 것이 오면 전체 절차에 넣어 순서 · 인계 · 최종 검수를 다시 검증하고 결과를 보고한다." : "- 세부 방이다: 이 작업이 끝나면 「상위 절차에 넣어 다시 검증할까요?」를 decide 로 묻는다(사용자가 ↑ 상위로 재검증을 누른다).",
+      "- 만든 것은 볼트 「" + adPath(t) + "/」에 둔다. 글은 이 폴더 바로 아래 「업무 " + r.label + " - 이름.md」로 두고 review.file에는 앞말까지 포함한 파일 이름을 쓴다. 사진·영상·PDF는 「업무 " + r.label + "/」 안에 둔다. 과의 완료 기준 체크 · 과정.md · 보고서.md 는 바꾸지 않는다.",
+      "- 답은 한국어 해요체로 짧게. 일을 했거나 정할 것 · 검토할 파일이 있으면 맨 끝에 아래 블록을 붙인다.\n```report\n{\"say\":\"한 줄\",\"done\":[],\"review\":[{\"file\":\"파일 이름\",\"look\":\"볼 것\"}],\"next\":\"\",\"decide\":[{\"q\":\"정할 것\",\"pick\":[\"고를 것\"]}]}\n```\n정할 것 · 검토할 것은 앱 첫 화면 「내 검수」에 오른다.",
+      H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
+  }
+  function adRoomDeco(text, last, t, r) {   // 승인 블록이 와도 단추 없이 — 원래 과로 안내
+    if (!TTR.wait(text)) return text ? adRich(text, t, r) : null;
+    var m = TTR.APV.exec(text);
+    return adRich(text.slice(0, m.index).trim(), t, r) + '<div class="ad-ok rm-no" role="note"><p class="h">⚠ 광고 변경 요청 — 이 방에서는 승인하지 않아요</p><p class="small">승인과 광고 계정 변경은 원래 과 대화에서만 해요.</p><div class="b"><a class="btn" href="#book/' + esc(t.id) + '">← ' + esc(t.id) + " 과 대화로</a></div></div>";
+  }
+  function adRoomSide(t, r) {
+    var g = adGoalOf(t, r) || {}, k = ADRV.key(t.id, r.id), d = adRoomTalk(k), has = !!(d && (d.turns || []).length);
+    var opt = function (v, l, on) { return '<option value="' + v + '"' + (on ? " selected" : "") + ">" + esc(l) + "</option>"; };
+    return '<div class="adrm-side" data-adrm-room="' + esc(k) + '"><h3>🧭 ' + esc(r.label) + ' <span class="pill plain">업무 대화 · 등록된 태스크 아님</span></h3>' +
+      '<p class="small">출처: <a href="#book/' + esc(t.id) + '">' + esc(t.id + " " + name(t)) + "</a> 과" + (g.src ? " · 「" + esc(adCut(g.src, 80)) + "」" : "") + "<br>담당(보조): " + esc(ADRV.deptName(r)) + " · " + esc(r.stage) +
+        "<br>결과: 과 결과 폴더 · 「업무 " + esc(r.label) + "」로 시작하는 파일과 폴더<br>상태: " + (has ? "대화 있음" : "아직 저장 전 — 첫 말을 보내면 생겨요") + "</p>" +
+      '<label class="adrm-f"><span>개선할 업무 방식</span><input data-adrm-g="method" value="' + esc(g.method || "") + '" maxlength="200" autocomplete="off"></label>' +
+      '<label class="adrm-f"><span>단계</span><select data-adrm-g="level">' + opt("up", "상위 — 전체 절차", g.level === "up") + opt("down", "세부 — 작업 하나", g.level !== "up") + "</select></label>" +
+      '<label class="adrm-f"><span>이번 건</span><select data-adrm-g="once">' + opt("1", "이번 수정만", !!g.once) + opt("0", "반복 개선", !g.once) + "</select></label>" +
+      '<label class="adrm-f"><span>다음 검수 기준</span><input data-adrm-g="crit" value="' + esc(g.crit || "") + '" maxlength="200" autocomplete="off"></label>' +
+      '<p class="small muted">고친 목표는 이 기기에만 두고 다음에 보내는 말부터 Brainy 규칙에 들어가요.</p>' +
+      '<div class="adrm-b">' + (g.level === "up" ? "" : '<button type="button" class="btn" data-adrm-up="' + esc(t.id) + "|" + r.id + '">↑ 상위로 재검증</button>') + '<a class="btn" href="#book/' + esc(t.id) + '">← 실습 과 대화</a></div></div>';
+  }
+  function adRoomCfg(t, r) {
+    var k = ADRV.key(t.id, r.id);
+    return { cls: "panel", title: r.label, who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRoomRules(t, r); },
+      head: function () { var g = adGoalOf(t, r) || {}; return '<span class="wt-k">🧭 업무 대화 · ' + esc(t.id) + '</span><b class="wt-t">' + esc((g.level === "up" ? "상위 · " : "세부 · ") + r.label) + '</b><span class="pill plain">' + esc(ADRV.deptName(r)) + "</span>"; },
+      ...practiceTalk, steps: false,
+      deco: function (tx, last) { return adRoomDeco(tx, last, t, r); }, wait: function () { return false; }, expect: function () { return "답 끝에 한 일 · 볼 것 · 정할 것 카드가 와요 — 과 체크는 바뀌지 않아요"; }, tool: adToolName,
+      prog: function () { return adRoomSide(t, r); }, extra: function () { return ""; },
+      folder: adPath(t) + "/", reportHint: "「업무 " + r.label + "」로 시작하는 파일과 폴더를 봐요",
+      chips: function () { return [["지금 어디까지?", "이 업무 대화 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false]]; },
+      made: function () { return adMedia(t, r); },
+      hello: "<p><b>" + esc(t.id) + " 과에서 연 업무 대화예요 — 등록된 태스크가 아니에요.</b></p><p>첫 말을 보내기 전에는 아무것도 저장되지 않아요. 승인 · 광고 변경은 원래 과 대화에서만 해요. 정할 것 · 볼 것이 오면 첫 화면 「내 검수」에 떠요.</p>",
+      foot: "업무 대화 · 열쇠 " + k + " · 원래 과로는 위 「대화」에서 바꿔요." };
+  }
+
+  /* ---------- 내 검수 목록 ---------- */
+  function adRvList() {
+    var L = [];
+    TASKS.forEach(function (t) {
+      if (t.archived) return;
+      var hold = stateOf(t.id) === "보류";
+      var c = ADRV.classify(adSt(t), { seen: SEENS[t.id], hold: hold, report: WM.report(adMedia(t)) });
+      if (c) L.push(Object.assign(c, { key: t.id, t: t, href: "#book/" + t.id + "/review", title: t.id + " " + name(t), area: "실습 · 공통" }));
+      ADRV.ROOMS.forEach(function (r) {
+        var k = ADRV.key(t.id, r.id), d = k && adRoomTalk(k); if (!d || !(d.turns || []).length) return;
+        var s = WT.state(d, null), apx = !!(s.ai && !s.ai.wait && !s.ai.err && TTR.wait(s.ai.content || "")), g = adGoalOf(t, r) || {};
+        var c2 = ADRV.classify(s, { seen: SEENS[k], hold: hold, roomAp: apx && (s.k === "done" || s.k === "mine") });
+        if (c2) L.push(Object.assign(c2, { key: k, t: t, r: r, href: "#book/" + t.id + "/wk/" + r.id + "/review", title: t.id + " · " + r.label + " 업무 대화", area: (g.level === "up" ? "상위" : "세부") + " · " + r.label + " · " + ADRV.deptName(r) }));
+      });
+    });
+    return ADRV.sort(L);
+  }
+  var RVK = { ap: ["실제 승인", "승인 카드 열기 →"], dec: ["질문", "질문 보기 →"], rv: ["미확인 결과", "결과 보기 →"] };
+  function adRvWhy(x) {
+    if (x.kind === "ap") { var s = adSt(x.t), m = TTR.APV.exec((s.ai && s.ai.content) || ""), n = m ? m[1].split("\n").filter(function (l) { return l.trim() && !/^제목\s*[:：]/.test(l.trim()); }).length : 0;
+      return "광고 계정을 바꾸는 요청이라 내가 「승인」을 눌러야만 바뀌어요" + (n ? " · 바꿀 줄 " + n + "개" : ""); }
+    if (x.kind === "dec") return "Brainy가 내 판단을 기다려요 — 「" + adCut(x.q[0], 60) + "」" + (x.q.length > 1 ? " 외 " + (x.q.length - 1) + "개" : "");
+    var f = x.files[0] || {}; return "아직 안 본 결과 — 「" + adCut(String(f.file).split("/").pop(), 40) + "」" + (f.look ? ": " + adCut(f.look, 60) : "") + (x.files.length > 1 ? " 외 " + (x.files.length - 1) + "개" : "");
+  }
+  function adRvPanel(stops) {
+    var st = (stops || []).length ? '<details class="adrv-stop"><summary class="small muted">멈춘 대화 ' + stops.length + "개 — 검수 아님 · 이어서 맡길지 정하기</summary>" + stops.map(function (x) { return x.h; }).join("") + "</details>" : "";
+    if (!adRvReady) return '<section class="adrv0" id="ad-review" aria-label="내 검수"><p class="small muted"><b>✋ 내 검수</b> 대화를 불러오는 중이에요…</p>' + st + "</section>";
+    var L = adRvList();
+    if (!L.length) return '<section class="adrv0" id="ad-review" aria-label="내 검수"><p class="small muted"><b>✋ 내 검수</b> 지금 내가 볼 대화가 없어요. 승인 · 질문 · 안 본 결과가 생기면 여기 맨 위에 떠요.</p>' + st + "</section>";
+    return '<section class="panel adrv on" id="ad-review" aria-labelledby="ad-rv-h"><h2 id="ad-rv-h" tabindex="-1">✋ 내 검수 · ' + L.length + '</h2><p class="small muted">한 대화에 한 건 — 누르면 그 대화의 그 자리가 열려요. 여는 것만으로는 아무것도 보내거나 체크하지 않아요.</p><ol class="adrv-l">' +
+      L.map(function (x) { var k = RVK[x.kind]; return '<li class="rvi" data-rvkey="' + esc(x.key) + '"><p class="rvh"><span class="rvk ' + x.kind + '">' + k[0] + "</span> <b>" + esc(x.title) + '</b> <span class="small muted">' + esc(x.area) + (x.at ? " · " + esc(WM.at(x.at)) : "") + "</span></p>" +
+        '<p class="rvw small">' + esc(adRvWhy(x)) + '</p><a class="btn' + (x.kind === "ap" ? " primary" : "") + '" href="' + esc(x.href) + '">' + k[1] + "</a></li>"; }).join("") + "</ol>" + st + "</section>";
+  }
+
+  /* ---------- 과 화면 위 띠 — 지금 검수 · 대화 전환 ---------- */
+  function adRvCur() { var t = taskBy(ui.lesson); if (!t) return ""; return ui.wk ? ADRV.key(t.id, ui.wk) : t.id; }
+  function adRvBar() {
+    var B = $("ad-rvbar"); if (!B) return;
+    var h = "";
+    if (view() === "book" && ui.lesson && ui.lesson !== "memo" && !ui.text) {
+      var t = PLAN ? taskBy(ui.lesson) : null, r = ui.wk ? ADRV.room(ui.wk) : null;
+      if (!PLAN) h = (ui.rv || ui.wk) ? '<p class="small muted">과 목록을 불러오는 중이에요…</p>' : "";
+      else if (!t) h = (ui.rv || ui.wk) ? '<p class="small warn">「' + esc(ui.lesson) + '」 과를 찾지 못했어요. <a href="#review">내 검수 목록으로</a></p>' : "";
+      else {
+        if (ui.wk && !r) h += '<p class="small warn">없는 업무 대화 주소예요 — ' + esc(t.id) + ' 과 대화를 보여요.</p>';
+        if (ui.rv) {
+          var L = adRvList(), cur = adRvCur(), i = -1; L.forEach(function (x, k) { if (x.key === cur) i = k; });
+          var me = L[i], nx = ADRV.next(L, cur);
+          var acts = (me && me.kind === "rv" ? '<button type="button" class="btn" data-rvseen="' + esc(cur) + '">봤어요 ✓</button>' : "") + (nx ? '<a class="btn" href="' + esc(nx.href) + '">다음 검수 →</a>' : "") + '<a class="btn" href="#review">목록</a>';
+          h += '<div class="rvbar-top"><p class="rvbar-h">' + (!adRvReady ? "✋ 내 검수 — 대화를 불러오는 중이에요…" : me ? '✋ 내 검수 ' + (i + 1) + "/" + L.length + ' · <span class="rvk ' + me.kind + '">' + RVK[me.kind][0] + "</span> " + esc(adRvWhy(me))
+            : "✋ 이 대화에는 지금 내 검수가 없어요 — 이미 답했거나 다른 기기에서 처리했어요" + (L.length ? " · 남은 검수 " + L.length + "개" : "")) + '</p><div class="rvbar-a">' + acts + "</div></div>";
+          if (me && me.files.length) {
+            var media = adMedia(t, r);
+            var previews = me.files.map(function (f) {
+              var file = String(f.file).normalize("NFC"), name = file.split("/").pop();
+              var matches = media.filter(function (m) { return String(m.p).normalize("NFC").split("/").pop() === name; });
+              var card = matches.length === 1 ? WM.cards(matches, "adrv|" + cur, 1, media)
+                : "<b>「" + esc(name) + "」</b> · " + (matches.length ? "같은 이름의 파일이 여럿이에요" : "미리보기 준비 중");
+              return "<li>" + card + (f.look ? "<p>" + esc(f.look) + "</p>" : "") + "</li>";
+            }).join("");
+            h += '<details class="rvbar-files"' + (me.kind === "rv" ? " open" : "") + '><summary>결과 열기 · ' + me.files.length + '</summary><ul class="rvbar-f small">' + previews + "</ul></details>";
+          }
+        }
+        var R = adRoomsOf(t);
+        if (R.length || r) {
+          var o = function (v, l, on) { return '<option value="' + esc(v) + '"' + (on ? " selected" : "") + ">" + esc(l) + "</option>"; };
+          h += '<label class="rvbar-sw"><span>대화</span><select data-adrm-switch="' + esc(t.id) + '">' + o("", "실습 · 공통 — " + t.id + " 과 대화", !r) +
+            R.map(function (x) { var g = adGoalOf(t, x.r); return o(x.r.id, (g && g.level === "up" ? "상위" : "세부") + " · " + x.r.label + " · " + ADRV.deptName(x.r) + (x.has ? "" : " (저장 전)"), r && r.id === x.r.id); }).join("") + "</select></label>" +
+            (r ? '<span class="small muted">업무 대화 · 등록된 태스크 아님</span>' : "");
+        }
+      }
+    }
+    B.hidden = !h; if (B._h !== h) { B.innerHTML = h; B._h = h; }
+  }
+  /* 고른 검수의 자리로 — 대화를 다 받은 뒤 마지막 답 안의 승인 카드 · 질문 · 검토할 것으로 칸 안에서만 내린다(보내기 · 체크 없음) */
+  var rvFocusRun = 0;
+  function adRvFocus() {
+    var run = ++rvFocusRun, n = 0, key = adRvCur();
+    if (!key) return;
+    (function tick() {
+      if (run !== rvFocusRun || !ui.rv) return;
+      var m = $("wt-msgs"), it = adRvList().filter(function (x) { return x.key === key; })[0];
+      if (WT.cur() === key && m && m.querySelector(".tm.ai") && adRvReady) {
+        var A = m.querySelectorAll(".tm.ai"), a = A[A.length - 1], el = null;
+        if (it && it.kind === "ap") el = a.querySelector(".ad-ok");
+        else if (it && it.kind === "dec") el = a.querySelector(".rm-no, .practice-question.work, .wr.nx, .wt-cho");
+        else if (it) el = Array.prototype.filter.call(a.querySelectorAll(".wr"), function (w) { return /검토할 것/.test(w.textContent); })[0] || a.querySelector(".wt-made, .fcs");
+        el = el || a;
+        var W = $("wt"); if (W && W.dataset.tab !== "chat") { W.dataset.tab = "chat"; WT.paint(); }
+        setTimeout(function () {
+          if (run !== rvFocusRun) return;
+          m.scrollTop += el.getBoundingClientRect().top - m.getBoundingClientRect().top - 8; m._pin = false;
+          document.querySelectorAll(".rv-focus").forEach(function (x) { x.classList.remove("rv-focus"); }); el.classList.add("rv-focus");
+          var top = W ? W.getBoundingClientRect().top : 0; if (top < 0 || top > innerHeight * 0.5) W.scrollIntoView({ block: "start" });
+        }, 120);
+        return;
+      }
+      if (++n < 60) setTimeout(tick, 120);
+    })();
+  }
+  /* ---------- 누름 ---------- */
+  function adGoalSet(t, f, v) { var G = GOAL[t.id] = GOAL[t.id] || {}; if (f === "si") { G.si = +v; delete G.method; delete G.level; delete G.once; delete G.room; } else if (f === "once") G.once = v === "1"; else G[f] = v; }
+  document.addEventListener("change", function (e) {
+    var f = e.target.closest && e.target.closest("[data-adrm-f]");
+    if (f) { var box = f.closest("[data-adrm]"), t = box && taskBy(box.getAttribute("data-adrm")); if (t) { adGoalSet(t, f.getAttribute("data-adrm-f"), f.value); CARDOPEN[t.id] = true; WT.paint(); } return; }
+    var g = e.target.closest && e.target.closest("[data-adrm-g]");
+    if (g) { var sd = g.closest("[data-adrm-room]"), k = sd && sd.getAttribute("data-adrm-room"), p = ADRV.parseKey(k), t2 = p && taskBy(p.lesson); if (!t2) return;
+      var cur = adGoalOf(t2, ADRV.room(p.room)) || {}, fld = g.getAttribute("data-adrm-g"); cur[fld] = fld === "once" ? g.value === "1" : g.value; if (!cur.method) cur.method = ADRV.room(p.room).label; adGoalStore(k, cur); WT.paint(); adRvBar(); return; }
+    var sw = e.target.closest && e.target.closest("[data-adrm-switch]");
+    if (sw) { var id = sw.getAttribute("data-adrm-switch"); location.hash = "#book/" + id + (sw.value ? "/wk/" + sw.value : ""); }
+  });
+  document.addEventListener("toggle", function (e) { var d = e.target; if (d && d.matches && d.matches("details.adrm")) CARDOPEN[d.getAttribute("data-adrm")] = d.open; }, true);
+  function adRoomGo(t, rid, line) {
+    var k = ADRV.key(t.id, rid); if (!k) { adToast("이 과 번호로는 업무 대화를 열 수 없어요."); return; }
+    OPENED[k] = true;
+    if (line) WT.fill(k, line, { append: true });   // 그 방 칸이 붙을 때 쓰던 글 뒤에 — 보내지 않는다
+    location.hash = "#book/" + t.id + "/wk/" + rid;
+  }
+  document.addEventListener("click", function (e) {
+    var o = e.target.closest("[data-adrm-open]");
+    if (o) { var p = o.getAttribute("data-adrm-open").split("|"), t = taskBy(p[0]); if (!t) return; var c = adCard(t);
+      if (!adGoalStore(ADRV.key(t.id, p[1]))) adGoalStore(ADRV.key(t.id, p[1]), { level: c.level, method: c.method, once: c.once, crit: c.crit, src: c.st });
+      adRoomGo(t, p[1], adRoomLine(t, c)); return; }
+    var sk = e.target.closest("[data-adrm-skill]");
+    if (sk) { var t3 = taskBy(sk.getAttribute("data-adrm-skill")); if (t3) WT.fill(t3.id, adSkillLine(t3, adCard(t3)), { send: false, append: true }); return; }
+    var ls = e.target.closest("[data-adrm-lesson]");
+    if (ls) { e.preventDefault(); var q = ls.getAttribute("data-adrm-lesson").split("|"), from = taskBy(q[0]), to = taskBy(q[1]); if (!from || !to) return; var cc = adCard(from);
+      WT.fill(to.id, "[" + from.id + " 과에서 이어 옴] 개선할 업무 방식: 「" + adCut(cc.method, 120) + "」 · " + (cc.once ? "이번 수정만" : "반복 개선") + (cc.crit ? " · 다음 검수 기준: 「" + adCut(cc.crit, 100) + "」" : "") + " — 이 과에서 이어서 정리해 줘.", { send: false, append: true });
+      location.hash = "#book/" + to.id; return; }
+    var up = e.target.closest("[data-adrm-up]");
+    if (up) { var u = up.getAttribute("data-adrm-up").split("|"), t4 = taskBy(u[0]), r4 = ADRV.room(u[1]); if (!t4 || !r4) return; var g4 = adGoalOf(t4, r4) || {};
+      var line = "[상위 절차 재검증] 세부 「" + adCut(g4.method || r4.label, 100) + "」(" + r4.label + ") 보완 결과를 전체 절차(순서 · 단계 사이 인계 · 최종 검수)에 넣어 다시 검증해 줘" + (g4.crit ? " · 기준: 「" + adCut(g4.crit, 100) + "」" : "") + ".";
+      var top = adRoomsOf(t4).filter(function (x) { var g = adGoalOf(t4, x.r); return x.r.id !== r4.id && g && g.level === "up"; })[0];
+      if (top) adRoomGo(t4, top.r.id, line); else { WT.fill(t4.id, line, { send: false, append: true }); location.hash = "#book/" + t4.id; }
+      return; }
+    var sn = e.target.closest("[data-rvseen]");
+    if (sn) { adSeen(sn.getAttribute("data-rvseen")); adRvBar(); return; }
   });
 
   /* ---------- 🔎 개념 더 설명 — 작업실 오른쪽 「교과서」 칸 안 (2026-12-11 동욱 「교과서 칸에서 더 개념을 설명해줘 하는 칸을 만들고 지정된 칸안에서 학습칸으로 넘기게」) ----------
@@ -8433,6 +8875,8 @@ var TB = (function () {
       document.title = PLAN.title || "광고 실습"; $("app-title").textContent = PLAN.title || "광고 실습"; $("app-sub").textContent = PLAN.subtitle || "";
     }
     refresh();
+    if (first && location.hash === "#review") adRvShow();
+    if (first && ui.rv) adRvFocus();
     return true;
   }
   var timer = setTimeout(function () { if (!PLAN) $("sync").textContent = "볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."; }, 10000);
@@ -8447,9 +8891,11 @@ var TB = (function () {
       db.collection("ad.talk").onSnapshot(function (q) {   // 모든 과의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」 (ad-talk.js adBoard)
         var o = {}, sn = {};
         var ex = {};
-        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else o[d.id] = d.data() || {}; });
+        var rd = {};
+        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else if (ADRV.parseKey(d.id)) rd[d.id] = d.data() || {}; else o[d.id] = d.data() || {}; });   // wk-<과>-<방> = 과에서 연 업무 대화 (ad-review.js)
+        ROOMDOCS = rd; adRvReady = true;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
-        TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); }
+        TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); adRvBar(); }
       }, function () {});
       db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); if (view() === "book") renderBook(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {

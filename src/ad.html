@@ -308,6 +308,7 @@ details.more > .prose { padding: 0 16px 16px; }
 /*@include tb-photo.css*/
 /*@include textbook.css*/
 /*@include explain-rich.css*/
+/*@include ad-review.css*/
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:16px}
 /* 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 맡긴 것 · 도구 (2026-12-05 검증 지침 §0) */
@@ -532,6 +533,8 @@ body.work .book { gap: 16px; }
   </main>
 
   <main id="view-book" class="view" hidden>
+    <!-- ✋ 내 검수 · 대화 전환 띠 (ad-review.js adRvBar · 2026-12-29) — 검수로 왔거나 이 과에 업무 대화가 있을 때만 -->
+    <div id="ad-rvbar" class="adrvbar" role="region" aria-label="내 검수 · 대화 전환" hidden></div>
     <div class="book">
       <details class="toc panel" id="toc-box" open><summary aria-label="교과서 목차" title="교과서 목차 접기 또는 펼치기"><span class="toc-rail-icon" aria-hidden="true">☰</span><span id="toc-sum">목차</span><span class="toc-arrow muted small" aria-hidden="true">▾</span></summary><nav id="toc" aria-label="교과서 목차"></nav></details>
       <article class="lesson" id="lesson"><p class="empty">볼트 태스크 읽는 중…</p></article>
@@ -598,6 +601,7 @@ body.work .book { gap: 16px; }
 /*@include explain-rich.js*/
 /*@include work-talk.js*/
 /*@include task-talk-rules.js*/
+/*@include ad-room.js*/
 window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include talk-hub.js*/
 /*@include practice-work.js*/
@@ -618,7 +622,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   "use strict";
   var PLAN = null, TASKS = [], CH = [], DB = null, DATA_AT = "";
   var TW = {};       // 이 앱의 작업실 문서 (taskwork/ad-<번호>)
-  var ui = { week: 1, prod: "both", open: null, lesson: "" };
+  var ui = { week: 1, prod: "both", open: null, lesson: "", rv: false, wk: "" };   // rv: #book/<과>/review · wk: #book/<과>/wk/<방> (ad-review.js)
   var queue = {};    // 문서 하나에 한 번씩 저장, 저장 중 바뀐 마지막 값까지
   var STATES = ["할일", "진행", "완료", "보류"];
 
@@ -660,11 +664,14 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       var hp = location.hash.split("/"), id = decodeURIComponent(hp[1] || "");
       if (hp[2] === "read") ui.read = true;   // 「📖 먼저 읽기」 — 작업실 오른쪽 「교과서」로 연다
       ui.text = hp[2] === "text";   // 📘 참고서 크게 읽기 — 작업실 대신 참고서 한 단원 (2026-12-07)
+      ui.wk = hp[2] === "wk" && /^[a-z]{3,5}$/.test(hp[3] || "") ? hp[3] : "";   // 🧭 업무 대화 #book/<과>/wk/<방>[/review] — 없는 방이면 과 대화 (ad-review.js)
+      ui.rv = hp[2] === "review" || (hp[2] === "wk" && hp[4] === "review");   // ✋ 내 검수로 온 과 · 업무 대화 — 띠 + 그 자리로
       ui.lesson = id || store("ad.lesson") || "";
       if (ui.lesson) store("ad.lesson", ui.lesson);
       $("tab-book").setAttribute("href", "#book" + (ui.lesson ? "/" + ui.lesson : ""));
       $("tabbar-book").setAttribute("href", "#book" + (ui.lesson ? "/" + ui.lesson : ""));
     }
+    if (v !== "book") { ui.rv = false; ui.wk = ""; }
     /* 작업 모드 — 과 작업실은 아래 탭 줄 · 앱 설명 · 과 머리를 숨기고 작업실이 화면 높이를 다 쓴다 (UI·UX 기준 §3 작업 모드 · U1) */
     document.body.classList.toggle("work", v === "book" && ui.lesson !== "memo" && !ui.text);
     setTimeout(adFit, 0);
@@ -674,8 +681,12 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (PLAN && view() === "book") {
       renderBook();
       if (was !== ui.lesson) { window.scrollTo(0, 0); if (window.matchMedia("(max-width: 760px)").matches) $("toc-box").open = false; }
+      if (ui.rv) adRvFocus();
     }
+    adRvBar();
+    if (location.hash === "#review") adRvShow();   // ✋ 내 검수 목록 고정 주소 — 오늘 화면 맨 위 그 칸으로
   });
+  function adRvShow() { setTimeout(function () { var e = $("ad-review"); if (!e) return; e.scrollIntoView({ block: "start" }); var h = $("ad-rv-h"); if (h) h.focus({ preventScroll: true }); }, 0); }
 
   /* ---------- 교과서 — 노트 마크다운을 요약집 모양으로 (explain-rich.js — GPT 대화처럼 표 · 흐름 · 목록 · 출처 · ★) ---------- */
   function inl(x) { return md(x).replace(/★/g, '<span class="star">★</span>'); }
@@ -686,7 +697,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     PLAN.weeks.forEach(function (wk) { PLAN.tracks.forEach(function (tr) { TASKS.forEach(function (t) { if (t.week === wk.week && t.track === tr.id) o.push(t); }); }); });
     return o;
   }
-  function curLesson() { if (ui.lesson === "memo") return null; return taskBy(ui.lesson) || lessonList()[0] || null; }
+  function curLesson() { if (ui.lesson === "memo") return null; if ((ui.rv || ui.wk) && !taskBy(ui.lesson)) return null; return taskBy(ui.lesson) || lessonList()[0] || null; }   // 검수 · 업무 대화 주소의 과가 없으면 다른 과를 대신 열지 않는다
   var bookSig = "";
   function renderBook() {
     if (!PLAN) return;
@@ -716,12 +727,14 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     $("toc-sum").textContent = isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
-      cur ? cur.id + "|" + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
-    var typing = document.activeElement && document.activeElement.id === "wt-in";   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호)
-    if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">아직 과가 없어요.</p>'; WT.mount(); }
+      cur ? cur.id + "|" + (ui.wk && ADRV.room(ui.wk) ? "wk:" + ui.wk + "|" : "") + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
+    var want = cur ? (ui.wk && ADRV.room(ui.wk) ? ADRV.key(cur.id, ui.wk) : cur.id) : "";
+    var typing = document.activeElement && document.activeElement.id === "wt-in" && (!want || WT.cur() === want);   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호) — 다른 대화로 옮겨 갈 때는 그린다(쓰던 글은 칸마다 WT 가 지킴 · 2026-12-29)
+    if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">' + ((ui.rv || ui.wk) && ui.lesson ? "이 주소의 과를 찾지 못했어요 — 위 띠에서 목록으로 가요." : "아직 과가 없어요.") + "</p>"; WT.mount(); }
     if (!isMemo && cur) adBookSide(cur, sig);
     syncRows();
     adProg();
+    adRvBar();
     adFit();
   }
   /* 📘 참고서 (textbook.js · 2026-12-07 「중고등학교 참고서 수준」) — 과마다 하나. 맥(textbook_gen.py)은 title(태스크 노트 이름)로 원본을 찾는다 */
@@ -735,7 +748,8 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       return h + '<nav class="lnav" aria-label="앞뒤 과 참고서">' + (prev ? '<a href="#book/' + esc(prev.id) + '/text">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
         (next ? '<a href="#book/' + esc(next.id) + '/text">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     }
-    h += WT.slot(t.id, adCfg(t));   // 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
+    var wr = ui.wk && ADRV.room(ui.wk), wkey = wr && ADRV.key(t.id, wr.id);
+    h += wkey ? WT.slot(wkey, adRoomCfg(t, wr)) : WT.slot(t.id, adCfg(t));   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     // 한눈에 · 외울 것 · 더보기 · 확인 문제는 작업실 오른쪽 「교과서」(adBookSide) — 2026-12-05 UI·UX 설계 2차: 대화를 보면서 읽는다
     h += '<nav class="lnav" aria-label="앞뒤 과">' + (prev ? '<a href="#book/' + esc(prev.id) + '">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
@@ -810,6 +824,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include ad-visual.js*/
 /*@include practice-talk.js*/
 /*@include ad-talk.js*/
+/*@include ad-review.js*/
 /*@include ad-explain.js*/
 
   /* ---------- 학습 전략 ---------- */
@@ -1244,6 +1259,8 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       document.title = PLAN.title || "광고 실습"; $("app-title").textContent = PLAN.title || "광고 실습"; $("app-sub").textContent = PLAN.subtitle || "";
     }
     refresh();
+    if (first && location.hash === "#review") adRvShow();
+    if (first && ui.rv) adRvFocus();
     return true;
   }
   var timer = setTimeout(function () { if (!PLAN) $("sync").textContent = "볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."; }, 10000);
@@ -1258,9 +1275,11 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       db.collection("ad.talk").onSnapshot(function (q) {   // 모든 과의 대화 — 첫 화면 「내 차례 · 지금 하는 것 · 맡긴 것」 (ad-talk.js adBoard)
         var o = {}, sn = {};
         var ex = {};
-        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else o[d.id] = d.data() || {}; });
+        var rd = {};
+        q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else if (ADRV.parseKey(d.id)) rd[d.id] = d.data() || {}; else o[d.id] = d.data() || {}; });   // wk-<과>-<방> = 과에서 연 업무 대화 (ad-review.js)
+        ROOMDOCS = rd; adRvReady = true;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
-        TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); }
+        TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); adRvBar(); }
       }, function () {});
       db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); if (view() === "book") renderBook(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {
