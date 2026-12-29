@@ -667,7 +667,7 @@
     /* ⋯ 더보기 — Slack · T3 · 작업실 · 주소 복사 + Slack 글 연결(검증 요청 초안만) */
     var slk = '<div class="th-linkreq"><p class="th-hsub">🔗 Slack 글 연결 <span class="pill">연결 검증 전</span></p><p class="small muted">설정한 팀 · 채널의 원글이나 댓글 주소를 붙이면 검증 요청 초안만 만들어요 — 홈은 Slack 글을 자동으로 읽거나, 연결을 저장하거나, 보내지 않아요. 지금 원글 연결은 그대로예요.</p>' +
       '<div class="row"><input id="th-slu" type="url" inputmode="url" autocomplete="off" placeholder="https://…slack.com/…" aria-label="Slack 원글 · 댓글 주소"><button type="button" class="btn quiet" data-act="thslk" data-wk="' + esc(r.wk) + '">검증 요청 초안</button></div><div id="th-slo"></div></div>';
-    var moreH = '<details class="th-more"' + (S.thMore === r.wk ? " open" : "") + ' data-wk="' + esc(r.wk) + '"><summary>⋯ 더보기 <span class="small muted th-lw">· 음성 · Slack · 듀엣 · 닷 · T3</span></summary><div class="row th-go th-go2">' + more.join("") + "</div>" +
+    var moreH = '<details class="th-more"' + (S.thMore === r.wk ? " open" : "") + ' data-wk="' + esc(r.wk) + '"><summary>⋯ 더보기<span class="th-ln"> · 협업</span> <span class="small muted th-lw">· 음성 · Slack · 듀엣 · 닷 · T3</span></summary><div class="row th-go th-go2">' + more.join("") + "</div>" +
       (t ? '<p class="small muted">보류 · 완료 · 다시 열기는 작업실 그 태스크에서 · 검수는 결재 한 장에서 — 여기서는 열기만 해요.</p>' : "") + (relay ? RELAY.html(relay, { skills: chosen }) : "") + slk + "</details>";
     h = h.replace("<!--th-go-->", (go.length ? '<div class="row th-go">' + go.join("") + "</div>" : "") + moreH);
     h += guide + '<div class="th-col">' + stb + (bits.length ? '<div class="th-bits">' + bits.join("") + "</div>" : "") + panel + '<p class="small th-msg" id="th-msg" role="status"></p>';

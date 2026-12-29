@@ -57,11 +57,13 @@
     if (skill) lines.push("자동화 스킬: " + skill);
     var scope = [work.level, work.mode, work.goal, pick.scope].filter(Boolean).map(clean).join(" · ");
     if (scope) lines.push("범위: " + scope);
+    var state = {mine:"확인 필요",direct:"직접 할 일",doing:"진행 중",todo:"다음",hold:"보류",done:"끝"};
+    if (state[work.status]) lines.push("홈에서 본 상태: " + state[work.status] + " · 최신 상태 우선");
     if (work.next) lines.push("다음 행동: " + clean(work.next));
     if (work.check) lines.push("검수: " + clean(work.check));
     lines.push("이 번호의 원래 태스크와 최신 기록, 진행 중인 실행을 대조해 중복 실행하지 마세요. 같은 번호로 진행 상황과 결과, 검수할 것만 알려 주세요.");
     lines.push("내가 쓴 말: " + (t || "(없음)"));
-    lines.push("원래 일과 대조하고, 실행하기 전에 나에게 먼저 확인받아 주세요.");
+    lines.push("원래 일과 대조하고, 실행하기 전에 승인된 범위를 확인하세요. 보류·완료·실행 중인 일은 다시 시작하지 마세요. 외부 발송과 계정 변경은 별도 확인이 필요해요.");
     return lines.join("\n");
   }
 
@@ -118,7 +120,7 @@
     var rm = dot ? {url:"https://chatgpt.com/", matched:true} : room(cfg, work);
     return io.copy(duetText(work, { skill: s.skill, scope: s.scope }, t)).then(function () {
       io.open(rm.url);
-      return { ok: true, url: rm.url, msg: dot ? "닷에 붙여 넣어 주세요. 자동으로 보내지 않아요." : rm.matched ? "복사했어요. 열린 듀엣 방에 붙여 넣고 직접 보내 주세요." : "복사했어요. 이 일의 듀엣 방이 확인되지 않아(" + rm.why + ") 듀엣 목록을 열었어요 — 방을 골라 붙여 넣어 주세요." };
+      return { ok: true, url: rm.url, msg: dot ? "닷에 붙여 넣어 주세요. 자동으로 보내지 않아요." : rm.matched ? "복사했어요. 듀엣 방에 붙여 넣고 직접 보내 주세요." : "복사했어요. 이 일의 듀엣 방이 확인되지 않아(" + rm.why + ") 듀엣 목록에서 방을 골라 붙여 넣어 주세요." };
     }, function () { return { ok: false, msg: "복사가 안 됐어요. 방은 열지 않았어요." }; });
   }
 
@@ -157,7 +159,7 @@
       b.disabled = true;
       (a === "team" ? team(x.c.work, io) : duet(x.c.work, x.c.cfg, io, a === "dot")).then(function (r) { b.disabled = false; if (m) {
         m.textContent = r.msg;
-        if (r.url) { var link = document.createElement("a"); link.href = r.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = " 열리지 않으면 여기 누르기"; m.appendChild(link); }
+        if (r.url) { var link = document.createElement("a"); link.href = r.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = a === "dot" ? "닷 직접 열기" : "듀엣 직접 열기"; m.appendChild(link); }
       } });
     });
   }
