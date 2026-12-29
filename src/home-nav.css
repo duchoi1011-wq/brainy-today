@@ -1,7 +1,8 @@
-/* 「업무」 윗줄 (2026-12-29 · home-nav.js VIEWS · home-today.js secBarWork) — 진행 · 프로젝트 · 제안 세 단추 + 고른 보기 안 칸 한 줄(나머지는 더보기).
-   겉은 예전 .td-jump.sec-bar 그리드(--n:3) 그대로 — 대화 화면 배치 · 폰 대화 칸 숨김(home-talkhub.css)이 그대로 맞는다 */
+/* 「업무」 윗줄 (2026-12-29 · home-nav.js VIEWS · home-today.js secBarWork) — 진행 · 프로젝트 · 제안 · 조직도 네 단추 + 고른 보기 안 칸 한 줄(나머지는 더보기).
+   겉은 예전 .td-jump.sec-bar 그리드(--n:4) 그대로 — 대화 화면 배치 · 폰 대화 칸 숨김(home-talkhub.css)이 그대로 맞는다 */
 .sec-bar.sb-work .sb-v { min-height: 44px; }
-.sec-bar.sb-work .sb-v .tj-l { font-size: 14px; }
+.sb-org { font: inherit; cursor: pointer; }
+.sec-bar.sb-work .sb-v .tj-l { font-size: 13px; }   /* 네 칸 — 「📁 프로젝트」가 좁은 칸 테두리에 붙지 않게 */
 .sb-subs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .sb-s { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .sb-s:hover { border-color: var(--accent); }

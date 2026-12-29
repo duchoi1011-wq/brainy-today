@@ -109,7 +109,7 @@ await test(1, "판 없음 — 한 줄 없음 · 빈 안내 · 기존 탭 그대�
   try {
     await home("#today/run"); await sleep(600);
     ok(!(await ev(`!!document.querySelector('#ops-strip')`)), "판 없는데 첫 화면 한 줄");
-    ok(await ev(`document.querySelectorAll('.tabs .tab').length === 5 && !!document.querySelector('#sb-ops')`), "아래 탭 다섯(2026-12-29 「내 일」 = 업무 대화 + 업무진행) · 칸 줄의 맡긴 업무(2026-12-27)");
+    ok(await ev(`document.querySelectorAll('.tabs .tab').length === 4 && !!document.querySelector('#sb-ops')`), "아래 탭 넷(2026-12-29 「내 일」 = 업무 대화 + 업무진행) · 칸 줄의 맡긴 업무(2026-12-27)");
     ok(await ev(`!!document.querySelector('#sec-bar') && document.querySelector('#today-pane').getAttribute('data-pane') === 'run'`), "진행 칸 그대로");
     await click('#sb-ops'); await sleep(300);
     ok((await ev("location.hash")) === "#today/ops", "업무 탭 주소");

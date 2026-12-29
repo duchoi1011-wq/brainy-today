@@ -1,4 +1,4 @@
-  /* ---------- 🗂 세부 조직도 — 대화 상단 · 내 일 목록 머리의 「조직도」 단추(data-act="thorg" data-wk)로 바로 여는 창 (2026-12-29)
+  /* ---------- 🗂 세부 조직도 — 「업무」 맨 윗줄(#sv-org) · 대화 상단의 「조직도」 단추(data-act="thorg" data-wk)로 바로 여는 창 (2026-12-29)
      · 한곳에서: 프로젝트 › 실제 전문방(부서) › 업무 대화. 지금 대화가 있는 프로젝트 · 방은 펼치고 나머지는 접는다. 찾기 칸 하나.
      · (같은 날 더함) Slack 소속 방이 있는 프로젝트는 프로젝트 › 채널 · 사업 › 검수 단계 › 업무 대화 — 맨 위 바로 찾기 칩, 콘텐츠는 관문 네 단계(관제 편 상태 그대로),
        광고 · 일반은 상태 줄. 공통 · 미분류 · 보류 · 끝 · ↗ 관련 바로가기 칸. 전문방 묶음은 그 안 「전문방별로 보기」. 계산은 org-flow.js.
@@ -352,6 +352,7 @@
     d.className = "tho-dlg"; d.setAttribute("aria-labelledby", "tho-title");
     d.addEventListener("close", function () {
       var f = thOrgS.from; thOrgS.from = null; document.documentElement.classList.remove("tho-lock");
+      if (f && f.id && !document.body.contains(f)) f = document.getElementById(f.id);   /* 창이 열린 동안 윗줄이 다시 그려졌으면 새 단추로 */
       if (f && document.body.contains(f)) try { f.focus({ preventScroll: true }); } catch (e) {}
     });
     d.addEventListener("click", function (e) {

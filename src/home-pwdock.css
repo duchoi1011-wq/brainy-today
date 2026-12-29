@@ -8,6 +8,6 @@ body.pwdock .app { padding-bottom: 8px; }
   .pw-dock iframe { border-radius: 0; border-left: 0; border-right: 0; }
 }
 /* 작업 모드(태스크 · 교과서 한 장) — 아래 탭 줄을 숨기고 화면 끝(안전 영역 위)까지. 폰은 보기 고르기 줄도 숨긴다(작업실 안 「←」 · 위 ← 로 돌아감) */
-body.pwwork nav.tabs { display: none; }
+body.pwwork nav.tabs, body.pwwork .pw-head > .sec-bar { display: none; }
 body.pwwork .pw-dock { padding-bottom: env(safe-area-inset-bottom, 0px); }
 @media (max-width: 760px) { body.pwwork .pw-head { display: none; } }

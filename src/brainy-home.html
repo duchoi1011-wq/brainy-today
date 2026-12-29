@@ -302,7 +302,7 @@ textarea { min-height: 44px; resize: vertical; }
 /* bottom tabs */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tabs .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* 다섯 칸 [업무] [조직도] [루틴·기록] [몸] [학습] (2026-12-29 정정 — 프로젝트·제안을 업무에 합치고 조직도 단추 · home-nav.js) */
+.tabs .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* 네 칸 [업무] [루틴·기록] [몸] [학습] (2026-12-29 — 조직도는 「업무」 맨 윗줄로 · home-nav.js) */
 .tab { font: inherit; font-size: 12px; font-weight: 600; background: none; border: 0; color: var(--muted); padding: 10px 4px 12px; display: grid; justify-items: center; gap: 3px; cursor: pointer; }
 .tab svg { width: 22px; height: 22px; }
 .tab { min-width: 0; min-height: 56px; align-content: start; }
@@ -569,8 +569,6 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
   <div class="in" role="tablist">
     <button class="tab" role="tab" id="tab-run" data-act="sec" data-sec="run" aria-selected="true" aria-label="업무 — 진행 · 프로젝트 · 제안">
       <span class="tb-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9l2 2 4-4"/></svg><span class="tb-n" id="tab-run-n" hidden></span></span><span class="tb-lb">업무</span></button>
-    <button class="tab tab-org" id="tab-org" type="button" data-act="thorg" aria-haspopup="dialog" aria-label="조직도 — 지금 보는 일의 조직도를 이 화면 위에 열기">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1.2"/><rect x="3" y="16" width="6" height="5" rx="1.2"/><rect x="15" y="16" width="6" height="5" rx="1.2"/><path d="M12 8v4M6 16v-4h12v4"/></svg><span class="tb-lb">조직도</span></button>
     <button class="tab" role="tab" id="tab-rec" data-act="sec" data-sec="rec" aria-selected="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span class="tb-lb"><span class="nw">루틴·</span><wbr>기록</span></button>
     <button class="tab" role="tab" id="tab-body" data-act="sec" data-sec="body" aria-selected="false">
@@ -3667,7 +3665,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     app.querySelectorAll("textarea.grow").forEach(grow);
     if (hashTab() !== S.tab && TAB_KEYS.indexOf(S.tab) >= 0) { try { history.replaceState(null, "", location.pathname + location.search + (S.tab === "today" ? BRIEF.hashFor(tdCur()) : "#" + S.tab)); lastHash = location.hash; } catch (e) {} }   // 주소가 지금 탭을 따라간다 (#notes/… 처럼 뒤가 붙은 주소는 그대로)
     if (S.tab === "notes" && location.hash !== "#notes/" + nvCur()) { try { history.replaceState(null, "", location.pathname + location.search + "#notes/" + nvCur()); lastHash = location.hash; } catch (e) {} }   /* 기록 탭은 보기까지 주소에 — #notes → #notes/<보기> */
-    var sc = secCur(); secTabs(sc); secRemember(sc);   /* 아래 탭 다섯 칸 표시 · 칸마다 마지막에 본 윗줄 칸(home-today.js · home-nav.js) */
+    var sc = secCur(); secTabs(sc); secRemember(sc);   /* 아래 탭 네 칸 표시 · 칸마다 마지막에 본 윗줄 칸(home-today.js · home-nav.js) */
     keepState();
     WPV.relayout();   /* 🎬 작은 창 — 다시 그린 화면의 세기 단추를 가리면 다른 구석으로(home-wopose.js) */
     saySave();   /* 쓰던 말 · 고른 답 — 이 기기에 */

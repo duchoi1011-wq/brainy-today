@@ -270,7 +270,7 @@
       (S.thBox ? "" : thChips(c)) + '<div id="th-new">' + (S.thBox ? "" : thNewHtml()) + "</div>" + '<div id="th-box"' + (S.thBox ? "" : " hidden") + ">" + (S.thBox ? thBoxHtml() : "") + "</div>";
     return '<aside class="th-side" id="th-side" aria-label="내 일">' +
       '<div class="th-sh"><h2 class="th-h">내 일</h2><button type="button" class="btn primary th-newb" data-act="thnew" aria-expanded="' + !!S.thNewOpen + '" aria-controls="th-newp">＋ 새 일</button>' +
-      '<button type="button" class="btn quiet th-toroom" data-act="thpane" data-v="room">대화로 →</button>' + thOrgBtn("") + "</div>" +
+      '<button type="button" class="btn quiet th-toroom" data-act="thpane" data-v="room">대화로 →</button></div>' +
       (S.thNewOpen ? thNewPanel() : "") +
       '<div class="th-scroll" id="th-scroll">' + (busy || S.thBox ? "" : thHomeHtml(B)) +
       (busy || S.thBox ? "" : INTAKE.html(S.thIntake, {ios: TSLACK.isIOS(navigator)})) +
@@ -624,7 +624,7 @@
   RELAY.bind(document, function () {
     return { work: thRelayWork(thIdx(thBuild())[S.thSel]), cfg: S.thDuet };
   });
-  /* 🗂 조직도 — 본체 · 이벤트는 다른 파일(data-act="thorg"). wk: 지금 대화의 일 번호(목록 머리는 "") */
+  /* 🗂 조직도 — 본체 · 이벤트는 다른 파일(data-act="thorg"). wk: 지금 대화의 일 번호(전문방 · 프로젝트 방 머리는 "") */
   function thOrgBtn(wk) { return '<button type="button" class="btn th-orgb" aria-haspopup="dialog" data-act="thorg" data-wk="' + esc(wk || "") + '" title="부서 · 전문방 조직도 열기' + (wk ? " — 이 일의 자리 표시" : "") + '">🗂 조직도</button>'; }
   /* 소속팀 — 분류표 team 경로가 「부서/<팀>/…」일 때만 그 폴더 이름. 없으면 빈 칸(짐작하지 않음) */
   function thTeam(K) { var m = /(?:^|\/)부서\/([^/]+)\//.exec(String((K && K.team) || "")); return m ? m[1] : ""; }

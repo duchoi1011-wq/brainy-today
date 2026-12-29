@@ -54,7 +54,7 @@
 .rp-cx-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .rp-cx-dl { grid-template-columns: minmax(0, 1fr); gap: 0; } .rp-cx-dl dd { margin-bottom: 6px; } }
 
-/* 탭 안 윗줄 하나(#sec-bar) — 아래 탭 다섯 칸 중 루틴·기록 · 프로젝트·제안 · 업무진행의 칸 고르기 (2026-12-27 개편 · src/home-nav.js · home-today.js secBar).
+/* 탭 안 윗줄 하나(#sec-bar) — 아래 탭 네 칸 중 루틴·기록 · 프로젝트·제안 · 업무진행의 칸 고르기 (2026-12-27 개편 · src/home-nav.js · home-today.js secBar).
    예전 「오늘 실행 · 업무 · 브리핑·결산 · 확인」 위 줄과 안쪽 줄 두 겹을 이 한 줄로. 모양은 오늘 칸 줄(.td-jump .tj)을 그대로 쓰고 칸 수만 --n */
 .td-jump.sec-bar { grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); }
 .sec-bar .tj-b { margin-top: 1px; }

@@ -41,17 +41,17 @@ t("4 아래 탭 → 마지막 칸 또는 첫 주소", () => {
   eq(N.homeOf("rec", "#notes/cal"), "#notes/cal");
   eq(N.homeOf("run", "#work"), "#work/talk", "다른 구역 주소는 무시"); eq(N.subHash("run", "talk"), "#work/talk");
 });
-t("5 정적 — 아래 탭 5개 · 주소 없이 열면 업무 대화 · 옛 탭 처리 없음 · include", () => {
+t("5 정적 — 아래 탭 4개 · 주소 없이 열면 업무 대화 · 옛 탭 처리 없음 · include", () => {
   const home = fs.readFileSync(path.join(ROOT, "src", "brainy-home.html"), "utf8");
   const tabs = home.match(/class="tab"[^>]*data-sec="([a-z]+)"/g) || [];
   eq(tabs.map(x => /data-sec="([a-z]+)"/.exec(x)[1]), ["run", "rec", "body", "wiki"]);
-  ok(/id="tab-org"/.test(home) && !/id="tab-work"/.test(home), "하단 조직도와 통합 업무");
+  ok(!/tab-org/.test(home) && !/id="tab-work"/.test(home) && /id="sv-org" data-act="thorg"/.test(fs.readFileSync(path.join(ROOT, "src", "home-today.js"), "utf8")), "조직도는 하단이 아니라 업무 윗줄");
   eq(N.VIEWS.map(v=>v.id),["go","proj","sug"]);
   for(const [url,view] of [["#work","proj"],["#work/talk","go"],["#today/ops","go"],["#today/pick","sug"],["#today/auto","sug"]]){
     const sc=N.secOf(url); eq(N.tabOf(sc.sec),"run"); eq(N.viewOf(sc),view);
   }
   ok(!/id="tab-talk"/.test(home), "옛 업무 대화 아래 탭이 남음");
-  ok(/repeat\(5, minmax\(0, 1fr\)\)/.test(home), "아래 탭 줄 5칸");
+  ok(/repeat\(4, minmax\(0, 1fr\)\)/.test(home), "아래 탭 줄 4칸");
   ok(/\/\*@include talk-guide\.js\*\//.test(home), "talk-guide include");
   ok(/if \(!location\.hash \|\| location\.hash === "#"\) \{ try \{ history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#work\/talk"\)/.test(home), "주소 없이 열면 #work/talk");
   ok(/\/\*@include talk-slack\.js\*\//.test(home), "talk-slack include");

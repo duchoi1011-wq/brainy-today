@@ -182,11 +182,11 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
   .th-gfill .chip { flex: 1 1 0; min-width: 0; padding-inline: 4px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .th-prog .small, .th-help .small { display: none; }
 }
-/* 「업무」 탭 윗줄(#sec-bar)을 목록 칸 안 그리드에 — 컴퓨터는 왼쪽 목록 위 세 칸씩 두 줄(오른쪽 대화가 맨 위부터), 폰은 맨 위 한 줄 */
+/* 「업무」 탭 윗줄(#sec-bar)을 목록 칸 안 그리드에 — 컴퓨터는 왼쪽 목록 위(칸 수는 --n)(오른쪽 대화가 맨 위부터), 폰은 맨 위 한 줄 */
 .th-app > .sec-bar { min-width: 0; }
 @media (min-width: 900px) {
   .th-app.th-hasbar { grid-template-areas: "bar main" "side main"; grid-template-rows: auto 1fr; row-gap: 8px; }
-  .th-app.th-hasbar > .sec-bar { grid-area: bar; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .th-app.th-hasbar > .sec-bar { grid-area: bar; gap: 4px; }
   .th-app.th-hasbar > .sec-bar .tj { min-height: 44px; padding: 4px 2px; gap: 0; }
   .th-app.th-hasbar > .sec-bar .tj-l { font-size: 12.5px; }
   .th-app.th-hasbar > .th-side { grid-area: side; max-height: calc(100dvh - 230px - env(safe-area-inset-bottom, 0px)); }
@@ -307,7 +307,7 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
 
 /* ---------- 어디서 진행되나 ----------
    대화 머리 세 줄 — 프로젝트(링크) · 대화(태스크 이름) · 담당(전문방 · 소속팀, 바꿨으면 원래 방 링크 따로). 이름표(.th-lb)를 붙이고 말줄임 없이 줄바꿈.
-   🗂 조직도는 대화 머리와 내 일 목록 머리에 하나씩(본체 · 이벤트는 다른 파일 · data-act="thorg") */
+   🗂 조직도는 맨 윗줄(#sv-org)과 대화 머리에 하나씩(본체 · 이벤트는 다른 파일 · data-act="thorg") */
 .th-lb { flex: none; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .02em; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.4; }
 a.th-crumb.th-wp { gap: 6px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
 a.th-crumb.th-wp .th-wv { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; overflow-wrap: anywhere; word-break: keep-all; }

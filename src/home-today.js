@@ -1,5 +1,5 @@
   function viewToday() {
-    /* 오늘 탭 몸통 — 아래 탭 다섯 칸 중 🔁 루틴·기록 · ▶ 업무진행과 📁 프로젝트·제안의 점검 칸이 여기서 그려진다(2026-12-27 개편 · 칸 정하기는 home-nav.js HNAV).
+    /* 오늘 탭 몸통 — 아래 탭 네 칸 중 🔁 루틴·기록 · ▶ 업무진행과 📁 프로젝트·제안의 점검 칸이 여기서 그려진다(2026-12-27 개편 · 칸 정하기는 home-nav.js HNAV).
        2026-12-27 추가 지시로 제안·점검은 「📁 프로젝트·제안」 탭 안 칸이 됐다(아래 탭 다섯). 칸마다 머리(이름 · 날짜) → 윗줄 하나(#sec-bar) → 고른 칸 내용. 예전 「오늘 실행 · 업무 · 브리핑·결산 · 확인」 위 줄과 「진행 · 루틴 · 기록 · 추천」 안쪽 줄 두 겹을 하나로 합쳤다.
        주소는 그대로: 루틴 #today/routine · 첫 화면 #today · 오늘 할 일 #today/run · 말로 추가 #today/day · 제안 담기 #today/pick · 맡긴 업무 #today/ops/… ·
        아침 #today/morning · 저녁 #today/daily · 주간 #today/weekly · 월간 #today/monthly · 확인 #today/confirm */
@@ -97,8 +97,8 @@
       return '<a class="tj"' + idA + ' role="tab" href="' + s.hash + '" data-act="secsub" data-h="' + s.hash + '" aria-selected="' + on + '"' + (on ? ' aria-current="page"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + s.icon + '</span><span class="tj-l">' + esc(s.label).replace("할 일", "할&nbsp;일") + "</span></span>" + tail + "</a>";
     }).join("") + "</nav>";
   }
-  /* 「업무」 윗줄 — 진행 · 프로젝트 · 제안 세 단추가 업무 안 어느 화면에서나 같은 자리.
-     겉은 예전 그대로 nav#sec-bar.sec-bar(세 칸 그리드 — 대화 화면 왼쪽 목록 위 · 폰 대화 칸에선 숨김이 home-talkhub.css 그대로 맞는다).
+  /* 「업무」 윗줄 — 진행 · 프로젝트 · 제안 세 보기 + 🗂 조직도(지금 화면 위에 창 · home-org.js)가 업무 안 어느 화면에서나 같은 자리.
+     겉은 예전 그대로 nav#sec-bar.sec-bar(네 칸 그리드 — 대화 화면 왼쪽 목록 위 · 폰 대화 칸에선 숨김이 home-talkhub.css 그대로 맞는다).
      고른 보기 안 칸은 아래 한 줄(.sb-subs)에 몇 개만, 나머지는 「더보기」. 칸 id(sb-<칸>)는 예전 그대로 — 칸 내용의 aria-labelledby 가 이어진다 */
   function secBarWork(sc) {
     var vid = HNAV.viewOf(sc), I = {}, a = secInfo("run"), b = secInfo("work"), k;
@@ -110,6 +110,7 @@
       var lab = v.full + (i.aria ? " — " + i.aria : "");
       return '<a class="tj sb-v" role="tab" id="sv-' + v.id + '" href="' + to + '" data-act="secsub" data-h="' + to + '" aria-selected="' + on + '"' + (on ? ' aria-current="true"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + v.icon + '</span><span class="tj-l">' + esc(v.label) + "</span></span>" + tdBadge({ badge: i.badge, tone: i.tone }, "", "tj-b") + "</a>";
     }).join("");
+    var org = '<button type="button" class="tj sb-v sb-org" id="sv-org" data-act="thorg" aria-haspopup="dialog" aria-label="조직도 — 지금 보는 일의 조직도를 이 화면 위에 열기"><span class="tj-t"><span class="tj-i" aria-hidden="true">🗂</span><span class="tj-l">조직도</span></span></button>';
     var V = HNAV.viewById(vid), subs = "";
     if (V && V.subs.length > 1) {
       var chip = function (x) {
@@ -124,7 +125,7 @@
       subs = '<div class="sb-subs" role="tablist" aria-label="' + esc(V.label) + ' 안 칸">' + main.map(chip).join("") +
         (more.length ? '<details class="sb-more"><summary aria-label="' + esc(V.label) + ' 칸 더보기">더보기 ▾</summary><div class="sb-more-in">' + more.map(chip).join("") + "</div></details>" : "") + "</div>";
     }
-    return '<nav class="td-jump sec-bar sb-work" role="tablist" id="sec-bar" data-sec="' + sc.sec + '" data-view="' + vid + '" style="--n:3" aria-label="업무 — 진행 · 프로젝트 · 제안">' + views + subs + "</nav>";
+    return '<nav class="td-jump sec-bar sb-work" role="tablist" id="sec-bar" data-sec="' + sc.sec + '" data-view="' + vid + '" style="--n:4" aria-label="업무 — 진행 · 프로젝트 · 제안 · 조직도">' + views + org + subs + "</nav>";
   }
   /* 윗줄 칸 누름 — 같은 탭 안이면 제자리에서 내용만, 다른 탭이면 맨 위로 */
   function secGo(hash, ev) {

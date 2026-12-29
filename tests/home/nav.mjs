@@ -93,11 +93,11 @@ const dayItems = () => ev(`((window.__fakeDocs()["day/${TODAY}"] || {}).data || 
 const type = (sel, v) => ev(`(() => { const t = document.querySelector(${JSON.stringify(sel)}); if (!t) return false; t.focus(); t.value = ${JSON.stringify(v)}; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
 const HUB = "가 프로젝트 큰 방향";
 
-await test(1, "아래 탭 다섯(「내 일」 맨 앞 = 업무 대화 + 업무진행) · 주소 없이 열면 업무 대화 · 업무 세 보기 · #today/run 도 업무", async () => {
+await test(1, "아래 탭 넷(「내 일」 맨 앞 = 업무 대화 + 업무진행) · 주소 없이 열면 업무 대화 · 업무 세 보기 · #today/run 도 업무", async () => {
   await go("/home/index.html", { fresh: true }); await waitFor(`!!document.querySelector(".th-app #th-room")`, 12000, "주소 없이 연 첫 화면"); await sleep(300);
   ok(await ev(`location.hash === "#work/talk" && !!document.querySelector(".th-app")`) && await tabSel() === "run" && await subSel() === "sb-talk", "주소 없이 열면 업무 · 대화: " + await ev("location.hash") + " " + await tabSel() + " " + await subSel());
-  ok(await ev(`[...document.querySelectorAll('.tabs .tab')].map(b => b.getAttribute('data-sec')).join() === "run,,rec,body,wiki" && !document.getElementById('tab-talk')`), "아래 탭 다섯 순서");
-  ok(await ev(`[...document.querySelectorAll('#sec-bar .tj')].map(a => a.getAttribute('href')).join() === "#work/talk,#work,#today/morning"`), "업무 윗줄 세 주소: " + await ev(`[...document.querySelectorAll('#sec-bar .tj')].map(a => a.getAttribute('href')).join()`));
+  ok(await ev(`[...document.querySelectorAll('.tabs .tab')].map(b => b.getAttribute('data-sec')).join() === "run,rec,body,wiki" && !document.getElementById('tab-talk')`), "아래 탭 네 칸 순서");
+  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/talk,#work,#today/morning"`), "업무 윗줄 세 주소: " + await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join()`));
   ok(await ev(`!!document.getElementById('th-nowc') && /내 일/.test(document.querySelector('#th-side .th-h').textContent) && /업무/.test(document.querySelector('#tab-run .tb-lb').textContent)`), "첫 탭 「내 일」 · 지금 할 일 한 건");
   await click('#sec-bar a[href="#today/run"]'); await waitFor(`location.hash === "#today/run" && !!document.getElementById('today-run')`, 4000, "윗줄 → 오늘 할 일");
   ok(await tabSel() === "run" && await subSel() === "sb-run", "오늘 할 일도 업무 탭: " + await tabSel() + " " + await subSel());
@@ -154,7 +154,7 @@ await test(4, "프로젝트·제안 — 목록 · 아침 · 저녁 · 확인 · 
   await home("#today/run");
   await click('#sv-proj'); await waitFor(`location.hash === "#work" && !!document.querySelector('#sec-bar')`, 4000, "프로젝트·제안 → 프로젝트 목록");
   ok(await tabSel() === "run" && await subSel() === "sv-proj", "프로젝트 칸: " + await subSel());
-  ok(await ev(`[...document.querySelectorAll('#sec-bar .tj')].map(a => a.getAttribute('href')).join() === "#work/talk,#work,#today/morning"`), "업무 공통 세 보기");
+  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/talk,#work,#today/morning"`), "업무 공통 세 보기");
   await click('#sv-sug'); await waitFor(`location.hash === "#today/morning" && !!document.getElementById('today-settle')`, 4000, "아침");
   ok(await tabSel() === "run" && await subSel() === "sb-morning", "아침 칸 표시");
   await click('.sb-more summary'); await click('#sb-daily'); await waitFor(`location.hash === "#today/daily"`, 3000, "저녁");
