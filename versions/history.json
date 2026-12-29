@@ -1,0 +1,8269 @@
+{
+ "apps": {
+  "ad": [
+   {
+    "version": "d9b00639ea",
+    "date": "2026-11-24",
+    "prev": null
+   },
+   {
+    "version": "924dcef4e7",
+    "date": "2026-11-24",
+    "prev": "d9b00639ea"
+   },
+   {
+    "version": "cf9603d589",
+    "date": "2026-11-24",
+    "prev": "924dcef4e7"
+   },
+   {
+    "version": "e22f2caf15",
+    "date": "2026-11-25",
+    "prev": "cf9603d589"
+   },
+   {
+    "version": "06cf5cd353",
+    "date": "2026-11-25",
+    "prev": "e22f2caf15"
+   },
+   {
+    "version": "6e38d4cb36",
+    "date": "2026-11-27",
+    "prev": "06cf5cd353"
+   },
+   {
+    "version": "3d82f5fc9e",
+    "date": "2026-11-27",
+    "prev": "6e38d4cb36"
+   },
+   {
+    "version": "e721293277",
+    "date": "2026-11-28",
+    "prev": "3d82f5fc9e"
+   },
+   {
+    "version": "2c260a22f9",
+    "date": "2026-11-28",
+    "prev": "e721293277"
+   },
+   {
+    "version": "ee7e547ff4",
+    "date": "2026-11-28",
+    "prev": "2c260a22f9"
+   },
+   {
+    "version": "08a9e99c96",
+    "date": "2026-11-28",
+    "prev": "ee7e547ff4"
+   },
+   {
+    "version": "69384c64dd",
+    "date": "2026-11-28",
+    "prev": "08a9e99c96"
+   },
+   {
+    "version": "9f421a42cf",
+    "date": "2026-11-28",
+    "prev": "69384c64dd"
+   },
+   {
+    "version": "7f402eb0e5",
+    "date": "2026-11-28",
+    "prev": "9f421a42cf"
+   },
+   {
+    "version": "1c63bce754",
+    "date": "2026-11-28",
+    "prev": "7f402eb0e5"
+   },
+   {
+    "version": "1b7e5fee1d",
+    "date": "2026-11-28",
+    "prev": "1c63bce754"
+   },
+   {
+    "version": "cccb67f789",
+    "date": "2026-11-28",
+    "prev": "1b7e5fee1d"
+   },
+   {
+    "version": "ccf91e761e",
+    "date": "2026-11-28",
+    "prev": "cccb67f789"
+   },
+   {
+    "version": "9f4b637f6d",
+    "date": "2026-11-28",
+    "prev": "ccf91e761e"
+   },
+   {
+    "version": "3c004758fe",
+    "date": "2026-11-28",
+    "prev": "9f4b637f6d"
+   },
+   {
+    "version": "e61064c8aa",
+    "date": "2026-12-03",
+    "prev": "3c004758fe"
+   },
+   {
+    "version": "8ac951cd79",
+    "date": "2026-12-03",
+    "prev": "e61064c8aa"
+   },
+   {
+    "version": "ecc572cffc",
+    "date": "2026-12-03",
+    "prev": "8ac951cd79"
+   },
+   {
+    "version": "baacac4b35",
+    "date": "2026-12-03",
+    "prev": "ecc572cffc"
+   },
+   {
+    "version": "edb7d13c42",
+    "date": "2026-12-03",
+    "prev": "baacac4b35"
+   },
+   {
+    "version": "c5d1122c2b",
+    "date": "2026-12-03",
+    "prev": "edb7d13c42"
+   },
+   {
+    "version": "acfdb4f4e6",
+    "date": "2026-12-04",
+    "prev": "c5d1122c2b"
+   },
+   {
+    "version": "ec168199c8",
+    "date": "2026-12-04",
+    "prev": "acfdb4f4e6"
+   },
+   {
+    "version": "8f590c6a0d",
+    "date": "2026-12-05",
+    "prev": "ec168199c8"
+   },
+   {
+    "version": "9cdf4057e9",
+    "date": "2026-12-05",
+    "prev": "8f590c6a0d"
+   },
+   {
+    "version": "f73360d590",
+    "date": "2026-12-05",
+    "prev": "9cdf4057e9"
+   },
+   {
+    "version": "55769b4a63",
+    "date": "2026-12-05",
+    "prev": "f73360d590"
+   },
+   {
+    "version": "d5fbef9e07",
+    "date": "2026-12-05",
+    "prev": "55769b4a63"
+   },
+   {
+    "version": "67a9c1f011",
+    "date": "2026-12-05",
+    "prev": "d5fbef9e07"
+   },
+   {
+    "version": "f7281be4d7",
+    "date": "2026-12-05",
+    "prev": "67a9c1f011"
+   },
+   {
+    "version": "b3589a616b",
+    "date": "2026-12-05",
+    "prev": "f7281be4d7"
+   },
+   {
+    "version": "3359d02cb2",
+    "date": "2026-12-05",
+    "prev": "b3589a616b"
+   },
+   {
+    "version": "2eb8bb835b",
+    "date": "2026-12-05",
+    "prev": "3359d02cb2"
+   },
+   {
+    "version": "f9d3057774",
+    "date": "2026-12-05",
+    "prev": "2eb8bb835b"
+   },
+   {
+    "version": "9b6e58959d",
+    "date": "2026-12-05",
+    "prev": "f9d3057774"
+   },
+   {
+    "version": "b3a726f5da",
+    "date": "2026-12-05",
+    "prev": "9b6e58959d"
+   },
+   {
+    "version": "8b4232d5a1",
+    "date": "2026-12-05",
+    "prev": "b3a726f5da"
+   },
+   {
+    "version": "73dbca5931",
+    "date": "2026-12-05",
+    "prev": "8b4232d5a1"
+   },
+   {
+    "version": "023f9a9dc6",
+    "date": "2026-12-05",
+    "prev": "73dbca5931"
+   },
+   {
+    "version": "48a28692f1",
+    "date": "2026-12-05",
+    "prev": "023f9a9dc6"
+   },
+   {
+    "version": "19bc6a853a",
+    "date": "2026-12-05",
+    "prev": "48a28692f1"
+   },
+   {
+    "version": "880db4e491",
+    "date": "2026-12-05",
+    "prev": "19bc6a853a"
+   },
+   {
+    "version": "ce6cf9a818",
+    "date": "2026-12-05",
+    "prev": "880db4e491"
+   },
+   {
+    "version": "c5a52822fe",
+    "date": "2026-12-05",
+    "prev": "ce6cf9a818"
+   },
+   {
+    "version": "37a3a87e8c",
+    "date": "2026-12-05",
+    "prev": "c5a52822fe"
+   },
+   {
+    "version": "a1c8e34698",
+    "date": "2026-12-05",
+    "prev": "37a3a87e8c"
+   },
+   {
+    "version": "d1620e73fd",
+    "date": "2026-12-05",
+    "prev": "a1c8e34698"
+   },
+   {
+    "version": "77505a7ce8",
+    "date": "2026-12-05",
+    "prev": "d1620e73fd"
+   },
+   {
+    "version": "4c04235a03",
+    "date": "2026-12-05",
+    "prev": "77505a7ce8"
+   },
+   {
+    "version": "26bcf0c7f8",
+    "date": "2026-12-05",
+    "prev": "4c04235a03"
+   },
+   {
+    "version": "c41c73369e",
+    "date": "2026-12-05",
+    "prev": "26bcf0c7f8"
+   },
+   {
+    "version": "1a57187147",
+    "date": "2026-12-05",
+    "prev": "c41c73369e"
+   },
+   {
+    "version": "be8ee57dcd",
+    "date": "2026-12-05",
+    "prev": "1a57187147"
+   },
+   {
+    "version": "803e50c707",
+    "date": "2026-12-05",
+    "prev": "be8ee57dcd"
+   },
+   {
+    "version": "e534aa5e1d",
+    "date": "2026-12-05",
+    "prev": "803e50c707"
+   },
+   {
+    "version": "ecb210ea2c",
+    "date": "2026-12-05",
+    "prev": "e534aa5e1d"
+   },
+   {
+    "version": "6e3dd84dd6",
+    "date": "2026-12-05",
+    "prev": "ecb210ea2c"
+   },
+   {
+    "version": "79372e6565",
+    "date": "2026-12-05",
+    "prev": "6e3dd84dd6"
+   },
+   {
+    "version": "ebeeec30a5",
+    "date": "2026-12-07",
+    "prev": "79372e6565"
+   },
+   {
+    "version": "a82063380b",
+    "date": "2026-12-07",
+    "prev": "ebeeec30a5"
+   },
+   {
+    "version": "1b4adf2a75",
+    "date": "2026-12-06",
+    "prev": "a82063380b"
+   },
+   {
+    "version": "778f297490",
+    "date": "2026-12-07",
+    "prev": "1b4adf2a75"
+   },
+   {
+    "version": "dcd3c1062e",
+    "date": "2026-12-07",
+    "prev": "778f297490"
+   },
+   {
+    "version": "70d152f333",
+    "date": "2026-12-07",
+    "prev": "dcd3c1062e"
+   },
+   {
+    "version": "a0a5c93874",
+    "date": "2026-12-07",
+    "prev": "70d152f333"
+   },
+   {
+    "version": "e8449122cc",
+    "date": "2026-12-07",
+    "prev": "a0a5c93874"
+   },
+   {
+    "version": "c635051ecf",
+    "date": "2026-12-07",
+    "prev": "e8449122cc"
+   },
+   {
+    "version": "5fc0737c70",
+    "date": "2026-12-08",
+    "prev": "c635051ecf"
+   },
+   {
+    "version": "79fa78f622",
+    "date": "2026-12-09",
+    "prev": "5fc0737c70"
+   },
+   {
+    "version": "f8a5a2562a",
+    "date": "2026-12-09",
+    "prev": "79fa78f622"
+   },
+   {
+    "version": "a1e3759442",
+    "date": "2026-12-09",
+    "prev": "f8a5a2562a"
+   },
+   {
+    "version": "faebf8f79b",
+    "date": "2026-12-09",
+    "prev": "a1e3759442"
+   },
+   {
+    "version": "c4f32d791d",
+    "date": "2026-12-09",
+    "prev": "faebf8f79b"
+   },
+   {
+    "version": "29512ed2c7",
+    "date": "2026-12-09",
+    "prev": "c4f32d791d"
+   },
+   {
+    "version": "2e3a0c36ff",
+    "date": "2026-12-09",
+    "prev": "29512ed2c7"
+   },
+   {
+    "version": "222a9d167f",
+    "date": "2026-12-09",
+    "prev": "2e3a0c36ff"
+   },
+   {
+    "version": "a244c21b1e",
+    "date": "2026-12-09",
+    "prev": "222a9d167f"
+   },
+   {
+    "version": "f68a27040b",
+    "date": "2026-12-09",
+    "prev": "a244c21b1e"
+   },
+   {
+    "version": "1674d4f781",
+    "date": "2026-12-10",
+    "prev": "f68a27040b"
+   },
+   {
+    "version": "bba9c2a106",
+    "date": "2026-12-11",
+    "prev": "1674d4f781"
+   },
+   {
+    "version": "c9c1ee3214",
+    "date": "2026-12-11",
+    "prev": "bba9c2a106"
+   },
+   {
+    "version": "e2f12df79f",
+    "date": "2026-12-11",
+    "prev": "c9c1ee3214"
+   },
+   {
+    "version": "9383e5b8d5",
+    "date": "2026-12-11",
+    "prev": "e2f12df79f"
+   },
+   {
+    "version": "903103216c",
+    "date": "2026-12-11",
+    "prev": "9383e5b8d5"
+   },
+   {
+    "version": "0bdf6302bb",
+    "date": "2026-12-11",
+    "prev": "903103216c"
+   },
+   {
+    "version": "824d229724",
+    "date": "2026-12-11",
+    "prev": "0bdf6302bb"
+   },
+   {
+    "version": "1de495550e",
+    "date": "2026-12-11",
+    "prev": "824d229724"
+   },
+   {
+    "version": "0dcec8fb5a",
+    "date": "2026-12-11",
+    "prev": "1de495550e"
+   },
+   {
+    "version": "ba6e6e3cb5",
+    "date": "2026-12-11",
+    "prev": "0dcec8fb5a"
+   },
+   {
+    "version": "e2cfd3bf2e",
+    "date": "2026-12-11",
+    "prev": "ba6e6e3cb5"
+   },
+   {
+    "version": "70e30f6cff",
+    "date": "2026-12-11",
+    "prev": "e2cfd3bf2e"
+   },
+   {
+    "version": "24ade11d7a",
+    "date": "2026-12-11",
+    "prev": "70e30f6cff"
+   },
+   {
+    "version": "53779f15f7",
+    "date": "2026-12-11",
+    "prev": "24ade11d7a"
+   },
+   {
+    "version": "76d21a16ce",
+    "date": "2026-12-11",
+    "prev": "53779f15f7"
+   },
+   {
+    "version": "b15e59af99",
+    "date": "2026-12-11",
+    "prev": "76d21a16ce"
+   },
+   {
+    "version": "1b1bfe36a9",
+    "date": "2026-12-11",
+    "prev": "b15e59af99"
+   },
+   {
+    "version": "fcaea09885",
+    "date": "2026-12-11",
+    "prev": "1b1bfe36a9"
+   },
+   {
+    "version": "7242f20f21",
+    "date": "2026-12-11",
+    "prev": "fcaea09885"
+   },
+   {
+    "version": "2e729b76ec",
+    "date": "2026-12-11",
+    "prev": "7242f20f21"
+   },
+   {
+    "version": "63720273b3",
+    "date": "2026-12-11",
+    "prev": "2e729b76ec"
+   },
+   {
+    "version": "f1b9a940fa",
+    "date": "2026-12-11",
+    "prev": "63720273b3"
+   },
+   {
+    "version": "406020f318",
+    "date": "2026-12-11",
+    "prev": "f1b9a940fa"
+   },
+   {
+    "version": "72ed03d39f",
+    "date": "2026-12-11",
+    "prev": "406020f318"
+   },
+   {
+    "version": "0184b8a8ff",
+    "date": "2026-12-11",
+    "prev": "72ed03d39f"
+   },
+   {
+    "version": "b242938334",
+    "date": "2026-12-12",
+    "prev": "0184b8a8ff"
+   },
+   {
+    "version": "1625023ce7",
+    "date": "2026-12-12",
+    "prev": "b242938334"
+   },
+   {
+    "version": "b3185473a5",
+    "date": "2026-12-12",
+    "prev": "1625023ce7"
+   },
+   {
+    "version": "d4e1759dd1",
+    "date": "2026-12-12",
+    "prev": "b3185473a5"
+   },
+   {
+    "version": "e8760c2d46",
+    "date": "2026-12-12",
+    "prev": "d4e1759dd1"
+   },
+   {
+    "version": "22fe8f3918",
+    "date": "2026-12-13",
+    "prev": "e8760c2d46"
+   },
+   {
+    "version": "b8e8556119",
+    "date": "2026-12-13",
+    "prev": "22fe8f3918"
+   },
+   {
+    "version": "8c052267c4",
+    "date": "2026-12-13",
+    "prev": "b8e8556119"
+   },
+   {
+    "version": "4cd2c8f4a7",
+    "date": "2026-12-13",
+    "prev": "8c052267c4"
+   },
+   {
+    "version": "959a87483e",
+    "date": "2026-12-13",
+    "prev": "4cd2c8f4a7"
+   },
+   {
+    "version": "7e3862354c",
+    "date": "2026-12-13",
+    "prev": "959a87483e"
+   },
+   {
+    "version": "d6e80c9fb3",
+    "date": "2026-12-14",
+    "prev": "7e3862354c"
+   },
+   {
+    "version": "8f9e53dba7",
+    "date": "2026-12-14",
+    "prev": "d6e80c9fb3"
+   },
+   {
+    "version": "b2f573e36d",
+    "date": "2026-12-14",
+    "prev": "8f9e53dba7"
+   },
+   {
+    "version": "f5ffd6cc70",
+    "date": "2026-12-14",
+    "prev": "b2f573e36d"
+   },
+   {
+    "version": "5e24dd0d1e",
+    "date": "2026-12-14",
+    "prev": "f5ffd6cc70"
+   },
+   {
+    "version": "29e151bf51",
+    "date": "2026-12-14",
+    "prev": "5e24dd0d1e"
+   },
+   {
+    "version": "34f1601543",
+    "date": "2026-12-18",
+    "prev": "29e151bf51"
+   },
+   {
+    "version": "b3bcb96148",
+    "date": "2026-12-18",
+    "prev": "34f1601543"
+   },
+   {
+    "version": "c9a12ac310",
+    "date": "2026-12-18",
+    "prev": "b3bcb96148"
+   },
+   {
+    "version": "78210f86e7",
+    "date": "2026-12-18",
+    "prev": "c9a12ac310"
+   },
+   {
+    "version": "4118db8a8f",
+    "date": "2026-12-18",
+    "prev": "78210f86e7"
+   },
+   {
+    "version": "8d78e97eee",
+    "date": "2026-12-18",
+    "prev": "4118db8a8f"
+   },
+   {
+    "version": "b3d4b54600",
+    "date": "2026-12-18",
+    "prev": "8d78e97eee"
+   },
+   {
+    "version": "8fe11fcb57",
+    "date": "2026-12-18",
+    "prev": "b3d4b54600"
+   },
+   {
+    "version": "9fc7ad9238",
+    "date": "2026-12-18",
+    "prev": "8fe11fcb57"
+   },
+   {
+    "version": "5821bc51a6",
+    "date": "2026-12-19",
+    "prev": "9fc7ad9238"
+   },
+   {
+    "version": "23b22fc188",
+    "date": "2026-12-19",
+    "prev": "5821bc51a6"
+   },
+   {
+    "version": "3cc69517ff",
+    "date": "2026-12-19",
+    "prev": "23b22fc188"
+   },
+   {
+    "version": "3345a907e6",
+    "date": "2026-12-19",
+    "prev": "3cc69517ff"
+   },
+   {
+    "version": "18131c6d81",
+    "date": "2026-12-19",
+    "prev": "3345a907e6"
+   },
+   {
+    "version": "740c92ec3f",
+    "date": "2026-12-19",
+    "prev": "18131c6d81"
+   },
+   {
+    "version": "349d63a322",
+    "date": "2026-12-19",
+    "prev": "740c92ec3f"
+   },
+   {
+    "version": "97d65a59a0",
+    "date": "2026-12-19",
+    "prev": "349d63a322"
+   },
+   {
+    "version": "c1b88e6101",
+    "date": "2026-12-19",
+    "prev": "97d65a59a0"
+   },
+   {
+    "version": "5ff5374318",
+    "date": "2026-12-19",
+    "prev": "c1b88e6101"
+   },
+   {
+    "version": "256e8c2d83",
+    "date": "2026-12-19",
+    "prev": "5ff5374318"
+   },
+   {
+    "version": "f752c48131",
+    "date": "2026-12-22",
+    "prev": "256e8c2d83"
+   },
+   {
+    "version": "f6a2b4c8e2",
+    "date": "2026-12-23",
+    "prev": "f752c48131"
+   },
+   {
+    "version": "7970bece1a",
+    "date": "2026-12-23",
+    "prev": "f6a2b4c8e2"
+   },
+   {
+    "version": "c23cce3cd5",
+    "date": "2026-12-24",
+    "prev": "7970bece1a"
+   },
+   {
+    "version": "218e82a747",
+    "date": "2026-12-24",
+    "prev": "c23cce3cd5"
+   },
+   {
+    "version": "c6a1b57878",
+    "date": "2026-12-24",
+    "prev": "218e82a747"
+   },
+   {
+    "version": "75da5c2246",
+    "date": "2026-12-24",
+    "prev": "c6a1b57878"
+   },
+   {
+    "version": "86503784ff",
+    "date": "2026-12-24",
+    "prev": "75da5c2246"
+   },
+   {
+    "version": "f30a661e72",
+    "date": "2026-12-26",
+    "prev": "86503784ff"
+   },
+   {
+    "version": "3d69316f05",
+    "date": "2026-12-27",
+    "prev": "f30a661e72"
+   },
+   {
+    "version": "78440c7f86",
+    "date": "2026-12-27",
+    "prev": "3d69316f05"
+   },
+   {
+    "version": "0c09d46d03",
+    "date": "2026-12-27",
+    "prev": "78440c7f86"
+   },
+   {
+    "version": "e3d50aaecf",
+    "date": "2026-12-27",
+    "prev": "0c09d46d03"
+   },
+   {
+    "version": "d4b8b5cbc7",
+    "date": "2026-12-27",
+    "prev": "e3d50aaecf"
+   },
+   {
+    "version": "bab085316f",
+    "date": "2026-12-27",
+    "prev": "d4b8b5cbc7"
+   },
+   {
+    "version": "67d5e83eea",
+    "date": "2026-12-27",
+    "prev": "bab085316f"
+   },
+   {
+    "version": "df923ee5fd",
+    "date": "2026-12-27",
+    "prev": "67d5e83eea"
+   },
+   {
+    "version": "8503bfa2ec",
+    "date": "2026-12-27",
+    "prev": "df923ee5fd"
+   },
+   {
+    "version": "95b03413b3",
+    "date": "2026-12-28",
+    "prev": "8503bfa2ec"
+   },
+   {
+    "version": "732811efd8",
+    "date": "2026-12-29",
+    "prev": "95b03413b3"
+   },
+   {
+    "version": "48bd19c4e1",
+    "date": "2026-12-29",
+    "prev": "732811efd8"
+   },
+   {
+    "version": "bb1a96797e",
+    "date": "2026-12-29",
+    "prev": "48bd19c4e1"
+   },
+   {
+    "version": "920fa02709",
+    "date": "2026-12-29",
+    "prev": "bb1a96797e"
+   },
+   {
+    "version": "52866c6dc5",
+    "date": "2026-12-29",
+    "prev": "920fa02709"
+   }
+  ],
+  "ads": [
+   {
+    "version": "c5f71b0ca3",
+    "date": "2026-11-28",
+    "prev": null
+   },
+   {
+    "version": "6741db7420",
+    "date": "2026-11-28",
+    "prev": "c5f71b0ca3"
+   },
+   {
+    "version": "2ebb20ef01",
+    "date": "2026-11-28",
+    "prev": "6741db7420"
+   },
+   {
+    "version": "037efab885",
+    "date": "2026-11-28",
+    "prev": "2ebb20ef01"
+   },
+   {
+    "version": "812cf62a71",
+    "date": "2026-11-28",
+    "prev": "037efab885"
+   },
+   {
+    "version": "e1e84cfd70",
+    "date": "2026-11-28",
+    "prev": "812cf62a71"
+   },
+   {
+    "version": "c1725a9e63",
+    "date": "2026-11-28",
+    "prev": "e1e84cfd70"
+   },
+   {
+    "version": "e0898fca7b",
+    "date": "2026-11-28",
+    "prev": "c1725a9e63"
+   },
+   {
+    "version": "fa70fbe32b",
+    "date": "2026-11-28",
+    "prev": "e0898fca7b"
+   },
+   {
+    "version": "4fd7f44328",
+    "date": "2026-11-28",
+    "prev": "fa70fbe32b"
+   },
+   {
+    "version": "8e67be8848",
+    "date": "2026-12-03",
+    "prev": "4fd7f44328"
+   },
+   {
+    "version": "704ada8742",
+    "date": "2026-12-03",
+    "prev": "8e67be8848"
+   },
+   {
+    "version": "71897bd63d",
+    "date": "2026-12-03",
+    "prev": "704ada8742"
+   },
+   {
+    "version": "6a22d3afc7",
+    "date": "2026-12-03",
+    "prev": "71897bd63d"
+   },
+   {
+    "version": "a7932357da",
+    "date": "2026-12-03",
+    "prev": "6a22d3afc7"
+   },
+   {
+    "version": "ce8a4e72b4",
+    "date": "2026-12-03",
+    "prev": "a7932357da"
+   },
+   {
+    "version": "501fb4b873",
+    "date": "2026-12-03",
+    "prev": "ce8a4e72b4"
+   },
+   {
+    "version": "436b1a2c7d",
+    "date": "2026-12-03",
+    "prev": "501fb4b873"
+   },
+   {
+    "version": "2dd168dc56",
+    "date": "2026-12-03",
+    "prev": "436b1a2c7d"
+   },
+   {
+    "version": "5569684106",
+    "date": "2026-12-04",
+    "prev": "2dd168dc56"
+   },
+   {
+    "version": "76c465662a",
+    "date": "2026-12-04",
+    "prev": "5569684106"
+   },
+   {
+    "version": "3d879c1976",
+    "date": "2026-12-05",
+    "prev": "76c465662a"
+   },
+   {
+    "version": "32ef475fe0",
+    "date": "2026-12-05",
+    "prev": "3d879c1976"
+   },
+   {
+    "version": "6254c5ee3c",
+    "date": "2026-12-05",
+    "prev": "32ef475fe0"
+   },
+   {
+    "version": "5176edd60d",
+    "date": "2026-12-05",
+    "prev": "6254c5ee3c"
+   },
+   {
+    "version": "4f927cacac",
+    "date": "2026-12-05",
+    "prev": "5176edd60d"
+   },
+   {
+    "version": "3ad95a3859",
+    "date": "2026-12-05",
+    "prev": "4f927cacac"
+   },
+   {
+    "version": "23bb4426ac",
+    "date": "2026-12-05",
+    "prev": "3ad95a3859"
+   },
+   {
+    "version": "8b304aeb79",
+    "date": "2026-12-05",
+    "prev": "23bb4426ac"
+   },
+   {
+    "version": "015cd4210b",
+    "date": "2026-12-05",
+    "prev": "8b304aeb79"
+   },
+   {
+    "version": "b26456abd2",
+    "date": "2026-12-05",
+    "prev": "015cd4210b"
+   },
+   {
+    "version": "7a3efd5cb6",
+    "date": "2026-12-05",
+    "prev": "b26456abd2"
+   },
+   {
+    "version": "2720500d36",
+    "date": "2026-12-08",
+    "prev": "7a3efd5cb6"
+   },
+   {
+    "version": "2f7c2d3247",
+    "date": "2026-12-08",
+    "prev": "2720500d36"
+   },
+   {
+    "version": "918b804865",
+    "date": "2026-12-09",
+    "prev": "2f7c2d3247"
+   },
+   {
+    "version": "e50e992644",
+    "date": "2026-12-09",
+    "prev": "918b804865"
+   },
+   {
+    "version": "c402d534d2",
+    "date": "2026-12-09",
+    "prev": "e50e992644"
+   },
+   {
+    "version": "04ee891130",
+    "date": "2026-12-09",
+    "prev": "c402d534d2"
+   },
+   {
+    "version": "d1f397b62c",
+    "date": "2026-12-09",
+    "prev": "04ee891130"
+   },
+   {
+    "version": "c358f64994",
+    "date": "2026-12-09",
+    "prev": "d1f397b62c"
+   },
+   {
+    "version": "c09eaa9a06",
+    "date": "2026-12-09",
+    "prev": "c358f64994"
+   },
+   {
+    "version": "7f783254ae",
+    "date": "2026-12-09",
+    "prev": "c09eaa9a06"
+   },
+   {
+    "version": "c83babae44",
+    "date": "2026-12-09",
+    "prev": "7f783254ae"
+   },
+   {
+    "version": "5a6c107508",
+    "date": "2026-12-10",
+    "prev": "c83babae44"
+   },
+   {
+    "version": "fbf33af187",
+    "date": "2026-12-11",
+    "prev": "5a6c107508"
+   },
+   {
+    "version": "9e68e90c19",
+    "date": "2026-12-11",
+    "prev": "fbf33af187"
+   },
+   {
+    "version": "1d407ba5e4",
+    "date": "2026-12-11",
+    "prev": "9e68e90c19"
+   },
+   {
+    "version": "f58038018e",
+    "date": "2026-12-11",
+    "prev": "1d407ba5e4"
+   },
+   {
+    "version": "0a4a76224e",
+    "date": "2026-12-11",
+    "prev": "f58038018e"
+   },
+   {
+    "version": "5a518a5f82",
+    "date": "2026-12-11",
+    "prev": "0a4a76224e"
+   },
+   {
+    "version": "3bc402a8e1",
+    "date": "2026-12-11",
+    "prev": "5a518a5f82"
+   },
+   {
+    "version": "4c724801b3",
+    "date": "2026-12-11",
+    "prev": "3bc402a8e1"
+   },
+   {
+    "version": "3bbcbbf31b",
+    "date": "2026-12-11",
+    "prev": "4c724801b3"
+   },
+   {
+    "version": "815830f880",
+    "date": "2026-12-11",
+    "prev": "3bbcbbf31b"
+   },
+   {
+    "version": "5926ee6c34",
+    "date": "2026-12-11",
+    "prev": "815830f880"
+   },
+   {
+    "version": "eda33247bb",
+    "date": "2026-12-12",
+    "prev": "5926ee6c34"
+   },
+   {
+    "version": "fddb7072bb",
+    "date": "2026-12-12",
+    "prev": "eda33247bb"
+   },
+   {
+    "version": "44e740a8cb",
+    "date": "2026-12-12",
+    "prev": "fddb7072bb"
+   },
+   {
+    "version": "64f7bf7f98",
+    "date": "2026-12-13",
+    "prev": "44e740a8cb"
+   },
+   {
+    "version": "3a9df2e291",
+    "date": "2026-12-14",
+    "prev": "64f7bf7f98"
+   },
+   {
+    "version": "33063c510f",
+    "date": "2026-12-14",
+    "prev": "3a9df2e291"
+   },
+   {
+    "version": "653cf60804",
+    "date": "2026-12-14",
+    "prev": "33063c510f"
+   },
+   {
+    "version": "d90750e03b",
+    "date": "2026-12-14",
+    "prev": "653cf60804"
+   },
+   {
+    "version": "0c209f8854",
+    "date": "2026-12-14",
+    "prev": "d90750e03b"
+   },
+   {
+    "version": "94a3e58b36",
+    "date": "2026-12-18",
+    "prev": "0c209f8854"
+   },
+   {
+    "version": "a3799e634a",
+    "date": "2026-12-18",
+    "prev": "94a3e58b36"
+   },
+   {
+    "version": "a4542c6686",
+    "date": "2026-12-18",
+    "prev": "a3799e634a"
+   },
+   {
+    "version": "db95bd2223",
+    "date": "2026-12-19",
+    "prev": "a4542c6686"
+   },
+   {
+    "version": "c7b0f1c7d0",
+    "date": "2026-12-19",
+    "prev": "db95bd2223"
+   },
+   {
+    "version": "52a234ae58",
+    "date": "2026-12-19",
+    "prev": "c7b0f1c7d0"
+   },
+   {
+    "version": "fc919e3d50",
+    "date": "2026-12-19",
+    "prev": "52a234ae58"
+   },
+   {
+    "version": "e2a8b17522",
+    "date": "2026-12-19",
+    "prev": "fc919e3d50"
+   },
+   {
+    "version": "422d3440bb",
+    "date": "2026-12-19",
+    "prev": "e2a8b17522"
+   },
+   {
+    "version": "f4b2f98491",
+    "date": "2026-12-19",
+    "prev": "422d3440bb"
+   },
+   {
+    "version": "a5dba5d7c2",
+    "date": "2026-12-19",
+    "prev": "f4b2f98491"
+   },
+   {
+    "version": "f6da93fc56",
+    "date": "2026-12-22",
+    "prev": "a5dba5d7c2"
+   },
+   {
+    "version": "6368430ad4",
+    "date": "2026-12-23",
+    "prev": "f6da93fc56"
+   },
+   {
+    "version": "b40ee59c75",
+    "date": "2026-12-24",
+    "prev": "6368430ad4"
+   },
+   {
+    "version": "72d02062dc",
+    "date": "2026-12-24",
+    "prev": "b40ee59c75"
+   },
+   {
+    "version": "30c3e1d527",
+    "date": "2026-12-24",
+    "prev": "72d02062dc"
+   },
+   {
+    "version": "42c07c63e1",
+    "date": "2026-12-26",
+    "prev": "30c3e1d527"
+   },
+   {
+    "version": "c5dff9a13f",
+    "date": "2026-12-27",
+    "prev": "42c07c63e1"
+   },
+   {
+    "version": "1b48e77ad5",
+    "date": "2026-12-27",
+    "prev": "c5dff9a13f"
+   },
+   {
+    "version": "3ecbfec419",
+    "date": "2026-12-27",
+    "prev": "1b48e77ad5"
+   },
+   {
+    "version": "f144ad36bb",
+    "date": "2026-12-27",
+    "prev": "3ecbfec419"
+   },
+   {
+    "version": "bd7d6147be",
+    "date": "2026-12-27",
+    "prev": "f144ad36bb"
+   },
+   {
+    "version": "a04e606b63",
+    "date": "2026-12-27",
+    "prev": "bd7d6147be"
+   },
+   {
+    "version": "70441d2304",
+    "date": "2026-12-27",
+    "prev": "a04e606b63"
+   },
+   {
+    "version": "a97570f3a7",
+    "date": "2026-12-28",
+    "prev": "70441d2304"
+   }
+  ],
+  "bigrock": [
+   {
+    "version": "459080f50a",
+    "date": "2026-12-14",
+    "prev": null
+   },
+   {
+    "version": "a026390946",
+    "date": "2026-12-14",
+    "prev": "459080f50a"
+   },
+   {
+    "version": "1db5e82f36",
+    "date": "2026-12-14",
+    "prev": "a026390946"
+   },
+   {
+    "version": "70c017ea80",
+    "date": "2026-12-14",
+    "prev": "1db5e82f36"
+   },
+   {
+    "version": "74ee6a493d",
+    "date": "2026-12-14",
+    "prev": "70c017ea80"
+   },
+   {
+    "version": "50036694a3",
+    "date": "2026-12-14",
+    "prev": "74ee6a493d"
+   },
+   {
+    "version": "6de4327fde",
+    "date": "2026-12-14",
+    "prev": "50036694a3"
+   },
+   {
+    "version": "0ab3af2032",
+    "date": "2026-12-14",
+    "prev": "6de4327fde"
+   },
+   {
+    "version": "6858e63a9e",
+    "date": "2026-12-14",
+    "prev": "0ab3af2032"
+   },
+   {
+    "version": "5a004aa9a6",
+    "date": "2026-12-14",
+    "prev": "6858e63a9e"
+   },
+   {
+    "version": "1275b746f9",
+    "date": "2026-12-14",
+    "prev": "5a004aa9a6"
+   },
+   {
+    "version": "31c263196b",
+    "date": "2026-12-14",
+    "prev": "1275b746f9"
+   },
+   {
+    "version": "87ba3c1a72",
+    "date": "2026-12-14",
+    "prev": "31c263196b"
+   },
+   {
+    "version": "1825c13329",
+    "date": "2026-12-14",
+    "prev": "87ba3c1a72"
+   },
+   {
+    "version": "5d7ab2fbd4",
+    "date": "2026-12-14",
+    "prev": "1825c13329"
+   },
+   {
+    "version": "09d5fa50bf",
+    "date": "2026-12-14",
+    "prev": "5d7ab2fbd4"
+   },
+   {
+    "version": "a93e9fd681",
+    "date": "2026-12-18",
+    "prev": "09d5fa50bf"
+   },
+   {
+    "version": "2de87ddae1",
+    "date": "2026-12-18",
+    "prev": "a93e9fd681"
+   },
+   {
+    "version": "bdab88681d",
+    "date": "2026-12-18",
+    "prev": "2de87ddae1"
+   },
+   {
+    "version": "9a70c1187b",
+    "date": "2026-12-18",
+    "prev": "bdab88681d"
+   },
+   {
+    "version": "f9f90df35c",
+    "date": "2026-12-18",
+    "prev": "9a70c1187b"
+   },
+   {
+    "version": "da87316e91",
+    "date": "2026-12-19",
+    "prev": "f9f90df35c"
+   },
+   {
+    "version": "e8ddc653e2",
+    "date": "2026-12-19",
+    "prev": "da87316e91"
+   },
+   {
+    "version": "dadb0c2d93",
+    "date": "2026-12-19",
+    "prev": "e8ddc653e2"
+   },
+   {
+    "version": "2eb926f3a9",
+    "date": "2026-12-19",
+    "prev": "dadb0c2d93"
+   },
+   {
+    "version": "b108a031bc",
+    "date": "2026-12-19",
+    "prev": "2eb926f3a9"
+   },
+   {
+    "version": "8f970ec6f0",
+    "date": "2026-12-19",
+    "prev": "b108a031bc"
+   },
+   {
+    "version": "f94aa58b9a",
+    "date": "2026-12-19",
+    "prev": "8f970ec6f0"
+   },
+   {
+    "version": "81c68d1808",
+    "date": "2026-12-19",
+    "prev": "f94aa58b9a"
+   },
+   {
+    "version": "458ef8f30e",
+    "date": "2026-12-19",
+    "prev": "81c68d1808"
+   },
+   {
+    "version": "48f9ecca22",
+    "date": "2026-12-19",
+    "prev": "458ef8f30e"
+   },
+   {
+    "version": "4bc9a857fd",
+    "date": "2026-12-19",
+    "prev": "48f9ecca22"
+   },
+   {
+    "version": "e978115ff7",
+    "date": "2026-12-19",
+    "prev": "4bc9a857fd"
+   },
+   {
+    "version": "253159f20e",
+    "date": "2026-12-22",
+    "prev": "e978115ff7"
+   },
+   {
+    "version": "ea457ee2a0",
+    "date": "2026-12-23",
+    "prev": "253159f20e"
+   },
+   {
+    "version": "1e5bec88ee",
+    "date": "2026-12-23",
+    "prev": "ea457ee2a0"
+   },
+   {
+    "version": "89033ef1a1",
+    "date": "2026-12-23",
+    "prev": "1e5bec88ee"
+   },
+   {
+    "version": "dc85905358",
+    "date": "2026-12-24",
+    "prev": "89033ef1a1"
+   },
+   {
+    "version": "c13e7c89d6",
+    "date": "2026-12-24",
+    "prev": "dc85905358"
+   },
+   {
+    "version": "7fe132adb7",
+    "date": "2026-12-24",
+    "prev": "c13e7c89d6"
+   },
+   {
+    "version": "1ffe23990a",
+    "date": "2026-12-24",
+    "prev": "7fe132adb7"
+   },
+   {
+    "version": "762e897cbb",
+    "date": "2026-12-24",
+    "prev": "1ffe23990a"
+   },
+   {
+    "version": "0488ecf577",
+    "date": "2026-12-24",
+    "prev": "762e897cbb"
+   },
+   {
+    "version": "1a9be7db8b",
+    "date": "2026-12-24",
+    "prev": "0488ecf577"
+   },
+   {
+    "version": "6acbbd536b",
+    "date": "2026-12-24",
+    "prev": "1a9be7db8b"
+   },
+   {
+    "version": "62701c9455",
+    "date": "2026-12-24",
+    "prev": "6acbbd536b"
+   },
+   {
+    "version": "ebfcf85421",
+    "date": "2026-12-25",
+    "prev": "62701c9455"
+   },
+   {
+    "version": "bf8c3a0342",
+    "date": "2026-12-26",
+    "prev": "ebfcf85421"
+   },
+   {
+    "version": "af44d8d315",
+    "date": "2026-12-27",
+    "prev": "bf8c3a0342"
+   },
+   {
+    "version": "66f9325e9b",
+    "date": "2026-12-27",
+    "prev": "af44d8d315"
+   },
+   {
+    "version": "6e009c865e",
+    "date": "2026-12-27",
+    "prev": "66f9325e9b"
+   },
+   {
+    "version": "6a5f94d56a",
+    "date": "2026-12-27",
+    "prev": "6e009c865e"
+   },
+   {
+    "version": "4eaacb5583",
+    "date": "2026-12-27",
+    "prev": "6a5f94d56a"
+   },
+   {
+    "version": "d7d5235c8e",
+    "date": "2026-12-27",
+    "prev": "4eaacb5583"
+   },
+   {
+    "version": "4d8ba02d59",
+    "date": "2026-12-27",
+    "prev": "d7d5235c8e"
+   },
+   {
+    "version": "857512d08e",
+    "date": "2026-12-27",
+    "prev": "4d8ba02d59"
+   },
+   {
+    "version": "96bf33f627",
+    "date": "2026-12-27",
+    "prev": "857512d08e"
+   },
+   {
+    "version": "73c4020045",
+    "date": "2026-12-27",
+    "prev": "96bf33f627"
+   },
+   {
+    "version": "7b4768ad13",
+    "date": "2026-12-27",
+    "prev": "73c4020045"
+   },
+   {
+    "version": "0ca74ae7b7",
+    "date": "2026-12-28",
+    "prev": "7b4768ad13"
+   },
+   {
+    "version": "9938feb5fa",
+    "date": "2026-12-28",
+    "prev": "0ca74ae7b7"
+   },
+   {
+    "version": "0af6168c77",
+    "date": "2026-12-28",
+    "prev": "9938feb5fa"
+   },
+   {
+    "version": "cf556d3464",
+    "date": "2026-12-29",
+    "prev": "0af6168c77"
+   }
+  ],
+  "course": [
+   {
+    "version": "8645b9f813",
+    "date": "2026-11-24",
+    "prev": null
+   },
+   {
+    "version": "0a00630459",
+    "date": "2026-11-24",
+    "prev": "8645b9f813"
+   },
+   {
+    "version": "2680154686",
+    "date": "2026-11-24",
+    "prev": "0a00630459"
+   },
+   {
+    "version": "d8107cc051",
+    "date": "2026-11-24",
+    "prev": "2680154686"
+   },
+   {
+    "version": "252279a7ed",
+    "date": "2026-11-24",
+    "prev": "d8107cc051"
+   },
+   {
+    "version": "8ceade7526",
+    "date": "2026-11-24",
+    "prev": "252279a7ed"
+   },
+   {
+    "version": "c5c7e6f295",
+    "date": "2026-11-24",
+    "prev": "8ceade7526"
+   },
+   {
+    "version": "584c7f654a",
+    "date": "2026-11-25",
+    "prev": "c5c7e6f295"
+   },
+   {
+    "version": "a9a035b721",
+    "date": "2026-11-25",
+    "prev": "584c7f654a"
+   },
+   {
+    "version": "3783c7ecee",
+    "date": "2026-11-25",
+    "prev": "a9a035b721"
+   },
+   {
+    "version": "1aba380f3d",
+    "date": "2026-11-25",
+    "prev": "3783c7ecee"
+   },
+   {
+    "version": "56a1dac455",
+    "date": "2026-11-28",
+    "prev": "1aba380f3d"
+   },
+   {
+    "version": "1cf779f016",
+    "date": "2026-11-28",
+    "prev": "56a1dac455"
+   },
+   {
+    "version": "aec6159222",
+    "date": "2026-11-28",
+    "prev": "1cf779f016"
+   },
+   {
+    "version": "c6bbc103ef",
+    "date": "2026-11-28",
+    "prev": "aec6159222"
+   },
+   {
+    "version": "49ca7b3512",
+    "date": "2026-11-28",
+    "prev": "c6bbc103ef"
+   },
+   {
+    "version": "d39a687f45",
+    "date": "2026-11-28",
+    "prev": "49ca7b3512"
+   },
+   {
+    "version": "d60c39efb5",
+    "date": "2026-11-28",
+    "prev": "d39a687f45"
+   },
+   {
+    "version": "b78c0b3c91",
+    "date": "2026-11-28",
+    "prev": "d60c39efb5"
+   },
+   {
+    "version": "3aca57e7f2",
+    "date": "2026-11-28",
+    "prev": "b78c0b3c91"
+   },
+   {
+    "version": "3014bf2ca4",
+    "date": "2026-11-28",
+    "prev": "3aca57e7f2"
+   },
+   {
+    "version": "c7f9263490",
+    "date": "2026-11-28",
+    "prev": "3014bf2ca4"
+   },
+   {
+    "version": "4c88ea1750",
+    "date": "2026-11-28",
+    "prev": "c7f9263490"
+   },
+   {
+    "version": "f5e89f897b",
+    "date": "2026-11-28",
+    "prev": "4c88ea1750"
+   },
+   {
+    "version": "f3762e52d6",
+    "date": "2026-11-28",
+    "prev": "f5e89f897b"
+   },
+   {
+    "version": "7c4948bcf4",
+    "date": "2026-11-28",
+    "prev": "f3762e52d6"
+   },
+   {
+    "version": "43c4235f72",
+    "date": "2026-12-03",
+    "prev": "7c4948bcf4"
+   },
+   {
+    "version": "4bafd5e65f",
+    "date": "2026-12-03",
+    "prev": "43c4235f72"
+   },
+   {
+    "version": "180bcdf78a",
+    "date": "2026-12-03",
+    "prev": "4bafd5e65f"
+   },
+   {
+    "version": "dc309cb3d3",
+    "date": "2026-12-03",
+    "prev": "180bcdf78a"
+   },
+   {
+    "version": "8962ee6fa5",
+    "date": "2026-12-03",
+    "prev": "dc309cb3d3"
+   },
+   {
+    "version": "30eb420536",
+    "date": "2026-12-03",
+    "prev": "8962ee6fa5"
+   },
+   {
+    "version": "2098bde5d6",
+    "date": "2026-12-04",
+    "prev": "30eb420536"
+   },
+   {
+    "version": "bc40615099",
+    "date": "2026-12-04",
+    "prev": "2098bde5d6"
+   },
+   {
+    "version": "adbdf28f37",
+    "date": "2026-12-05",
+    "prev": "bc40615099"
+   },
+   {
+    "version": "069fe6d0a2",
+    "date": "2026-12-05",
+    "prev": "adbdf28f37"
+   },
+   {
+    "version": "7f2bf8450e",
+    "date": "2026-12-05",
+    "prev": "069fe6d0a2"
+   },
+   {
+    "version": "41f6a055a2",
+    "date": "2026-12-05",
+    "prev": "7f2bf8450e"
+   },
+   {
+    "version": "c9ecf7b6ac",
+    "date": "2026-12-05",
+    "prev": "41f6a055a2"
+   },
+   {
+    "version": "aefa059c79",
+    "date": "2026-12-05",
+    "prev": "c9ecf7b6ac"
+   },
+   {
+    "version": "7460bd72e6",
+    "date": "2026-12-05",
+    "prev": "aefa059c79"
+   },
+   {
+    "version": "5dc200df60",
+    "date": "2026-12-05",
+    "prev": "7460bd72e6"
+   },
+   {
+    "version": "c89bb1f252",
+    "date": "2026-12-05",
+    "prev": "5dc200df60"
+   },
+   {
+    "version": "e12049f0f4",
+    "date": "2026-12-05",
+    "prev": "c89bb1f252"
+   },
+   {
+    "version": "900311f4ca",
+    "date": "2026-12-05",
+    "prev": "e12049f0f4"
+   },
+   {
+    "version": "1279290f66",
+    "date": "2026-12-05",
+    "prev": "900311f4ca"
+   },
+   {
+    "version": "c50051ffd9",
+    "date": "2026-12-05",
+    "prev": "1279290f66"
+   },
+   {
+    "version": "56e1f9ae0a",
+    "date": "2026-12-05",
+    "prev": "c50051ffd9"
+   },
+   {
+    "version": "3c9152b727",
+    "date": "2026-12-05",
+    "prev": "56e1f9ae0a"
+   },
+   {
+    "version": "ea4a80b66f",
+    "date": "2026-12-05",
+    "prev": "3c9152b727"
+   },
+   {
+    "version": "e177fb17a9",
+    "date": "2026-12-05",
+    "prev": "ea4a80b66f"
+   },
+   {
+    "version": "a05419d099",
+    "date": "2026-12-05",
+    "prev": "e177fb17a9"
+   },
+   {
+    "version": "d5dd064fa2",
+    "date": "2026-12-05",
+    "prev": "a05419d099"
+   },
+   {
+    "version": "28637e716b",
+    "date": "2026-12-05",
+    "prev": "d5dd064fa2"
+   },
+   {
+    "version": "574a05e591",
+    "date": "2026-12-05",
+    "prev": "28637e716b"
+   },
+   {
+    "version": "f08369f7eb",
+    "date": "2026-12-05",
+    "prev": "574a05e591"
+   },
+   {
+    "version": "85ce1ad323",
+    "date": "2026-12-05",
+    "prev": "f08369f7eb"
+   },
+   {
+    "version": "7a85159384",
+    "date": "2026-12-05",
+    "prev": "85ce1ad323"
+   },
+   {
+    "version": "5cc80f099e",
+    "date": "2026-12-05",
+    "prev": "7a85159384"
+   },
+   {
+    "version": "d57098c0d8",
+    "date": "2026-12-05",
+    "prev": "5cc80f099e"
+   },
+   {
+    "version": "520ab2d8ce",
+    "date": "2026-12-05",
+    "prev": "d57098c0d8"
+   },
+   {
+    "version": "62532651ae",
+    "date": "2026-12-05",
+    "prev": "520ab2d8ce"
+   },
+   {
+    "version": "64f02d28ad",
+    "date": "2026-12-07",
+    "prev": "62532651ae"
+   },
+   {
+    "version": "48078ab7be",
+    "date": "2026-12-07",
+    "prev": "64f02d28ad"
+   },
+   {
+    "version": "42536a6464",
+    "date": "2026-12-06",
+    "prev": "48078ab7be"
+   },
+   {
+    "version": "5a6d5eaa90",
+    "date": "2026-12-07",
+    "prev": "42536a6464"
+   },
+   {
+    "version": "f90ad905de",
+    "date": "2026-12-07",
+    "prev": "5a6d5eaa90"
+   },
+   {
+    "version": "433debc03c",
+    "date": "2026-12-07",
+    "prev": "f90ad905de"
+   },
+   {
+    "version": "b2df81c4d8",
+    "date": "2026-12-07",
+    "prev": "433debc03c"
+   },
+   {
+    "version": "32086db43b",
+    "date": "2026-12-07",
+    "prev": "b2df81c4d8"
+   },
+   {
+    "version": "5772a76bc4",
+    "date": "2026-12-07",
+    "prev": "32086db43b"
+   },
+   {
+    "version": "decf4bdabc",
+    "date": "2026-12-08",
+    "prev": "5772a76bc4"
+   },
+   {
+    "version": "7dd1187edd",
+    "date": "2026-12-08",
+    "prev": "decf4bdabc"
+   },
+   {
+    "version": "8d506f9964",
+    "date": "2026-12-09",
+    "prev": "7dd1187edd"
+   },
+   {
+    "version": "f541201893",
+    "date": "2026-12-09",
+    "prev": "8d506f9964"
+   },
+   {
+    "version": "2db9b7b08d",
+    "date": "2026-12-09",
+    "prev": "f541201893"
+   },
+   {
+    "version": "b2973aa2e5",
+    "date": "2026-12-09",
+    "prev": "2db9b7b08d"
+   },
+   {
+    "version": "6ca2931651",
+    "date": "2026-12-09",
+    "prev": "b2973aa2e5"
+   },
+   {
+    "version": "1964e8342d",
+    "date": "2026-12-09",
+    "prev": "6ca2931651"
+   },
+   {
+    "version": "a031d5cdae",
+    "date": "2026-12-09",
+    "prev": "1964e8342d"
+   },
+   {
+    "version": "7d01583636",
+    "date": "2026-12-09",
+    "prev": "a031d5cdae"
+   },
+   {
+    "version": "1da9d4a4b1",
+    "date": "2026-12-09",
+    "prev": "7d01583636"
+   },
+   {
+    "version": "dc67da07b0",
+    "date": "2026-12-09",
+    "prev": "1da9d4a4b1"
+   },
+   {
+    "version": "bfc1e89cf2",
+    "date": "2026-12-09",
+    "prev": "dc67da07b0"
+   },
+   {
+    "version": "30c3ac2e77",
+    "date": "2026-12-10",
+    "prev": "bfc1e89cf2"
+   },
+   {
+    "version": "a5eb8f6e6f",
+    "date": "2026-12-11",
+    "prev": "30c3ac2e77"
+   },
+   {
+    "version": "21681ae167",
+    "date": "2026-12-11",
+    "prev": "a5eb8f6e6f"
+   },
+   {
+    "version": "07c8877b68",
+    "date": "2026-12-11",
+    "prev": "21681ae167"
+   },
+   {
+    "version": "4881f5c3a4",
+    "date": "2026-12-11",
+    "prev": "07c8877b68"
+   },
+   {
+    "version": "ea91b21889",
+    "date": "2026-12-11",
+    "prev": "4881f5c3a4"
+   },
+   {
+    "version": "9548be7746",
+    "date": "2026-12-11",
+    "prev": "ea91b21889"
+   },
+   {
+    "version": "c71fc2d070",
+    "date": "2026-12-11",
+    "prev": "9548be7746"
+   },
+   {
+    "version": "a8c8a62e08",
+    "date": "2026-12-11",
+    "prev": "c71fc2d070"
+   },
+   {
+    "version": "fd50751534",
+    "date": "2026-12-11",
+    "prev": "a8c8a62e08"
+   },
+   {
+    "version": "bb0db12ea5",
+    "date": "2026-12-11",
+    "prev": "fd50751534"
+   },
+   {
+    "version": "bb53a3cd86",
+    "date": "2026-12-11",
+    "prev": "bb0db12ea5"
+   },
+   {
+    "version": "3670415aa4",
+    "date": "2026-12-11",
+    "prev": "bb53a3cd86"
+   },
+   {
+    "version": "c3c3625a06",
+    "date": "2026-12-11",
+    "prev": "3670415aa4"
+   },
+   {
+    "version": "c5a02f8414",
+    "date": "2026-12-11",
+    "prev": "c3c3625a06"
+   },
+   {
+    "version": "68ebef7c89",
+    "date": "2026-12-11",
+    "prev": "c5a02f8414"
+   },
+   {
+    "version": "b81b72b06f",
+    "date": "2026-12-11",
+    "prev": "68ebef7c89"
+   },
+   {
+    "version": "1205f0d1ed",
+    "date": "2026-12-11",
+    "prev": "b81b72b06f"
+   },
+   {
+    "version": "7272dadba0",
+    "date": "2026-12-11",
+    "prev": "1205f0d1ed"
+   },
+   {
+    "version": "a1356bd680",
+    "date": "2026-12-11",
+    "prev": "7272dadba0"
+   },
+   {
+    "version": "8ca3d2ecb9",
+    "date": "2026-12-11",
+    "prev": "a1356bd680"
+   },
+   {
+    "version": "21796f1f9f",
+    "date": "2026-12-11",
+    "prev": "8ca3d2ecb9"
+   },
+   {
+    "version": "bb24f69676",
+    "date": "2026-12-11",
+    "prev": "21796f1f9f"
+   },
+   {
+    "version": "a6ba6b4705",
+    "date": "2026-12-11",
+    "prev": "bb24f69676"
+   },
+   {
+    "version": "9ecc1e08b1",
+    "date": "2026-12-12",
+    "prev": "a6ba6b4705"
+   },
+   {
+    "version": "33f9a8e364",
+    "date": "2026-12-12",
+    "prev": "9ecc1e08b1"
+   },
+   {
+    "version": "eb383841eb",
+    "date": "2026-12-12",
+    "prev": "33f9a8e364"
+   },
+   {
+    "version": "df48d7363e",
+    "date": "2026-12-13",
+    "prev": "eb383841eb"
+   },
+   {
+    "version": "6c10c27f6a",
+    "date": "2026-12-13",
+    "prev": "df48d7363e"
+   },
+   {
+    "version": "715d7d883f",
+    "date": "2026-12-13",
+    "prev": "6c10c27f6a"
+   },
+   {
+    "version": "406e9289ac",
+    "date": "2026-12-14",
+    "prev": "715d7d883f"
+   },
+   {
+    "version": "2f9437ca76",
+    "date": "2026-12-14",
+    "prev": "406e9289ac"
+   },
+   {
+    "version": "b56ad0e914",
+    "date": "2026-12-14",
+    "prev": "2f9437ca76"
+   },
+   {
+    "version": "3bc8cdf1e1",
+    "date": "2026-12-14",
+    "prev": "b56ad0e914"
+   },
+   {
+    "version": "cbda84c0c4",
+    "date": "2026-12-14",
+    "prev": "3bc8cdf1e1"
+   },
+   {
+    "version": "7c2981719c",
+    "date": "2026-12-14",
+    "prev": "cbda84c0c4"
+   },
+   {
+    "version": "eb5d1b2c54",
+    "date": "2026-12-18",
+    "prev": "7c2981719c"
+   },
+   {
+    "version": "40c697d32c",
+    "date": "2026-12-18",
+    "prev": "eb5d1b2c54"
+   },
+   {
+    "version": "daeec097e1",
+    "date": "2026-12-18",
+    "prev": "40c697d32c"
+   },
+   {
+    "version": "cc1b368619",
+    "date": "2026-12-18",
+    "prev": "daeec097e1"
+   },
+   {
+    "version": "f0ea60e8eb",
+    "date": "2026-12-18",
+    "prev": "cc1b368619"
+   },
+   {
+    "version": "bb0ba0ce83",
+    "date": "2026-12-18",
+    "prev": "f0ea60e8eb"
+   },
+   {
+    "version": "5a9442751b",
+    "date": "2026-12-18",
+    "prev": "bb0ba0ce83"
+   },
+   {
+    "version": "28224b6869",
+    "date": "2026-12-18",
+    "prev": "5a9442751b"
+   },
+   {
+    "version": "1627cb3adc",
+    "date": "2026-12-19",
+    "prev": "28224b6869"
+   },
+   {
+    "version": "6db6cdd5bb",
+    "date": "2026-12-19",
+    "prev": "1627cb3adc"
+   },
+   {
+    "version": "a91a3dc982",
+    "date": "2026-12-19",
+    "prev": "6db6cdd5bb"
+   },
+   {
+    "version": "18e0b6df84",
+    "date": "2026-12-19",
+    "prev": "a91a3dc982"
+   },
+   {
+    "version": "15f9c81f07",
+    "date": "2026-12-19",
+    "prev": "18e0b6df84"
+   },
+   {
+    "version": "eedfdfd205",
+    "date": "2026-12-19",
+    "prev": "15f9c81f07"
+   },
+   {
+    "version": "3896c66aa4",
+    "date": "2026-12-19",
+    "prev": "eedfdfd205"
+   },
+   {
+    "version": "dcef428752",
+    "date": "2026-12-19",
+    "prev": "3896c66aa4"
+   },
+   {
+    "version": "9d7eafd9fe",
+    "date": "2026-12-19",
+    "prev": "dcef428752"
+   },
+   {
+    "version": "80d3d22ab8",
+    "date": "2026-12-19",
+    "prev": "9d7eafd9fe"
+   },
+   {
+    "version": "833a00300a",
+    "date": "2026-12-22",
+    "prev": "80d3d22ab8"
+   },
+   {
+    "version": "8641b1df51",
+    "date": "2026-12-23",
+    "prev": "833a00300a"
+   },
+   {
+    "version": "507e5076db",
+    "date": "2026-12-24",
+    "prev": "8641b1df51"
+   },
+   {
+    "version": "5ffc81d193",
+    "date": "2026-12-24",
+    "prev": "507e5076db"
+   },
+   {
+    "version": "ba3f4bd515",
+    "date": "2026-12-24",
+    "prev": "5ffc81d193"
+   },
+   {
+    "version": "215a33aad0",
+    "date": "2026-12-24",
+    "prev": "ba3f4bd515"
+   },
+   {
+    "version": "480fd13579",
+    "date": "2026-12-24",
+    "prev": "215a33aad0"
+   },
+   {
+    "version": "488a6b839b",
+    "date": "2026-12-25",
+    "prev": "480fd13579"
+   },
+   {
+    "version": "cc02341d4e",
+    "date": "2026-12-26",
+    "prev": "488a6b839b"
+   },
+   {
+    "version": "94975dd8dd",
+    "date": "2026-12-27",
+    "prev": "cc02341d4e"
+   },
+   {
+    "version": "59dfe1c372",
+    "date": "2026-12-27",
+    "prev": "94975dd8dd"
+   },
+   {
+    "version": "09cabe8d5d",
+    "date": "2026-12-27",
+    "prev": "59dfe1c372"
+   },
+   {
+    "version": "26e18563cd",
+    "date": "2026-12-27",
+    "prev": "09cabe8d5d"
+   },
+   {
+    "version": "971ad67bd7",
+    "date": "2026-12-27",
+    "prev": "26e18563cd"
+   },
+   {
+    "version": "b7420e1ec6",
+    "date": "2026-12-27",
+    "prev": "971ad67bd7"
+   },
+   {
+    "version": "476a0d3398",
+    "date": "2026-12-27",
+    "prev": "b7420e1ec6"
+   },
+   {
+    "version": "eb908ac297",
+    "date": "2026-12-27",
+    "prev": "476a0d3398"
+   },
+   {
+    "version": "bedf59df4f",
+    "date": "2026-12-27",
+    "prev": "eb908ac297"
+   },
+   {
+    "version": "7773ebcfdb",
+    "date": "2026-12-28",
+    "prev": "bedf59df4f"
+   },
+   {
+    "version": "d7f999769d",
+    "date": "2026-12-29",
+    "prev": "7773ebcfdb"
+   },
+   {
+    "version": "e8a353a763",
+    "date": "2026-12-29",
+    "prev": "d7f999769d"
+   },
+   {
+    "version": "47b46464be",
+    "date": "2026-12-29",
+    "prev": "e8a353a763"
+   },
+   {
+    "version": "ec7124cdc8",
+    "date": "2026-12-29",
+    "prev": "47b46464be"
+   }
+  ],
+  "cw": [
+   {
+    "version": "c3accbb347",
+    "date": "2026-12-04",
+    "prev": null
+   },
+   {
+    "version": "5abd25cea8",
+    "date": "2026-12-04",
+    "prev": "c3accbb347"
+   },
+   {
+    "version": "4bf1b15fce",
+    "date": "2026-12-04",
+    "prev": "5abd25cea8"
+   },
+   {
+    "version": "c5f0218b46",
+    "date": "2026-12-04",
+    "prev": "4bf1b15fce"
+   },
+   {
+    "version": "0002dbcae5",
+    "date": "2026-12-04",
+    "prev": "c5f0218b46"
+   },
+   {
+    "version": "2cd717df32",
+    "date": "2026-12-04",
+    "prev": "0002dbcae5"
+   },
+   {
+    "version": "fc5175ec29",
+    "date": "2026-12-04",
+    "prev": "2cd717df32"
+   },
+   {
+    "version": "277cf2e697",
+    "date": "2026-12-04",
+    "prev": "fc5175ec29"
+   },
+   {
+    "version": "6bda9b3966",
+    "date": "2026-12-04",
+    "prev": "277cf2e697"
+   },
+   {
+    "version": "39f9839344",
+    "date": "2026-12-04",
+    "prev": "6bda9b3966"
+   },
+   {
+    "version": "191b8a2ec8",
+    "date": "2026-12-04",
+    "prev": "39f9839344"
+   },
+   {
+    "version": "ae556dabe3",
+    "date": "2026-12-04",
+    "prev": "191b8a2ec8"
+   },
+   {
+    "version": "49402d4f6e",
+    "date": "2026-12-04",
+    "prev": "ae556dabe3"
+   },
+   {
+    "version": "d2d96f2ad5",
+    "date": "2026-12-04",
+    "prev": "49402d4f6e"
+   },
+   {
+    "version": "e0013a4eca",
+    "date": "2026-12-04",
+    "prev": "d2d96f2ad5"
+   },
+   {
+    "version": "1b3cb0ffc3",
+    "date": "2026-12-04",
+    "prev": "e0013a4eca"
+   },
+   {
+    "version": "1b76bc48a6",
+    "date": "2026-12-05",
+    "prev": "1b3cb0ffc3"
+   },
+   {
+    "version": "22fae3d6e5",
+    "date": "2026-12-05",
+    "prev": "1b76bc48a6"
+   },
+   {
+    "version": "1986a70462",
+    "date": "2026-12-05",
+    "prev": "22fae3d6e5"
+   },
+   {
+    "version": "70cc7ac7ad",
+    "date": "2026-12-05",
+    "prev": "1986a70462"
+   },
+   {
+    "version": "c2ead3a5b9",
+    "date": "2026-12-05",
+    "prev": "70cc7ac7ad"
+   },
+   {
+    "version": "3b3a978958",
+    "date": "2026-12-05",
+    "prev": "c2ead3a5b9"
+   },
+   {
+    "version": "8e53cf2901",
+    "date": "2026-12-05",
+    "prev": "3b3a978958"
+   },
+   {
+    "version": "38ed172b6b",
+    "date": "2026-12-05",
+    "prev": "8e53cf2901"
+   },
+   {
+    "version": "6748c9eb7f",
+    "date": "2026-12-05",
+    "prev": "38ed172b6b"
+   },
+   {
+    "version": "88e36697e4",
+    "date": "2026-12-05",
+    "prev": "6748c9eb7f"
+   },
+   {
+    "version": "031cacbb49",
+    "date": "2026-12-05",
+    "prev": "88e36697e4"
+   },
+   {
+    "version": "2fcdb7cf8d",
+    "date": "2026-12-05",
+    "prev": "031cacbb49"
+   },
+   {
+    "version": "d77465089a",
+    "date": "2026-12-05",
+    "prev": "2fcdb7cf8d"
+   },
+   {
+    "version": "9344fb9064",
+    "date": "2026-12-05",
+    "prev": "d77465089a"
+   },
+   {
+    "version": "1eadf05b3f",
+    "date": "2026-12-05",
+    "prev": "9344fb9064"
+   },
+   {
+    "version": "6aa5462474",
+    "date": "2026-12-05",
+    "prev": "1eadf05b3f"
+   },
+   {
+    "version": "cf52b9abeb",
+    "date": "2026-12-05",
+    "prev": "6aa5462474"
+   },
+   {
+    "version": "5fdb490bce",
+    "date": "2026-12-05",
+    "prev": "cf52b9abeb"
+   },
+   {
+    "version": "61bba07db9",
+    "date": "2026-12-05",
+    "prev": "5fdb490bce"
+   },
+   {
+    "version": "8a1ff45d88",
+    "date": "2026-12-05",
+    "prev": "61bba07db9"
+   },
+   {
+    "version": "854ee9d069",
+    "date": "2026-12-05",
+    "prev": "8a1ff45d88"
+   },
+   {
+    "version": "0f12a27df0",
+    "date": "2026-12-05",
+    "prev": "854ee9d069"
+   },
+   {
+    "version": "fc9849db4d",
+    "date": "2026-12-05",
+    "prev": "0f12a27df0"
+   },
+   {
+    "version": "900f59e6d4",
+    "date": "2026-12-05",
+    "prev": "fc9849db4d"
+   },
+   {
+    "version": "50c29380f6",
+    "date": "2026-12-05",
+    "prev": "900f59e6d4"
+   },
+   {
+    "version": "355c6c589d",
+    "date": "2026-12-05",
+    "prev": "50c29380f6"
+   },
+   {
+    "version": "ccca9ba157",
+    "date": "2026-12-05",
+    "prev": "355c6c589d"
+   },
+   {
+    "version": "ee9ce343d3",
+    "date": "2026-12-05",
+    "prev": "ccca9ba157"
+   },
+   {
+    "version": "6c5cef8a7b",
+    "date": "2026-12-05",
+    "prev": "ee9ce343d3"
+   },
+   {
+    "version": "478b4bf5ac",
+    "date": "2026-12-05",
+    "prev": "6c5cef8a7b"
+   },
+   {
+    "version": "c243b2283f",
+    "date": "2026-12-05",
+    "prev": "478b4bf5ac"
+   },
+   {
+    "version": "c72c03820c",
+    "date": "2026-12-05",
+    "prev": "c243b2283f"
+   },
+   {
+    "version": "4feb80be23",
+    "date": "2026-12-05",
+    "prev": "c72c03820c"
+   },
+   {
+    "version": "713a682fbc",
+    "date": "2026-12-05",
+    "prev": "4feb80be23"
+   },
+   {
+    "version": "9b45e2dbf7",
+    "date": "2026-12-05",
+    "prev": "713a682fbc"
+   },
+   {
+    "version": "4d40c3f80b",
+    "date": "2026-12-05",
+    "prev": "9b45e2dbf7"
+   },
+   {
+    "version": "b27d65f18f",
+    "date": "2026-12-05",
+    "prev": "4d40c3f80b"
+   },
+   {
+    "version": "dee3b766fe",
+    "date": "2026-12-05",
+    "prev": "b27d65f18f"
+   },
+   {
+    "version": "e50cf48a7e",
+    "date": "2026-12-05",
+    "prev": "dee3b766fe"
+   },
+   {
+    "version": "9173b2b335",
+    "date": "2026-12-08",
+    "prev": "e50cf48a7e"
+   },
+   {
+    "version": "17e9d7ce76",
+    "date": "2026-12-08",
+    "prev": "9173b2b335"
+   },
+   {
+    "version": "a0d889ef50",
+    "date": "2026-12-09",
+    "prev": "17e9d7ce76"
+   },
+   {
+    "version": "b89e9b9a7e",
+    "date": "2026-12-09",
+    "prev": "a0d889ef50"
+   },
+   {
+    "version": "cf0b5ec20d",
+    "date": "2026-12-09",
+    "prev": "b89e9b9a7e"
+   },
+   {
+    "version": "7322feddb8",
+    "date": "2026-12-09",
+    "prev": "cf0b5ec20d"
+   },
+   {
+    "version": "400ba5aca2",
+    "date": "2026-12-09",
+    "prev": "7322feddb8"
+   },
+   {
+    "version": "37bbf77c46",
+    "date": "2026-12-09",
+    "prev": "400ba5aca2"
+   },
+   {
+    "version": "1a7d2d95cc",
+    "date": "2026-12-09",
+    "prev": "37bbf77c46"
+   },
+   {
+    "version": "93c8a7605b",
+    "date": "2026-12-09",
+    "prev": "1a7d2d95cc"
+   },
+   {
+    "version": "651c5830f2",
+    "date": "2026-12-09",
+    "prev": "93c8a7605b"
+   },
+   {
+    "version": "2868df97d4",
+    "date": "2026-12-09",
+    "prev": "651c5830f2"
+   },
+   {
+    "version": "0f3e1ee20e",
+    "date": "2026-12-09",
+    "prev": "2868df97d4"
+   },
+   {
+    "version": "0ddc7bba09",
+    "date": "2026-12-09",
+    "prev": "0f3e1ee20e"
+   },
+   {
+    "version": "316437ab43",
+    "date": "2026-12-09",
+    "prev": "0ddc7bba09"
+   },
+   {
+    "version": "cef71f34f8",
+    "date": "2026-12-10",
+    "prev": "316437ab43"
+   },
+   {
+    "version": "5d273d7fd1",
+    "date": "2026-12-10",
+    "prev": "cef71f34f8"
+   },
+   {
+    "version": "5d80e0004e",
+    "date": "2026-12-10",
+    "prev": "5d273d7fd1"
+   },
+   {
+    "version": "8f58962e72",
+    "date": "2026-12-10",
+    "prev": "5d80e0004e"
+   },
+   {
+    "version": "2d30ac2187",
+    "date": "2026-12-10",
+    "prev": "8f58962e72"
+   },
+   {
+    "version": "6c9baf08ca",
+    "date": "2026-12-10",
+    "prev": "2d30ac2187"
+   },
+   {
+    "version": "5dca4d277e",
+    "date": "2026-12-11",
+    "prev": "6c9baf08ca"
+   },
+   {
+    "version": "50f1f692ca",
+    "date": "2026-12-11",
+    "prev": "5dca4d277e"
+   },
+   {
+    "version": "28d3a40914",
+    "date": "2026-12-11",
+    "prev": "50f1f692ca"
+   },
+   {
+    "version": "cf39393580",
+    "date": "2026-12-11",
+    "prev": "28d3a40914"
+   },
+   {
+    "version": "3f6911b562",
+    "date": "2026-12-11",
+    "prev": "cf39393580"
+   },
+   {
+    "version": "da74099307",
+    "date": "2026-12-11",
+    "prev": "3f6911b562"
+   },
+   {
+    "version": "3a0524a596",
+    "date": "2026-12-11",
+    "prev": "da74099307"
+   },
+   {
+    "version": "85ebc099d0",
+    "date": "2026-12-11",
+    "prev": "3a0524a596"
+   },
+   {
+    "version": "70084b5cc3",
+    "date": "2026-12-11",
+    "prev": "85ebc099d0"
+   },
+   {
+    "version": "20be67c5f3",
+    "date": "2026-12-11",
+    "prev": "70084b5cc3"
+   },
+   {
+    "version": "bcc94c8371",
+    "date": "2026-12-11",
+    "prev": "20be67c5f3"
+   },
+   {
+    "version": "4c5ea4d0fc",
+    "date": "2026-12-12",
+    "prev": "bcc94c8371"
+   },
+   {
+    "version": "b5dab79640",
+    "date": "2026-12-12",
+    "prev": "4c5ea4d0fc"
+   },
+   {
+    "version": "49365b9663",
+    "date": "2026-12-12",
+    "prev": "b5dab79640"
+   },
+   {
+    "version": "6e1ea9f564",
+    "date": "2026-12-13",
+    "prev": "49365b9663"
+   },
+   {
+    "version": "a74cc534d6",
+    "date": "2026-12-14",
+    "prev": "6e1ea9f564"
+   },
+   {
+    "version": "48fadb865b",
+    "date": "2026-12-14",
+    "prev": "a74cc534d6"
+   },
+   {
+    "version": "a4155f4976",
+    "date": "2026-12-14",
+    "prev": "48fadb865b"
+   },
+   {
+    "version": "a8b244f7e6",
+    "date": "2026-12-14",
+    "prev": "a4155f4976"
+   },
+   {
+    "version": "4627f18b5e",
+    "date": "2026-12-14",
+    "prev": "a8b244f7e6"
+   },
+   {
+    "version": "b5e61353ee",
+    "date": "2026-12-18",
+    "prev": "4627f18b5e"
+   },
+   {
+    "version": "398f24d85f",
+    "date": "2026-12-18",
+    "prev": "b5e61353ee"
+   },
+   {
+    "version": "d89d0e4ebc",
+    "date": "2026-12-18",
+    "prev": "398f24d85f"
+   },
+   {
+    "version": "4952f447c7",
+    "date": "2026-12-18",
+    "prev": "d89d0e4ebc"
+   },
+   {
+    "version": "65fd89cd8d",
+    "date": "2026-12-19",
+    "prev": "4952f447c7"
+   },
+   {
+    "version": "85995b0157",
+    "date": "2026-12-19",
+    "prev": "65fd89cd8d"
+   },
+   {
+    "version": "b2988c2f60",
+    "date": "2026-12-19",
+    "prev": "85995b0157"
+   },
+   {
+    "version": "6f37c7e50d",
+    "date": "2026-12-19",
+    "prev": "b2988c2f60"
+   },
+   {
+    "version": "cb9cfc2688",
+    "date": "2026-12-19",
+    "prev": "6f37c7e50d"
+   },
+   {
+    "version": "8a69c2b431",
+    "date": "2026-12-19",
+    "prev": "cb9cfc2688"
+   },
+   {
+    "version": "e4cb7faed7",
+    "date": "2026-12-19",
+    "prev": "8a69c2b431"
+   },
+   {
+    "version": "27b9695bf4",
+    "date": "2026-12-22",
+    "prev": "e4cb7faed7"
+   },
+   {
+    "version": "2461cd03bd",
+    "date": "2026-12-22",
+    "prev": "27b9695bf4"
+   },
+   {
+    "version": "9e0f677db4",
+    "date": "2026-12-22",
+    "prev": "2461cd03bd"
+   },
+   {
+    "version": "155697179d",
+    "date": "2026-12-23",
+    "prev": "9e0f677db4"
+   },
+   {
+    "version": "6c52d3b27c",
+    "date": "2026-12-23",
+    "prev": "155697179d"
+   },
+   {
+    "version": "69f2e3d28e",
+    "date": "2026-12-23",
+    "prev": "6c52d3b27c"
+   },
+   {
+    "version": "69d72bc7f1",
+    "date": "2026-12-23",
+    "prev": "69f2e3d28e"
+   },
+   {
+    "version": "e9f9a48ad9",
+    "date": "2026-12-23",
+    "prev": "69d72bc7f1"
+   },
+   {
+    "version": "2e259e23e7",
+    "date": "2026-12-24",
+    "prev": "e9f9a48ad9"
+   },
+   {
+    "version": "10f8dbf12e",
+    "date": "2026-12-24",
+    "prev": "2e259e23e7"
+   },
+   {
+    "version": "08158dcd88",
+    "date": "2026-12-24",
+    "prev": "10f8dbf12e"
+   },
+   {
+    "version": "4a075a4f15",
+    "date": "2026-12-24",
+    "prev": "08158dcd88"
+   },
+   {
+    "version": "5b165c9195",
+    "date": "2026-12-25",
+    "prev": "4a075a4f15"
+   },
+   {
+    "version": "7802785f63",
+    "date": "2026-12-25",
+    "prev": "5b165c9195"
+   },
+   {
+    "version": "f16cc8c9b6",
+    "date": "2026-12-25",
+    "prev": "7802785f63"
+   },
+   {
+    "version": "b092017475",
+    "date": "2026-12-26",
+    "prev": "f16cc8c9b6"
+   },
+   {
+    "version": "56a43c05b0",
+    "date": "2026-12-27",
+    "prev": "b092017475"
+   },
+   {
+    "version": "b90f79b8ae",
+    "date": "2026-12-27",
+    "prev": "56a43c05b0"
+   },
+   {
+    "version": "47451504c3",
+    "date": "2026-12-27",
+    "prev": "b90f79b8ae"
+   },
+   {
+    "version": "53bcc2f87e",
+    "date": "2026-12-27",
+    "prev": "47451504c3"
+   },
+   {
+    "version": "84fbb06c4d",
+    "date": "2026-12-27",
+    "prev": "53bcc2f87e"
+   },
+   {
+    "version": "8b16a34cb8",
+    "date": "2026-12-27",
+    "prev": "84fbb06c4d"
+   },
+   {
+    "version": "004b7771f8",
+    "date": "2026-12-27",
+    "prev": "8b16a34cb8"
+   },
+   {
+    "version": "720cbcd20d",
+    "date": "2026-12-27",
+    "prev": "004b7771f8"
+   },
+   {
+    "version": "89774c98a6",
+    "date": "2026-12-27",
+    "prev": "720cbcd20d"
+   },
+   {
+    "version": "d752eff0e6",
+    "date": "2026-12-27",
+    "prev": "89774c98a6"
+   },
+   {
+    "version": "869c2e6983",
+    "date": "2026-12-27",
+    "prev": "d752eff0e6"
+   },
+   {
+    "version": "fd32f6f9d7",
+    "date": "2026-12-28",
+    "prev": "869c2e6983"
+   },
+   {
+    "version": "ef28ef0f0d",
+    "date": "2026-12-28",
+    "prev": "fd32f6f9d7"
+   },
+   {
+    "version": "1f08dbee5d",
+    "date": "2026-12-28",
+    "prev": "ef28ef0f0d"
+   },
+   {
+    "version": "e2e8ae51c7",
+    "date": "2026-12-28",
+    "prev": "1f08dbee5d"
+   }
+  ],
+  "home": [
+   {
+    "version": "b4c153c0ed",
+    "date": "2026-11-06",
+    "prev": null
+   },
+   {
+    "version": "6c100b0218",
+    "date": "2026-11-06",
+    "prev": "b4c153c0ed"
+   },
+   {
+    "version": "18d2836165",
+    "date": "2026-11-07",
+    "prev": "6c100b0218"
+   },
+   {
+    "version": "6b7206c140",
+    "date": "2026-11-07",
+    "prev": "18d2836165"
+   },
+   {
+    "version": "82d5b1daa3",
+    "date": "2026-11-07",
+    "prev": "6b7206c140"
+   },
+   {
+    "version": "703ea0257b",
+    "date": "2026-11-07",
+    "prev": "82d5b1daa3"
+   },
+   {
+    "version": "6b12939c81",
+    "date": "2026-11-07",
+    "prev": "703ea0257b"
+   },
+   {
+    "version": "fd2a23fc0a",
+    "date": "2026-11-07",
+    "prev": "6b12939c81"
+   },
+   {
+    "version": "92a91917c2",
+    "date": "2026-11-07",
+    "prev": "fd2a23fc0a"
+   },
+   {
+    "version": "0036e55333",
+    "date": "2026-11-07",
+    "prev": "92a91917c2"
+   },
+   {
+    "version": "9e979a457a",
+    "date": "2026-11-07",
+    "prev": "0036e55333"
+   },
+   {
+    "version": "1bdeca3ae4",
+    "date": "2026-11-07",
+    "prev": "9e979a457a"
+   },
+   {
+    "version": "dd35989931",
+    "date": "2026-11-07",
+    "prev": "1bdeca3ae4"
+   },
+   {
+    "version": "90c18ef228",
+    "date": "2026-11-08",
+    "prev": "dd35989931"
+   },
+   {
+    "version": "d502cf2226",
+    "date": "2026-11-08",
+    "prev": "90c18ef228"
+   },
+   {
+    "version": "ad810ade27",
+    "date": "2026-11-08",
+    "prev": "d502cf2226"
+   },
+   {
+    "version": "320a8a6664",
+    "date": "2026-11-08",
+    "prev": "ad810ade27"
+   },
+   {
+    "version": "b8eb129ebe",
+    "date": "2026-11-08",
+    "prev": "320a8a6664"
+   },
+   {
+    "version": "4b45f4d28b",
+    "date": "2026-11-08",
+    "prev": "b8eb129ebe"
+   },
+   {
+    "version": "f40ea5c6f9",
+    "date": "2026-11-08",
+    "prev": "4b45f4d28b"
+   },
+   {
+    "version": "1efc2efd36",
+    "date": "2026-11-09",
+    "prev": "f40ea5c6f9"
+   },
+   {
+    "version": "0b0e352ac3",
+    "date": "2026-11-10",
+    "prev": "1efc2efd36"
+   },
+   {
+    "version": "14425f4eb3",
+    "date": "2026-11-10",
+    "prev": "0b0e352ac3"
+   },
+   {
+    "version": "24c6ac7f94",
+    "date": "2026-11-11",
+    "prev": "14425f4eb3"
+   },
+   {
+    "version": "cde8d6225d",
+    "date": "2026-11-11",
+    "prev": "24c6ac7f94"
+   },
+   {
+    "version": "1c9dd778db",
+    "date": "2026-11-12",
+    "prev": "cde8d6225d"
+   },
+   {
+    "version": "9f39a44127",
+    "date": "2026-11-13",
+    "prev": "1c9dd778db"
+   },
+   {
+    "version": "9dced2da3e",
+    "date": "2026-11-16",
+    "prev": "9f39a44127"
+   },
+   {
+    "version": "526329f37c",
+    "date": "2026-11-18",
+    "prev": "9dced2da3e"
+   },
+   {
+    "version": "9fa47f000a",
+    "date": "2026-11-18",
+    "prev": "526329f37c"
+   },
+   {
+    "version": "51d42e19f4",
+    "date": "2026-11-18",
+    "prev": "9fa47f000a"
+   },
+   {
+    "version": "47141697b0",
+    "date": "2026-11-18",
+    "prev": "51d42e19f4"
+   },
+   {
+    "version": "9f11e03c6a",
+    "date": "2026-11-18",
+    "prev": "47141697b0"
+   },
+   {
+    "version": "96800bdb43",
+    "date": "2026-11-18",
+    "prev": "9f11e03c6a"
+   },
+   {
+    "version": "a18d70a689",
+    "date": "2026-11-18",
+    "prev": "96800bdb43"
+   },
+   {
+    "version": "d1f4a46179",
+    "date": "2026-11-18",
+    "prev": "a18d70a689"
+   },
+   {
+    "version": "e4d2f3d847",
+    "date": "2026-11-19",
+    "prev": "d1f4a46179"
+   },
+   {
+    "version": "4766587929",
+    "date": "2026-11-24",
+    "prev": "e4d2f3d847"
+   },
+   {
+    "version": "3008f6af55",
+    "date": "2026-11-24",
+    "prev": "4766587929"
+   },
+   {
+    "version": "ff93503b60",
+    "date": "2026-11-24",
+    "prev": "3008f6af55"
+   },
+   {
+    "version": "5c6785f812",
+    "date": "2026-11-24",
+    "prev": "ff93503b60"
+   },
+   {
+    "version": "0d347824ee",
+    "date": "2026-11-24",
+    "prev": "5c6785f812"
+   },
+   {
+    "version": "a687c79356",
+    "date": "2026-11-28",
+    "prev": "0d347824ee"
+   },
+   {
+    "version": "d6c1d03627",
+    "date": "2026-11-28",
+    "prev": "a687c79356"
+   },
+   {
+    "version": "a49ff592d8",
+    "date": "2026-11-28",
+    "prev": "d6c1d03627"
+   },
+   {
+    "version": "27df00e102",
+    "date": "2026-11-28",
+    "prev": "a49ff592d8"
+   },
+   {
+    "version": "74d65be7da",
+    "date": "2026-11-28",
+    "prev": "27df00e102"
+   },
+   {
+    "version": "802daf6872",
+    "date": "2026-11-28",
+    "prev": "74d65be7da"
+   },
+   {
+    "version": "930efe8b88",
+    "date": "2026-12-03",
+    "prev": "802daf6872"
+   },
+   {
+    "version": "75cff33743",
+    "date": "2026-12-03",
+    "prev": "930efe8b88"
+   },
+   {
+    "version": "42c0068b28",
+    "date": "2026-12-03",
+    "prev": "75cff33743"
+   },
+   {
+    "version": "31acda8112",
+    "date": "2026-12-03",
+    "prev": "42c0068b28"
+   },
+   {
+    "version": "1ffac58856",
+    "date": "2026-12-03",
+    "prev": "31acda8112"
+   },
+   {
+    "version": "f592ec70ef",
+    "date": "2026-12-03",
+    "prev": "1ffac58856"
+   },
+   {
+    "version": "9b849e5d07",
+    "date": "2026-12-03",
+    "prev": "f592ec70ef"
+   },
+   {
+    "version": "693d33b440",
+    "date": "2026-12-03",
+    "prev": "9b849e5d07"
+   },
+   {
+    "version": "2d1c385f64",
+    "date": "2026-12-03",
+    "prev": "693d33b440"
+   },
+   {
+    "version": "837f7067c0",
+    "date": "2026-12-03",
+    "prev": "2d1c385f64"
+   },
+   {
+    "version": "b5787873ab",
+    "date": "2026-12-03",
+    "prev": "837f7067c0"
+   },
+   {
+    "version": "9a38020f0d",
+    "date": "2026-12-04",
+    "prev": "b5787873ab"
+   },
+   {
+    "version": "aab12892d8",
+    "date": "2026-12-04",
+    "prev": "9a38020f0d"
+   },
+   {
+    "version": "ee5280868b",
+    "date": "2026-12-04",
+    "prev": "aab12892d8"
+   },
+   {
+    "version": "adb2acd980",
+    "date": "2026-12-04",
+    "prev": "ee5280868b"
+   },
+   {
+    "version": "66a3cf6147",
+    "date": "2026-12-05",
+    "prev": "adb2acd980"
+   },
+   {
+    "version": "f597367299",
+    "date": "2026-12-05",
+    "prev": "66a3cf6147"
+   },
+   {
+    "version": "6b882b759d",
+    "date": "2026-12-05",
+    "prev": "f597367299"
+   },
+   {
+    "version": "ce1e675a8d",
+    "date": "2026-12-05",
+    "prev": "6b882b759d"
+   },
+   {
+    "version": "e15f55c0ff",
+    "date": "2026-12-05",
+    "prev": "ce1e675a8d"
+   },
+   {
+    "version": "061045e789",
+    "date": "2026-12-05",
+    "prev": "e15f55c0ff"
+   },
+   {
+    "version": "07895903ca",
+    "date": "2026-12-05",
+    "prev": "061045e789"
+   },
+   {
+    "version": "8beb998487",
+    "date": "2026-12-05",
+    "prev": "07895903ca"
+   },
+   {
+    "version": "3f9fa7100c",
+    "date": "2026-12-05",
+    "prev": "8beb998487"
+   },
+   {
+    "version": "8f9dcae3a5",
+    "date": "2026-12-08",
+    "prev": "3f9fa7100c"
+   },
+   {
+    "version": "3bf7575143",
+    "date": "2026-12-08",
+    "prev": "8f9dcae3a5"
+   },
+   {
+    "version": "f218cdfc34",
+    "date": "2026-12-08",
+    "prev": "3bf7575143"
+   },
+   {
+    "version": "09871c758f",
+    "date": "2026-12-09",
+    "prev": "f218cdfc34"
+   },
+   {
+    "version": "67d0af5070",
+    "date": "2026-12-09",
+    "prev": "09871c758f"
+   },
+   {
+    "version": "b42bce9993",
+    "date": "2026-12-09",
+    "prev": "67d0af5070"
+   },
+   {
+    "version": "b53e4b21ac",
+    "date": "2026-12-09",
+    "prev": "b42bce9993"
+   },
+   {
+    "version": "4727eb97b0",
+    "date": "2026-12-09",
+    "prev": "b53e4b21ac"
+   },
+   {
+    "version": "73ee1f07b9",
+    "date": "2026-12-09",
+    "prev": "4727eb97b0"
+   },
+   {
+    "version": "e97a70d85a",
+    "date": "2026-12-09",
+    "prev": "73ee1f07b9"
+   },
+   {
+    "version": "a76f1f1889",
+    "date": "2026-12-09",
+    "prev": "e97a70d85a"
+   },
+   {
+    "version": "193dbe165c",
+    "date": "2026-12-09",
+    "prev": "a76f1f1889"
+   },
+   {
+    "version": "cd6df33711",
+    "date": "2026-12-11",
+    "prev": "193dbe165c"
+   },
+   {
+    "version": "ba8d176a23",
+    "date": "2026-12-11",
+    "prev": "cd6df33711"
+   },
+   {
+    "version": "85888b18f3",
+    "date": "2026-12-11",
+    "prev": "ba8d176a23"
+   },
+   {
+    "version": "ff48e28361",
+    "date": "2026-12-11",
+    "prev": "85888b18f3"
+   },
+   {
+    "version": "5796fb1467",
+    "date": "2026-12-11",
+    "prev": "ff48e28361"
+   },
+   {
+    "version": "981c9a9dff",
+    "date": "2026-12-11",
+    "prev": "5796fb1467"
+   },
+   {
+    "version": "219725b1ee",
+    "date": "2026-12-11",
+    "prev": "981c9a9dff"
+   },
+   {
+    "version": "a1de65bf05",
+    "date": "2026-12-11",
+    "prev": "219725b1ee"
+   },
+   {
+    "version": "c8c3a5506d",
+    "date": "2026-12-11",
+    "prev": "a1de65bf05"
+   },
+   {
+    "version": "ab73c8b6d3",
+    "date": "2026-12-12",
+    "prev": "c8c3a5506d"
+   },
+   {
+    "version": "85e7ce8542",
+    "date": "2026-12-12",
+    "prev": "ab73c8b6d3"
+   },
+   {
+    "version": "93794ee62f",
+    "date": "2026-12-12",
+    "prev": "85e7ce8542"
+   },
+   {
+    "version": "48511f8282",
+    "date": "2026-12-13",
+    "prev": "93794ee62f"
+   },
+   {
+    "version": "e2df69a7cc",
+    "date": "2026-12-13",
+    "prev": "48511f8282"
+   },
+   {
+    "version": "ae89ef0b06",
+    "date": "2026-12-14",
+    "prev": "e2df69a7cc"
+   },
+   {
+    "version": "880ba462c4",
+    "date": "2026-12-14",
+    "prev": "ae89ef0b06"
+   },
+   {
+    "version": "f162fffd85",
+    "date": "2026-12-14",
+    "prev": "880ba462c4"
+   },
+   {
+    "version": "7bf52e5cd1",
+    "date": "2026-12-14",
+    "prev": "f162fffd85"
+   },
+   {
+    "version": "5f52e0b994",
+    "date": "2026-12-14",
+    "prev": "7bf52e5cd1"
+   },
+   {
+    "version": "021d9f5c48",
+    "date": "2026-12-14",
+    "prev": "5f52e0b994"
+   },
+   {
+    "version": "425918ab15",
+    "date": "2026-12-14",
+    "prev": "021d9f5c48"
+   },
+   {
+    "version": "7d525fc96b",
+    "date": "2026-12-18",
+    "prev": "425918ab15"
+   },
+   {
+    "version": "ce26bfb43d",
+    "date": "2026-12-18",
+    "prev": "7d525fc96b"
+   },
+   {
+    "version": "820e88ed88",
+    "date": "2026-12-18",
+    "prev": "ce26bfb43d"
+   },
+   {
+    "version": "b0a0aa341c",
+    "date": "2026-12-18",
+    "prev": "820e88ed88"
+   },
+   {
+    "version": "5edb30cd53",
+    "date": "2026-12-18",
+    "prev": "b0a0aa341c"
+   },
+   {
+    "version": "5e00985dd3",
+    "date": "2026-12-18",
+    "prev": "5edb30cd53"
+   },
+   {
+    "version": "42e01cf419",
+    "date": "2026-12-18",
+    "prev": "5e00985dd3"
+   },
+   {
+    "version": "76662e775e",
+    "date": "2026-12-18",
+    "prev": "42e01cf419"
+   },
+   {
+    "version": "939239f1c1",
+    "date": "2026-12-18",
+    "prev": "76662e775e"
+   },
+   {
+    "version": "261dd4a9d1",
+    "date": "2026-12-18",
+    "prev": "939239f1c1"
+   },
+   {
+    "version": "1df24377a0",
+    "date": "2026-12-18",
+    "prev": "261dd4a9d1"
+   },
+   {
+    "version": "67154cdd7d",
+    "date": "2026-12-18",
+    "prev": "1df24377a0"
+   },
+   {
+    "version": "b3bfd2635f",
+    "date": "2026-12-18",
+    "prev": "67154cdd7d"
+   },
+   {
+    "version": "c5637d0e8c",
+    "date": "2026-12-18",
+    "prev": "b3bfd2635f"
+   },
+   {
+    "version": "86f3083e19",
+    "date": "2026-12-18",
+    "prev": "c5637d0e8c"
+   },
+   {
+    "version": "51c557171a",
+    "date": "2026-12-18",
+    "prev": "86f3083e19"
+   },
+   {
+    "version": "87e7f1e5c9",
+    "date": "2026-12-18",
+    "prev": "51c557171a"
+   },
+   {
+    "version": "5b74b1bfa6",
+    "date": "2026-12-18",
+    "prev": "87e7f1e5c9"
+   },
+   {
+    "version": "dad953b923",
+    "date": "2026-12-18",
+    "prev": "5b74b1bfa6"
+   },
+   {
+    "version": "29727bc354",
+    "date": "2026-12-18",
+    "prev": "dad953b923"
+   },
+   {
+    "version": "8f8ec50d73",
+    "date": "2026-12-18",
+    "prev": "29727bc354"
+   },
+   {
+    "version": "0e9fec237b",
+    "date": "2026-12-18",
+    "prev": "8f8ec50d73"
+   },
+   {
+    "version": "2346477b6d",
+    "date": "2026-12-18",
+    "prev": "0e9fec237b"
+   },
+   {
+    "version": "a366005f07",
+    "date": "2026-12-18",
+    "prev": "2346477b6d"
+   },
+   {
+    "version": "c4db520ab8",
+    "date": "2026-12-18",
+    "prev": "a366005f07"
+   },
+   {
+    "version": "e36be9acc3",
+    "date": "2026-12-18",
+    "prev": "c4db520ab8"
+   },
+   {
+    "version": "6fb0c0bddc",
+    "date": "2026-12-18",
+    "prev": "e36be9acc3"
+   },
+   {
+    "version": "79f55ecb0b",
+    "date": "2026-12-18",
+    "prev": "6fb0c0bddc"
+   },
+   {
+    "version": "d1102e5451",
+    "date": "2026-12-19",
+    "prev": "79f55ecb0b"
+   },
+   {
+    "version": "b8d56e1ebf",
+    "date": "2026-12-19",
+    "prev": "d1102e5451"
+   },
+   {
+    "version": "c851edcad9",
+    "date": "2026-12-19",
+    "prev": "b8d56e1ebf"
+   },
+   {
+    "version": "c3624b55a3",
+    "date": "2026-12-19",
+    "prev": "c851edcad9"
+   },
+   {
+    "version": "ec71384cd2",
+    "date": "2026-12-19",
+    "prev": "c3624b55a3"
+   },
+   {
+    "version": "e389e931cb",
+    "date": "2026-12-19",
+    "prev": "ec71384cd2"
+   },
+   {
+    "version": "1757a1e171",
+    "date": "2026-12-19",
+    "prev": "e389e931cb"
+   },
+   {
+    "version": "4d6cff26af",
+    "date": "2026-12-19",
+    "prev": "1757a1e171"
+   },
+   {
+    "version": "20f8a52361",
+    "date": "2026-12-19",
+    "prev": "4d6cff26af"
+   },
+   {
+    "version": "1039916706",
+    "date": "2026-12-19",
+    "prev": "20f8a52361"
+   },
+   {
+    "version": "18ae93a8b9",
+    "date": "2026-12-19",
+    "prev": "1039916706"
+   },
+   {
+    "version": "38f7d2e5a9",
+    "date": "2026-12-19",
+    "prev": "18ae93a8b9"
+   },
+   {
+    "version": "f306fb5448",
+    "date": "2026-12-19",
+    "prev": "38f7d2e5a9"
+   },
+   {
+    "version": "a69c363b40",
+    "date": "2026-12-19",
+    "prev": "f306fb5448"
+   },
+   {
+    "version": "fe19980906",
+    "date": "2026-12-19",
+    "prev": "a69c363b40"
+   },
+   {
+    "version": "1c38a0f255",
+    "date": "2026-12-19",
+    "prev": "fe19980906"
+   },
+   {
+    "version": "fcb3f94530",
+    "date": "2026-12-20",
+    "prev": "1c38a0f255"
+   },
+   {
+    "version": "4d4242c124",
+    "date": "2026-12-20",
+    "prev": "fcb3f94530"
+   },
+   {
+    "version": "f311dedecc",
+    "date": "2026-12-20",
+    "prev": "4d4242c124"
+   },
+   {
+    "version": "fecc8a0c24",
+    "date": "2026-12-20",
+    "prev": "f311dedecc"
+   },
+   {
+    "version": "0a9746724d",
+    "date": "2026-12-20",
+    "prev": "fecc8a0c24"
+   },
+   {
+    "version": "a1cb4fb451",
+    "date": "2026-12-20",
+    "prev": "0a9746724d"
+   },
+   {
+    "version": "5681b2e150",
+    "date": "2026-12-20",
+    "prev": "a1cb4fb451"
+   },
+   {
+    "version": "e3d1790425",
+    "date": "2026-12-20",
+    "prev": "5681b2e150"
+   },
+   {
+    "version": "a59b1bed31",
+    "date": "2026-12-20",
+    "prev": "e3d1790425"
+   },
+   {
+    "version": "e8804d9cc7",
+    "date": "2026-12-20",
+    "prev": "a59b1bed31"
+   },
+   {
+    "version": "89569dfea5",
+    "date": "2026-12-20",
+    "prev": "e8804d9cc7"
+   },
+   {
+    "version": "f776178ef3",
+    "date": "2026-12-20",
+    "prev": "89569dfea5"
+   },
+   {
+    "version": "f3e00acfe0",
+    "date": "2026-12-20",
+    "prev": "f776178ef3"
+   },
+   {
+    "version": "1e4f3b5b91",
+    "date": "2026-12-20",
+    "prev": "f3e00acfe0"
+   },
+   {
+    "version": "475efad3e0",
+    "date": "2026-12-20",
+    "prev": "1e4f3b5b91"
+   },
+   {
+    "version": "eb9014a74f",
+    "date": "2026-12-20",
+    "prev": "475efad3e0"
+   },
+   {
+    "version": "0799371ae6",
+    "date": "2026-12-20",
+    "prev": "eb9014a74f"
+   },
+   {
+    "version": "b64d7b6408",
+    "date": "2026-12-20",
+    "prev": "0799371ae6"
+   },
+   {
+    "version": "f38531c0a4",
+    "date": "2026-12-20",
+    "prev": "b64d7b6408"
+   },
+   {
+    "version": "fbd24c16d1",
+    "date": "2026-12-20",
+    "prev": "f38531c0a4"
+   },
+   {
+    "version": "6eb59cd0a4",
+    "date": "2026-12-20",
+    "prev": "fbd24c16d1"
+   },
+   {
+    "version": "7b3f8745ed",
+    "date": "2026-12-20",
+    "prev": "6eb59cd0a4"
+   },
+   {
+    "version": "ed4322737d",
+    "date": "2026-12-21",
+    "prev": "7b3f8745ed"
+   },
+   {
+    "version": "0568445b8c",
+    "date": "2026-12-21",
+    "prev": "ed4322737d"
+   },
+   {
+    "version": "77998a6148",
+    "date": "2026-12-21",
+    "prev": "0568445b8c"
+   },
+   {
+    "version": "ba3f9c7401",
+    "date": "2026-12-21",
+    "prev": "77998a6148"
+   },
+   {
+    "version": "2428b19fe0",
+    "date": "2026-12-21",
+    "prev": "ba3f9c7401"
+   },
+   {
+    "version": "9b3451813e",
+    "date": "2026-12-22",
+    "prev": "2428b19fe0"
+   },
+   {
+    "version": "e6d2438230",
+    "date": "2026-12-23",
+    "prev": "9b3451813e"
+   },
+   {
+    "version": "9ac5bdf1b1",
+    "date": "2026-12-23",
+    "prev": "e6d2438230"
+   },
+   {
+    "version": "3f26f13f70",
+    "date": "2026-12-23",
+    "prev": "9ac5bdf1b1"
+   },
+   {
+    "version": "7eaf133c9c",
+    "date": "2026-12-24",
+    "prev": "3f26f13f70"
+   },
+   {
+    "version": "cc2af4a628",
+    "date": "2026-12-24",
+    "prev": "7eaf133c9c"
+   },
+   {
+    "version": "05fabd136b",
+    "date": "2026-12-24",
+    "prev": "cc2af4a628"
+   },
+   {
+    "version": "37d6106d4d",
+    "date": "2026-12-24",
+    "prev": "05fabd136b"
+   },
+   {
+    "version": "fff45eebc0",
+    "date": "2026-12-24",
+    "prev": "37d6106d4d"
+   },
+   {
+    "version": "0a721ecee2",
+    "date": "2026-12-24",
+    "prev": "fff45eebc0"
+   },
+   {
+    "version": "a411e364c3",
+    "date": "2026-12-25",
+    "prev": "0a721ecee2"
+   },
+   {
+    "version": "a831f3913c",
+    "date": "2026-12-25",
+    "prev": "a411e364c3"
+   },
+   {
+    "version": "40daa7d493",
+    "date": "2026-12-25",
+    "prev": "a831f3913c"
+   },
+   {
+    "version": "99b667f454",
+    "date": "2026-12-25",
+    "prev": "40daa7d493"
+   },
+   {
+    "version": "9e1f26912d",
+    "date": "2026-12-25",
+    "prev": "99b667f454"
+   },
+   {
+    "version": "4dff1b31da",
+    "date": "2026-12-25",
+    "prev": "9e1f26912d"
+   },
+   {
+    "version": "99433def9f",
+    "date": "2026-12-25",
+    "prev": "4dff1b31da"
+   },
+   {
+    "version": "b838e1dfbc",
+    "date": "2026-12-25",
+    "prev": "99433def9f"
+   },
+   {
+    "version": "5f2b8d8f47",
+    "date": "2026-12-25",
+    "prev": "b838e1dfbc"
+   },
+   {
+    "version": "d848f3a252",
+    "date": "2026-12-25",
+    "prev": "5f2b8d8f47"
+   },
+   {
+    "version": "826d117507",
+    "date": "2026-12-25",
+    "prev": "d848f3a252"
+   },
+   {
+    "version": "dca59a2554",
+    "date": "2026-12-25",
+    "prev": "826d117507"
+   },
+   {
+    "version": "dab915df31",
+    "date": "2026-12-25",
+    "prev": "dca59a2554"
+   },
+   {
+    "version": "ef8eef09b8",
+    "date": "2026-12-25",
+    "prev": "dab915df31"
+   },
+   {
+    "version": "14f8c3a61c",
+    "date": "2026-12-25",
+    "prev": "ef8eef09b8"
+   },
+   {
+    "version": "c4c58fb2fc",
+    "date": "2026-12-25",
+    "prev": "14f8c3a61c"
+   },
+   {
+    "version": "6380bef095",
+    "date": "2026-12-25",
+    "prev": "c4c58fb2fc"
+   },
+   {
+    "version": "ee842aa4d6",
+    "date": "2026-12-25",
+    "prev": "6380bef095"
+   },
+   {
+    "version": "2336162994",
+    "date": "2026-12-25",
+    "prev": "ee842aa4d6"
+   },
+   {
+    "version": "6b6b8d8a0a",
+    "date": "2026-12-25",
+    "prev": "2336162994"
+   },
+   {
+    "version": "6a466cb666",
+    "date": "2026-12-25",
+    "prev": "6b6b8d8a0a"
+   },
+   {
+    "version": "785f51973e",
+    "date": "2026-12-25",
+    "prev": "6a466cb666"
+   },
+   {
+    "version": "6c178f1a4d",
+    "date": "2026-12-25",
+    "prev": "785f51973e"
+   },
+   {
+    "version": "4a010e1c52",
+    "date": "2026-12-25",
+    "prev": "6c178f1a4d"
+   },
+   {
+    "version": "a5eaf947c7",
+    "date": "2026-12-25",
+    "prev": "4a010e1c52"
+   },
+   {
+    "version": "dbe320d22e",
+    "date": "2026-12-25",
+    "prev": "a5eaf947c7"
+   },
+   {
+    "version": "bd44ba4aae",
+    "date": "2026-12-25",
+    "prev": "dbe320d22e"
+   },
+   {
+    "version": "7727a7e8be",
+    "date": "2026-12-25",
+    "prev": "bd44ba4aae"
+   },
+   {
+    "version": "99a1960db0",
+    "date": "2026-12-26",
+    "prev": "7727a7e8be"
+   },
+   {
+    "version": "5c4253507d",
+    "date": "2026-12-27",
+    "prev": "99a1960db0"
+   },
+   {
+    "version": "0a34090319",
+    "date": "2026-12-27",
+    "prev": "5c4253507d"
+   },
+   {
+    "version": "0b7cf0e69b",
+    "date": "2026-12-27",
+    "prev": "0a34090319"
+   },
+   {
+    "version": "0600d6712f",
+    "date": "2026-12-27",
+    "prev": "0b7cf0e69b"
+   },
+   {
+    "version": "815cea79b8",
+    "date": "2026-12-27",
+    "prev": "0600d6712f"
+   },
+   {
+    "version": "208b26b0f1",
+    "date": "2026-12-27",
+    "prev": "815cea79b8"
+   },
+   {
+    "version": "8b2aa2b936",
+    "date": "2026-12-27",
+    "prev": "208b26b0f1"
+   },
+   {
+    "version": "4f3412040e",
+    "date": "2026-12-27",
+    "prev": "8b2aa2b936"
+   },
+   {
+    "version": "73d43f391a",
+    "date": "2026-12-27",
+    "prev": "4f3412040e"
+   },
+   {
+    "version": "a0e90e69f4",
+    "date": "2026-12-27",
+    "prev": "73d43f391a"
+   },
+   {
+    "version": "207671afcf",
+    "date": "2026-12-27",
+    "prev": "a0e90e69f4"
+   },
+   {
+    "version": "7ebecc6b0b",
+    "date": "2026-12-27",
+    "prev": "207671afcf"
+   },
+   {
+    "version": "cc44da5dc4",
+    "date": "2026-12-27",
+    "prev": "7ebecc6b0b"
+   },
+   {
+    "version": "77c73a7454",
+    "date": "2026-12-27",
+    "prev": "cc44da5dc4"
+   },
+   {
+    "version": "c815e6d69d",
+    "date": "2026-12-27",
+    "prev": "77c73a7454"
+   },
+   {
+    "version": "045b3d776f",
+    "date": "2026-12-27",
+    "prev": "c815e6d69d"
+   },
+   {
+    "version": "047bdee595",
+    "date": "2026-12-27",
+    "prev": "045b3d776f"
+   },
+   {
+    "version": "99c76e6d5b",
+    "date": "2026-12-27",
+    "prev": "047bdee595"
+   },
+   {
+    "version": "e4b887f4ef",
+    "date": "2026-12-27",
+    "prev": "99c76e6d5b"
+   },
+   {
+    "version": "24eadce9b1",
+    "date": "2026-12-27",
+    "prev": "e4b887f4ef"
+   },
+   {
+    "version": "f71fd917de",
+    "date": "2026-12-27",
+    "prev": "24eadce9b1"
+   },
+   {
+    "version": "dadf6fb096",
+    "date": "2026-12-27",
+    "prev": "f71fd917de"
+   },
+   {
+    "version": "e0090a6599",
+    "date": "2026-12-27",
+    "prev": "dadf6fb096"
+   },
+   {
+    "version": "ba177ea735",
+    "date": "2026-12-27",
+    "prev": "e0090a6599"
+   },
+   {
+    "version": "7c2375ba68",
+    "date": "2026-12-27",
+    "prev": "ba177ea735"
+   },
+   {
+    "version": "289bc15439",
+    "date": "2026-12-27",
+    "prev": "7c2375ba68"
+   },
+   {
+    "version": "d3197ede54",
+    "date": "2026-12-27",
+    "prev": "289bc15439"
+   },
+   {
+    "version": "92a8adca69",
+    "date": "2026-12-27",
+    "prev": "d3197ede54"
+   },
+   {
+    "version": "d4aecd8119",
+    "date": "2026-12-28",
+    "prev": "92a8adca69"
+   },
+   {
+    "version": "571244b4ac",
+    "date": "2026-12-28",
+    "prev": "d4aecd8119"
+   },
+   {
+    "version": "a8955903ac",
+    "date": "2026-12-28",
+    "prev": "571244b4ac"
+   },
+   {
+    "version": "3142e54090",
+    "date": "2026-12-28",
+    "prev": "a8955903ac"
+   },
+   {
+    "version": "fade7fd56f",
+    "date": "2026-12-28",
+    "prev": "3142e54090"
+   },
+   {
+    "version": "3c71de3508",
+    "date": "2026-12-28",
+    "prev": "fade7fd56f"
+   },
+   {
+    "version": "3754a9da05",
+    "date": "2026-12-28",
+    "prev": "3c71de3508"
+   },
+   {
+    "version": "80ef7b7d66",
+    "date": "2026-12-28",
+    "prev": "3754a9da05"
+   },
+   {
+    "version": "6c35f5cff0",
+    "date": "2026-12-29",
+    "prev": "80ef7b7d66"
+   },
+   {
+    "version": "86bea07d11",
+    "date": "2026-12-29",
+    "prev": "6c35f5cff0"
+   },
+   {
+    "version": "bd95019d96",
+    "date": "2026-12-29",
+    "prev": "86bea07d11"
+   },
+   {
+    "version": "5125df85b6",
+    "date": "2026-12-29",
+    "prev": "bd95019d96"
+   },
+   {
+    "version": "5faf3f3983",
+    "date": "2026-12-29",
+    "prev": "5125df85b6"
+   },
+   {
+    "version": "b4c5d1e692",
+    "date": "2026-12-29",
+    "prev": "5faf3f3983"
+   },
+   {
+    "version": "57f523e26e",
+    "date": "2026-12-29",
+    "prev": "b4c5d1e692"
+   },
+   {
+    "version": "6cb86597c2",
+    "date": "2026-12-29",
+    "prev": "57f523e26e"
+   },
+   {
+    "version": "8f831e98fd",
+    "date": "2026-12-29",
+    "prev": "6cb86597c2"
+   },
+   {
+    "version": "182ef6671e",
+    "date": "2026-12-29",
+    "prev": "8f831e98fd"
+   },
+   {
+    "version": "4695b4b138",
+    "date": "2026-12-29",
+    "prev": "182ef6671e"
+   }
+  ],
+  "hub": [
+   {
+    "version": "555be6766f",
+    "date": "2026-11-28",
+    "prev": null
+   },
+   {
+    "version": "f4571501a2",
+    "date": "2026-11-28",
+    "prev": "555be6766f"
+   },
+   {
+    "version": "d7896edc8f",
+    "date": "2026-11-28",
+    "prev": "f4571501a2"
+   },
+   {
+    "version": "977c0a4ba1",
+    "date": "2026-11-28",
+    "prev": "d7896edc8f"
+   },
+   {
+    "version": "7fefb5af71",
+    "date": "2026-11-28",
+    "prev": "977c0a4ba1"
+   },
+   {
+    "version": "e1163400de",
+    "date": "2026-11-28",
+    "prev": "7fefb5af71"
+   },
+   {
+    "version": "60ca736974",
+    "date": "2026-11-28",
+    "prev": "e1163400de"
+   },
+   {
+    "version": "fbe65f361a",
+    "date": "2026-12-03",
+    "prev": "60ca736974"
+   },
+   {
+    "version": "9f3630152d",
+    "date": "2026-12-03",
+    "prev": "fbe65f361a"
+   },
+   {
+    "version": "6ba043f032",
+    "date": "2026-12-03",
+    "prev": "9f3630152d"
+   },
+   {
+    "version": "14b6e2b06a",
+    "date": "2026-12-03",
+    "prev": "6ba043f032"
+   },
+   {
+    "version": "f57701cda1",
+    "date": "2026-12-03",
+    "prev": "14b6e2b06a"
+   },
+   {
+    "version": "187c323436",
+    "date": "2026-12-03",
+    "prev": "f57701cda1"
+   },
+   {
+    "version": "2830e3cbe1",
+    "date": "2026-12-03",
+    "prev": "187c323436"
+   },
+   {
+    "version": "0ecfef5dfe",
+    "date": "2026-12-03",
+    "prev": "2830e3cbe1"
+   },
+   {
+    "version": "7e49ba5dbe",
+    "date": "2026-12-04",
+    "prev": "0ecfef5dfe"
+   },
+   {
+    "version": "3b9a42814d",
+    "date": "2026-12-04",
+    "prev": "7e49ba5dbe"
+   },
+   {
+    "version": "4e5f8f82b5",
+    "date": "2026-12-04",
+    "prev": "3b9a42814d"
+   },
+   {
+    "version": "ccc4f8d0fb",
+    "date": "2026-12-04",
+    "prev": "4e5f8f82b5"
+   },
+   {
+    "version": "45288ca25d",
+    "date": "2026-12-05",
+    "prev": "ccc4f8d0fb"
+   },
+   {
+    "version": "04d15f48d8",
+    "date": "2026-12-05",
+    "prev": "45288ca25d"
+   },
+   {
+    "version": "2eb8e465c5",
+    "date": "2026-12-05",
+    "prev": "04d15f48d8"
+   },
+   {
+    "version": "b368f8dd9a",
+    "date": "2026-12-05",
+    "prev": "2eb8e465c5"
+   },
+   {
+    "version": "a18f2d054d",
+    "date": "2026-12-05",
+    "prev": "b368f8dd9a"
+   },
+   {
+    "version": "15427d0948",
+    "date": "2026-12-05",
+    "prev": "a18f2d054d"
+   },
+   {
+    "version": "fd726f9f11",
+    "date": "2026-12-05",
+    "prev": "15427d0948"
+   },
+   {
+    "version": "853dc95696",
+    "date": "2026-12-05",
+    "prev": "fd726f9f11"
+   },
+   {
+    "version": "fed904b14a",
+    "date": "2026-12-05",
+    "prev": "853dc95696"
+   },
+   {
+    "version": "0effda3b6e",
+    "date": "2026-12-05",
+    "prev": "fed904b14a"
+   },
+   {
+    "version": "e3ef4b19b1",
+    "date": "2026-12-05",
+    "prev": "0effda3b6e"
+   },
+   {
+    "version": "4d52787dff",
+    "date": "2026-12-05",
+    "prev": "e3ef4b19b1"
+   },
+   {
+    "version": "c0ce7adee2",
+    "date": "2026-12-08",
+    "prev": "4d52787dff"
+   },
+   {
+    "version": "4e5f518330",
+    "date": "2026-12-08",
+    "prev": "c0ce7adee2"
+   },
+   {
+    "version": "d13e7456ee",
+    "date": "2026-12-09",
+    "prev": "4e5f518330"
+   },
+   {
+    "version": "4b658c3e81",
+    "date": "2026-12-09",
+    "prev": "d13e7456ee"
+   },
+   {
+    "version": "dd86c2a228",
+    "date": "2026-12-09",
+    "prev": "4b658c3e81"
+   },
+   {
+    "version": "cb55f1c9bd",
+    "date": "2026-12-09",
+    "prev": "dd86c2a228"
+   },
+   {
+    "version": "a745e8414b",
+    "date": "2026-12-09",
+    "prev": "cb55f1c9bd"
+   },
+   {
+    "version": "7cf827eac4",
+    "date": "2026-12-09",
+    "prev": "a745e8414b"
+   },
+   {
+    "version": "d84fde4ed0",
+    "date": "2026-12-09",
+    "prev": "7cf827eac4"
+   },
+   {
+    "version": "97fc2a750e",
+    "date": "2026-12-09",
+    "prev": "d84fde4ed0"
+   },
+   {
+    "version": "15d733cb19",
+    "date": "2026-12-09",
+    "prev": "97fc2a750e"
+   },
+   {
+    "version": "a69aefe092",
+    "date": "2026-12-10",
+    "prev": "15d733cb19"
+   },
+   {
+    "version": "e2323b3f95",
+    "date": "2026-12-11",
+    "prev": "a69aefe092"
+   },
+   {
+    "version": "eaf060e71f",
+    "date": "2026-12-11",
+    "prev": "e2323b3f95"
+   },
+   {
+    "version": "feba3a9c39",
+    "date": "2026-12-11",
+    "prev": "eaf060e71f"
+   },
+   {
+    "version": "0a7a911e7b",
+    "date": "2026-12-11",
+    "prev": "feba3a9c39"
+   },
+   {
+    "version": "cb3b360cf6",
+    "date": "2026-12-11",
+    "prev": "0a7a911e7b"
+   },
+   {
+    "version": "8c0c8fb3c1",
+    "date": "2026-12-11",
+    "prev": "cb3b360cf6"
+   },
+   {
+    "version": "10ca78b34f",
+    "date": "2026-12-11",
+    "prev": "8c0c8fb3c1"
+   },
+   {
+    "version": "9172216259",
+    "date": "2026-12-11",
+    "prev": "10ca78b34f"
+   },
+   {
+    "version": "65cf674fdd",
+    "date": "2026-12-11",
+    "prev": "9172216259"
+   },
+   {
+    "version": "cf685cb534",
+    "date": "2026-12-11",
+    "prev": "65cf674fdd"
+   },
+   {
+    "version": "7516a8b2e3",
+    "date": "2026-12-11",
+    "prev": "cf685cb534"
+   },
+   {
+    "version": "73039aa4b9",
+    "date": "2026-12-11",
+    "prev": "7516a8b2e3"
+   },
+   {
+    "version": "78a43023f0",
+    "date": "2026-12-12",
+    "prev": "73039aa4b9"
+   },
+   {
+    "version": "1f9a042485",
+    "date": "2026-12-12",
+    "prev": "78a43023f0"
+   },
+   {
+    "version": "61a73a2389",
+    "date": "2026-12-12",
+    "prev": "1f9a042485"
+   },
+   {
+    "version": "cc3d46dbd1",
+    "date": "2026-12-13",
+    "prev": "61a73a2389"
+   },
+   {
+    "version": "de1b1e0fd8",
+    "date": "2026-12-14",
+    "prev": "cc3d46dbd1"
+   },
+   {
+    "version": "edf827ec96",
+    "date": "2026-12-14",
+    "prev": "de1b1e0fd8"
+   },
+   {
+    "version": "ef9d0cb246",
+    "date": "2026-12-14",
+    "prev": "edf827ec96"
+   },
+   {
+    "version": "c1dcde2c6f",
+    "date": "2026-12-14",
+    "prev": "ef9d0cb246"
+   },
+   {
+    "version": "f6fda23bd8",
+    "date": "2026-12-14",
+    "prev": "c1dcde2c6f"
+   },
+   {
+    "version": "ec42fdc138",
+    "date": "2026-12-18",
+    "prev": "f6fda23bd8"
+   },
+   {
+    "version": "b86fbe1cfa",
+    "date": "2026-12-18",
+    "prev": "ec42fdc138"
+   },
+   {
+    "version": "10ddd9e260",
+    "date": "2026-12-18",
+    "prev": "b86fbe1cfa"
+   },
+   {
+    "version": "b5dd8ae85a",
+    "date": "2026-12-19",
+    "prev": "10ddd9e260"
+   },
+   {
+    "version": "7a01c99b2a",
+    "date": "2026-12-19",
+    "prev": "b5dd8ae85a"
+   },
+   {
+    "version": "c9aa79dab9",
+    "date": "2026-12-19",
+    "prev": "7a01c99b2a"
+   },
+   {
+    "version": "c1c244d759",
+    "date": "2026-12-19",
+    "prev": "c9aa79dab9"
+   },
+   {
+    "version": "05c32f28cc",
+    "date": "2026-12-19",
+    "prev": "c1c244d759"
+   },
+   {
+    "version": "b9097118d7",
+    "date": "2026-12-19",
+    "prev": "05c32f28cc"
+   },
+   {
+    "version": "538f564626",
+    "date": "2026-12-19",
+    "prev": "b9097118d7"
+   },
+   {
+    "version": "1fd36eb227",
+    "date": "2026-12-19",
+    "prev": "538f564626"
+   },
+   {
+    "version": "b931940689",
+    "date": "2026-12-19",
+    "prev": "1fd36eb227"
+   },
+   {
+    "version": "cb0e9f43ce",
+    "date": "2026-12-22",
+    "prev": "b931940689"
+   },
+   {
+    "version": "67dcfd52a7",
+    "date": "2026-12-23",
+    "prev": "cb0e9f43ce"
+   },
+   {
+    "version": "ed738d4882",
+    "date": "2026-12-24",
+    "prev": "67dcfd52a7"
+   },
+   {
+    "version": "be1578fc97",
+    "date": "2026-12-24",
+    "prev": "ed738d4882"
+   },
+   {
+    "version": "0c4182e257",
+    "date": "2026-12-24",
+    "prev": "be1578fc97"
+   },
+   {
+    "version": "1126c1779a",
+    "date": "2026-12-26",
+    "prev": "0c4182e257"
+   },
+   {
+    "version": "1fc961e63f",
+    "date": "2026-12-27",
+    "prev": "1126c1779a"
+   },
+   {
+    "version": "b4988dec10",
+    "date": "2026-12-27",
+    "prev": "1fc961e63f"
+   },
+   {
+    "version": "e5018c7eb5",
+    "date": "2026-12-27",
+    "prev": "b4988dec10"
+   },
+   {
+    "version": "1e74b9e0fa",
+    "date": "2026-12-27",
+    "prev": "e5018c7eb5"
+   },
+   {
+    "version": "cd407a3b5f",
+    "date": "2026-12-27",
+    "prev": "1e74b9e0fa"
+   },
+   {
+    "version": "a153ff0c34",
+    "date": "2026-12-27",
+    "prev": "cd407a3b5f"
+   },
+   {
+    "version": "ee1767c454",
+    "date": "2026-12-27",
+    "prev": "a153ff0c34"
+   },
+   {
+    "version": "302ffe8690",
+    "date": "2026-12-28",
+    "prev": "ee1767c454"
+   }
+  ],
+  "l3": [
+   {
+    "version": "0b5bd7612a",
+    "date": "2026-12-24",
+    "prev": null
+   },
+   {
+    "version": "19a61405dc",
+    "date": "2026-12-24",
+    "prev": "0b5bd7612a"
+   },
+   {
+    "version": "a8bf4fa245",
+    "date": "2026-12-24",
+    "prev": "19a61405dc"
+   },
+   {
+    "version": "29bdc5d82a",
+    "date": "2026-12-24",
+    "prev": "a8bf4fa245"
+   },
+   {
+    "version": "8ac7a530bd",
+    "date": "2026-12-24",
+    "prev": "29bdc5d82a"
+   },
+   {
+    "version": "eac0fa6c4c",
+    "date": "2026-12-24",
+    "prev": "8ac7a530bd"
+   },
+   {
+    "version": "14473ccd4b",
+    "date": "2026-12-24",
+    "prev": "eac0fa6c4c"
+   },
+   {
+    "version": "fce8de43c5",
+    "date": "2026-12-24",
+    "prev": "14473ccd4b"
+   },
+   {
+    "version": "016e474a6f",
+    "date": "2026-12-24",
+    "prev": "fce8de43c5"
+   },
+   {
+    "version": "8b288512a2",
+    "date": "2026-12-24",
+    "prev": "016e474a6f"
+   },
+   {
+    "version": "d204eaa6e3",
+    "date": "2026-12-24",
+    "prev": "8b288512a2"
+   },
+   {
+    "version": "470c6c30f5",
+    "date": "2026-12-25",
+    "prev": "d204eaa6e3"
+   },
+   {
+    "version": "d2e5c8be98",
+    "date": "2026-12-26",
+    "prev": "470c6c30f5"
+   },
+   {
+    "version": "c4eaacede2",
+    "date": "2026-12-27",
+    "prev": "d2e5c8be98"
+   },
+   {
+    "version": "177aab80c3",
+    "date": "2026-12-27",
+    "prev": "c4eaacede2"
+   },
+   {
+    "version": "d2634345fe",
+    "date": "2026-12-27",
+    "prev": "177aab80c3"
+   },
+   {
+    "version": "19fa840509",
+    "date": "2026-12-27",
+    "prev": "d2634345fe"
+   },
+   {
+    "version": "68cfb51c12",
+    "date": "2026-12-27",
+    "prev": "19fa840509"
+   },
+   {
+    "version": "b42384a7e0",
+    "date": "2026-12-27",
+    "prev": "68cfb51c12"
+   },
+   {
+    "version": "87085b4ac8",
+    "date": "2026-12-27",
+    "prev": "b42384a7e0"
+   },
+   {
+    "version": "8af4309db3",
+    "date": "2026-12-27",
+    "prev": "87085b4ac8"
+   },
+   {
+    "version": "e0d440ebbb",
+    "date": "2026-12-27",
+    "prev": "8af4309db3"
+   },
+   {
+    "version": "0d73d56e6e",
+    "date": "2026-12-28",
+    "prev": "e0d440ebbb"
+   }
+  ],
+  "notes": [
+   {
+    "version": "f617d134f8",
+    "date": "2026-12-19",
+    "prev": null
+   },
+   {
+    "version": "53bc48f0b3",
+    "date": "2026-12-19",
+    "prev": "f617d134f8"
+   },
+   {
+    "version": "b0ccbf7236",
+    "date": "2026-12-22",
+    "prev": "53bc48f0b3"
+   },
+   {
+    "version": "12760d9a9c",
+    "date": "2026-12-23",
+    "prev": "b0ccbf7236"
+   },
+   {
+    "version": "19193541ec",
+    "date": "2026-12-23",
+    "prev": "12760d9a9c"
+   },
+   {
+    "version": "d64e0e4c26",
+    "date": "2026-12-24",
+    "prev": "19193541ec"
+   },
+   {
+    "version": "4f3984670b",
+    "date": "2026-12-24",
+    "prev": "d64e0e4c26"
+   },
+   {
+    "version": "8c1d513201",
+    "date": "2026-12-24",
+    "prev": "4f3984670b"
+   },
+   {
+    "version": "9345a4da7d",
+    "date": "2026-12-26",
+    "prev": "8c1d513201"
+   },
+   {
+    "version": "48da8dfb52",
+    "date": "2026-12-27",
+    "prev": "9345a4da7d"
+   },
+   {
+    "version": "d82c10a259",
+    "date": "2026-12-27",
+    "prev": "48da8dfb52"
+   },
+   {
+    "version": "70f3c9f793",
+    "date": "2026-12-27",
+    "prev": "d82c10a259"
+   },
+   {
+    "version": "b178370ebf",
+    "date": "2026-12-27",
+    "prev": "70f3c9f793"
+   },
+   {
+    "version": "889123bfd1",
+    "date": "2026-12-27",
+    "prev": "b178370ebf"
+   },
+   {
+    "version": "da756ac3d6",
+    "date": "2026-12-27",
+    "prev": "889123bfd1"
+   },
+   {
+    "version": "fb10f8379f",
+    "date": "2026-12-27",
+    "prev": "da756ac3d6"
+   },
+   {
+    "version": "e84c96071e",
+    "date": "2026-12-28",
+    "prev": "fb10f8379f"
+   }
+  ],
+  "palace": [
+   {
+    "version": "b207b79b8d",
+    "date": "2026-11-28",
+    "prev": null
+   },
+   {
+    "version": "ebcae5896f",
+    "date": "2026-12-03",
+    "prev": "b207b79b8d"
+   },
+   {
+    "version": "de53ee7c0e",
+    "date": "2026-12-03",
+    "prev": "ebcae5896f"
+   },
+   {
+    "version": "e8a605f45d",
+    "date": "2026-12-03",
+    "prev": "de53ee7c0e"
+   },
+   {
+    "version": "124d892829",
+    "date": "2026-12-03",
+    "prev": "e8a605f45d"
+   },
+   {
+    "version": "d6e6902de4",
+    "date": "2026-12-03",
+    "prev": "124d892829"
+   },
+   {
+    "version": "b6a1d8ca73",
+    "date": "2026-12-03",
+    "prev": "d6e6902de4"
+   },
+   {
+    "version": "f16efc74b7",
+    "date": "2026-12-03",
+    "prev": "b6a1d8ca73"
+   },
+   {
+    "version": "26e0e42f00",
+    "date": "2026-12-04",
+    "prev": "f16efc74b7"
+   },
+   {
+    "version": "32d26246b0",
+    "date": "2026-12-04",
+    "prev": "26e0e42f00"
+   },
+   {
+    "version": "510e0380af",
+    "date": "2026-12-04",
+    "prev": "32d26246b0"
+   },
+   {
+    "version": "040f9f47d2",
+    "date": "2026-12-05",
+    "prev": "510e0380af"
+   },
+   {
+    "version": "a2bbece636",
+    "date": "2026-12-05",
+    "prev": "040f9f47d2"
+   },
+   {
+    "version": "225e196827",
+    "date": "2026-12-05",
+    "prev": "a2bbece636"
+   },
+   {
+    "version": "db27e8a8c9",
+    "date": "2026-12-05",
+    "prev": "225e196827"
+   },
+   {
+    "version": "b280f80b8f",
+    "date": "2026-12-05",
+    "prev": "db27e8a8c9"
+   },
+   {
+    "version": "ccd9c18444",
+    "date": "2026-12-05",
+    "prev": "b280f80b8f"
+   },
+   {
+    "version": "fda71986a3",
+    "date": "2026-12-05",
+    "prev": "ccd9c18444"
+   },
+   {
+    "version": "83b4baedde",
+    "date": "2026-12-05",
+    "prev": "fda71986a3"
+   },
+   {
+    "version": "651cf3db38",
+    "date": "2026-12-06",
+    "prev": "83b4baedde"
+   },
+   {
+    "version": "a3ba5a64bc",
+    "date": "2026-12-08",
+    "prev": "651cf3db38"
+   },
+   {
+    "version": "a23893401b",
+    "date": "2026-12-08",
+    "prev": "a3ba5a64bc"
+   },
+   {
+    "version": "8e962b3141",
+    "date": "2026-12-09",
+    "prev": "a23893401b"
+   },
+   {
+    "version": "c210cc613f",
+    "date": "2026-12-09",
+    "prev": "8e962b3141"
+   },
+   {
+    "version": "ea2570f65c",
+    "date": "2026-12-09",
+    "prev": "c210cc613f"
+   },
+   {
+    "version": "4f5d93d713",
+    "date": "2026-12-09",
+    "prev": "ea2570f65c"
+   },
+   {
+    "version": "720461c3cf",
+    "date": "2026-12-09",
+    "prev": "4f5d93d713"
+   },
+   {
+    "version": "9c5eb1550a",
+    "date": "2026-12-09",
+    "prev": "720461c3cf"
+   },
+   {
+    "version": "2ea1a427e1",
+    "date": "2026-12-09",
+    "prev": "9c5eb1550a"
+   },
+   {
+    "version": "a786e640b3",
+    "date": "2026-12-09",
+    "prev": "2ea1a427e1"
+   },
+   {
+    "version": "ded2b9e210",
+    "date": "2026-12-09",
+    "prev": "a786e640b3"
+   },
+   {
+    "version": "52d59ceeac",
+    "date": "2026-12-09",
+    "prev": "ded2b9e210"
+   },
+   {
+    "version": "5aae7be33a",
+    "date": "2026-12-09",
+    "prev": "52d59ceeac"
+   },
+   {
+    "version": "086a057d39",
+    "date": "2026-12-09",
+    "prev": "5aae7be33a"
+   },
+   {
+    "version": "c382450736",
+    "date": "2026-12-10",
+    "prev": "086a057d39"
+   },
+   {
+    "version": "018125605a",
+    "date": "2026-12-11",
+    "prev": "c382450736"
+   },
+   {
+    "version": "c9c85a4d07",
+    "date": "2026-12-11",
+    "prev": "018125605a"
+   },
+   {
+    "version": "d0e3b1a9df",
+    "date": "2026-12-11",
+    "prev": "c9c85a4d07"
+   },
+   {
+    "version": "f28121b0cf",
+    "date": "2026-12-11",
+    "prev": "d0e3b1a9df"
+   },
+   {
+    "version": "28ac2ec3d0",
+    "date": "2026-12-11",
+    "prev": "f28121b0cf"
+   },
+   {
+    "version": "5c39c18fb8",
+    "date": "2026-12-11",
+    "prev": "28ac2ec3d0"
+   },
+   {
+    "version": "a9f41fa7d5",
+    "date": "2026-12-12",
+    "prev": "5c39c18fb8"
+   },
+   {
+    "version": "f267a9f982",
+    "date": "2026-12-12",
+    "prev": "a9f41fa7d5"
+   },
+   {
+    "version": "dc9a87c2f4",
+    "date": "2026-12-12",
+    "prev": "f267a9f982"
+   },
+   {
+    "version": "550e8b00e3",
+    "date": "2026-12-13",
+    "prev": "dc9a87c2f4"
+   },
+   {
+    "version": "e0a430c8f0",
+    "date": "2026-12-13",
+    "prev": "550e8b00e3"
+   },
+   {
+    "version": "729c4b52fd",
+    "date": "2026-12-13",
+    "prev": "e0a430c8f0"
+   },
+   {
+    "version": "a17bb6dc90",
+    "date": "2026-12-13",
+    "prev": "729c4b52fd"
+   },
+   {
+    "version": "31fa9218af",
+    "date": "2026-12-14",
+    "prev": "a17bb6dc90"
+   },
+   {
+    "version": "7b55dedaff",
+    "date": "2026-12-14",
+    "prev": "31fa9218af"
+   },
+   {
+    "version": "1902be2bf4",
+    "date": "2026-12-14",
+    "prev": "7b55dedaff"
+   },
+   {
+    "version": "a114466d4e",
+    "date": "2026-12-14",
+    "prev": "1902be2bf4"
+   },
+   {
+    "version": "3e86881e68",
+    "date": "2026-12-14",
+    "prev": "a114466d4e"
+   },
+   {
+    "version": "d5d227c3ec",
+    "date": "2026-12-18",
+    "prev": "3e86881e68"
+   },
+   {
+    "version": "7d4322a46b",
+    "date": "2026-12-18",
+    "prev": "d5d227c3ec"
+   },
+   {
+    "version": "334f39c5f4",
+    "date": "2026-12-18",
+    "prev": "7d4322a46b"
+   },
+   {
+    "version": "3f6ebb22cb",
+    "date": "2026-12-18",
+    "prev": "334f39c5f4"
+   },
+   {
+    "version": "4ee346433d",
+    "date": "2026-12-19",
+    "prev": "3f6ebb22cb"
+   },
+   {
+    "version": "d9bd88251b",
+    "date": "2026-12-19",
+    "prev": "4ee346433d"
+   },
+   {
+    "version": "9f9acb396d",
+    "date": "2026-12-19",
+    "prev": "d9bd88251b"
+   },
+   {
+    "version": "f3cf39ccbf",
+    "date": "2026-12-19",
+    "prev": "9f9acb396d"
+   },
+   {
+    "version": "a8477188d8",
+    "date": "2026-12-19",
+    "prev": "f3cf39ccbf"
+   },
+   {
+    "version": "04a4fb68cc",
+    "date": "2026-12-19",
+    "prev": "a8477188d8"
+   },
+   {
+    "version": "242b6534b2",
+    "date": "2026-12-19",
+    "prev": "04a4fb68cc"
+   },
+   {
+    "version": "b5d357b1b1",
+    "date": "2026-12-19",
+    "prev": "242b6534b2"
+   },
+   {
+    "version": "26d0708fa5",
+    "date": "2026-12-19",
+    "prev": "b5d357b1b1"
+   },
+   {
+    "version": "5ca286f789",
+    "date": "2026-12-19",
+    "prev": "26d0708fa5"
+   },
+   {
+    "version": "feeb16a0b8",
+    "date": "2026-12-22",
+    "prev": "5ca286f789"
+   },
+   {
+    "version": "3e8ca3a931",
+    "date": "2026-12-23",
+    "prev": "feeb16a0b8"
+   },
+   {
+    "version": "f1206b7381",
+    "date": "2026-12-24",
+    "prev": "3e8ca3a931"
+   },
+   {
+    "version": "47eaabf8e5",
+    "date": "2026-12-24",
+    "prev": "f1206b7381"
+   },
+   {
+    "version": "249f198d30",
+    "date": "2026-12-24",
+    "prev": "47eaabf8e5"
+   },
+   {
+    "version": "f6985a941f",
+    "date": "2026-12-26",
+    "prev": "249f198d30"
+   },
+   {
+    "version": "3d65599b6e",
+    "date": "2026-12-27",
+    "prev": "f6985a941f"
+   },
+   {
+    "version": "18ba08e121",
+    "date": "2026-12-27",
+    "prev": "3d65599b6e"
+   },
+   {
+    "version": "372c498544",
+    "date": "2026-12-27",
+    "prev": "18ba08e121"
+   },
+   {
+    "version": "3051c098c4",
+    "date": "2026-12-27",
+    "prev": "372c498544"
+   },
+   {
+    "version": "2d571335b4",
+    "date": "2026-12-27",
+    "prev": "3051c098c4"
+   },
+   {
+    "version": "ba7051eb90",
+    "date": "2026-12-27",
+    "prev": "2d571335b4"
+   },
+   {
+    "version": "cd6a18bd30",
+    "date": "2026-12-27",
+    "prev": "ba7051eb90"
+   },
+   {
+    "version": "92319c5874",
+    "date": "2026-12-28",
+    "prev": "cd6a18bd30"
+   }
+  ],
+  "pose": [
+   {
+    "version": "1b3b2052b4",
+    "date": "2026-12-05",
+    "prev": null
+   },
+   {
+    "version": "b67f6bf079",
+    "date": "2026-12-05",
+    "prev": "1b3b2052b4"
+   },
+   {
+    "version": "194cea14f2",
+    "date": "2026-12-05",
+    "prev": "b67f6bf079"
+   },
+   {
+    "version": "116949b0e2",
+    "date": "2026-12-05",
+    "prev": "194cea14f2"
+   },
+   {
+    "version": "5290a8fb8a",
+    "date": "2026-12-05",
+    "prev": "116949b0e2"
+   },
+   {
+    "version": "a456594672",
+    "date": "2026-12-05",
+    "prev": "5290a8fb8a"
+   },
+   {
+    "version": "3c9d5ed071",
+    "date": "2026-12-05",
+    "prev": "a456594672"
+   },
+   {
+    "version": "16e32a5815",
+    "date": "2026-12-05",
+    "prev": "3c9d5ed071"
+   },
+   {
+    "version": "0d8c0fce66",
+    "date": "2026-12-05",
+    "prev": "16e32a5815"
+   },
+   {
+    "version": "ab90796b4b",
+    "date": "2026-12-05",
+    "prev": "0d8c0fce66"
+   },
+   {
+    "version": "a2a2d1a817",
+    "date": "2026-12-05",
+    "prev": "ab90796b4b"
+   },
+   {
+    "version": "b20bf215e5",
+    "date": "2026-12-05",
+    "prev": "a2a2d1a817"
+   },
+   {
+    "version": "fc40852166",
+    "date": "2026-12-05",
+    "prev": "b20bf215e5"
+   },
+   {
+    "version": "54f9705f18",
+    "date": "2026-12-05",
+    "prev": "fc40852166"
+   },
+   {
+    "version": "ea8c0b1d37",
+    "date": "2026-12-07",
+    "prev": "54f9705f18"
+   },
+   {
+    "version": "9388c3311e",
+    "date": "2026-12-07",
+    "prev": "ea8c0b1d37"
+   },
+   {
+    "version": "a79b6dda56",
+    "date": "2026-12-06",
+    "prev": "9388c3311e"
+   },
+   {
+    "version": "405559e64a",
+    "date": "2026-12-08",
+    "prev": "a79b6dda56"
+   },
+   {
+    "version": "dfa571d64b",
+    "date": "2026-12-08",
+    "prev": "405559e64a"
+   },
+   {
+    "version": "02db627c25",
+    "date": "2026-12-08",
+    "prev": "dfa571d64b"
+   },
+   {
+    "version": "cb2ed97d5d",
+    "date": "2026-12-09",
+    "prev": "02db627c25"
+   },
+   {
+    "version": "4265672d28",
+    "date": "2026-12-09",
+    "prev": "cb2ed97d5d"
+   },
+   {
+    "version": "f563feb46b",
+    "date": "2026-12-09",
+    "prev": "4265672d28"
+   },
+   {
+    "version": "98eea3ae87",
+    "date": "2026-12-09",
+    "prev": "f563feb46b"
+   },
+   {
+    "version": "d927087f46",
+    "date": "2026-12-09",
+    "prev": "98eea3ae87"
+   },
+   {
+    "version": "1222a7c280",
+    "date": "2026-12-09",
+    "prev": "d927087f46"
+   },
+   {
+    "version": "5daa36c6f7",
+    "date": "2026-12-09",
+    "prev": "1222a7c280"
+   },
+   {
+    "version": "867c311c15",
+    "date": "2026-12-09",
+    "prev": "5daa36c6f7"
+   },
+   {
+    "version": "f2f7918707",
+    "date": "2026-12-09",
+    "prev": "867c311c15"
+   },
+   {
+    "version": "e539cbee89",
+    "date": "2026-12-09",
+    "prev": "f2f7918707"
+   },
+   {
+    "version": "8a88dc37fb",
+    "date": "2026-12-09",
+    "prev": "e539cbee89"
+   },
+   {
+    "version": "fae83a091b",
+    "date": "2026-12-10",
+    "prev": "8a88dc37fb"
+   },
+   {
+    "version": "1cca9beca4",
+    "date": "2026-12-11",
+    "prev": "fae83a091b"
+   },
+   {
+    "version": "7779aff75b",
+    "date": "2026-12-11",
+    "prev": "1cca9beca4"
+   },
+   {
+    "version": "7ba58e2e95",
+    "date": "2026-12-11",
+    "prev": "7779aff75b"
+   },
+   {
+    "version": "b5f9239d37",
+    "date": "2026-12-11",
+    "prev": "7ba58e2e95"
+   },
+   {
+    "version": "23caa6f506",
+    "date": "2026-12-11",
+    "prev": "b5f9239d37"
+   },
+   {
+    "version": "6ac03329b8",
+    "date": "2026-12-11",
+    "prev": "23caa6f506"
+   },
+   {
+    "version": "1f890bb83a",
+    "date": "2026-12-11",
+    "prev": "6ac03329b8"
+   },
+   {
+    "version": "3e391365d8",
+    "date": "2026-12-11",
+    "prev": "1f890bb83a"
+   },
+   {
+    "version": "dc9941e85e",
+    "date": "2026-12-11",
+    "prev": "3e391365d8"
+   },
+   {
+    "version": "d129cad3e1",
+    "date": "2026-12-11",
+    "prev": "dc9941e85e"
+   },
+   {
+    "version": "9bf767a7e3",
+    "date": "2026-12-11",
+    "prev": "d129cad3e1"
+   },
+   {
+    "version": "4b3cec11da",
+    "date": "2026-12-11",
+    "prev": "9bf767a7e3"
+   },
+   {
+    "version": "a900aa3a58",
+    "date": "2026-12-11",
+    "prev": "4b3cec11da"
+   },
+   {
+    "version": "b5b7e73e5d",
+    "date": "2026-12-11",
+    "prev": "a900aa3a58"
+   },
+   {
+    "version": "66f7fc9fe6",
+    "date": "2026-12-11",
+    "prev": "b5b7e73e5d"
+   },
+   {
+    "version": "de93e5029b",
+    "date": "2026-12-11",
+    "prev": "66f7fc9fe6"
+   },
+   {
+    "version": "66b9e1ffac",
+    "date": "2026-12-11",
+    "prev": "de93e5029b"
+   },
+   {
+    "version": "1157b6af95",
+    "date": "2026-12-11",
+    "prev": "66b9e1ffac"
+   },
+   {
+    "version": "dec1da5112",
+    "date": "2026-12-11",
+    "prev": "1157b6af95"
+   },
+   {
+    "version": "fd2e41a4db",
+    "date": "2026-12-12",
+    "prev": "dec1da5112"
+   },
+   {
+    "version": "46dc9171cd",
+    "date": "2026-12-12",
+    "prev": "fd2e41a4db"
+   },
+   {
+    "version": "f4761032f6",
+    "date": "2026-12-12",
+    "prev": "46dc9171cd"
+   },
+   {
+    "version": "5562b615a3",
+    "date": "2026-12-13",
+    "prev": "f4761032f6"
+   },
+   {
+    "version": "9afbfc187d",
+    "date": "2026-12-14",
+    "prev": "5562b615a3"
+   },
+   {
+    "version": "f3055673e4",
+    "date": "2026-12-14",
+    "prev": "9afbfc187d"
+   },
+   {
+    "version": "b874dd7a56",
+    "date": "2026-12-14",
+    "prev": "f3055673e4"
+   },
+   {
+    "version": "eadcfa22cf",
+    "date": "2026-12-14",
+    "prev": "b874dd7a56"
+   },
+   {
+    "version": "1a1f0e37ce",
+    "date": "2026-12-14",
+    "prev": "eadcfa22cf"
+   },
+   {
+    "version": "e4cd2f6e1d",
+    "date": "2026-12-18",
+    "prev": "1a1f0e37ce"
+   },
+   {
+    "version": "bea452571d",
+    "date": "2026-12-18",
+    "prev": "e4cd2f6e1d"
+   },
+   {
+    "version": "4243577696",
+    "date": "2026-12-18",
+    "prev": "bea452571d"
+   },
+   {
+    "version": "0ce487c0a6",
+    "date": "2026-12-18",
+    "prev": "4243577696"
+   },
+   {
+    "version": "c33e1ae7e5",
+    "date": "2026-12-19",
+    "prev": "0ce487c0a6"
+   },
+   {
+    "version": "fb1244574e",
+    "date": "2026-12-19",
+    "prev": "c33e1ae7e5"
+   },
+   {
+    "version": "ad9abd2f72",
+    "date": "2026-12-19",
+    "prev": "fb1244574e"
+   },
+   {
+    "version": "cf9787079d",
+    "date": "2026-12-19",
+    "prev": "ad9abd2f72"
+   },
+   {
+    "version": "3ef97b8155",
+    "date": "2026-12-19",
+    "prev": "cf9787079d"
+   },
+   {
+    "version": "e6828fd4a7",
+    "date": "2026-12-19",
+    "prev": "3ef97b8155"
+   },
+   {
+    "version": "0c0eb3defa",
+    "date": "2026-12-19",
+    "prev": "e6828fd4a7"
+   },
+   {
+    "version": "f9dfbc4e24",
+    "date": "2026-12-19",
+    "prev": "0c0eb3defa"
+   },
+   {
+    "version": "ae3ff8ae40",
+    "date": "2026-12-19",
+    "prev": "f9dfbc4e24"
+   },
+   {
+    "version": "b92ef5e273",
+    "date": "2026-12-19",
+    "prev": "ae3ff8ae40"
+   },
+   {
+    "version": "cd24a2999b",
+    "date": "2026-12-20",
+    "prev": "b92ef5e273"
+   },
+   {
+    "version": "57156cbe36",
+    "date": "2026-12-20",
+    "prev": "cd24a2999b"
+   },
+   {
+    "version": "d045412111",
+    "date": "2026-12-22",
+    "prev": "57156cbe36"
+   },
+   {
+    "version": "521a5f1eba",
+    "date": "2026-12-23",
+    "prev": "d045412111"
+   },
+   {
+    "version": "d477157409",
+    "date": "2026-12-24",
+    "prev": "521a5f1eba"
+   },
+   {
+    "version": "b87759e124",
+    "date": "2026-12-24",
+    "prev": "d477157409"
+   },
+   {
+    "version": "8b357b38ba",
+    "date": "2026-12-24",
+    "prev": "b87759e124"
+   },
+   {
+    "version": "4a12be221a",
+    "date": "2026-12-24",
+    "prev": "8b357b38ba"
+   },
+   {
+    "version": "a0bb699384",
+    "date": "2026-12-24",
+    "prev": "4a12be221a"
+   },
+   {
+    "version": "81b372df76",
+    "date": "2026-12-24",
+    "prev": "a0bb699384"
+   },
+   {
+    "version": "e771a61931",
+    "date": "2026-12-24",
+    "prev": "81b372df76"
+   },
+   {
+    "version": "c4a564e8a3",
+    "date": "2026-12-24",
+    "prev": "e771a61931"
+   },
+   {
+    "version": "494cdf9104",
+    "date": "2026-12-24",
+    "prev": "c4a564e8a3"
+   },
+   {
+    "version": "3f4fe0a8d0",
+    "date": "2026-12-24",
+    "prev": "494cdf9104"
+   },
+   {
+    "version": "64a6e26bb7",
+    "date": "2026-12-24",
+    "prev": "3f4fe0a8d0"
+   },
+   {
+    "version": "d4539ff70d",
+    "date": "2026-12-25",
+    "prev": "64a6e26bb7"
+   },
+   {
+    "version": "30634b62f0",
+    "date": "2026-12-25",
+    "prev": "d4539ff70d"
+   },
+   {
+    "version": "af4ea852fd",
+    "date": "2026-12-25",
+    "prev": "30634b62f0"
+   },
+   {
+    "version": "e7524872de",
+    "date": "2026-12-26",
+    "prev": "af4ea852fd"
+   },
+   {
+    "version": "d8ba201cfd",
+    "date": "2026-12-27",
+    "prev": "e7524872de"
+   },
+   {
+    "version": "a5745a072f",
+    "date": "2026-12-27",
+    "prev": "d8ba201cfd"
+   },
+   {
+    "version": "2f557a68fe",
+    "date": "2026-12-27",
+    "prev": "a5745a072f"
+   },
+   {
+    "version": "a3a9a6944b",
+    "date": "2026-12-27",
+    "prev": "2f557a68fe"
+   },
+   {
+    "version": "d48e352f2f",
+    "date": "2026-12-27",
+    "prev": "a3a9a6944b"
+   },
+   {
+    "version": "55b6d2761d",
+    "date": "2026-12-27",
+    "prev": "d48e352f2f"
+   },
+   {
+    "version": "11613daf87",
+    "date": "2026-12-27",
+    "prev": "55b6d2761d"
+   },
+   {
+    "version": "d45f5e994c",
+    "date": "2026-12-27",
+    "prev": "11613daf87"
+   },
+   {
+    "version": "ea2401ab6a",
+    "date": "2026-12-27",
+    "prev": "d45f5e994c"
+   },
+   {
+    "version": "92d8d30ba9",
+    "date": "2026-12-27",
+    "prev": "ea2401ab6a"
+   },
+   {
+    "version": "3c8a3ef889",
+    "date": "2026-12-27",
+    "prev": "92d8d30ba9"
+   },
+   {
+    "version": "840ba67aff",
+    "date": "2026-12-27",
+    "prev": "3c8a3ef889"
+   },
+   {
+    "version": "d2805fdf02",
+    "date": "2026-12-28",
+    "prev": "840ba67aff"
+   },
+   {
+    "version": "7ece313340",
+    "date": "2026-12-28",
+    "prev": "d2805fdf02"
+   },
+   {
+    "version": "e58ebc53fd",
+    "date": "2026-12-28",
+    "prev": "7ece313340"
+   },
+   {
+    "version": "7abe817946",
+    "date": "2026-12-28",
+    "prev": "e58ebc53fd"
+   },
+   {
+    "version": "07eef07cae",
+    "date": "2026-12-28",
+    "prev": "7abe817946"
+   },
+   {
+    "version": "dc227a98ba",
+    "date": "2026-12-28",
+    "prev": "07eef07cae"
+   },
+   {
+    "version": "6e760ac250",
+    "date": "2026-12-28",
+    "prev": "dc227a98ba"
+   },
+   {
+    "version": "a62a894d61",
+    "date": "2026-12-28",
+    "prev": "6e760ac250"
+   },
+   {
+    "version": "fbcf29a2f0",
+    "date": "2026-12-28",
+    "prev": "a62a894d61"
+   },
+   {
+    "version": "ced8b9de52",
+    "date": "2026-12-28",
+    "prev": "fbcf29a2f0"
+   },
+   {
+    "version": "24e2162725",
+    "date": "2026-12-29",
+    "prev": "ced8b9de52"
+   }
+  ],
+  "pw": [
+   {
+    "version": "c2186c3e28",
+    "date": "2026-12-09",
+    "prev": null
+   },
+   {
+    "version": "a81d3da051",
+    "date": "2026-12-09",
+    "prev": "c2186c3e28"
+   },
+   {
+    "version": "00096d8e8c",
+    "date": "2026-12-09",
+    "prev": "a81d3da051"
+   },
+   {
+    "version": "cf66d45cc3",
+    "date": "2026-12-09",
+    "prev": "00096d8e8c"
+   },
+   {
+    "version": "c087eb5c3b",
+    "date": "2026-12-09",
+    "prev": "cf66d45cc3"
+   },
+   {
+    "version": "469b5269b8",
+    "date": "2026-12-09",
+    "prev": "c087eb5c3b"
+   },
+   {
+    "version": "d3b4d5f7bc",
+    "date": "2026-12-09",
+    "prev": "469b5269b8"
+   },
+   {
+    "version": "c0ae9f9d34",
+    "date": "2026-12-09",
+    "prev": "d3b4d5f7bc"
+   },
+   {
+    "version": "8f9ff3bffd",
+    "date": "2026-12-09",
+    "prev": "c0ae9f9d34"
+   },
+   {
+    "version": "9e0f88eaa3",
+    "date": "2026-12-09",
+    "prev": "8f9ff3bffd"
+   },
+   {
+    "version": "1d4dadbe32",
+    "date": "2026-12-09",
+    "prev": "9e0f88eaa3"
+   },
+   {
+    "version": "ec1391058e",
+    "date": "2026-12-10",
+    "prev": "1d4dadbe32"
+   },
+   {
+    "version": "edfe0736a1",
+    "date": "2026-12-11",
+    "prev": "ec1391058e"
+   },
+   {
+    "version": "55504ec784",
+    "date": "2026-12-11",
+    "prev": "edfe0736a1"
+   },
+   {
+    "version": "2a371f3aaa",
+    "date": "2026-12-11",
+    "prev": "55504ec784"
+   },
+   {
+    "version": "a2d4ffb917",
+    "date": "2026-12-11",
+    "prev": "2a371f3aaa"
+   },
+   {
+    "version": "7137f1cf9c",
+    "date": "2026-12-11",
+    "prev": "a2d4ffb917"
+   },
+   {
+    "version": "c0e095b663",
+    "date": "2026-12-11",
+    "prev": "7137f1cf9c"
+   },
+   {
+    "version": "274d4b67c6",
+    "date": "2026-12-11",
+    "prev": "c0e095b663"
+   },
+   {
+    "version": "82f0d53d80",
+    "date": "2026-12-11",
+    "prev": "274d4b67c6"
+   },
+   {
+    "version": "2696adf8af",
+    "date": "2026-12-11",
+    "prev": "82f0d53d80"
+   },
+   {
+    "version": "e1adf28f6e",
+    "date": "2026-12-11",
+    "prev": "2696adf8af"
+   },
+   {
+    "version": "b2d28a0021",
+    "date": "2026-12-11",
+    "prev": "e1adf28f6e"
+   },
+   {
+    "version": "18d32a121b",
+    "date": "2026-12-11",
+    "prev": "b2d28a0021"
+   },
+   {
+    "version": "9b70971eaf",
+    "date": "2026-12-11",
+    "prev": "18d32a121b"
+   },
+   {
+    "version": "3f7f2f990f",
+    "date": "2026-12-12",
+    "prev": "9b70971eaf"
+   },
+   {
+    "version": "1c0e909c02",
+    "date": "2026-12-12",
+    "prev": "3f7f2f990f"
+   },
+   {
+    "version": "60246a598f",
+    "date": "2026-12-12",
+    "prev": "1c0e909c02"
+   },
+   {
+    "version": "63e2815cc3",
+    "date": "2026-12-13",
+    "prev": "60246a598f"
+   },
+   {
+    "version": "f6854b984b",
+    "date": "2026-12-14",
+    "prev": "63e2815cc3"
+   },
+   {
+    "version": "c85d0ab3bb",
+    "date": "2026-12-14",
+    "prev": "f6854b984b"
+   },
+   {
+    "version": "609b7d65be",
+    "date": "2026-12-14",
+    "prev": "c85d0ab3bb"
+   },
+   {
+    "version": "90119716e3",
+    "date": "2026-12-14",
+    "prev": "609b7d65be"
+   },
+   {
+    "version": "cd8ddf5a67",
+    "date": "2026-12-14",
+    "prev": "90119716e3"
+   },
+   {
+    "version": "ae6fcfa77e",
+    "date": "2026-12-18",
+    "prev": "cd8ddf5a67"
+   },
+   {
+    "version": "0d6c21b32c",
+    "date": "2026-12-18",
+    "prev": "ae6fcfa77e"
+   },
+   {
+    "version": "a9078f1240",
+    "date": "2026-12-18",
+    "prev": "0d6c21b32c"
+   },
+   {
+    "version": "65d721d3c5",
+    "date": "2026-12-18",
+    "prev": "a9078f1240"
+   },
+   {
+    "version": "bc2d1b2451",
+    "date": "2026-12-18",
+    "prev": "65d721d3c5"
+   },
+   {
+    "version": "1db0fa7a01",
+    "date": "2026-12-19",
+    "prev": "bc2d1b2451"
+   },
+   {
+    "version": "099ad49790",
+    "date": "2026-12-19",
+    "prev": "1db0fa7a01"
+   },
+   {
+    "version": "0f0e004c45",
+    "date": "2026-12-19",
+    "prev": "099ad49790"
+   },
+   {
+    "version": "c1ae974804",
+    "date": "2026-12-19",
+    "prev": "0f0e004c45"
+   },
+   {
+    "version": "dc4855da2f",
+    "date": "2026-12-19",
+    "prev": "c1ae974804"
+   },
+   {
+    "version": "a16c60db62",
+    "date": "2026-12-19",
+    "prev": "dc4855da2f"
+   },
+   {
+    "version": "9185a9b891",
+    "date": "2026-12-19",
+    "prev": "a16c60db62"
+   },
+   {
+    "version": "4efae14371",
+    "date": "2026-12-19",
+    "prev": "9185a9b891"
+   },
+   {
+    "version": "5e6ce9f105",
+    "date": "2026-12-19",
+    "prev": "4efae14371"
+   },
+   {
+    "version": "e3f4f7edb4",
+    "date": "2026-12-19",
+    "prev": "5e6ce9f105"
+   },
+   {
+    "version": "8d6e5c4b89",
+    "date": "2026-12-19",
+    "prev": "e3f4f7edb4"
+   },
+   {
+    "version": "a872fd3aab",
+    "date": "2026-12-19",
+    "prev": "8d6e5c4b89"
+   },
+   {
+    "version": "c834d7333f",
+    "date": "2026-12-19",
+    "prev": "a872fd3aab"
+   },
+   {
+    "version": "9527f4f678",
+    "date": "2026-12-19",
+    "prev": "c834d7333f"
+   },
+   {
+    "version": "6a48b4c04d",
+    "date": "2026-12-22",
+    "prev": "9527f4f678"
+   },
+   {
+    "version": "bd67ac6435",
+    "date": "2026-12-23",
+    "prev": "6a48b4c04d"
+   },
+   {
+    "version": "b9731895dd",
+    "date": "2026-12-23",
+    "prev": "bd67ac6435"
+   },
+   {
+    "version": "4bddc138bb",
+    "date": "2026-12-23",
+    "prev": "b9731895dd"
+   },
+   {
+    "version": "a1267ea6fb",
+    "date": "2026-12-23",
+    "prev": "4bddc138bb"
+   },
+   {
+    "version": "6fcaab3073",
+    "date": "2026-12-23",
+    "prev": "a1267ea6fb"
+   },
+   {
+    "version": "b5238573c4",
+    "date": "2026-12-24",
+    "prev": "6fcaab3073"
+   },
+   {
+    "version": "0b31d354d5",
+    "date": "2026-12-24",
+    "prev": "b5238573c4"
+   },
+   {
+    "version": "6d7a63aafa",
+    "date": "2026-12-24",
+    "prev": "0b31d354d5"
+   },
+   {
+    "version": "c14eaf048f",
+    "date": "2026-12-24",
+    "prev": "6d7a63aafa"
+   },
+   {
+    "version": "62e601cb28",
+    "date": "2026-12-24",
+    "prev": "c14eaf048f"
+   },
+   {
+    "version": "c8e8a50bab",
+    "date": "2026-12-24",
+    "prev": "62e601cb28"
+   },
+   {
+    "version": "c346ab3c1f",
+    "date": "2026-12-24",
+    "prev": "c8e8a50bab"
+   },
+   {
+    "version": "27c8374471",
+    "date": "2026-12-25",
+    "prev": "c346ab3c1f"
+   },
+   {
+    "version": "f5a594acc1",
+    "date": "2026-12-25",
+    "prev": "27c8374471"
+   },
+   {
+    "version": "da1da5360c",
+    "date": "2026-12-26",
+    "prev": "f5a594acc1"
+   },
+   {
+    "version": "d0b5b7bc7d",
+    "date": "2026-12-27",
+    "prev": "da1da5360c"
+   },
+   {
+    "version": "ae9ebd0dca",
+    "date": "2026-12-27",
+    "prev": "d0b5b7bc7d"
+   },
+   {
+    "version": "b9d07f319f",
+    "date": "2026-12-27",
+    "prev": "ae9ebd0dca"
+   },
+   {
+    "version": "99ef86440f",
+    "date": "2026-12-27",
+    "prev": "b9d07f319f"
+   },
+   {
+    "version": "0eb40d4d0d",
+    "date": "2026-12-27",
+    "prev": "99ef86440f"
+   },
+   {
+    "version": "ff6fbc5008",
+    "date": "2026-12-27",
+    "prev": "0eb40d4d0d"
+   },
+   {
+    "version": "4677b1ab75",
+    "date": "2026-12-27",
+    "prev": "ff6fbc5008"
+   },
+   {
+    "version": "f478571e82",
+    "date": "2026-12-27",
+    "prev": "4677b1ab75"
+   },
+   {
+    "version": "aadf6cfd04",
+    "date": "2026-12-27",
+    "prev": "f478571e82"
+   },
+   {
+    "version": "079067db77",
+    "date": "2026-12-27",
+    "prev": "aadf6cfd04"
+   },
+   {
+    "version": "e23178c90d",
+    "date": "2026-12-27",
+    "prev": "079067db77"
+   },
+   {
+    "version": "08c4c86b6e",
+    "date": "2026-12-27",
+    "prev": "e23178c90d"
+   },
+   {
+    "version": "a6669658c6",
+    "date": "2026-12-28",
+    "prev": "08c4c86b6e"
+   },
+   {
+    "version": "8014dc9cc0",
+    "date": "2026-12-29",
+    "prev": "a6669658c6"
+   },
+   {
+    "version": "f46d02c8db",
+    "date": "2026-12-29",
+    "prev": "8014dc9cc0"
+   },
+   {
+    "version": "b9f4e7c901",
+    "date": "2026-12-29",
+    "prev": "f46d02c8db"
+   }
+  ],
+  "shortcuts": [
+   {
+    "version": "d323e43a7e",
+    "date": "2026-11-06",
+    "prev": null
+   },
+   {
+    "version": "c3bfac58fb",
+    "date": "2026-11-06",
+    "prev": "d323e43a7e"
+   },
+   {
+    "version": "c423c3991f",
+    "date": "2026-11-06",
+    "prev": "c3bfac58fb"
+   },
+   {
+    "version": "a5fc4ff958",
+    "date": "2026-11-07",
+    "prev": "c423c3991f"
+   },
+   {
+    "version": "bd6d09f01a",
+    "date": "2026-11-07",
+    "prev": "a5fc4ff958"
+   },
+   {
+    "version": "bd2f0bd3c8",
+    "date": "2026-11-07",
+    "prev": "bd6d09f01a"
+   },
+   {
+    "version": "29cebaf856",
+    "date": "2026-11-07",
+    "prev": "bd2f0bd3c8"
+   },
+   {
+    "version": "1ab19e0dbe",
+    "date": "2026-11-07",
+    "prev": "29cebaf856"
+   },
+   {
+    "version": "3ea62f0164",
+    "date": "2026-11-07",
+    "prev": "1ab19e0dbe"
+   },
+   {
+    "version": "8c8756e401",
+    "date": "2026-11-07",
+    "prev": "3ea62f0164"
+   },
+   {
+    "version": "00a469710a",
+    "date": "2026-11-07",
+    "prev": "8c8756e401"
+   },
+   {
+    "version": "01ae222af1",
+    "date": "2026-11-07",
+    "prev": "00a469710a"
+   },
+   {
+    "version": "d68c2f0e6f",
+    "date": "2026-11-07",
+    "prev": "01ae222af1"
+   },
+   {
+    "version": "bfd5b899ea",
+    "date": "2026-11-07",
+    "prev": "d68c2f0e6f"
+   },
+   {
+    "version": "3791d13056",
+    "date": "2026-11-07",
+    "prev": "bfd5b899ea"
+   },
+   {
+    "version": "2a840d9428",
+    "date": "2026-11-07",
+    "prev": "3791d13056"
+   },
+   {
+    "version": "181a68876b",
+    "date": "2026-11-07",
+    "prev": "2a840d9428"
+   },
+   {
+    "version": "4336cf64d7",
+    "date": "2026-11-07",
+    "prev": "181a68876b"
+   },
+   {
+    "version": "544e30341e",
+    "date": "2026-11-07",
+    "prev": "4336cf64d7"
+   },
+   {
+    "version": "e114b7531d",
+    "date": "2026-11-07",
+    "prev": "544e30341e"
+   },
+   {
+    "version": "acaf7d3fdc",
+    "date": "2026-11-10",
+    "prev": "e114b7531d"
+   },
+   {
+    "version": "9e5cb10810",
+    "date": "2026-11-10",
+    "prev": "acaf7d3fdc"
+   },
+   {
+    "version": "81c2513275",
+    "date": "2026-11-11",
+    "prev": "9e5cb10810"
+   },
+   {
+    "version": "9ecd7e4a80",
+    "date": "2026-11-11",
+    "prev": "81c2513275"
+   },
+   {
+    "version": "086a1807f4",
+    "date": "2026-11-11",
+    "prev": "9ecd7e4a80"
+   },
+   {
+    "version": "19e0a63b67",
+    "date": "2026-11-11",
+    "prev": "086a1807f4"
+   },
+   {
+    "version": "bf99026907",
+    "date": "2026-11-11",
+    "prev": "19e0a63b67"
+   },
+   {
+    "version": "96b8fb330f",
+    "date": "2026-11-12",
+    "prev": "bf99026907"
+   },
+   {
+    "version": "17675d0acd",
+    "date": "2026-11-12",
+    "prev": "96b8fb330f"
+   },
+   {
+    "version": "bab04af069",
+    "date": "2026-11-16",
+    "prev": "17675d0acd"
+   },
+   {
+    "version": "e34cc5defa",
+    "date": "2026-11-18",
+    "prev": "bab04af069"
+   },
+   {
+    "version": "e0ce74d09f",
+    "date": "2026-11-18",
+    "prev": "e34cc5defa"
+   },
+   {
+    "version": "d1a3a6189d",
+    "date": "2026-11-18",
+    "prev": "e0ce74d09f"
+   },
+   {
+    "version": "1b1c74584b",
+    "date": "2026-11-18",
+    "prev": "d1a3a6189d"
+   },
+   {
+    "version": "a6a37c9fa3",
+    "date": "2026-11-18",
+    "prev": "1b1c74584b"
+   },
+   {
+    "version": "8b3b9789c9",
+    "date": "2026-11-18",
+    "prev": "a6a37c9fa3"
+   },
+   {
+    "version": "7f3a6bd062",
+    "date": "2026-11-18",
+    "prev": "8b3b9789c9"
+   },
+   {
+    "version": "0d0b4a22c8",
+    "date": "2026-11-18",
+    "prev": "7f3a6bd062"
+   },
+   {
+    "version": "610bd446f4",
+    "date": "2026-11-18",
+    "prev": "0d0b4a22c8"
+   },
+   {
+    "version": "4441d409fc",
+    "date": "2026-11-18",
+    "prev": "610bd446f4"
+   },
+   {
+    "version": "c76a41a2ec",
+    "date": "2026-11-18",
+    "prev": "4441d409fc"
+   },
+   {
+    "version": "9b45d30e86",
+    "date": "2026-11-18",
+    "prev": "c76a41a2ec"
+   },
+   {
+    "version": "f6451bcc13",
+    "date": "2026-11-18",
+    "prev": "9b45d30e86"
+   },
+   {
+    "version": "a15ba99619",
+    "date": "2026-11-18",
+    "prev": "f6451bcc13"
+   },
+   {
+    "version": "aebef4f898",
+    "date": "2026-11-18",
+    "prev": "a15ba99619"
+   },
+   {
+    "version": "d986b531eb",
+    "date": "2026-11-18",
+    "prev": "aebef4f898"
+   },
+   {
+    "version": "675bacfd97",
+    "date": "2026-11-19",
+    "prev": "d986b531eb"
+   },
+   {
+    "version": "3dc1575aeb",
+    "date": "2026-11-24",
+    "prev": "675bacfd97"
+   },
+   {
+    "version": "2e0645144d",
+    "date": "2026-11-24",
+    "prev": "3dc1575aeb"
+   },
+   {
+    "version": "d15e4d7045",
+    "date": "2026-11-24",
+    "prev": "2e0645144d"
+   },
+   {
+    "version": "87b01c4a75",
+    "date": "2026-11-24",
+    "prev": "d15e4d7045"
+   },
+   {
+    "version": "d0eaf14572",
+    "date": "2026-11-24",
+    "prev": "87b01c4a75"
+   },
+   {
+    "version": "d3d47ec847",
+    "date": "2026-11-24",
+    "prev": "d0eaf14572"
+   },
+   {
+    "version": "5e223bde0b",
+    "date": "2026-11-24",
+    "prev": "d3d47ec847"
+   },
+   {
+    "version": "48074a1b58",
+    "date": "2026-11-28",
+    "prev": "5e223bde0b"
+   },
+   {
+    "version": "1bb3f0d428",
+    "date": "2026-11-28",
+    "prev": "48074a1b58"
+   },
+   {
+    "version": "cd178839ee",
+    "date": "2026-11-28",
+    "prev": "1bb3f0d428"
+   },
+   {
+    "version": "2f95fc6411",
+    "date": "2026-11-28",
+    "prev": "cd178839ee"
+   },
+   {
+    "version": "57945a8d87",
+    "date": "2026-11-28",
+    "prev": "2f95fc6411"
+   },
+   {
+    "version": "9463bdadd8",
+    "date": "2026-11-28",
+    "prev": "57945a8d87"
+   },
+   {
+    "version": "ff1a1411ca",
+    "date": "2026-11-28",
+    "prev": "9463bdadd8"
+   },
+   {
+    "version": "4780acaaba",
+    "date": "2026-11-28",
+    "prev": "ff1a1411ca"
+   },
+   {
+    "version": "0725f56865",
+    "date": "2026-11-28",
+    "prev": "4780acaaba"
+   },
+   {
+    "version": "a5a9020eb9",
+    "date": "2026-11-28",
+    "prev": "0725f56865"
+   },
+   {
+    "version": "86fe65c1c5",
+    "date": "2026-12-03",
+    "prev": "a5a9020eb9"
+   },
+   {
+    "version": "41e60f9b6e",
+    "date": "2026-12-03",
+    "prev": "86fe65c1c5"
+   },
+   {
+    "version": "0f8c7c5155",
+    "date": "2026-12-03",
+    "prev": "41e60f9b6e"
+   },
+   {
+    "version": "f5fbe56012",
+    "date": "2026-12-03",
+    "prev": "0f8c7c5155"
+   },
+   {
+    "version": "c753b4bdb9",
+    "date": "2026-12-03",
+    "prev": "f5fbe56012"
+   },
+   {
+    "version": "ab53d3b7cb",
+    "date": "2026-12-03",
+    "prev": "c753b4bdb9"
+   },
+   {
+    "version": "10d6ff72cf",
+    "date": "2026-12-03",
+    "prev": "ab53d3b7cb"
+   },
+   {
+    "version": "3715e1e57e",
+    "date": "2026-12-03",
+    "prev": "10d6ff72cf"
+   },
+   {
+    "version": "9ef033c6a1",
+    "date": "2026-12-03",
+    "prev": "3715e1e57e"
+   },
+   {
+    "version": "6d5eacff4f",
+    "date": "2026-12-03",
+    "prev": "9ef033c6a1"
+   },
+   {
+    "version": "fe70b7f073",
+    "date": "2026-12-03",
+    "prev": "6d5eacff4f"
+   },
+   {
+    "version": "089c423781",
+    "date": "2026-12-03",
+    "prev": "fe70b7f073"
+   },
+   {
+    "version": "81d287e0fe",
+    "date": "2026-12-03",
+    "prev": "089c423781"
+   },
+   {
+    "version": "67e18e8602",
+    "date": "2026-12-03",
+    "prev": "81d287e0fe"
+   },
+   {
+    "version": "c126e492c4",
+    "date": "2026-12-03",
+    "prev": "67e18e8602"
+   },
+   {
+    "version": "39a39fa2eb",
+    "date": "2026-12-03",
+    "prev": "c126e492c4"
+   },
+   {
+    "version": "6195d00df2",
+    "date": "2026-12-04",
+    "prev": "39a39fa2eb"
+   },
+   {
+    "version": "12b4f65a00",
+    "date": "2026-12-04",
+    "prev": "6195d00df2"
+   },
+   {
+    "version": "d97ed85573",
+    "date": "2026-12-04",
+    "prev": "12b4f65a00"
+   },
+   {
+    "version": "dcb7440173",
+    "date": "2026-12-05",
+    "prev": "d97ed85573"
+   },
+   {
+    "version": "4f2fbc254f",
+    "date": "2026-12-05",
+    "prev": "dcb7440173"
+   },
+   {
+    "version": "f133b24ee1",
+    "date": "2026-12-05",
+    "prev": "4f2fbc254f"
+   },
+   {
+    "version": "255549ce57",
+    "date": "2026-12-05",
+    "prev": "f133b24ee1"
+   },
+   {
+    "version": "b73c0c7512",
+    "date": "2026-12-05",
+    "prev": "255549ce57"
+   },
+   {
+    "version": "d209e03369",
+    "date": "2026-12-05",
+    "prev": "b73c0c7512"
+   },
+   {
+    "version": "9a99836e95",
+    "date": "2026-12-05",
+    "prev": "d209e03369"
+   },
+   {
+    "version": "5fdb87854a",
+    "date": "2026-12-08",
+    "prev": "9a99836e95"
+   },
+   {
+    "version": "4f9282332b",
+    "date": "2026-12-08",
+    "prev": "5fdb87854a"
+   },
+   {
+    "version": "c63450b537",
+    "date": "2026-12-09",
+    "prev": "4f9282332b"
+   },
+   {
+    "version": "27cc549a3f",
+    "date": "2026-12-09",
+    "prev": "c63450b537"
+   },
+   {
+    "version": "3077a298c8",
+    "date": "2026-12-09",
+    "prev": "27cc549a3f"
+   },
+   {
+    "version": "968170a853",
+    "date": "2026-12-09",
+    "prev": "3077a298c8"
+   },
+   {
+    "version": "77b59c9d9e",
+    "date": "2026-12-09",
+    "prev": "968170a853"
+   },
+   {
+    "version": "0012f4f677",
+    "date": "2026-12-09",
+    "prev": "77b59c9d9e"
+   },
+   {
+    "version": "80218e37bd",
+    "date": "2026-12-09",
+    "prev": "0012f4f677"
+   },
+   {
+    "version": "3d893d74fb",
+    "date": "2026-12-09",
+    "prev": "80218e37bd"
+   },
+   {
+    "version": "39a38e95a6",
+    "date": "2026-12-09",
+    "prev": "3d893d74fb"
+   },
+   {
+    "version": "cabeb380ef",
+    "date": "2026-12-10",
+    "prev": "39a38e95a6"
+   },
+   {
+    "version": "9ea6bfb4ff",
+    "date": "2026-12-11",
+    "prev": "cabeb380ef"
+   },
+   {
+    "version": "64293cfb72",
+    "date": "2026-12-11",
+    "prev": "9ea6bfb4ff"
+   },
+   {
+    "version": "d847f10731",
+    "date": "2026-12-11",
+    "prev": "64293cfb72"
+   },
+   {
+    "version": "7bb6d12156",
+    "date": "2026-12-11",
+    "prev": "d847f10731"
+   },
+   {
+    "version": "52f9b02785",
+    "date": "2026-12-11",
+    "prev": "7bb6d12156"
+   },
+   {
+    "version": "5831fe5ba7",
+    "date": "2026-12-11",
+    "prev": "52f9b02785"
+   },
+   {
+    "version": "aa708c7470",
+    "date": "2026-12-11",
+    "prev": "5831fe5ba7"
+   },
+   {
+    "version": "d4f9fbafc7",
+    "date": "2026-12-11",
+    "prev": "aa708c7470"
+   },
+   {
+    "version": "622ab93428",
+    "date": "2026-12-11",
+    "prev": "d4f9fbafc7"
+   },
+   {
+    "version": "fc339e7beb",
+    "date": "2026-12-11",
+    "prev": "622ab93428"
+   },
+   {
+    "version": "72bec73a32",
+    "date": "2026-12-11",
+    "prev": "fc339e7beb"
+   },
+   {
+    "version": "798f5bd747",
+    "date": "2026-12-12",
+    "prev": "72bec73a32"
+   },
+   {
+    "version": "26addc0042",
+    "date": "2026-12-12",
+    "prev": "798f5bd747"
+   },
+   {
+    "version": "99dfdf7ace",
+    "date": "2026-12-12",
+    "prev": "26addc0042"
+   },
+   {
+    "version": "d1a5926ea2",
+    "date": "2026-12-13",
+    "prev": "99dfdf7ace"
+   },
+   {
+    "version": "d5c2e226fe",
+    "date": "2026-12-14",
+    "prev": "d1a5926ea2"
+   },
+   {
+    "version": "29c952be1d",
+    "date": "2026-12-14",
+    "prev": "d5c2e226fe"
+   },
+   {
+    "version": "3e620c8813",
+    "date": "2026-12-14",
+    "prev": "29c952be1d"
+   },
+   {
+    "version": "5fa0b0ec99",
+    "date": "2026-12-14",
+    "prev": "3e620c8813"
+   },
+   {
+    "version": "c350cda130",
+    "date": "2026-12-14",
+    "prev": "5fa0b0ec99"
+   },
+   {
+    "version": "7e29890c25",
+    "date": "2026-12-18",
+    "prev": "c350cda130"
+   },
+   {
+    "version": "f00bfc2f2c",
+    "date": "2026-12-18",
+    "prev": "7e29890c25"
+   },
+   {
+    "version": "b10cc22f80",
+    "date": "2026-12-18",
+    "prev": "f00bfc2f2c"
+   },
+   {
+    "version": "12f6276af7",
+    "date": "2026-12-19",
+    "prev": "b10cc22f80"
+   },
+   {
+    "version": "59fe7956cf",
+    "date": "2026-12-19",
+    "prev": "12f6276af7"
+   },
+   {
+    "version": "b1d980e103",
+    "date": "2026-12-19",
+    "prev": "59fe7956cf"
+   },
+   {
+    "version": "c3a75ec008",
+    "date": "2026-12-19",
+    "prev": "b1d980e103"
+   },
+   {
+    "version": "69fd3070fc",
+    "date": "2026-12-19",
+    "prev": "c3a75ec008"
+   },
+   {
+    "version": "6827a370e4",
+    "date": "2026-12-19",
+    "prev": "69fd3070fc"
+   },
+   {
+    "version": "883c603108",
+    "date": "2026-12-19",
+    "prev": "6827a370e4"
+   },
+   {
+    "version": "4697aea874",
+    "date": "2026-12-22",
+    "prev": "883c603108"
+   },
+   {
+    "version": "f38e5ee8ea",
+    "date": "2026-12-23",
+    "prev": "4697aea874"
+   },
+   {
+    "version": "880781079e",
+    "date": "2026-12-24",
+    "prev": "f38e5ee8ea"
+   },
+   {
+    "version": "e0be9672ef",
+    "date": "2026-12-24",
+    "prev": "880781079e"
+   },
+   {
+    "version": "79c6723593",
+    "date": "2026-12-24",
+    "prev": "e0be9672ef"
+   },
+   {
+    "version": "596a3008eb",
+    "date": "2026-12-26",
+    "prev": "79c6723593"
+   },
+   {
+    "version": "04a8770081",
+    "date": "2026-12-27",
+    "prev": "596a3008eb"
+   },
+   {
+    "version": "5de3b16b38",
+    "date": "2026-12-27",
+    "prev": "04a8770081"
+   },
+   {
+    "version": "47f8bfc00a",
+    "date": "2026-12-27",
+    "prev": "5de3b16b38"
+   },
+   {
+    "version": "b4ac87d6b2",
+    "date": "2026-12-27",
+    "prev": "47f8bfc00a"
+   },
+   {
+    "version": "9455999895",
+    "date": "2026-12-27",
+    "prev": "b4ac87d6b2"
+   },
+   {
+    "version": "c0501b08ae",
+    "date": "2026-12-27",
+    "prev": "9455999895"
+   },
+   {
+    "version": "034b186a94",
+    "date": "2026-12-27",
+    "prev": "c0501b08ae"
+   },
+   {
+    "version": "a345d8424a",
+    "date": "2026-12-28",
+    "prev": "034b186a94"
+   }
+  ],
+  "vocab": [
+   {
+    "version": "3c682c2ffb",
+    "date": "2026-11-06",
+    "prev": null
+   },
+   {
+    "version": "3da77aacfb",
+    "date": "2026-11-06",
+    "prev": "3c682c2ffb"
+   },
+   {
+    "version": "6823110d93",
+    "date": "2026-11-06",
+    "prev": "3da77aacfb"
+   },
+   {
+    "version": "946270addc",
+    "date": "2026-11-06",
+    "prev": "6823110d93"
+   },
+   {
+    "version": "111520e05c",
+    "date": "2026-11-07",
+    "prev": "946270addc"
+   },
+   {
+    "version": "cd416d9bd9",
+    "date": "2026-11-07",
+    "prev": "111520e05c"
+   },
+   {
+    "version": "5e7eef1ee5",
+    "date": "2026-11-07",
+    "prev": "cd416d9bd9"
+   },
+   {
+    "version": "caee068c3d",
+    "date": "2026-11-07",
+    "prev": "5e7eef1ee5"
+   },
+   {
+    "version": "8689932557",
+    "date": "2026-11-07",
+    "prev": "caee068c3d"
+   },
+   {
+    "version": "d6a39d74a6",
+    "date": "2026-11-07",
+    "prev": "8689932557"
+   },
+   {
+    "version": "a9f63881f6",
+    "date": "2026-11-11",
+    "prev": "d6a39d74a6"
+   },
+   {
+    "version": "815a99a12e",
+    "date": "2026-11-12",
+    "prev": "a9f63881f6"
+   },
+   {
+    "version": "b141ab29c0",
+    "date": "2026-11-12",
+    "prev": "815a99a12e"
+   },
+   {
+    "version": "edcf3021bb",
+    "date": "2026-11-12",
+    "prev": "b141ab29c0"
+   },
+   {
+    "version": "634abd324c",
+    "date": "2026-11-12",
+    "prev": "edcf3021bb"
+   },
+   {
+    "version": "1f6d6484bc",
+    "date": "2026-11-13",
+    "prev": "634abd324c"
+   },
+   {
+    "version": "93c4cf7381",
+    "date": "2026-11-13",
+    "prev": "1f6d6484bc"
+   },
+   {
+    "version": "bef116f838",
+    "date": "2026-11-13",
+    "prev": "93c4cf7381"
+   },
+   {
+    "version": "a782093bd8",
+    "date": "2026-11-13",
+    "prev": "bef116f838"
+   },
+   {
+    "version": "6516f12196",
+    "date": "2026-11-16",
+    "prev": "a782093bd8"
+   },
+   {
+    "version": "1d068320c7",
+    "date": "2026-11-18",
+    "prev": "6516f12196"
+   },
+   {
+    "version": "b7ab753c49",
+    "date": "2026-11-18",
+    "prev": "1d068320c7"
+   },
+   {
+    "version": "5bd58e5ea2",
+    "date": "2026-11-18",
+    "prev": "b7ab753c49"
+   },
+   {
+    "version": "254d725890",
+    "date": "2026-11-18",
+    "prev": "5bd58e5ea2"
+   },
+   {
+    "version": "05bebd946b",
+    "date": "2026-11-18",
+    "prev": "254d725890"
+   },
+   {
+    "version": "61a1baa80a",
+    "date": "2026-11-18",
+    "prev": "05bebd946b"
+   },
+   {
+    "version": "6f33f75a57",
+    "date": "2026-11-18",
+    "prev": "61a1baa80a"
+   },
+   {
+    "version": "c39eec20fa",
+    "date": "2026-11-18",
+    "prev": "6f33f75a57"
+   },
+   {
+    "version": "28569fc3b1",
+    "date": "2026-11-18",
+    "prev": "c39eec20fa"
+   },
+   {
+    "version": "58c8eed8bd",
+    "date": "2026-11-18",
+    "prev": "28569fc3b1"
+   },
+   {
+    "version": "fa355e2d62",
+    "date": "2026-11-18",
+    "prev": "58c8eed8bd"
+   },
+   {
+    "version": "39783db3f0",
+    "date": "2026-11-18",
+    "prev": "fa355e2d62"
+   },
+   {
+    "version": "d4cc7b859e",
+    "date": "2026-11-18",
+    "prev": "39783db3f0"
+   },
+   {
+    "version": "c47e49335f",
+    "date": "2026-11-18",
+    "prev": "d4cc7b859e"
+   },
+   {
+    "version": "47668ef772",
+    "date": "2026-11-18",
+    "prev": "c47e49335f"
+   },
+   {
+    "version": "7289a499b3",
+    "date": "2026-11-18",
+    "prev": "47668ef772"
+   },
+   {
+    "version": "b27550d33d",
+    "date": "2026-11-19",
+    "prev": "7289a499b3"
+   },
+   {
+    "version": "63b1c06656",
+    "date": "2026-11-23",
+    "prev": "b27550d33d"
+   },
+   {
+    "version": "b495e7a8de",
+    "date": "2026-11-24",
+    "prev": "63b1c06656"
+   },
+   {
+    "version": "145cf89642",
+    "date": "2026-11-24",
+    "prev": "b495e7a8de"
+   },
+   {
+    "version": "44eb5f7117",
+    "date": "2026-11-24",
+    "prev": "145cf89642"
+   },
+   {
+    "version": "dd3154c61c",
+    "date": "2026-11-24",
+    "prev": "44eb5f7117"
+   },
+   {
+    "version": "55a3e7fb57",
+    "date": "2026-11-24",
+    "prev": "dd3154c61c"
+   },
+   {
+    "version": "2fa127ac2d",
+    "date": "2026-11-24",
+    "prev": "55a3e7fb57"
+   },
+   {
+    "version": "b5cfeb35db",
+    "date": "2026-11-24",
+    "prev": "2fa127ac2d"
+   },
+   {
+    "version": "0aadc06e4d",
+    "date": "2026-11-24",
+    "prev": "b5cfeb35db"
+   },
+   {
+    "version": "e2a692b1a1",
+    "date": "2026-11-24",
+    "prev": "0aadc06e4d"
+   },
+   {
+    "version": "8c8ee0d88c",
+    "date": "2026-11-25",
+    "prev": "e2a692b1a1"
+   },
+   {
+    "version": "b8556cc14d",
+    "date": "2026-11-25",
+    "prev": "8c8ee0d88c"
+   },
+   {
+    "version": "67165058fd",
+    "date": "2026-11-25",
+    "prev": "b8556cc14d"
+   },
+   {
+    "version": "d6784fa77a",
+    "date": "2026-11-25",
+    "prev": "67165058fd"
+   },
+   {
+    "version": "0020d238ed",
+    "date": "2026-11-26",
+    "prev": "d6784fa77a"
+   },
+   {
+    "version": "4fb7cd7bf5",
+    "date": "2026-11-26",
+    "prev": "0020d238ed"
+   },
+   {
+    "version": "4f93a4ebed",
+    "date": "2026-11-28",
+    "prev": "4fb7cd7bf5"
+   },
+   {
+    "version": "e5f5a6270d",
+    "date": "2026-11-28",
+    "prev": "4f93a4ebed"
+   },
+   {
+    "version": "5d9fd02777",
+    "date": "2026-11-28",
+    "prev": "e5f5a6270d"
+   },
+   {
+    "version": "f1563af0e5",
+    "date": "2026-11-28",
+    "prev": "5d9fd02777"
+   },
+   {
+    "version": "d90038bac2",
+    "date": "2026-11-28",
+    "prev": "f1563af0e5"
+   },
+   {
+    "version": "a73474d448",
+    "date": "2026-11-28",
+    "prev": "d90038bac2"
+   },
+   {
+    "version": "4ee2eab6db",
+    "date": "2026-11-28",
+    "prev": "a73474d448"
+   },
+   {
+    "version": "ffcf95f25e",
+    "date": "2026-11-28",
+    "prev": "4ee2eab6db"
+   },
+   {
+    "version": "ec160f144b",
+    "date": "2026-11-28",
+    "prev": "ffcf95f25e"
+   },
+   {
+    "version": "3ba53dc5d9",
+    "date": "2026-11-28",
+    "prev": "ec160f144b"
+   },
+   {
+    "version": "68715a3ffe",
+    "date": "2026-11-28",
+    "prev": "3ba53dc5d9"
+   },
+   {
+    "version": "633fe7e329",
+    "date": "2026-11-28",
+    "prev": "68715a3ffe"
+   },
+   {
+    "version": "d4fb43ef85",
+    "date": "2026-11-28",
+    "prev": "633fe7e329"
+   },
+   {
+    "version": "cf6494b3f2",
+    "date": "2026-11-28",
+    "prev": "d4fb43ef85"
+   },
+   {
+    "version": "ad67ec6fd3",
+    "date": "2026-11-28",
+    "prev": "cf6494b3f2"
+   },
+   {
+    "version": "65f2f0ce0f",
+    "date": "2026-11-28",
+    "prev": "ad67ec6fd3"
+   },
+   {
+    "version": "a5a6047780",
+    "date": "2026-11-28",
+    "prev": "65f2f0ce0f"
+   },
+   {
+    "version": "2ee1b8948e",
+    "date": "2026-12-03",
+    "prev": "a5a6047780"
+   },
+   {
+    "version": "54fb124c76",
+    "date": "2026-12-03",
+    "prev": "2ee1b8948e"
+   },
+   {
+    "version": "3b28c02df9",
+    "date": "2026-12-03",
+    "prev": "54fb124c76"
+   },
+   {
+    "version": "7f87e381fb",
+    "date": "2026-12-03",
+    "prev": "3b28c02df9"
+   },
+   {
+    "version": "4848dd35ce",
+    "date": "2026-12-03",
+    "prev": "7f87e381fb"
+   },
+   {
+    "version": "e57d84863e",
+    "date": "2026-12-03",
+    "prev": "4848dd35ce"
+   },
+   {
+    "version": "a246776ff1",
+    "date": "2026-12-04",
+    "prev": "e57d84863e"
+   },
+   {
+    "version": "fd7d910954",
+    "date": "2026-12-04",
+    "prev": "a246776ff1"
+   },
+   {
+    "version": "f4381ce519",
+    "date": "2026-12-04",
+    "prev": "fd7d910954"
+   },
+   {
+    "version": "dff765faa7",
+    "date": "2026-12-05",
+    "prev": "f4381ce519"
+   },
+   {
+    "version": "61e76f5ae5",
+    "date": "2026-12-05",
+    "prev": "dff765faa7"
+   },
+   {
+    "version": "73f149973d",
+    "date": "2026-12-05",
+    "prev": "61e76f5ae5"
+   },
+   {
+    "version": "9d3751fedb",
+    "date": "2026-12-05",
+    "prev": "73f149973d"
+   },
+   {
+    "version": "e455cda79e",
+    "date": "2026-12-05",
+    "prev": "9d3751fedb"
+   },
+   {
+    "version": "d7dc0ac873",
+    "date": "2026-12-05",
+    "prev": "e455cda79e"
+   },
+   {
+    "version": "a905151883",
+    "date": "2026-12-05",
+    "prev": "d7dc0ac873"
+   },
+   {
+    "version": "9a646f3827",
+    "date": "2026-12-05",
+    "prev": "a905151883"
+   },
+   {
+    "version": "f704585cc5",
+    "date": "2026-12-06",
+    "prev": "9a646f3827"
+   },
+   {
+    "version": "be100a9422",
+    "date": "2026-12-06",
+    "prev": "f704585cc5"
+   },
+   {
+    "version": "78da648366",
+    "date": "2026-12-07",
+    "prev": "be100a9422"
+   },
+   {
+    "version": "50a67adb08",
+    "date": "2026-12-07",
+    "prev": "78da648366"
+   },
+   {
+    "version": "d9f1e6ec05",
+    "date": "2026-12-06",
+    "prev": "50a67adb08"
+   },
+   {
+    "version": "e466986812",
+    "date": "2026-12-08",
+    "prev": "d9f1e6ec05"
+   },
+   {
+    "version": "0f5c03be4a",
+    "date": "2026-12-08",
+    "prev": "e466986812"
+   },
+   {
+    "version": "e444408cb3",
+    "date": "2026-12-09",
+    "prev": "0f5c03be4a"
+   },
+   {
+    "version": "4cac40d374",
+    "date": "2026-12-09",
+    "prev": "e444408cb3"
+   },
+   {
+    "version": "acd642bddf",
+    "date": "2026-12-09",
+    "prev": "4cac40d374"
+   },
+   {
+    "version": "57e01d860e",
+    "date": "2026-12-09",
+    "prev": "acd642bddf"
+   },
+   {
+    "version": "4ef4147076",
+    "date": "2026-12-09",
+    "prev": "57e01d860e"
+   },
+   {
+    "version": "4f2d33f050",
+    "date": "2026-12-09",
+    "prev": "4ef4147076"
+   },
+   {
+    "version": "da31bda703",
+    "date": "2026-12-09",
+    "prev": "4f2d33f050"
+   },
+   {
+    "version": "ab31e1e2c2",
+    "date": "2026-12-09",
+    "prev": "da31bda703"
+   },
+   {
+    "version": "1087581865",
+    "date": "2026-12-09",
+    "prev": "ab31e1e2c2"
+   },
+   {
+    "version": "4cc5eacae0",
+    "date": "2026-12-10",
+    "prev": "1087581865"
+   },
+   {
+    "version": "0da46fb2fc",
+    "date": "2026-12-11",
+    "prev": "4cc5eacae0"
+   },
+   {
+    "version": "201686c6c5",
+    "date": "2026-12-11",
+    "prev": "0da46fb2fc"
+   },
+   {
+    "version": "7a31bcf394",
+    "date": "2026-12-11",
+    "prev": "201686c6c5"
+   },
+   {
+    "version": "ae02168412",
+    "date": "2026-12-11",
+    "prev": "7a31bcf394"
+   },
+   {
+    "version": "2c6130d277",
+    "date": "2026-12-11",
+    "prev": "ae02168412"
+   },
+   {
+    "version": "7e3ca70f06",
+    "date": "2026-12-11",
+    "prev": "2c6130d277"
+   },
+   {
+    "version": "4efe498f96",
+    "date": "2026-12-12",
+    "prev": "7e3ca70f06"
+   },
+   {
+    "version": "5ecfbc2477",
+    "date": "2026-12-12",
+    "prev": "4efe498f96"
+   },
+   {
+    "version": "bc96198240",
+    "date": "2026-12-12",
+    "prev": "5ecfbc2477"
+   },
+   {
+    "version": "77cd036185",
+    "date": "2026-12-12",
+    "prev": "bc96198240"
+   },
+   {
+    "version": "9d6490d923",
+    "date": "2026-12-13",
+    "prev": "77cd036185"
+   },
+   {
+    "version": "c211047777",
+    "date": "2026-12-13",
+    "prev": "9d6490d923"
+   },
+   {
+    "version": "ba6fcd07e0",
+    "date": "2026-12-13",
+    "prev": "c211047777"
+   },
+   {
+    "version": "52f57366fe",
+    "date": "2026-12-14",
+    "prev": "ba6fcd07e0"
+   },
+   {
+    "version": "aecceec6aa",
+    "date": "2026-12-14",
+    "prev": "52f57366fe"
+   },
+   {
+    "version": "57d200a406",
+    "date": "2026-12-14",
+    "prev": "aecceec6aa"
+   },
+   {
+    "version": "9fe9e3c1a0",
+    "date": "2026-12-14",
+    "prev": "57d200a406"
+   },
+   {
+    "version": "c009ef95b3",
+    "date": "2026-12-14",
+    "prev": "9fe9e3c1a0"
+   },
+   {
+    "version": "c73dd2626d",
+    "date": "2026-12-18",
+    "prev": "c009ef95b3"
+   },
+   {
+    "version": "6d376ee8c3",
+    "date": "2026-12-18",
+    "prev": "c73dd2626d"
+   },
+   {
+    "version": "98d8b295af",
+    "date": "2026-12-18",
+    "prev": "6d376ee8c3"
+   },
+   {
+    "version": "e7cdc96857",
+    "date": "2026-12-18",
+    "prev": "98d8b295af"
+   },
+   {
+    "version": "c5fd898554",
+    "date": "2026-12-18",
+    "prev": "e7cdc96857"
+   },
+   {
+    "version": "fd8f7f5e59",
+    "date": "2026-12-18",
+    "prev": "c5fd898554"
+   },
+   {
+    "version": "829bcdebec",
+    "date": "2026-12-19",
+    "prev": "fd8f7f5e59"
+   },
+   {
+    "version": "39f7217388",
+    "date": "2026-12-19",
+    "prev": "829bcdebec"
+   },
+   {
+    "version": "2a38686344",
+    "date": "2026-12-19",
+    "prev": "39f7217388"
+   },
+   {
+    "version": "68ec201212",
+    "date": "2026-12-19",
+    "prev": "2a38686344"
+   },
+   {
+    "version": "a086793f3b",
+    "date": "2026-12-19",
+    "prev": "68ec201212"
+   },
+   {
+    "version": "2fb0eb9173",
+    "date": "2026-12-19",
+    "prev": "a086793f3b"
+   },
+   {
+    "version": "e6e513e0e7",
+    "date": "2026-12-19",
+    "prev": "2fb0eb9173"
+   },
+   {
+    "version": "3fcabbdc17",
+    "date": "2026-12-19",
+    "prev": "e6e513e0e7"
+   },
+   {
+    "version": "726d63f09b",
+    "date": "2026-12-19",
+    "prev": "3fcabbdc17"
+   },
+   {
+    "version": "c6c47513f7",
+    "date": "2026-12-20",
+    "prev": "726d63f09b"
+   },
+   {
+    "version": "57430a12f6",
+    "date": "2026-12-20",
+    "prev": "c6c47513f7"
+   },
+   {
+    "version": "20ea7d7070",
+    "date": "2026-12-20",
+    "prev": "57430a12f6"
+   },
+   {
+    "version": "c4bd2c75e9",
+    "date": "2026-12-20",
+    "prev": "20ea7d7070"
+   },
+   {
+    "version": "a7626478fa",
+    "date": "2026-12-20",
+    "prev": "c4bd2c75e9"
+   },
+   {
+    "version": "51ad7d715c",
+    "date": "2026-12-21",
+    "prev": "a7626478fa"
+   },
+   {
+    "version": "d4b37fc3fa",
+    "date": "2026-12-22",
+    "prev": "51ad7d715c"
+   },
+   {
+    "version": "a99dea63b9",
+    "date": "2026-12-23",
+    "prev": "d4b37fc3fa"
+   },
+   {
+    "version": "383c21f45e",
+    "date": "2026-12-24",
+    "prev": "a99dea63b9"
+   },
+   {
+    "version": "641b459f2b",
+    "date": "2026-12-24",
+    "prev": "383c21f45e"
+   },
+   {
+    "version": "4beefd7f2b",
+    "date": "2026-12-24",
+    "prev": "641b459f2b"
+   },
+   {
+    "version": "ddcabcd7d8",
+    "date": "2026-12-25",
+    "prev": "4beefd7f2b"
+   },
+   {
+    "version": "c2e74a578d",
+    "date": "2026-12-26",
+    "prev": "ddcabcd7d8"
+   },
+   {
+    "version": "5d40a3cf83",
+    "date": "2026-12-27",
+    "prev": "c2e74a578d"
+   },
+   {
+    "version": "c588a09f69",
+    "date": "2026-12-27",
+    "prev": "5d40a3cf83"
+   },
+   {
+    "version": "6f7e84009d",
+    "date": "2026-12-27",
+    "prev": "c588a09f69"
+   },
+   {
+    "version": "e6935a2857",
+    "date": "2026-12-27",
+    "prev": "6f7e84009d"
+   },
+   {
+    "version": "c969036b82",
+    "date": "2026-12-27",
+    "prev": "e6935a2857"
+   },
+   {
+    "version": "03de83a629",
+    "date": "2026-12-27",
+    "prev": "c969036b82"
+   },
+   {
+    "version": "8491709dce",
+    "date": "2026-12-27",
+    "prev": "03de83a629"
+   },
+   {
+    "version": "35bd450445",
+    "date": "2026-12-28",
+    "prev": "8491709dce"
+   }
+  ],
+  "vocal": [
+   {
+    "version": "dddd799c94",
+    "date": "2026-12-19",
+    "prev": null
+   },
+   {
+    "version": "a5fc2d83d6",
+    "date": "2026-12-19",
+    "prev": "dddd799c94"
+   },
+   {
+    "version": "b6c9671fcb",
+    "date": "2026-12-19",
+    "prev": "a5fc2d83d6"
+   },
+   {
+    "version": "2dfc7519f3",
+    "date": "2026-12-19",
+    "prev": "b6c9671fcb"
+   },
+   {
+    "version": "c5a54e608f",
+    "date": "2026-12-19",
+    "prev": "2dfc7519f3"
+   },
+   {
+    "version": "efd887b82e",
+    "date": "2026-12-19",
+    "prev": "c5a54e608f"
+   },
+   {
+    "version": "39e44c0fb7",
+    "date": "2026-12-19",
+    "prev": "efd887b82e"
+   },
+   {
+    "version": "c58b043c4e",
+    "date": "2026-12-19",
+    "prev": "39e44c0fb7"
+   },
+   {
+    "version": "8e4fe87a1b",
+    "date": "2026-12-20",
+    "prev": "c58b043c4e"
+   },
+   {
+    "version": "a1f816a731",
+    "date": "2026-12-20",
+    "prev": "8e4fe87a1b"
+   },
+   {
+    "version": "9c02bf025d",
+    "date": "2026-12-20",
+    "prev": "a1f816a731"
+   },
+   {
+    "version": "6007d30dae",
+    "date": "2026-12-20",
+    "prev": "9c02bf025d"
+   },
+   {
+    "version": "392e3c0890",
+    "date": "2026-12-20",
+    "prev": "6007d30dae"
+   },
+   {
+    "version": "8da92ad22c",
+    "date": "2026-12-20",
+    "prev": "392e3c0890"
+   },
+   {
+    "version": "43f7b0b8b7",
+    "date": "2026-12-20",
+    "prev": "8da92ad22c"
+   },
+   {
+    "version": "d0f7e4dc32",
+    "date": "2026-12-20",
+    "prev": "43f7b0b8b7"
+   },
+   {
+    "version": "c606919242",
+    "date": "2026-12-20",
+    "prev": "d0f7e4dc32"
+   },
+   {
+    "version": "c714e5d93d",
+    "date": "2026-12-20",
+    "prev": "c606919242"
+   },
+   {
+    "version": "25df5e9ff4",
+    "date": "2026-12-20",
+    "prev": "c714e5d93d"
+   },
+   {
+    "version": "e21e4d8959",
+    "date": "2026-12-20",
+    "prev": "25df5e9ff4"
+   },
+   {
+    "version": "f37884e356",
+    "date": "2026-12-20",
+    "prev": "e21e4d8959"
+   },
+   {
+    "version": "e9880c6f91",
+    "date": "2026-12-20",
+    "prev": "f37884e356"
+   },
+   {
+    "version": "e85e1b5c7a",
+    "date": "2026-12-20",
+    "prev": "e9880c6f91"
+   },
+   {
+    "version": "5d2a9c8c20",
+    "date": "2026-12-20",
+    "prev": "e85e1b5c7a"
+   },
+   {
+    "version": "cc92a60ff3",
+    "date": "2026-12-20",
+    "prev": "5d2a9c8c20"
+   },
+   {
+    "version": "af34ecf17e",
+    "date": "2026-12-20",
+    "prev": "cc92a60ff3"
+   },
+   {
+    "version": "504d0c54e9",
+    "date": "2026-12-21",
+    "prev": "af34ecf17e"
+   },
+   {
+    "version": "737be50ea1",
+    "date": "2026-12-22",
+    "prev": "504d0c54e9"
+   },
+   {
+    "version": "826f3aa56f",
+    "date": "2026-12-23",
+    "prev": "737be50ea1"
+   },
+   {
+    "version": "b8563e48a8",
+    "date": "2026-12-24",
+    "prev": "826f3aa56f"
+   },
+   {
+    "version": "fbd4622a4f",
+    "date": "2026-12-24",
+    "prev": "b8563e48a8"
+   },
+   {
+    "version": "72f632881c",
+    "date": "2026-12-24",
+    "prev": "fbd4622a4f"
+   },
+   {
+    "version": "b298a33dbc",
+    "date": "2026-12-24",
+    "prev": "72f632881c"
+   },
+   {
+    "version": "2e2f7b7b11",
+    "date": "2026-12-26",
+    "prev": "b298a33dbc"
+   },
+   {
+    "version": "318d261228",
+    "date": "2026-12-26",
+    "prev": "2e2f7b7b11"
+   },
+   {
+    "version": "0b62fac939",
+    "date": "2026-12-27",
+    "prev": "318d261228"
+   },
+   {
+    "version": "bb3b7c090b",
+    "date": "2026-12-27",
+    "prev": "0b62fac939"
+   },
+   {
+    "version": "f6edd6b072",
+    "date": "2026-12-27",
+    "prev": "bb3b7c090b"
+   },
+   {
+    "version": "cc7af197c7",
+    "date": "2026-12-27",
+    "prev": "f6edd6b072"
+   },
+   {
+    "version": "593f5b7976",
+    "date": "2026-12-27",
+    "prev": "cc7af197c7"
+   },
+   {
+    "version": "f4eaad8856",
+    "date": "2026-12-27",
+    "prev": "593f5b7976"
+   },
+   {
+    "version": "77554b4a13",
+    "date": "2026-12-27",
+    "prev": "f4eaad8856"
+   },
+   {
+    "version": "7f9965e8c9",
+    "date": "2026-12-27",
+    "prev": "77554b4a13"
+   },
+   {
+    "version": "dd6860d771",
+    "date": "2026-12-27",
+    "prev": "7f9965e8c9"
+   },
+   {
+    "version": "c9a23d700a",
+    "date": "2026-12-27",
+    "prev": "dd6860d771"
+   },
+   {
+    "version": "586cdba683",
+    "date": "2026-12-27",
+    "prev": "c9a23d700a"
+   },
+   {
+    "version": "da45c29df2",
+    "date": "2026-12-28",
+    "prev": "586cdba683"
+   },
+   {
+    "version": "af569313b7",
+    "date": "2026-12-29",
+    "prev": "da45c29df2"
+   }
+  ]
+ }
+}
