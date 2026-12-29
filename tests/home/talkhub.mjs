@@ -529,7 +529,7 @@ await test(16, "Slack — 꾸민 설정만 · 전문방 채널 · 스레드 · �
     await hub(); await openAll();
     await pick("따로 콘텐츠 대본 쓰기"); await waitFor(`document.querySelector("#th-room a.th-slack")`, 5000, "Slack 단추");
     const a = await ev(`JSON.stringify([...document.querySelectorAll("#th-room a.th-slack")].map(a => [a.getAttribute("href"), a.target, a.rel, a.textContent]))`);
-    ok(a === JSON.stringify([["https://fake-co.slack.com/archives/CFAKE00002/p1234567890123456", "_blank", "noopener", "💬 Slack 스레드 열기"]]), "스레드: " + a);
+    ok(a === JSON.stringify([["https://app.slack.com/client/TFAKE00001/CFAKE00002", "_blank", "noopener", "💬 Slack 「대본 · 기획」 전문방"]]), "스레드: " + a);
     await pick("광고 세트 만들기");
     ok(await ev(`document.querySelector("#th-room a.th-slack").getAttribute("href")`) === "https://app.slack.com/client/TFAKE00001/GFAKE00003" && /광고 · 강의 실습/.test(await text("#th-room a.th-slack")), "실습 방 채널");
     await pick("어디에도 없는 일");
@@ -693,6 +693,12 @@ await test(19, "소속 방(spaces) · 지정(routes) — 한 일은 한 건 · �
     ok(await ev(`document.querySelector('#th-room .th-sp1[data-space="brand"] a.th-slack').getAttribute("href")`) === "https://app.slack.com/client/TFAKE00001/CFAKE00021", "소속 방 열기");
     await ev(`(() => { const s = document.getElementById("th-pspace"); s.value = "brand"; s.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()`);
     ok(/^- 소속 방: 꾸민 브랜드 방 \(brand\)/m.test(await ev(`document.getElementById("th-plog").value`)), "새 일 소속 고르기: " + await ev(`document.getElementById("th-plog").value`));
+    ok(await ev(`document.querySelector('.th-related[data-own="brand"]').disabled`), "주 소속 중복 차단");
+    await ev(`(() => { const t = document.getElementById("th-plog"); t.value += "\\n직접 쓴 줄"; document.querySelector('.th-related[data-own=""]').click(); return 1; })()`);
+    const proposed = await ev(`document.getElementById("th-plog").value`);
+    ok(proposed.includes("직접 쓴 줄") && proposed.includes("- 관련 방: 다 프로젝트 따로 › 꾸민 영상 채널 (video)"), "관련 방과 작성 중인 글 보존");
+    await ev(`document.querySelector('.th-related[data-own=""]').click()`);
+    ok(!(await ev(`document.getElementById("th-plog").value.includes("- 관련 방:")`)), "관련 방 선택 해제");
     /* 관련 프로젝트 방 — 같은 일 한 건으로(새 대화 없음) */
     await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PJ))}`); await waitFor(`document.querySelector('#th-room .th-rel1 .th-row[data-wk="${wkA}"]')`, 5000, "관련 일");
     ok(/↗ 관련 일 · 1/.test(await text("#th-room .th-sps")) && /가 프로젝트 큰 방향 소속 · 여기 꾸민 영상 채널/.test(await text("#th-room .th-rel1")), "관련 일 안내");
@@ -708,7 +714,33 @@ await test(19, "소속 방(spaces) · 지정(routes) — 한 일은 한 건 · �
     const small = await ev(`[...document.querySelectorAll('#th-room .th-sps a.btn, #th-room .th-sps button, #th-room select')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16) + ":" + Math.round(b.getBoundingClientRect().height))`);
     ok(!small.length, "390 작은 누를 곳: " + small);
     await shot("sp-390-proj");
+    await ev(`(() => { document.querySelector(".th-rnew").open = true; document.querySelector(".th-joint").open = true; document.querySelector(".th-joint").scrollIntoView({block:"center"}); return 1; })()`);
+    for (const width of [390, 320]) {
+      await size(width); await sleep(180);
+      ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1 && [...document.querySelectorAll(".th-joint label")].every(x => x.getBoundingClientRect().height >= 43.5)`), "관련방 선택 폭과 누를 곳 " + width);
+    }
+    await shot("joint-320");
   } finally { PATCH = null; await size(1280); }
+});
+
+await test(20, "검수 — 업무 대화에서 쓰던 글을 태스크 세부에서 보낸 뒤 돌아오면 빈 칸 유지", async () => {
+  await size(1280); await hub();
+  await pick("어디에도 없는 일"); await waitFor(`WT.cur() === "pw.talk/k9"`, 6000, "k9");
+  const wk = await ev(`location.hash.split("/").pop()`);
+  await ev(`document.getElementById("wt-in").focus()`); await P.send("Input.insertText", { text: "검수 꾸민 말" }); await sleep(250);
+  ok(/검수 꾸민 말/.test(await ev(`localStorage.getItem("brainy-th-draft") || ""`)), "저장 안 됨");
+  await ev(`location.hash = "#work/tasks"`);
+  await waitFor(`[...document.querySelectorAll('.tk.tk-c')].some(t => /어디에도 없는 일/.test(t.textContent))`, 6000, "태스크 목록");
+  await ev(`(() => { const t = [...document.querySelectorAll('.tk.tk-c')].find(t => /어디에도 없는 일/.test(t.textContent)); if (!t.classList.contains("open")) t.querySelector(".tk-h").click(); return 1; })()`);
+  await sleep(500);
+  await ev(`(() => { const b = document.querySelector('.tk.tk-c.open .tt-h'); if (b && b.getAttribute("aria-expanded") !== "true") b.click(); return 1; })()`);
+  await waitFor(`document.querySelector(".tk.tk-c.open #wt-in") && WT.cur() === "pw.talk/k9"`, 6000, "세부 대화 칸");
+  await ev(`(() => { const t = document.getElementById("wt-in"); if (!t.value) { t.value = "검수 꾸민 말"; t.dispatchEvent(new Event("input", { bubbles: true })); } document.getElementById("wt-go").click(); return 1; })()`);
+  await waitFor(`${aiReqs}.length >= 1`, 8000, "보냄"); await sleep(500);
+  await ev(`location.hash = "#work/talk/id/${wk}"`);
+  await waitFor(`document.querySelector("#th-room #wt-in") && WT.cur() === "pw.talk/k9"`, 6000, "업무 대화 복귀");
+  ok(!(await ev(`JSON.parse(localStorage.getItem("brainy-th-draft") || "{}")["pw.talk/k9"]`)), "보낸 글의 저장 사본이 남음");
+  ok(await ev(`document.querySelector("#th-room #wt-in").value === ""`), "보낸 글이 다시 나타남");
 });
 
 P.close(); chrome.close(); server.close();

@@ -24,7 +24,7 @@
     if (p[2] === "skill") { var k = dec(p[3]); return TALKHUB.isKind(k) ? { kind: k, skill: true } : { bad: true, skill: true }; }
     return { proj: dec(p[2]), kind: dec(p[3]) };
   }
-  function thHref(proj, kind) { return "#work/talk" + (proj ? "/" + encodeURIComponent(proj) + (kind ? "/" + encodeURIComponent(kind) : "") : ""); }
+  function thHref(proj, kind) { var path = proj === "id" ? "%69d" : proj === "skill" ? "%73kill" : encodeURIComponent(proj || ""); return "#work/talk" + (proj ? "/" + path + (kind ? "/" + encodeURIComponent(kind) : "") : ""); }
   function thIdHref(wk) { return "#work/talk/id/" + wk; }
   function thSkillHref(k) { return "#work/talk/skill/" + k; }
   /* 담당이 사람인가 — 비었으면 모름(직접 아님), AI · 자동 담당이 아니면 사람 몫. 이름을 코드에 적지 않는다 */
@@ -284,7 +284,6 @@
   /* 링크 이름 — 원글(이 일)과 방(프로젝트 · 전문방 · 입구)을 섞어 부르지 않는다 */
   function thSlackLabel(x, K) {
     var kl = K ? K.label : "";
-    if (x.legacy) return "💬 Slack 스레드 열기";
     if (x.level === "space") return "💬 Slack 소속 방 「" + ((x.space && x.space.label) || x.label || "") + "」";   /* 옛 threads(번호만) — 프로젝트 · 제목을 대조하지 않은 연결이라 「원글」이라 부르지 않는다 */
     return x.level === "post" ? (x.thread ? "💬 Slack 원글(이 일)" : "💬 Slack 원글 채널(이 일)") : x.level === "projRoom" ? "💬 Slack 프로젝트 「" + kl + "」 방" : x.level === "proj" ? "💬 Slack 프로젝트 방" : x.level === "room" ? "💬 Slack 「" + kl + "」 전문방" : "💬 Slack 업무 입구";
   }
@@ -386,7 +385,19 @@
     var lk = name + "\u0001" + (kind || ""), d = S.thPLog && S.thPLog.k === lk ? S.thPLog.text : TALKHUB.logDraft({ text: "(무엇을 할지 한 줄로)", proj: outside ? "" : name, kindLabel: K ? K.label : "", skills: K ? K.skills : [], from: "Brainy 홈 업무 대화 · " + label + (K ? " › " + K.label : "") + " 방" });
     var SPx = !outside && S.thSlack ? TSLACK.spaces(S.thSlack, name) : [];   /* 새 일의 소속 방 고르기 — 글에 한 줄만(정하는 건 /log 확인 뒤) */
     if (SPx.length && !/^- 소속 방: /m.test(d)) d += "\n- 소속 방: 기본방 (한 일은 한 건 — 여러 방에 걸치면 주 소속 하나 + 관련 방)";
-    var spSel = SPx.length ? '<label class="th-psl">소속 방 <select id="th-pspace" aria-label="새 일의 소속 방"><option value="">기본방</option>' + SPx.map(function (x) { return '<option value="' + esc(x.key) + '">' + esc(x.label) + "</option>"; }).join("") + "</select></label>" : "";
+    var selected = SPx.find(function (x) { return d.split("\n").some(function (l) { return l.indexOf("- 소속 방: " + x.label + " (" + x.key + ")") === 0; }); });
+    var spSel = SPx.length ? '<label class="th-psl">소속 방 <select id="th-pspace" aria-label="새 일의 소속 방"><option value="">기본방</option>' + SPx.map(function (x) { return '<option value="' + esc(x.key) + '"' + (x === selected ? ' selected' : '') + '>' + esc(x.label) + "</option>"; }).join("") + "</select></label>" : "";
+    if (!outside && S.thSlack) {
+      var choices = [];
+      Object.keys(S.thSlack.projects).forEach(function (project) {
+        TSLACK.spaces(S.thSlack, project).forEach(function (x) {
+          var ownKey = project === TSLACK.norm(name) ? x.key : "", line = "- 관련 방: " + project + " › " + x.label + " (" + x.key + ")";
+          choices.push('<label class="th-psl"><input type="checkbox" class="th-related" data-own="' + esc(ownKey) + '" value="' + esc(line) + '"' +
+            (ownKey && selected && ownKey === selected.key ? ' disabled' : d.split("\n").indexOf(line) >= 0 ? ' checked' : '') + '>' + esc(project + " › " + x.label) + '</label>');
+        });
+      });
+      if (choices.length) spSel += '<details class="th-joint"><summary>함께 볼 방 선택</summary><p class="small muted">관련 방은 제안에만 적어요. 일과 원글은 한 건으로 유지해요.</p>' + choices.join("") + "</details>";
+    }
     h += '<details class="th-new th-rnew"' + (openN ? "" : " open") + '><summary>✍ ' + (K ? "이 방에서" : "이 프로젝트에서") + ' 새 일 시작 — /log 제안</summary><p class="small muted">태스크는 여기서 만들지 않아요. 고친 뒤 복사해 Brainy 대화나 Claude에 붙이면 /log 관문이 묻고 넣어요.</p>' +
       spSel + '<textarea id="th-plog" data-ime="1" data-k="' + esc(lk) + '" rows="7" aria-label="새 일 /log 제안 글">' + esc(d) + '</textarea><div class="row end"><button type="button" class="btn" data-act="thplog">📋 /log 제안 복사</button></div><p class="small" id="th-plog-msg" role="status"></p></details>';
     return h + "</section>";
@@ -486,8 +497,10 @@
     ta.value = o[doc].t; ta.dispatchEvent(new Event("input"));
   }
   document.addEventListener("input", function (e) {
-    var el = e.target; if (!el || el.id !== "wt-in" || !el.closest || !el.closest("#th-room") || typeof WT === "undefined") return;
+    var el = e.target; if (!el || el.id !== "wt-in" || !el.closest || !el.closest("#th-room, .tt") || typeof WT === "undefined") return;
     var doc = WT.cur(); if (!doc) return;
+    /* 다른 화면의 같은 태스크 대화에서도 기존 초안을 고치거나 보냈으면 함께 반영한다. */
+    if (!el.closest("#th-room") && !(thLsGet(TH_DRAFT, {}) || {})[doc]) return;
     if (e.isTrusted || el.value) { thDraftPut(doc, el.value); return; }
     /* 앱이 칸을 비움 — 막 보냈을 때(마지막 내 말이 방금)나 /명령이면 지우고, 칸을 열며 비운 것은 남긴다 */
     var T = WT.turns() || [], me = T.filter(function (x) { return x.role === "user"; }).pop(), o = thLsGet(TH_DRAFT, {}) || {};
@@ -510,12 +523,23 @@
     if (el.id === "th-plog") S.thPLog = { k: el.getAttribute("data-k"), text: el.value };
   });
   document.addEventListener("compositionend", function (e) { var el = e.target; if (el && el.id === "th-q") thTyped(el); });
-  /* 새 일 소속 방 고르기 — 제안 글의 「소속 방」 한 줄만 바꾼다(다른 줄 · 쓰던 글 그대로) */
+  /* 주 소속과 함께 볼 방은 제안 글에서만 바꾼다. */
   document.addEventListener("change", function (e) {
-    var el = e.target; if (!el || el.id !== "th-pspace") return;
+    var el = e.target; if (!el || (el.id !== "th-pspace" && !(el.matches && el.matches(".th-related")))) return;
     var ta = document.getElementById("th-plog"); if (!ta) return;
-    var lb = el.options[el.selectedIndex] ? el.options[el.selectedIndex].textContent : "기본방", line = "- 소속 방: " + lb + (el.value ? " (" + el.value + ")" : "") + " (한 일은 한 건 — 여러 방에 걸치면 주 소속 하나 + 관련 방)";
-    ta.value = /^- 소속 방: .*$/m.test(ta.value) ? ta.value.replace(/^- 소속 방: .*$/m, line) : ta.value + "\n" + line;
+    if (el.id === "th-pspace") {
+      var lb = el.options[el.selectedIndex] ? el.options[el.selectedIndex].textContent : "기본방", line = "- 소속 방: " + lb + (el.value ? " (" + el.value + ")" : "");
+      ta.value = /^- 소속 방: .*$/m.test(ta.value) ? ta.value.replace(/^- 소속 방: .*$/m, function () { return line; }) : ta.value + "\n" + line;
+    }
+    var primary = document.getElementById("th-pspace");
+    document.querySelectorAll(".th-joint .th-related").forEach(function (box) {
+      box.disabled = !!(primary && primary.value && box.dataset.own === primary.value);
+      if (box.disabled) box.checked = false;
+      if (box !== el && !box.disabled) return;
+      var lines = ta.value.split("\n").filter(function (l) { return l !== box.value; });
+      if (box.checked) lines.push(box.value);
+      ta.value = lines.join("\n");
+    });
     S.thPLog = { k: ta.getAttribute("data-k"), text: ta.value };
   });
   function thCopy(tx, msgId, okMsg) {

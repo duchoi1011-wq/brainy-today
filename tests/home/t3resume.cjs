@@ -45,6 +45,7 @@ t("오래된 기록(6시간 넘음 · 시각 없음)은 다를 수 있다고", (
   assert.ok(R.view(L({ at: "" }), { wk: WK, now: NOW }).notes.some(x => /오래된 기록/.test(x)));
 });
 t("홈에서 그 뒤에 초안 열기를 또 눌렀으면 — 지난 결과를 새 요청 결과로 보지 말라고", () => {
+  assert.match(R.view(L(), { wk: WK, now: NOW, sent: "2026-12-29T02:40:00.000Z" }).label, /^최근 초안 실행 미확인/);
   assert.ok(R.view(L(), { wk: WK, now: NOW, sent: "2026-12-29T02:40:00.000Z" }).notes.some(x => /그 요청의 결과로 보지/.test(x)));
   assert.deepEqual(R.view(L(), { wk: WK, now: NOW, sent: "2026-12-29T01:59:00.000Z" }).notes, []);
 });

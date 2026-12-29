@@ -31,7 +31,10 @@
       : "보낸 뒤 실행 기록이 없어요");
     if (!at || age > STALE) notes.push("맥이 본 지 오래된 기록이라 지금과 다를 수 있어요");
     var asked = ms(o.sent), sentAt = ms(L.sent);
-    if (asked && sentAt && asked > sentAt) notes.push("홈에서 초안 열기를 이 대화 뒤에 또 눌렀어요 — 이 대화 결과를 그 요청의 결과로 보지 마세요");
+    if (asked && sentAt && asked > sentAt) {
+      label = "최근 초안 실행 미확인 · 이전 기록은 " + label;
+      notes.push("홈에서 초안 열기를 이 대화 뒤에 또 눌렀어요 — 이 대화 결과를 그 요청의 결과로 보지 마세요");
+    }
     if (L.more > 0) notes.push("같은 일 번호의 다른 원래 대화 " + L.more + "개 — 가장 최근에 보낸 것을 열어요");
     return { href: o.touch ? "" : "t3code://threads/" + encodeURIComponent(L.env) + "/" + encodeURIComponent(L.th),
       st: st, verified: verified, run: verified ? L.run : "", label: label, at: L.at || "", sent: L.sent || "", last: L.last || "", notes: notes, wk: L.wk };

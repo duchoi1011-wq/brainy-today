@@ -56,7 +56,7 @@
     var projects = {}, blocked = {}, seen = {}, pn = 0;
     if (plain(doc.projects)) Object.keys(doc.projects).forEach(function (raw) {
       var name = norm(raw), v = doc.projects[raw], bad = { x: 0 };
-      if (!name || name.length > 120 || pn >= MAX_PROJECTS) { drop++; return; }
+      if (!name || name.length > 120 || pn >= MAX_PROJECTS) { if (name) blocked[name] = 1; drop++; return; }
       pn++;
       if (seen[name]) { drop++; blocked[name] = 1; delete projects[name]; return; }
       seen[name] = 1;
@@ -224,11 +224,7 @@
     if (RT.why) why = [why, RT.why].filter(Boolean).join(" · ");
     var L = place(c, p, o.kind); if (!L) return null;
     var ts = !b && st === "" && own(c.threads, wk) ? c.threads[wk] : "";   /* 옛 스레드 — 프로젝트를 정하지 않은 일만, 그 방 채널에서 */
-    if (ts) {
-      var th2 = threadUrl(c, L.ch, ts);
-      if (th2) return { href: th2, level: "post", thread: true, ch: L.ch, note: L.note, legacy: true };
-      L.note = [L.note, "회사 주소가 없어 채널로 열어요 — 스레드는 채널에서 찾아요"].filter(Boolean).join(" · ");
-    }
+    if (ts) L.note = [L.note, "옛 기록에 원글 채널 정보가 없어 현재 방만 열어요"].filter(Boolean).join(" · ");
     if (why) L.note = [why, L.note].filter(Boolean).join(" · ");
     return add({ href: L.href, level: L.level, thread: false, ch: L.ch, note: L.note });
   }

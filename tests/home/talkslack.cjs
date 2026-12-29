@@ -29,15 +29,15 @@ t("회사 주소(domain) — 소문자 · 숫자 · 붙임표 한 덩이 + .slac
   assert.equal(ok("fake-co.slack.com"), "fake-co.slack.com");
   for (const d of ["Fake.slack.com", "a.b.slack.com", "fake.slack.com.evil.io", "evil.io", "-x.slack.com", "x-.slack.com", "app.slack.com", "api.slack.com", "www.slack.com", "fake.slack.com:444", "https://fake.slack.com", "", 7]) assert.equal(ok(d), "", String(d));
 });
-t("열기 — 전문방 채널 > 기본 채널(업무 입구) · 스레드는 회사 주소가 있을 때만 · 주소 모양 그대로", () => {
+t("열기 — 전문방 채널 > 기본 채널(업무 입구) · 채널 정보 없는 옛 스레드는 추정하지 않음 · 주소 모양 그대로", () => {
   const c = S.parse(DOC, KINDS);
   assert.deepEqual(S.room(c, "subtitle"), { href: "https://app.slack.com/client/TFAKE00001/CFAKE00002", room: true, ch: "CFAKE00002" });
   assert.deepEqual(S.room(c, "script"), { href: "https://app.slack.com/client/TFAKE00001/CFAKE00001", room: false, ch: "CFAKE00001" });
-  const a = S.open(c, WK, "subtitle"); assert.equal(a.href, "https://fake-co.slack.com/archives/CFAKE00002/p1234567890123456"); assert.equal(a.thread, true);
-  const b = S.open(c, WK, "script"); assert.equal(b.href, "https://fake-co.slack.com/archives/CFAKE00001/p1234567890123456"); assert.match(b.note, /기본 업무 입구/);
+  const a = S.open(c, WK, "subtitle"); assert.equal(a.href, "https://app.slack.com/client/TFAKE00001/CFAKE00002"); assert.equal(a.thread, false);
+  const b = S.open(c, WK, "script"); assert.equal(b.href, "https://app.slack.com/client/TFAKE00001/CFAKE00001"); assert.match(b.note, /기본 업무 입구/);
   const e = S.open(c, WK2, "shorts"); assert.equal(e.href, "https://app.slack.com/client/TFAKE00001/GFAKE00003"); assert.equal(e.thread, false);
   const nd = S.parse(Object.assign({}, DOC, { domain: undefined }), KINDS), f = S.open(nd, WK, "subtitle");
-  assert.equal(f.href, "https://app.slack.com/client/TFAKE00001/CFAKE00002"); assert.match(f.note, /회사 주소가 없어 채널로/);
+  assert.equal(f.href, "https://app.slack.com/client/TFAKE00001/CFAKE00002"); assert.match(f.note, /원글 채널 정보가 없어/);
   assert.equal(S.open(c, "wk-zz", "subtitle"), null); assert.equal(S.open(null, WK, "subtitle"), null);
 });
 t("복사 글 — 일 번호와 같은 일로 오는 홈 주소만(제목 · 쿼리 · 다른 해시 없음) · https · 이 기기 시험 주소만", () => {
@@ -107,13 +107,13 @@ t("헷갈리면 버림 — 같은 이름(NFC) 프로젝트 둘 · 한 채널 두
   }
   d = PDOC(); d.projects = "x"; d.bindings = []; c = S.parse(d, KINDS); assert.ok(c && c.drop >= 2, "꼴이 틀린 projects · bindings 는 버림");
 });
-t("옛 threads — 프로젝트를 정하지 않은 일만 · 정한 프로젝트 일은 옛 스레드로 열지 않음", () => {
+t("옛 threads — 원글 채널이 불분명하면 현재 방만 연다", () => {
   const c = S.parse(PDOC(), KINDS);
   let r = S.resolve(c, { wk: WC, project: "정하지 않은 꾸민 프로젝트", title: "옛 일", kind: "subtitle" });
-  assert.equal(r.level, "post"); assert.equal(r.href, "https://fake-co.slack.com/archives/CFAKE00002/p1234567890000003");
+  assert.equal(r.level, "room"); assert.equal(r.href, "https://app.slack.com/client/TFAKE00001/CFAKE00002");
   r = S.resolve(c, { wk: WC, project: PA, title: "옛 일", kind: "subtitle" });
   assert.equal(r.level, "projRoom"); assert.equal(r.thread, false);
-  assert.equal(S.open(c, WC, "subtitle").thread, true, "예전 부르기 그대로");
+  assert.equal(S.open(c, WC, "subtitle").thread, false);
 });
 /* ---------- 소속 방(spaces) · 지정(routes) (같은 날 확정) — 한 일은 한 건 · 원글 하나, 관련 방은 바로가기만 ---------- */
 const PC = "꾸민 콘텐츠 채널", PD = "꾸민 광고 사업", TR = "꾸민 협업 제안 한 건";

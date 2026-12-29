@@ -115,7 +115,10 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
 .th-sps { display: grid; gap: 6px; }
 .th-sp1, .th-rel1 { display: grid; gap: 2px; padding: 6px 0; border-top: 1px dashed var(--line); }
 .th-psl { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
-.th-psl select { min-height: 44px; font: inherit; font-size: 16px; }
+.th-joint summary { min-height: 44px; line-height: 44px; cursor: pointer; }
+.th-joint .th-psl { overflow-wrap: anywhere; cursor: pointer; }
+.th-joint input.th-related { flex: none; width: 20px; height: 20px; }
+.th-psl select { min-width: 0; max-width: 75%; min-height: 44px; font: inherit; font-size: 16px; }
 .th-cont .btn { min-height: 44px; white-space: normal; }
 /* 다른 길의 대화 칸(태스크 세부 · 결재 카드 …)의 Slack 줄 */
 .tt-sl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 14px 8px; }
