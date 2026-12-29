@@ -21,10 +21,11 @@
     var p = String(location.hash || "").replace(/^#/, "").split("/"), dec = function (x) { try { return decodeURIComponent(x || ""); } catch (e) { return ""; } };
     if (p[0] !== "work" || p[1] !== "talk") return null;
     if (p[2] === "id") { var w = dec(p[3]); return { wk: TH_WK.test(w) ? w : "", bad: !TH_WK.test(w) }; }
+    if (p[2] === "team") { var tp = dec(p[3]); return /^[\w-]{1,40}(?:\/[\w-]{1,40})?$/.test(tp) ? { team: tp } : { bad: true, team: "" }; }   /* 🏢 부서 · 팀 대화(home-talkopen.js) */
     if (p[2] === "skill") { var k = dec(p[3]); return TALKHUB.isKind(k) ? { kind: k, skill: true } : { bad: true, skill: true }; }
     return { proj: dec(p[2]), kind: dec(p[3]) };
   }
-  function thHref(proj, kind) { var path = proj === "id" ? "%69d" : proj === "skill" ? "%73kill" : encodeURIComponent(proj || ""); return "#work/talk" + (proj ? "/" + path + (kind ? "/" + encodeURIComponent(kind) : "") : ""); }
+  function thHref(proj, kind) { var path = proj === "id" ? "%69d" : proj === "skill" ? "%73kill" : proj === "team" ? "%74eam" : encodeURIComponent(proj || ""); return "#work/talk" + (proj ? "/" + path + (kind ? "/" + encodeURIComponent(kind) : "") : ""); }
   function thIdHref(wk) { return "#work/talk/id/" + wk; }
   function thSkillHref(k) { return "#work/talk/skill/" + k; }
   /* 담당이 사람인가 — 비었으면 모름(직접 아님), AI · 자동 담당이 아니면 사람 몫. 이름을 코드에 적지 않는다 */
@@ -511,7 +512,7 @@
   /* 이 프로젝트의 지난 Brainy 프로젝트 대화(일 · 업무 대화 아님) — 가장 최근 하나. 이름은 NFC 로 맞추되 여는 이름은 그 대화에 적힌 그대로(openChat 이 같은 대화를 잇게) */
   function thProjThread(name) {
     var k = TALKHUB.nfc(name);
-    return (S.threads || []).filter(function (x) { return x && x.project && TALKHUB.nfc(x.project) === k && !x.task && !x.ops && (x.turns || []).length; })[0] || null;
+    return (S.threads || []).filter(function (x) { return x && x.project && TALKHUB.nfc(x.project) === k && !x.task && !x.ops && !x.team && (x.turns || []).length; })[0] || null;
   }
   function thRoomHome(kind) {
     var B = thBuild(), K = TALKHUB.kindInfo(kind), V = TALKHUB.view(B, "open", ""), RM = TALKHUB.rooms(V, B).filter(function (x) { return x.id === kind; })[0] || { projects: [], n: 0, all: 0 };
@@ -619,7 +620,7 @@
     return { wk: r.wk, project: r.proj, title: noT(r.title), kind: kind.label, skills: kind.skills,
       kindFrom: c.from, kindFromLabel: TALKHUB.kindInfo(c.from).label, kindTo: kind.id, kindLabel: kind.label, rec: dpRecommend(c, kind),
       skill: sel && sel.skill, goal: sel && sel.what, level: sel && DEPT.LEVEL[sel.level], mode: sel && DEPT.MODE[sel.mode],
-      next: noT(r.next || ""), check: sel && sel.check || rv && rv.label || "", status: r.state.main };
+      next: noT(r.next || ""), check: sel && sel.check || rv && rv.label || "", status: r.state.main, team: sel && sel.team ? (dpTeam(c, sel).team || {}).label || "" : "" };
   }
   RELAY.bind(document, function () {
     return { work: thRelayWork(thIdx(thBuild())[S.thSel]), cfg: S.thDuet };
@@ -806,14 +807,15 @@
     var moreH = '<details class="th-more"' + (S.thMore === r.wk ? " open" : "") + ' data-wk="' + esc(r.wk) + '"><summary>⋯ 더보기<span class="th-ln"> · 협업</span> <span class="small muted th-lw">· 음성 · Slack · 듀엣 · 닷 · T3</span></summary><div class="row th-go th-go2">' + more.join("") + "</div>" +
       (t && r.state.main !== "done" ? TIDY.box(t.key) : "") + (t ? '<p class="small muted">보류 · 완료 · 다시 열기는 작업실 그 태스크에서 · 검수는 결재 한 장에서 — 여기서는 열기만 해요.</p>' : "") + (relay ? RELAY.html(relay, { skills: chosen }) : "") + slk + "</details>";
     h = h.replace("<!--th-go-->", (go.length ? '<div class="row th-go">' + go.join("") + "</div>" : "") + moreH);
-    h += guide + '<div class="th-col">' + brief + stb + (bits.length ? '<div class="th-bits">' + bits.join("") + "</div>" : "") + panel + '<p class="small th-msg" id="th-msg" role="status"></p>';
+    /* 🚪 이어갈 곳 · 🏢 맡을 부서 · 팀 — 한 줄(펼치면 고르기 · home-talkopen.js). 컴퓨터는 대화 위 · 폰은 대화 바로 아래(쓰는 칸 · 보내기가 첫 화면에) */
+    h += guide + '<div class="th-col">' + thOpenHtml(r, t) + brief + stb + (bits.length ? '<div class="th-bits">' + bits.join("") + "</div>" : "") + panel + '<p class="small th-msg" id="th-msg" role="status"></p>';
     return h + '<div class="th-conv">' + conv + "</div>" + fb + "</div></section>";
   }
   function viewTalkHub() {
     var R = thRoute() || {}, B = thBuild(), c = TALKHUB.counts(thFiltered(B, R), S.thQ), P = thPick(B, R);
-    if (thPaneFor !== location.hash) { thPaneFor = location.hash; S.thPane = R.wk || R.proj || R.skill || R.bad ? "room" : "list"; }   /* 폰 첫 화면은 「내 일」 — 주소가 일 · 프로젝트 · 방을 가리킬 때만 대화 쪽 */
+    if (thPaneFor !== location.hash) { thPaneFor = location.hash; S.thPane = R.wk || R.proj || R.skill || R.team || R.bad ? "room" : "list"; }   /* 폰 첫 화면은 「내 일」 — 주소가 일 · 프로젝트 · 방을 가리킬 때만 대화 쪽 */
     if (P.r && P.why === "id" && thRemembered !== P.r.wk) { thRemembered = P.r.wk; thRemember(P.r.wk); }
-    var main = P.room ? thRoomHome(P.room) : P.proj ? thProjHome(P.proj, P.kind) : thRoomHtml(P);
+    var main = R.team || (R.bad && R.team === "") ? thTeamHome(R.team || "") : P.room ? thRoomHome(P.room) : P.proj ? thProjHome(P.proj, P.kind) : thRoomHtml(P);
     var bar = typeof secBar === "function" ? secBar(secCur()) : "";   /* 「업무」 탭 윗줄 — 대화 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가(home-nav.js) */
     return '<div class="th-app th-card' + (bar ? " th-hasbar" : "") + '" data-pane="' + esc(S.thPane) + '">' + bar + thSideHtml(B, c) + main + "</div>";   /* 윗줄은 컴퓨터에선 왼쪽 목록 위 · 폰은 맨 위(home-talkhub.css) — 대화 칸이 첫 화면에 보이게 */
   }
@@ -918,6 +920,7 @@
     else done(false);
   }
   function thAct(act, t) {
+    if (/^th(way|team)/.test(act)) return thOpenAct(act, t);   /* home-talkopen.js */
     if (act === "thorg") { thOrgOpen(t); return true; }
     if (act === "thf") { S.thF = t.getAttribute("data-f") || "open"; if (t.hasAttribute("data-clear")) S.thQ = ""; render(); return true; }
     if (act === "thintake") {

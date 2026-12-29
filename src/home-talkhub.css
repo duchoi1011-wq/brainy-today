@@ -437,3 +437,49 @@ p.th-dest { margin: 2px 0 6px; }
   .th-bsum .th-bv, .th-bq .th-bnx .th-bv { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
   .th-col:has(> .th-brief) > .th-conv #wt.tt-wt { --wt-fit: max(210px, calc(100dvh - 590px - env(safe-area-inset-bottom, 0px))); }
 }
+/* 🏢 맡을 부서 · 팀 · 🚪 이어갈 곳 — 원래 대화 위 두 칸 · 부서 · 팀 방 (home-talkopen.js) */
+.th-dpt, .th-way { margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; box-sizing: border-box; }
+.th-tmh, .th-wayh { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+.th-tmv { min-width: 0; overflow-wrap: anywhere; }
+.th-tmgo, .th-wgo { flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.th-tmgo .btn, .th-wgo .btn, .th-wgo a.btn { min-height: 44px; }
+.th-tmnote, .th-wynote { margin: 6px 0 0; }
+.th-tmed { margin-top: 8px; display: grid; gap: 6px; min-width: 0; }
+.th-tmlist { display: grid; gap: 6px; }
+.th-tmd, .th-tmsk, .th-tmsub { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.th-tmd .chip, .th-tmsk .chip, .th-tmsub .chip, .th-teamh .dept-seg .chip { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+.th-tmdc { font-weight: 700; }
+.th-tmd .chip[aria-pressed="true"], .th-tmsk .chip[aria-pressed="true"], .th-teamh .dept-seg .chip[aria-pressed="true"], .th-tmed .dept-seg .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.th-ways { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.th-wy { display: grid; gap: 2px; justify-items: start; min-height: 52px; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg, var(--surface)); color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
+.th-wy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.th-wy.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.th-wyl { font-weight: 700; overflow-wrap: anywhere; }
+.th-wys { font-size: 12px; color: var(--muted); }
+.th-wy-linked .th-wys { color: var(--accent); font-weight: 600; }
+.th-wy-off { opacity: .6; cursor: default; }
+.th-wayd { margin-top: 8px; min-width: 0; overflow-wrap: anywhere; }
+.th-wyw { margin: 0 0 2px; font-weight: 600; }
+.th-tmt3 textarea { width: 100%; box-sizing: border-box; font-size: 14px; }
+.th-teamh .th-tm0 { margin: 6px 0; }
+.th-tmpj a { overflow-wrap: anywhere; }
+.tho-team { font-weight: 600; }
+@media (max-width: 640px) { .th-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.th-open { margin: 0 0 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.th-open > summary { display: flex; align-items: center; gap: 4px 12px; min-height: 44px; padding: 4px 12px; cursor: pointer; list-style: none; min-width: 0; box-sizing: border-box; }
+.th-open > summary::-webkit-details-marker { display: none; }
+.th-open > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 12px; }
+.th-ops { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.th-opr { font-size: 12px; color: var(--muted); }
+.th-opx { margin-left: auto; flex: none; font-size: 13px; color: var(--accent); }
+.th-opx::after { content: " ▸"; }
+.th-open[open] .th-opx::after { content: " ▾"; }
+.th-open > .th-dpt, .th-open > .th-way { margin: 0 8px 8px; }
+.th-hl { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* 💬 부서 · 팀 대화 아래 늘 보이는 줄 — 스킬 바꾸기 · 개선안 요청 · /log 마무리 (home-talkopen.js teamChatBar) */
+.tc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tc-bar .tc-now { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.tc-bar .tc-b { min-height: 44px; padding-inline: 10px; }
+.tc-pick { display: flex; flex-direction: column; gap: 6px; max-height: 34vh; overflow-y: auto; }
+.tc-pick .chips { flex-wrap: wrap; }
+@media (min-width: 560px) { .tc-bar .tc-now { flex: 1 1 auto; } }

@@ -35,10 +35,25 @@
     if (!v) return "업무 대화에서 이미 답함";
     return v === "skill" ? "🧰 스킬 최적화" + (m && m.sk ? " — " + thSkName(m.sk) : "") : "📌 이 태스크에만";
   }
+  /* 💬 부서 · 팀 대화 입구 — #work/talk/team/<부서(/팀)> (home-talkhub.js thTeamHome). 열기만 — 일을 만들거나 다시 열지 않는다 */
+  function thTeamLink(path, lb) { return '<a class="tho-act tho-team" href="' + esc(thTeamHref(path)) + '" data-tho="nav">' + esc(lb) + "</a>"; }
+  /* 업무 중 고른 부서 · 팀 · 스킬(이 기기 brainy-dept:<wk>) — 끝난 일의 프로젝트 · 제목으로 만든 같은 일 번호가 맞을 때만 */
+  function thKeepSel(x) {
+    try {
+      var wk = TALKHUB.handKey({ proj: x.project || "", title: ORGDEPT.title(x.title) }), raw = dpGet(DP_LS + wk, null);
+      var s = raw && DEPT.norm(raw, { wk: wk, proj: x.project || "", title: ORGDEPT.title(x.title), from: raw.from });
+      /* 보낼 것은 TOPEN.keepPick — 「이번 수정만」 · 낡은 팀 · 그 팀 후보에 없는 스킬은 스킬 수정 요청이 아니라 이 태스크에만 */
+      return s && typeof TOPEN !== "undefined" ? TOPEN.keepPick(thOrgD(), s, thAllRows(thBuild()), TALKHUB) : null;
+    } catch (er) { return null; }
+  }
   function thKeepAsk(e) {
     var x = e.x, on = thK.id === e.id, BZ = thK.busy ? ' aria-disabled="true"' : "", b = function (v, sk, lb) { var p = on && thK.v === v && thK.sk === sk; /* 보내는 동안은 aria-disabled — 끄면 키보드 자리를 잃는다. 막는 것은 thKeepAct */ return '<button type="button" class="tho-act' + (p ? " on" : "") + '" data-tho="keep" data-id="' + e.id + '" data-v="' + v + '" data-sk="' + esc(sk) + '" aria-pressed="' + p + '"' + BZ + ">" + esc(lb) + "</button>"; };
     var h = '<li class="tho-kp" data-kid="' + e.id + '"><p class="tho-kt"><b>' + esc(noT(x.title)) + '</b><span class="muted">' + esc([x.project, x.done.slice(5).replace("-", "/") + " 끝남"].filter(Boolean).join(" · ")) + "</span></p>";
     var sks = ORGDEPT.skills(x, TALKHUB), R = ORGDEPT.rec(x), ok1 = rqCanCmd() && S.okReady;
+    var SL = thKeepSel(x);
+    if (SL) h += '<div class="tho-rec1 tho-sel"><p><b>🏢 업무 중 고른 것 · ' + esc([SL.team, SL.asked ? "스킬 「" + thSkName(SL.asked) + "」" : "", SL.mode === "repeat" ? "반복 개선" : SL.mode === "once" ? "이번 수정" : ""].filter(Boolean).join(" · ")) + "</b></p>" +
+      "<p>" + (SL.v === "skill" ? "🧰 보낼 것 · 스킬 「" + esc(thSkName(SL.skill)) + "」 개선 제안" : "📌 보낼 것 · 이 태스크에만 남기기") + (SL.note ? ' <span class="small muted">— ' + esc(SL.note) + "</span>" : "") + "</p>" +
+      '<p class="small muted">' + (SL.v === "skill" ? "맥이 기록에서 되풀이될 순서만 골라 스킬 원본(그 부서 · 팀 프로젝트의 .claude/skills 먼저)에 제안하고 반영 전 확인을 받아요." : "스킬은 그대로 — 맥이 이 태스크 기록에만 배운 것을 남겨요.") + '</p><div class="tho-acts"><button type="button" class="btn" data-tho="keepsel" data-id="' + e.id + '"' + (ok1 ? BZ : " disabled") + ">" + (on && thK.busy ? "보내는 중…" : "업무 중 고른 대로 마무리") + "</button></div></div>";
     if (R) {
       h += '<div class="tho-rec1"><p><b>' + (R.v === "skill" ? "🧰 추천 · 「" + esc(thSkName(R.sk)) + "」에 넣기" : R.v === "task" ? "📌 추천 · 이 태스크에만 남기기" : "추천 · 남길 것 없음") + "</b></p>" + (R.add ? "<p>" + esc(R.add) + "</p>" : "") + (R.why ? '<p class="small muted">왜 · ' + esc(R.why) + "</p>" : "") +
         '<div class="tho-acts"><button type="button" class="btn" data-tho="keeprec" data-id="' + e.id + '"' + (ok1 || (R.v === "none" && S.okReady) ? BZ : " disabled") + ">" + (on && thK.busy ? "보내는 중…" : "추천대로 마무리") + "</button>" + (on && thK.alt ? "" : '<button type="button" class="tho-act" data-tho="keepopen" data-id="' + e.id + '"' + BZ + ">다르게 고르기</button>") + "</div></div>";
@@ -112,7 +127,12 @@
       thK.busy = true; thKeepDraw();
       thKeepMark(id, { v: "none", at: new Date().toISOString() }).then(function () { fin("남기지 않기로 했어요. 「답한 일」에서 되돌릴 수 있어요."); }, function (x) { fin((x && x.code === "answered" ? x.message : "저장하지 못했어요. 다시 눌러 주세요."), true); });
     };
-    if (a === "keeprec") {   /* 넣을 내용이 단추 위에 그대로 보인다 — 이 누름이 확인이다 */
+    if (a === "keepsel") {   /* 업무 중 고른 부서 · 스킬 — 단추 위에 그대로 보인다. 이 누름이 확인이다 */
+      var SL = thKeepSel(e.x); if (!SL || e.ans || !S.okReady || !rqCanCmd()) return;
+      thK.id = id; thK.v = ""; thK.alt = false; thK.msg = ""; thK.err = false;
+      thKeepSend(e, SL.v, SL.v === "skill" ? SL.skill : "", "", "", fin, SL.team); return;
+    }
+        if (a === "keeprec") {   /* 넣을 내용이 단추 위에 그대로 보인다 — 이 누름이 확인이다 */
       var R = ORGDEPT.rec(e.x); if (!R || e.ans || !S.okReady) return;
       thK.id = id; thK.v = ""; thK.alt = false; thK.msg = ""; thK.err = false;
       if (R.v === "none") { none(); return; }
@@ -133,10 +153,10 @@
     if (!rqCanCmd() || !S.okReady) { fin("지금은 맥에 보낼 수 없어요.", true); return; }
     thKeepSend(e, thK.v, thK.sk, thK.t, "", fin);
   }
-  function thKeepSend(e, v, sk, note, add, fin) {
+  function thKeepSend(e, v, sk, note, add, fin, team) {
     /* 표시를 먼저 남긴다 — 다른 기기에서 같은 일을 동시에 보내지 않게. 보냈는지는 화면 사본이 아니라 서버의 그 명령 문서로 판정한다:
        있음 → 보냄 · 없음 → 표시를 지우고 못 보냄 · 읽지 못함 / 확인 필요 → 모름(두 번 보내지 않게 표시를 둔다) */
-    var text = ORGDEPT.compose(e.x, v, sk, note, add), id = e.id, mk = { v: v, sk: sk, at: new Date().toISOString() };
+    var text = ORGDEPT.compose(e.x, v, sk, note, add, team), id = e.id, mk = { v: v, sk: sk, at: new Date().toISOString() };
     thK.busy = true; thK.msg = ""; thKeepDraw();
     thKeepMark(id, mk).then(function () {
       var why = "", p = sendCommand(text, false, true), cid = S.lastCmdId;
@@ -160,7 +180,7 @@
       var u = U.u, t = u.space && sp[u.space], ps = (u.state || []).filter(function (p) { return p.name !== u.name || p.st !== "진행"; }).map(function (p) { return p.name + (p.st !== "진행" ? "(" + p.st + ")" : ""); });
       return '<li class="tho-un"><p class="tho-kt"><b>' + esc(u.name) + '</b><span class="muted">' + esc(["할 일 " + U.open, U.hold ? "보류 " + U.hold : "", u.auto ? "새 프로젝트 — 소속 확인" : ""].filter(Boolean).join(" · ")) + "</span></p>" +
         (ps.length ? '<p class="small muted">' + esc(ps.join(" · ")) + "</p>" : "") + (t ? '<p class="tho-ubd">' + thOrgBadges(t.s, t.pl, false) + "</p>" : "") +
-        (t || /^https:\/\//.test(u.app || "") ? '<p class="tho-acts">' + (t ? '<button type="button" class="tho-act" data-tho="jump" data-oid="' + thOrgOid("sp:" + t.pl.name, t.s.key) + '">검수 단계 보기</button>' : "") + (/^https:\/\//.test(u.app || "") ? '<a class="tho-act" href="' + esc(u.app) + '" data-tho="nav">앱 열기 ↗</a>' : "") + "</p>" : "") + "</li>";
+        '<p class="tho-acts">' + thTeamLink(D.d.id + "/" + u.id, "💬 팀 대화 · 방식 개선") + (t ? '<button type="button" class="tho-act" data-tho="jump" data-oid="' + thOrgOid("sp:" + t.pl.name, t.s.key) + '">검수 단계 보기</button>' : "") + (/^https:\/\//.test(u.app || "") ? '<a class="tho-act" href="' + esc(u.app) + '" data-tho="nav">앱 열기 ↗</a>' : "") + "</p></li>";
     }).join("") + "</ul>";
   }
   function thDeptHtml(C) {
@@ -169,6 +189,7 @@
     var card = function (id, name, open, mine, hold, units) {
       var cur = C.r && open.some(function (x) { return x.r.wk === C.r.wk; }), rest = open.slice(3);
       return '<section class="tho-dp' + (cur ? " tho-cur" : "") + '" aria-label="' + esc(name) + '" data-dept="' + esc(id) + '"><h4 class="tho-dh"><span class="tho-pn">' + esc(name) + '</span><span class="muted">할 일 <b class="num">' + open.length + "</b></span>" + (mine ? '<span class="tho-bd tho-bd-me">✋ 내 차례 ' + mine + "</span>" : "") + "</h4>" +
+        (units ? '<p class="tho-acts tho-dteam">' + thTeamLink(id, "💬 부서 대화 · 방식 개선") + (open.length ? "" : '<span class="small muted">할 일이 없어도 이 부서의 일하는 방식부터 다듬을 수 있어요</span>') + "</p>" : "") +
         (open.length ? "<ul>" + open.slice(0, 3).map(function (x) { return thDeptRow(x, C); }).join("") + "</ul>" : '<p class="tho-empty">지금 할 일이 없어요.</p>') +
         (rest.length ? '<details class="tho-more" data-oid="dr:' + esc(id) + '"' + (C.r && rest.some(function (x) { return x.r.wk === C.r.wk; }) ? " open" : "") + "><summary>할 일 " + rest.length + "건 더</summary><ul>" + rest.map(function (x) { return thDeptRow(x, C); }).join("") + "</ul></details>" : "") +
         (units ? '<details class="tho-more" data-oid="du:' + esc(id) + '"><summary>소속 ' + units.units.length + "곳" + (hold ? " · 보류 " + hold : "") + "</summary>" + thDeptUnits(units, C) + "</details>" : "") + "</section>";

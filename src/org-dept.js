@@ -6,7 +6,8 @@
   var RANK = { mine: 0, direct: 1, doing: 2, todo: 3 };
   var SKN = { "content-source": "소재 찾기", "content-production": "대본 쓰기", "content-check": "내보내기 전 검수", "video-editing": "영상 편집", mixer: "편집 믹서", "shorts-draft": "쇼츠 초안", "subtitle-review": "자막 검수",
     "publish-run": "게시 순서", "youtube-channel-check": "유튜브 채널 점검", "course-practice": "강의 · 광고 실습 진행", "learn-log": "배운 것 기록", "marketing-campaign": "광고 캠페인", "email-ops": "메일 · 문자 보내기", "lead-intelligence": "고객 찾기",
-    "app-check": "앱 검증", "app-new": "새 앱 만들기", superpowers: "개발 순서", "health-log": "운동 · 건강 기록", "budget-update": "예산 정리", "decision-meeting": "갈림길 회의", "work-log": "작업 기록" };
+    "app-check": "앱 검증", "app-new": "새 앱 만들기", superpowers: "개발 순서", "health-log": "운동 · 건강 기록", "budget-update": "예산 정리", "decision-meeting": "갈림길 회의", "work-log": "작업 기록",
+    "content-team": "팀 전체 흐름", script: "대본", "script-review": "대본 검수" };   /* 뒤 셋 — 조직도 설정의 팀 skills 로 오는 팀 절차(talk-open.js) */
   function nfc(s) { return String(s == null ? "" : s).normalize("NFC"); }
   function title(s) { return nfc(s).replace(/^\s*T-/, "").replace(/\s+/g, " ").trim(); }
   /* 끝난 일 열쇠 — 이름 + 끝난 날(같은 이름을 다시 해서 또 끝내면 새로 묻는다) */
@@ -52,9 +53,9 @@
   function quote(s) { return nfc(s).replace(/[«»]/g, "").replace(/\s*[\r\n]+\s*/g, " / ").replace(/\s+/g, " ").trim().slice(0, 500); }
   function line(s) { return quote(s); }
   /* 맥에 갈 글 — 규칙은 맥 .claude/routines/cmd.md 「🗂 마무리된 일 남기기」 한 곳. 여기는 대상 · 고른 것 · 인용만 */
-  function compose(x, v, sk, note, add) {   /* add — 태스크 맥락에서 만든 추천(맥 org_rec.py)을 그대로 누른 것 */
+  function compose(x, v, sk, note, add, team) {   /* add — 태스크 맥락에서 만든 추천(맥 org_rec.py)을 그대로 누른 것 · team — 업무 중 고른 부서 · 팀 이름(talk-open.js) */
     return ["🗂 마무리된 일 남기기 — " + (v === "skill" ? "전체 스킬로" : "이 태스크에만"), "태스크: T-" + line(title(x.title)), "프로젝트: " + (line(x.project) || "없음"), "끝난 날: " + line(x.done)]
-      .concat(v === "skill" ? ["고른 스킬: " + (line(sk) || "정하지 않음 — 맞는 기존 스킬을 찾아서")] : [], quote(add) ? ["추천 내용: «" + quote(add) + "»"] : [], quote(note) ? ["꼭 남길 말: «" + quote(note) + "»"] : [], ["열쇠: org-keep|" + id(x)]).join("\n");
+      .concat(v === "skill" ? ["고른 스킬: " + (line(sk) || "정하지 않음 — 맞는 기존 스킬을 찾아서"), "스킬 원본: 그 부서 · 팀 프로젝트의 .claude/skills 부터 대조 — 없을 때만 계정 공통 스킬"] : [], quote(add) ? ["추천 내용: «" + quote(add) + "»"] : [], quote(note) ? ["꼭 남길 말: «" + quote(note) + "»"] : [], quote(team) ? ["업무 중 고른 부서 · 팀: «" + quote(team) + "»"] : [], ["열쇠: org-keep|" + id(x)]).join("\n");
   }
   /* 이 일로 보낸 명령 — 표시를 못 남겼어도(저장 실패 · 다른 기기) 명령에서 찾는다. 못 보낸 것은 안 보낸 것으로 */
   function cmdOf(x, mark, cmds) {

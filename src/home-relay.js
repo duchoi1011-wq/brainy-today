@@ -48,7 +48,8 @@
     if (!t || !KINDS[kind]) return "";
     var head = "[" + KINDS[kind] + "]" + (wk ? " 일 " + wk : "");
     if (opt.ctx) { var pj = clean(work && work.project).slice(0, 60), who = clean(work && (work.kindLabel || work.kind)).slice(0, 30);
-      if (pj || who) head += "\n" + [pj ? "프로젝트: " + pj : "", who ? "담당: " + who : ""].filter(Boolean).join(" · "); }
+      var tm = clean(work && work.team).slice(0, 60);
+      if (pj || who || tm) head += "\n" + [pj ? "프로젝트: " + pj : "", who ? "담당: " + who : "", tm ? "부서 · 팀: " + tm : ""].filter(Boolean).join(" · "); }
     if (opt.rec && REC[opt.rec]) head += "\n추천: " + REC[opt.rec];
     return head + "\n" + t;
   }
@@ -62,6 +63,7 @@
     var skill = clean(pick.skill || work.skill || (work.skills || []).join(", "));
     if (work.kindFrom && work.kindTo && work.kindFrom !== work.kindTo) lines.push("지금 담당: " + clean(work.kindLabel || work.kindTo) + " (원래 방: " + clean(work.kindFromLabel || work.kindFrom) + " — 같은 일 · 같은 대화 · 원래 Slack 원글과 일 번호 그대로, 원래 초안 · 승인 유지)");
     else if (work.kind || work.kindLabel) lines.push("담당: " + clean(work.kindLabel || work.kind));
+    if (work.team) lines.push("맡을 부서 · 팀: " + clean(work.team) + " (내가 고름 — 같은 일 번호 · 원래 대화 그대로, 이 부서 · 팀의 방식으로. 스킬 · 지침 변경은 제안만)");
     if (work.rec && REC[work.rec.cls]) lines.push("업무스킬 추천: " + REC[work.rec.cls] + (work.rec.why ? " — " + clean(work.rec.why).slice(0, 80) : "") + " (제안만 · 자동 적용 안 함)");
     if (skill) lines.push("자동화 스킬: " + skill);
     var scope = [work.level, work.mode, work.goal, pick.scope].filter(Boolean).map(clean).join(" · ");
@@ -85,7 +87,12 @@
     if (clean(b.project).normalize("NFC") !== clean(work.project).normalize("NFC") || clean(b.title).normalize("NFC") !== clean(work.title).normalize("NFC")) return { url: DUET_LIST, matched: false, why: "프로젝트·제목이 지금 일과 다름" };
     var sw = work.kindTo && work.kindFrom && work.kindTo !== work.kindFrom, key = b.room;
     if (sw) { key = own(b.byKind, work.kindTo) ? b.byKind[work.kindTo] : ""; if (!key) return { url: DUET_LIST, matched: false, why: "바꾼 담당의 듀엣 방 등록 없음" }; }
-    var u = cfg.rooms && own(cfg.rooms, key) ? cfg.rooms[key] : "";
+    return roomKey(cfg, key);
+  }
+  /* 논리키 → 방 — 부서 · 팀 방(조직도 duetRoom)도 같은 검사. 키 모양 · 등록 · 주소 형식이 다 맞을 때만 그 방, 아니면 목록 */
+  function roomKey(cfg, key) {
+    if (typeof key !== "string" || !key || key.length > 60) return { url: DUET_LIST, matched: false, why: "방 키 없음" };
+    var u = cfg && cfg.rooms && own(cfg.rooms, key) ? cfg.rooms[key] : "";
     if (typeof u !== "string" || !ROOM_RE.test(u)) return { url: DUET_LIST, matched: false, why: "방 주소 없음·형식 다름" };
     return { url: u, matched: true, why: "" };
   }
@@ -189,7 +196,7 @@
     });
   }
 
-  var api = { REC: REC, check: check, teamText: teamText, duetText: duetText, room: room, html: html, team: team, duet: duet, bind: bind, busy: busy,
+  var api = { REC: REC, check: check, teamText: teamText, duetText: duetText, room: room, roomKey: roomKey, html: html, team: team, duet: duet, bind: bind, busy: busy,
     _reset: function () { mem = {}; composing = false; }, _st: st, DUET_LIST: DUET_LIST, ROOM_RE: ROOM_RE };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.RELAY = api;

@@ -88,7 +88,7 @@
   function opsChatBar() {
     var box = document.getElementById("chat-ops"), sh = document.getElementById("sheet"); if (!box) return;
     var c = S.chat, id = c && c.ops;
-    if (!id || sh.hidden) { sh.classList.remove("ops-hand"); if (!box.hidden) { box.hidden = true; box.innerHTML = ""; } return; }
+    if (!id || sh.hidden) { sh.classList.remove("ops-hand"); if (!sh.hidden && c && c.team && typeof teamChatBar === "function") { teamChatBar(box); return; } if (!box.hidden) { box.hidden = true; box.innerHTML = ""; } return; }   /* 부서 · 팀 대화 — 늘 보이는 스킬 바꾸기 · 마무리 줄(home-talkopen.js) */
     var a = document.activeElement; if (a && box.contains(a) && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) { S.pendingRender = true; return; }   /* 📝 기록 · 완료 요청의 태스크 고르기 칸도 같다 */
     if (dcIsSc(id)) { sh.classList.remove("ops-hand"); dcChatBar(box, id); return; }
     var x = opsChatItem(c), now = Date.now();

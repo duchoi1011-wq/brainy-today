@@ -46,10 +46,12 @@
       return { v: 1, wk: ctx.wk, proj: str(ctx.proj), title: TH.key(ctx.title), from: ctx.from, to: to,
         level: LEVEL[rec.level] ? rec.level : "", mode: MODE[rec.mode] ? rec.mode : "",
         what: str(rec.what, 120), skill: str(rec.skill, 60), why: str(rec.why, 200), check: str(rec.check, 200),
-        recheck: rec.recheck && typeof rec.recheck === "object" && str(rec.recheck.what) ? { what: str(rec.recheck.what, 120), at: String(rec.recheck.at || "") } : null, at: String(rec.at || "") };
+        team: /^[\w-]{1,40}(?:\/[\w-]{1,40})?$/.test(String(rec.team || "")) ? String(rec.team) : "",
+        recheck: rec.recheck && typeof rec.recheck === "object" && str(rec.recheck.what) ? { what: str(rec.recheck.what, 120), at: String(rec.recheck.at || "") } : null, at: String(rec.at || ""),
+        pre: rec.pre && typeof rec.pre === "object" ? { to: TH.isKind(rec.pre.to, T) ? rec.pre.to : ctx.from, skill: str(rec.pre.skill, 60), mode: MODE[rec.pre.mode] ? rec.pre.mode : "" } : null };   /* 부서 · 팀을 고르기 전 담당 · 스킬 · 방식 — 「원래대로」가 되돌린다(talk-open 팀 고르기) */
     }
-    function blank(ctx) { return { v: 1, wk: ctx.wk, proj: str(ctx.proj), title: TH.key(ctx.title), from: ctx.from, to: ctx.from, level: "", mode: "", what: "", skill: "", why: "", check: "", recheck: null, at: "" }; }
-    function touched(s) { return !!s && (s.to !== s.from || !!(s.level || s.mode || s.what || s.skill || s.why || s.check || s.recheck)); }
+    function blank(ctx) { return { v: 1, wk: ctx.wk, proj: str(ctx.proj), title: TH.key(ctx.title), from: ctx.from, to: ctx.from, level: "", mode: "", what: "", skill: "", why: "", check: "", team: "", recheck: null, at: "" }; }
+    function touched(s) { return !!s && (s.to !== s.from || !!(s.level || s.mode || s.what || s.skill || s.why || s.check || s.recheck || s.team)); }
     /* 상위 ↔ 세부 — 세부에서 상위로 돌아오면 그 세부를 전체 절차에 다시 대조하라는 줄(recheck)을 남긴다 */
     function setLevel(s, lv) {
       var o = Object.assign({}, s); if (!LEVEL[lv] && lv !== "") return o;
@@ -100,6 +102,8 @@
         L.push("- 원래 담당: " + F.icon + " " + F.label + " → 지금 담당: " + K.icon + " " + K.label + " — 같은 대화 · 같은 일이다. 이번 답부터 지금 담당의 방식 · 스킬 · 검수 기준으로 진행한다.");
         L.push("- 원래 담당이 만든 초안 · 결과는 지우거나 덮지 않는다. 지금 담당 결과는 따로(새 초안) 낸다. 원래 담당 일을 끝났다고 적지 않는다.");
       } else L.push("- 담당: " + K.icon + " " + K.label + "(원래 담당 그대로)");
+      /* 🏢 맡을 부서 · 팀(조직도) — 사람이 고른 것만(talk-open.js). 원래 방 · 일 번호는 그대로, 이 부서 · 팀의 방식으로 */
+      if (s.team && o.team) L.push("- 맡을 부서 · 팀: " + o.team.label + (o.teamFrom && o.teamFrom !== o.team.label ? " (원래 소속 " + o.teamFrom + ")" : "") + " — 같은 대화 · 같은 일 번호다. 이 부서 · 팀의 일하는 방식 · 스킬로 진행하고, 개선은 방향 결정까지(스킬 · 지침 변경은 제안만 · 사용자가 「넣어」 한 뒤 /log).");
       if (s.level || s.what) L.push("- 개선 목표: " + (s.level ? LEVEL[s.level] + "(" + LEVEL_HOW[s.level] + ")" : "상위 · 세부 안 정함") + (s.what ? " — 「" + s.what + "」" : ""));
       if (s.skill) L.push("- 보완할 스킬 · 절차: " + s.skill + " (" + (MARK[o.mark ? o.mark(s.skill) : "unknown"] || "설치 확인 안 함") + ")");
       if (s.why) L.push("- 왜: " + s.why);
@@ -211,8 +215,15 @@
     var c = dpCtx0(name), s = DEPT.effective(dpSel(c), c.lk); if (!s) return "";
     var rec = dpRecommend(c, TALKHUB.kindInfo(s.to));
     if (!DEPT.touched(s) && (rec.cls === "patch" || rec.cls === "new")) return "이전 대화 기준 제안만 · 이번 지시 우선 · 자동 적용 금지: " + DEPT.REC[rec.cls] + " — " + rec.why + " / " + rec.check;
-    var L = DEPT.rules(s, { rec: rec, from: TALKHUB.kindInfo(s.from), to: TALKHUB.kindInfo(s.to), mark: dpMark, soft: DEPT.lock(c.lk).soft });
+    var tm = dpTeam(c, s);
+    var L = DEPT.rules(s, { rec: rec, from: TALKHUB.kindInfo(s.from), to: TALKHUB.kindInfo(s.to), mark: dpMark, soft: DEPT.lock(c.lk).soft, team: tm.team, teamFrom: tm.from });
     return L.join("\n");
+  }
+  /* 🏢 고른 부서 · 팀(조직도에 있을 때만)과 원래 소속 이름 — talk-open.js */
+  function dpTeam(c, s) {
+    var org = typeof thOrgD === "function" ? thOrgD() : null; if (!org || typeof TOPEN === "undefined") return { team: null, from: "" };
+    var own = c && c.r ? TOPEN.team(org, TOPEN.ownTeam(org, c.r)) : null;
+    return { team: s && s.team ? TOPEN.team(org, s.team) : null, from: own ? own.label : "", own: own };
   }
   function dpCtx(name, ctx) {
     var c = dpCtx0(name), s = DEPT.effective(dpSel(c), c.lk); if (!s || s.to === s.from || !c.r) return ctx;
