@@ -3,6 +3,8 @@
    · 대본 기준은 콘텐츠 관제(cw.html scrWaitN)와 같다: 열쇠 있음 · 제작 전 · 컨펌 전 · 상태가 「컨펌 대기」 · 비활성 채널 · 보관 · 지운 대본은 뺌.
    · 업무 판의 「대본부터 정하기」가 같은 대본이면 한 번만 센다. 그 대본이 이미 컨펌됐으면(판이 옛것) 세지 않는다.
    · 준비가 덜 된 결재(OPSA.mode "not")는 세지 않는다.
+   · 후보 밖으로 정한 채널(ct.set/<채널>.scriptOut { at, note, keys })은 그 묶음(keys)에 없는 새 후보가 오기 전까지 세지 않는다 (2026-12-29 — 대화로 「후보 말고 다른 것으로」 정해도 남길 자리가 없어 같은 카드가 다시 떴다). 대화를 읽어 저절로 정하지 않는다 — 홈에서 한 번 더 눌러야 적힌다.
+   · 채널 설정을 아직 못 읽었으면(st 가 ok 아님 · 읽은 적 없음) 정했는지 모르는 것(unk)으로 두고 정할 것에 올리지 않는다 — 미결정으로 단정해 같은 카드를 다시 띄우지 않는다.
    순수 계산 — 브라우저(window.HFIRST)와 Node 시험(tests/home/first.cjs) 둘 다에서 돈다. */
 (function (root) {
   "use strict";
@@ -41,14 +43,26 @@
     if (set) return own(set.confirm, s.key) && !own(set.gone, "script:" + s.key) && !(own(set.scArch, s.key) && set.scArch[s.key]);
     return !!s.conf;
   }
+  /* 채널 설정 문서 → 첫 화면에 쓰는 칸만(읽을 때 · 저장한 뒤 같은 모양) */
+  function setOf(d) { return { inactive: d.inactive === true, confirm: d.confirm || {}, gone: d.gone || {}, scArch: d.scArch || {}, scriptRec: d.scriptRec || null, scriptOut: d.scriptOut || null, updatedAt: str(d.updatedAt) }; }
+  /* 늦게 온 읽기가 이미 가진 설정보다 옛것인가 — 둘 다 updatedAt 이 있을 때만 견준다 */
+  function staler(d, cur) { var a = Date.parse((d && d.updatedAt) || ""), b = Date.parse((cur && cur.updatedAt) || ""); return !isNaN(a) && !isNaN(b) && a < b; }
+  /* 후보 밖으로 정함 — 지금 후보가 모두 그때 본 묶음(keys) 안이면 살아 있다. 새 후보가 하나라도 오면 다시 묻는다 */
+  function outOf(set, L) {
+    var o = set && set.scriptOut; if (!o || typeof o !== "object" || !Array.isArray(o.keys) || !L.length) return null;
+    var K = o.keys.map(str); if (!L.every(function (x) { return K.indexOf(x.key) >= 0; })) return null;
+    return { at: str(o.at), note: str(o.note).slice(0, 200), keys: K };
+  }
   /* 채널마다 일 하나 「이번에 찍을 대본 정하기」 (2026-12-28 동욱 「그 채널마다 어떤 대본 적을지 그거 자체가 하나의 태스크로」).
-     items 후보(추천이 맨 앞) · pick 추천 { key, why } = 채널 설정(ct.set)의 pick — 후보에 없으면 버린다 · done 이미 정한 대본 */
-  function chans(brands, sets) {
+     items 후보(추천이 맨 앞) · pick 추천 { key, why } = 채널 설정(ct.set)의 scriptRec — 후보에 없으면 버린다 · done 이미 정한 대본 · out 후보 밖으로 정함(outOf)
+     st(선택) = 채널 설정 읽은 상태 { <채널>: load · ok · err } — 주면 아직 못 읽은 채널은 unk(정했는지 모름) */
+  function chans(brands, sets, st) {
     var by = {}; scripts(brands, sets).forEach(function (x) { (by[x.bid] = by[x.bid] || []).push(x); });
     return (brands || []).map(function (b) {
       var set = (sets || {})[b.id], L = by[b.id] || [], done = off(b, set) ? [] : (b.scr || []).filter(function (s) { return isPicked(s, set); }).map(function (s) { return { id: sid(b.id, s.key), kind: "script", bid: b.id, bname: b.name, key: s.key, title: s.title, concept: s.concept, week: s.week }; });
       var p = set && set.scriptRec, on = p && L.filter(function (x) { return x.key === p.key; })[0];
-      return { id: "c:" + b.id, kind: "chan", bid: b.id, bname: b.name, title: b.name + " — 이번에 찍을 대본 정하기", items: on ? [on].concat(L.filter(function (x) { return x !== on; })) : L, pick: on ? { key: on.key, why: str(p.why) } : null, done: done };
+      var unk = !!st && !set && st[b.id] !== "ok";
+      return { id: "c:" + b.id, kind: "chan", bid: b.id, bname: b.name, title: b.name + " — 이번에 찍을 대본 정하기", items: on ? [on].concat(L.filter(function (x) { return x !== on; })) : L, pick: on ? { key: on.key, why: str(p.why) } : null, done: done, out: done.length ? null : outOf(set, L), unk: unk };
     }).filter(function (c) { return c.items.length || c.done.length; });
   }
   function planRef(href) {   /* 콘텐츠 기획 대본 주소 → { b, sc } */
@@ -65,12 +79,12 @@
     (ops || []).forEach(function (o) {
       if (o.ready === false) return;
       var r = o.script ? planRef(o.href) : null, hit = r && by[sid(r.b, r.sc)], c = hit && of[r.b];
-      if (hit) { if (!hit.op) Object.assign(hit, { op: o.id, opTitle: o.title, rec: o.rec || "" }); if (!c.done.length && first.indexOf(c) < 0) first.push(c); return; }
+      if (hit) { if (!hit.op) Object.assign(hit, { op: o.id, opTitle: o.title, rec: o.rec || "" }); if (!c.done.length && !c.out && !c.unk && first.indexOf(c) < 0) first.push(c); return; }
       var known = r && (brands || []).some(function (b) { return b.id === r.b && (b.scr || []).some(function (s) { return s.key === r.sc; }); });
       if (known) return;   /* 채널에 있는 대본인데 이제 기다리지 않음 = 이미 정함 */
       first.push({ id: "o:" + o.id, kind: "op", op: o.id, title: o.title, q: o.q, then: o.then, why: o.why, rec: o.rec || "", script: !!o.script, href: o.href });
     });
-    return { list: first.concat(C.filter(function (c) { return !c.done.length && first.indexOf(c) < 0; })), chans: C };
+    return { list: first.concat(C.filter(function (c) { return !c.done.length && !c.out && !c.unk && first.indexOf(c) < 0; })), chans: C };
   }
   function groups(list) {
     return [["chan", "영상 대본 — 채널마다 하나"], ["op", "맡긴 업무"]].map(function (g) { return { k: g[0], name: g[1], items: list.filter(function (x) { return x.kind === g[0]; }) }; }).filter(function (g) { return g.items.length; });
@@ -105,7 +119,7 @@
     var prep = L.map(function (raw) { var m = box ? /^\s*-\s*\[ \]\s*(.+)$/.exec(raw) : /^\s*(?:[-•]\s*)?★\s*(.+)$/.exec(raw) || /^\s*[-•]\s*(.+)$/.exec(raw); return m ? plain(m[1]) : ""; }).filter(function (l) { return l && !/^영어 제목/.test(l); });
     return { one: b.one || b.steps.slice(0, 3).join(" → "), steps: b.steps, prep: prep, why: why, get: get };
   }
-  var api = { slim: slim, off: off, scripts: scripts, chans: chans, cand: cand, planRef: planRef, merge: merge, groups: groups, at: at, brief: brief };
+  var api = { slim: slim, setOf: setOf, staler: staler, off: off, scripts: scripts, chans: chans, cand: cand, planRef: planRef, merge: merge, groups: groups, at: at, brief: brief };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.HFIRST = api;
 })(typeof window !== "undefined" ? window : globalThis);

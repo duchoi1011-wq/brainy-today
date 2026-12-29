@@ -4,7 +4,7 @@
      · 대본 확정 = ct.set/<채널>.confirm 한 칸(기획 앱 scConfirm · 관제와 같은 자리 · 같은 모양) · 적은 말 = cmd kind "scriptedit"(기획 앱 「이 대본 고치기」와 같은 명령)
      묻는 말(💬 대화)은 아무것도 바꾸지 않는다. 확정은 무엇이 정해지는지 보여 준 뒤 한 번 더 눌러야 한다. */
   var DC_LS = "home.dc";
-  S.dcT = lsGet(DC_LS, {}) || {}; S.dcAsk = ""; S.dcBusy = {}; S.dcMsg = {}; S.dcCmd = {}; S.dcUndo = null;
+  S.dcT = lsGet(DC_LS, {}) || {}; S.dcAsk = ""; S.dcBusy = {}; S.dcMsg = {}; S.dcCmd = {}; S.dcUndo = null; S.chOutSeen = null; S.chOutWarn = null;
   function dcKey(x, pl) { return "dc:" + (pl || "") + ":" + x.id; }
   function dcTx(id) { return String(S.dcT[id] || ""); }
   function dcPut(id, t) { if (t) S.dcT[id] = t; else delete S.dcT[id]; lsPut(DC_LS, S.dcT); }
@@ -76,7 +76,8 @@
       }).catch(function (e) { if (e && e.code === "conflict" && ++n < 3) return go(); throw e; });
     })();
   }
-  function dcSetDone(bid, d) { S.hfSets[bid] = { inactive: d.inactive === true, confirm: d.confirm || {}, gone: d.gone || {}, scArch: d.scArch || {}, scriptRec: d.scriptRec || null }; S.hfSetSt[bid] = "ok"; S.hfV = (S.hfV || 0) + 1; }
+  /* 저장한 판을 그대로 — 차례(hfSetSeq)를 올려 저장 전에 시작한 읽기가 늦게 와도 덮지 않게 */
+  function dcSetDone(bid, d) { S.hfSetSeq[bid] = (S.hfSetSeq[bid] || 0) + 1; S.hfSets[bid] = HFIRST.setOf(d); S.hfSetSt[bid] = "ok"; S.hfV = (S.hfV || 0) + 1; }
   function dcConfirm(x) {
     var it = dcFull(x), id = x.id, at = new Date().toISOString(); if (!it || S.dcBusy[id] || !dcCanScript()) return;
     S.dcBusy[id] = "ok"; S.dcMsg[id] = null; render();
@@ -95,10 +96,10 @@
   }
   function dcUndoGo() {
     var u = S.dcUndo; if (!u || u.busy) return; u.busy = true; render();
-    dcSet(u.bid, function (d) { var c = (d.confirm || {})[u.key]; if (!c || c.at !== u.at) return "다른 곳에서 바뀌어서 되돌리지 않았어요."; d.confirm = Object.assign({}, d.confirm); delete d.confirm[u.key]; })
+    dcSet(u.bid, u.out ? chOutDrop(u.at) : function (d) { var c = (d.confirm || {})[u.key]; if (!c || c.at !== u.at) return "다른 곳에서 바뀌어서 되돌리지 않았어요."; d.confirm = Object.assign({}, d.confirm); delete d.confirm[u.key]; })
       .then(function (d) { dcSetDone(u.bid, d); S.dcUndo = null; render(); }, function (e) { u.busy = false; u.err = e && e.code === "refused" ? e.message : "되돌리지 못했어요. 연결을 확인하고 다시 눌러 주세요."; render(); });
   }
-  function dcUndoBar() { var u = S.dcUndo; return u ? '<div class="dc-done" role="status"><span>✓ 「' + esc(clip(u.title, 40)) + "」 대본을 확정했어요. 촬영할 목록에 올라가요.</span>" + (u.err ? '<span class="small hf-warn">' + esc(u.err) + "</span>" : "") + '<button type="button" class="btn quiet" data-act="dcundo"' + (u.busy ? " disabled" : "") + ">되돌리기</button></div>" : ""; }
+  function dcUndoBar() { var u = S.dcUndo; return chOutWarnBar() + (u ? '<div class="dc-done" role="status"><span>' + (u.out ? "✓ 「" + esc(clip(u.title, 40)) + "」 이번 편은 후보 말고 다른 콘텐츠로 정했어요. 후보는 그대로 남아요." : "✓ 「" + esc(clip(u.title, 40)) + "」 대본을 확정했어요. 촬영할 목록에 올라가요.") + "</span>" + (u.err ? '<span class="small hf-warn">' + esc(u.err) + "</span>" : "") + '<button type="button" class="btn quiet" data-act="dcundo"' + (u.busy ? " disabled" : "") + ">되돌리기</button></div>" : ""); }
 
   /* ---------- 업무 ---------- */
   function dcAiDid(x) {   /* AI가 한 일 — 맥이 올린 기록만 */
@@ -273,7 +274,7 @@
     each("[data-dcwhy]", "data-dcwhy", function (b) { b.textContent = dcWhy(t, !!el.getAttribute("data-dc")); });
   }
   function dcAct(act, t) {
-    if (!/^dc|^chpick$/.test(act || "")) return false;
+    if (!/^dc|^ch(?:pick|out|outyes|outoff|outx)$/.test(act || "")) return false;
     var id = t.getAttribute("data-id") || "", k = t.getAttribute("data-k") || "", x;
     if (act === "dcopen") { x = dcFind(id); S.thOpen[k] = !foldOpen(k, false); S.dcAsk = ""; S.dcUndo = null; var o = dcOps(x); if (S.thOpen[k] && o && S.opsShown[o.id] == null) S.opsShown[o.id] = o.rev; render(); return true; }
     if (act === "dcask") { S.dcAsk = k; S.dcUndo = null; render(); var y = document.querySelector('[data-act="dcyes"]'); if (y) { y.scrollIntoView({ block: "nearest" }); y.focus({ preventScroll: true }); } return true; }
@@ -288,6 +289,10 @@
     if (act === "dcundo") { dcUndoGo(); return true; }
     if (act === "dcchat") { dcChat(id); return true; }
     if (act === "chpick") { chPick(id); return true; }
+    if (act === "chout") { chOutAsk(id, t.getAttribute("data-pl")); return true; }
+    if (act === "choutyes") { if (S.dcAsk === k) chOutGo(id); return true; }
+    if (act === "choutoff") { chOutOff(id, t.getAttribute("data-at")); return true; }
+    if (act === "choutx") { S.chOutWarn = null; render(); return true; }
     if (act === "dcfill") { dcFill(t.getAttribute("data-w")); return true; }
     return false;
   }

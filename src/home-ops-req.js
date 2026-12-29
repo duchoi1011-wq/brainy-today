@@ -75,7 +75,7 @@
       R.lines.push(["어디서", R.where], ["대본 후보", c.items.length + "개" + (c.items.length ? " — " + c.items.slice(0, 3).map(function (x) { return "「" + clip(x.title, 30) + "」"; }).join(" · ") + (c.items.length > 3 ? " 외" : "") : "")], ["정한 대본", c.done.length ? c.done.map(function (x) { return "「" + clip(x.title, 30) + "」"; }).join(" · ") : "아직 없음"]);
       R.sig = "c|" + c.items.map(function (x) { return x.key; }).join(",") + "|" + c.done.map(function (x) { return x.key; }).join(",");
       c.items.forEach(function (x) { var t = rqOpTask(x.op); if (t && tl.indexOf(t) < 0) tl.push(t); });
-      R.note = "대본 확정 · 후보 보관은 이 요청으로 바뀌지 않아요 — 후보 하나로 정하려면 위 대본 단추를 눌러요.";
+      R.note = "대본 확정 · 후보 보관은 이 요청으로 바뀌지 않아요 — 후보 하나로 정하려면 위 대본 단추, 후보 말고 다른 것으로 하려면 「후보 말고 다른 것으로」를 눌러요.";
     } else if (/^s:/.test(id)) {
       var x = dcFind(id), s = x || dcScOf(id); if (!s) return null;
       R.kind = "s"; R.where = "대본 「" + s.title + "」" + (s.bname ? " (채널 " + s.bname + ")" : "");

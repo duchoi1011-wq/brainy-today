@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* 🖊 그 자리에서 정하기 · 세 칸 · 제안에 말 적기(2026-12-28) 화면 시험 — 꾸민 자료만, 서버는 가짜. 돌리기: python3 build.py && node tests/home/decide.mjs [번호]
    1 대본: 읽기 · 말 → 고치기 명령 · 확정 두 번 누르기 · 되돌리기  2 업무: 말 → revise · 확정 → accept  3 쓰던 글 지키기 · 대본이 바뀌면 확정 안 함
-   4 대화는 묻기만 · 답 옮기기  5 태스크 · 미션 세 칸  6 폰 390 넘침 · 44px  7 다른 앱은 새 탭  8 출처 · 결과 */
+   4 대화는 묻기만 · 답 옮기기  5 태스크 · 미션 세 칸  6 폰 390 넘침 · 44px  7 다른 앱은 새 탭  8 출처 · 결과
+   9 채널 후보 고르기  10 못 읽은 대본  11 후보 말고 다른 것으로 — 확인 · 되돌리기 · 대화 칩 · 새 후보면 다시
+   12 후보 말고 다른 것으로 — 다른 창이 먼저 정함 · 충돌 뒤 다시 검사 · 설정 못 읽음 · 늦은 옛 응답 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -176,6 +178,78 @@ await test(9, "채널 하나에서 다른 후보로 — 대화 · 접힌 후보 
 await test(10, "못 읽은 대본은 대화에서 골라도 확인 칸이 안 뜸", async () => {
   await home("#today"); await waitFor(`document.querySelector('#hf-n')`, 6000); await sleep(300); await click('[data-act="hfpick"][data-id="c:na"]'); await click('#hf-now [data-act="ttsheet"][data-id="c:na"]'); await waitFor(`document.querySelector('[data-act="chpick"]')`, 4000);
   await click('[data-act="chpick"][data-id="s:na|셋"]'); await waitFor(`/아직 못 읽어서/.test(document.querySelector('#hf-now').textContent)`, 3000, "까닭을 알림"); ok(await ev(`!document.querySelector('.dc-ask')`), "확인 칸 없음");
+});
+await test(11, "후보 말고 다른 것으로 — 그 묶음만 닫고 후보는 남김 · 되돌리기 · 새 후보면 다시", async () => {
+  const out = async () => (await doc("ct.set/ga")).scriptOut, reload = async () => { await P.send("Page.reload"); await sleep(300); await waitFor(homeReady, 12000, "새로 엶"); await sleep(300); };
+  await home("#today"); await waitFor(`document.querySelector('#hf-n')`, 6000); await sleep(300); await click('[data-act="hfpick"][data-id="c:ga"]'); await waitFor(`document.querySelector('#hf-now [data-act="chout"][data-id="c:ga"]')`, 5000, "단추"); const n = await N();
+  await click('#hf-now [data-act="chout"][data-id="c:ga"]'); await waitFor(`document.querySelector('#hf-now .ch-out textarea')`, 3000, "확인 칸");
+  ok(/후보 2개 말고/.test(await text("#hf-now .ch-out")) && /지우거나 보관하지 않고/.test(await text("#hf-now .ch-out")) && !(await out()), "확인 칸만 — 아직 저장 안 함");
+  await type("#hf-now .ch-out textarea", "가상 기존 콘텐츠로 진행"); await click('[data-act="choutyes"]'); await waitFor(`Number(document.querySelector('#hf-n')?.textContent) === ${n - 1}`, 5000, "채널이 빠짐");
+  let s = await doc("ct.set/ga"); ok(s.scriptOut && s.scriptOut.keys.slice().sort().join() === "둘,하나" && s.scriptOut.note === "가상 기존 콘텐츠로 진행" && s.scriptOut.by === "home" && Object.keys(s.confirm).length === 0 && s.scriptRec.key === "하나" && s.pick.K1 === 1, "그 칸만: " + JSON.stringify(s));
+  await waitFor(`/가상 기존 콘텐츠로 진행/.test(document.querySelector('.ch-ok')?.textContent || "") && /다음 편 후보/.test(document.querySelector('.ch-ok').textContent)`, 3000, "정한 채널 · 후보는 남음");
+  ok((await docs("/^cmd\\/|^ops\\.cmd\\//")).length === 0, "명령 · 업무는 안 바뀜");
+  await click('.dc-done [data-act="dcundo"]'); await waitFor(`Number(document.querySelector('#hf-n')?.textContent) === ${n}`, 5000, "되돌리면 돌아옴"); ok(!(await out()), "칸 지움");
+  /* 대화창 아래 칩 → 같은 확인 칸 · 대화만으로는 안 적힘 */
+  await click('[data-act="hfpick"][data-id="c:ga"]'); await click('#hf-now [data-act="ttsheet"][data-id="c:ga"]'); await waitFor(`document.querySelector('#sheet:not([hidden]) [data-act="chout"]')`, 4000, "대화 칩");
+  await type("#chat-input", "후보 말고 기존 콘텐츠로 할래"); await click("#chat-send"); await waitFor(`/첫 장면을 짧게/.test(document.querySelector('#msgs').textContent)`, 9000, "답"); ok(!(await out()), "대화만으로는 안 적힘");
+  ok(/후보 말고 다른 것으로/.test(JSON.stringify(await docs("/^ai\\//"))), "AI 에게도 누르는 길을 알림");
+  await click('#sheet [data-act="chout"]'); await waitFor(`document.querySelector('#hf-now .ch-out') && document.querySelector('#sheet').hidden`, 3000, "카드 확인 칸으로"); await click('[data-act="choutyes"]'); await waitFor(`Number(document.querySelector('#hf-n')?.textContent) === ${n - 1}`, 5000, "칩으로 정함");
+  await reload(); await waitFor(`/안 적었어요/.test(document.querySelector('.ch-ok')?.textContent || "") && Number(document.querySelector('#hf-n')?.textContent) === ${n - 1}`, 6000, "새로 열어도 유지");
+  /* 새 후보가 오면 다시 묻는다 */
+  await ev(`window.BRAINY.read("cw.data/main").then(r => { const d = JSON.parse(JSON.stringify(r.data)); d.brands[0].plan.scripts.push({ key: "새후보", title: "새후보 제목", state: "컨펌 대기", week: "${TODAY}", conf: "", work: "" }); return window.BRAINY.put("cw.data/main", d, r.at); }).then(() => true)`);
+  await reload(); await waitFor(`Number(document.querySelector('#hf-n')?.textContent) === ${n}`, 6000, "새 후보로 다시 뜸"); ok((await out()).keys.length === 2, "지난 결정은 그대로 둠");
+  await ev(`window.BRAINY.read("cw.data/main").then(r => { const d = JSON.parse(JSON.stringify(r.data)); d.brands[0].plan.scripts = d.brands[0].plan.scripts.filter(x => x.key !== "새후보"); return window.BRAINY.put("cw.data/main", d, r.at); }).then(() => true)`);
+  /* 정한 채널 칸의 되돌리기(나중에 다시 열어서) */
+  await reload(); await waitFor(`document.querySelector('.ch-ok [data-act="choutoff"]')`, 6000, "되돌리기 단추"); await click('.ch-ok [data-act="choutoff"]'); await waitFor(`Number(document.querySelector('#hf-n')?.textContent) === ${n}`, 5000, "되돌림"); ok(!(await out()), "칸 지움");
+  /* 업무 › 내가 정할 것(#today/ops)에서도 같은 단추 · 거기서 정하면 그 목록에서 빠짐 */
+  await home("#today/ops"); await waitFor(`document.querySelector('#ops-decide [data-act="chout"][data-id="c:ga"]')`, 6000, "업무 쪽 단추"); await click('#ops-decide [data-act="chout"][data-id="c:ga"]'); await waitFor(`document.querySelector('#ops-decide .ch-out')`, 3000, "업무 쪽 확인 칸");
+  await click('#ops-decide [data-act="choutyes"]'); await waitFor(`!document.querySelector('#ops-decide [data-act="chout"][data-id="c:ga"]') && document.querySelector('#ops-decide .dc-done')`, 5000, "업무 쪽에서 빠짐 · 되돌리기 줄"); ok((await out()).keys.length === 2, "저장");
+  await click('#ops-decide [data-act="dcundo"]'); await waitFor(`document.querySelector('#ops-decide [data-act="chout"][data-id="c:ga"]')`, 5000, "업무 쪽 되돌림"); ok(!(await out()), "칸 지움");
+  for (const [w, m] of [[390, true], [320, true]]) { await size(w, 844, m); await home("#today", false); await waitFor(`document.querySelector('#hf-n')`, 6000); await click('[data-act="hfpick"][data-id="c:ga"]'); await click('#hf-now [data-act="chout"][data-id="c:ga"]'); await waitFor(`document.querySelector('#hf-now .ch-out')`, 3000);
+    ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), w + " 넘침"); const small = await ev(`[...document.querySelectorAll('#hf-now .ch-out button, #hf-now [data-act="chout"]')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 43.5; }).map(e => e.textContent).join("|")`); ok(!small, w + " 작은 단추: " + small); await shot("dc-out-" + w); await click('[data-act="dcno"]'); }
+  await size(1280, 900);
+});
+await test(12, "후보 말고 다른 것으로 — 다른 창 결정을 덮지 않음 · 충돌 뒤 다시 검사 · 못 읽으면 카드 안 띄움 · 늦은 옛 응답 버림", async () => {
+  const out = async () => (await doc("ct.set/ga")).scriptOut;
+  const OTHER = { at: "2026-12-29T01:00:00.000Z", by: "home", note: "다른 창 결정", keys: ["둘", "하나"] };
+  const putOther = (patch) => ev(`window.BRAINY.read("ct.set/ga").then(r => { const d = Object.assign({}, r.data, ${patch}); return window.BRAINY.put("ct.set/ga", d, r.at); }).then(() => true)`);
+  const openOut = async (hash, root) => { await home(hash); if (hash === "#today") { await waitFor(`document.querySelector('[data-act="hfpick"][data-id="c:ga"]')`, 6000, "고르기"); await sleep(200); await click('[data-act="hfpick"][data-id="c:ga"]'); } await waitFor(`document.querySelector('${root} [data-act="chout"][data-id="c:ga"]:not([disabled])')`, 6000, "단추"); await sleep(200); await click(`${root} [data-act="chout"][data-id="c:ga"]`); await waitFor(`document.querySelector('${root} .ch-out textarea')`, 3000, "확인 칸"); };
+  /* ① 확인 칸을 연 뒤 다른 창이 먼저 저장 → 덮지 않고 그 결정을 보여 줌 · 적던 말은 남김 */
+  await openOut("#today/ops", "#ops-decide"); await type("#ops-decide .ch-out textarea", "이 창에서 적은 말");
+  await putOther(`{ scriptOut: ${JSON.stringify(OTHER)} }`); await click('#ops-decide [data-act="choutyes"]');
+  await waitFor(`/이미 정했어요/.test(document.querySelector('#ops-decide')?.textContent || "")`, 5000, "거절 알림");
+  ok(JSON.stringify(await out()) === JSON.stringify(OTHER), "다른 창 결정 그대로: " + JSON.stringify(await out()));
+  await waitFor(`/다른 창 결정/.test(document.querySelector('#ops-decide')?.textContent || "") && !document.querySelector('#ops-decide [data-act="chout"][data-id="c:ga"]')`, 3000, "저장된 결정을 바로 보여 줌 · 카드 안 뜸");
+  await putOther(`{ scriptOut: null }`);
+  /* ② 저장하려고 읽은 뒤 다른 창이 쓰면(충돌) 다시 읽고 같은 검사 — 결정이면 거절, 다른 칸만 바뀌었으면 그 칸을 지키며 저장 */
+  const race = (patch) => ev(`(() => { const R = window.BRAINY.read; let once = true; window.__reads = 0; window.BRAINY.read = function (p) { const q = R.apply(this, arguments); if (p !== "ct.set/ga") return q; window.__reads++; return q.then(r => { if (!once) return r; once = false; const d = Object.assign({}, r.data, ${patch}); return window.BRAINY.put(p, d, r.at).then(() => r); }); }; return true; })()`);
+  await openOut("#today", "#hf-now"); await race(`{ scriptOut: ${JSON.stringify(OTHER)} }`); await click('#hf-now [data-act="choutyes"]');
+  await waitFor(`/이미 정했어요/.test(document.querySelector('#today-first')?.textContent || "")`, 5000, "충돌 뒤 거절");
+  ok(await ev(`window.__reads`) >= 2 && JSON.stringify(await out()) === JSON.stringify(OTHER), "다시 읽고 덮지 않음: " + JSON.stringify(await out()));
+  await putOther(`{ scriptOut: null }`);
+  await openOut("#today", "#hf-now"); await race(`{ pick: { K1: 1, K2: 1 } }`); await click('#hf-now [data-act="choutyes"]');
+  await waitFor(`document.querySelector('#today-first .dc-done')`, 5000, "충돌 뒤 저장"); let s = await doc("ct.set/ga");
+  ok(await ev(`window.__reads`) >= 2 && s.scriptOut && s.scriptOut.by === "home" && s.pick.K2 === 1, "다른 칸 지킴: " + JSON.stringify(s));
+  await putOther(`{ scriptOut: null, pick: { K1: 1 } }`);
+  /* ③ 채널 설정을 아직 못 읽음 · 못 읽음 — 미결정으로 단정해 카드를 띄우지 않음. ④ 늦게 온 옛 응답은 이 화면의 저장을 덮지 않음 */
+  await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `if (/[?&]hfhold=/.test(location.search)) { (function () { var id = new URLSearchParams(location.search).get("hfhold"), B; window.__hfQ = []; Object.defineProperty(window, "BRAINY", { configurable: true, get: function () { return B; }, set: function (v) { B = v; if (v && v.fetch && !v.fetch.__held) { var f = v.fetch, g = function (p) { if (p !== "ct.set/" + id) return f.apply(this, arguments); return new Promise(function (res, rej) { window.__hfQ.push({ res: res, rej: rej, real: function () { return f.call(v, p); } }); }); }; g.__held = 1; v.fetch = g; } } }); })(); }` });
+  await go("/home/index.html?hfhold=ga#today", { fresh: true }); await waitFor(homeReady, 12000, "홈"); await waitFor(`window.__hfQ.length === 1 && document.querySelector('#hf-now')`, 6000, "읽는 중");
+  ok(!(await ev(`!!document.querySelector('[data-act="chout"][data-id="c:ga"], [data-act="hfpick"][data-id="c:ga"]')`)) && !/가상 채널 가/.test(await text("#hf-now .hf-q, #hf-now .hf-from")), "읽는 중 — 가 채널 카드 없음");
+  ok(/세는 중/.test(await text("#hf-now")), "세는 중 알림");
+  await ev(`window.__hfQ[0].rej(new Error("가상 실패")), true`); await waitFor(`/못 읽어서/.test(document.querySelector('#hf-now').textContent)`, 4000, "못 읽음 알림");
+  ok(!(await ev(`!!document.querySelector('[data-act="chout"][data-id="c:ga"], [data-act="hfpick"][data-id="c:ga"]')`)), "못 읽음 — 가 채널 카드 없음");
+  await go("/home/index.html?hfhold=ga&r=2#today/ops"); await waitFor(homeReady, 12000); await waitFor(`window.__hfQ.length === 1 && document.querySelector('#ops-decide')`, 6000, "업무 읽는 중"); ok(!(await ev(`!!document.querySelector('[data-act="chout"][data-id="c:ga"]')`)), "업무 쪽 읽는 중 카드 없음");
+  await ev(`window.__hfQ[0].rej(new Error("가상 실패")), true`); await waitFor(`/못 읽어서/.test(document.querySelector('#ops-decide').textContent)`, 4000, "업무 못 읽음 알림"); ok(!(await ev(`!!document.querySelector('[data-act="chout"][data-id="c:ga"]')`)), "업무 쪽도 카드 없음");
+  /* 다른 창이 정해 둔 상태로 다시 읽기 → 정한 채널로 */
+  await putOther(`{ scriptOut: ${JSON.stringify(OTHER)} }`); const old = await ev(`window.BRAINY.read("ct.set/ga").then(r => r.data)`);
+  await go("/home/index.html?hfhold=ga&r=3#today"); await waitFor(homeReady, 12000); await waitFor(`window.__hfQ.length === 1`, 6000); await ev(`window.__hfQ[0].real().then(window.__hfQ[0].res), true`);
+  await waitFor(`/다른 창 결정/.test(document.querySelector('.ch-ok')?.textContent || "")`, 5000, "읽은 결정"); ok(!(await ev(`!!document.querySelector('[data-act="chout"][data-id="c:ga"]')`)), "정한 채널은 카드 안 뜸");
+  /* 돌아오면(보이기) 다시 읽기 — 그 읽기를 붙잡아 둔 채 되돌리기 저장 → 옛 응답(정한 판)을 늦게 돌려줘도 되돌린 화면 그대로 */
+  await ev(`(() => { const n = Date.now; Date.now = () => n() + 600000; document.dispatchEvent(new Event("visibilitychange")); return true; })()`); await waitFor(`window.__hfQ.length === 2`, 4000, "보이면 다시 읽음");
+  await click('.ch-ok [data-act="choutoff"]'); await waitFor(`document.querySelector('[data-act="hfpick"][data-id="c:ga"]')`, 5000, "되돌림"); ok(!(await out()), "칸 지움");
+  await ev(`window.__hfQ[1].res(${JSON.stringify(old)}), true`);
+  await sleep(500); ok(await ev(`!!document.querySelector('[data-act="hfpick"][data-id="c:ga"]') && !/다른 창 결정/.test(document.querySelector('.ch-ok')?.textContent || "")`), "늦은 옛 응답이 되돌린 화면을 덮지 않음");
+  await go("/home/index.html#today"); await sleep(200);
 });
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과")); console.log(`\n${results.length - bad.length}/${results.length} 통과`); process.exit(bad.length ? 1 : 0);

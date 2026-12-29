@@ -1,7 +1,7 @@
   /* ---------- 🏠 홈 첫 화면 (#today) — 2026-12-28 동욱이 고른 초안. 셈은 home-first.js(HFIRST) 한 곳.
      ① 지금 정할 것: 한 번에 하나만 크게 ② 내 프로젝트: L3 마다 한 줄 ③ 나머지: 접어 둠(예전 화면은 모두 그 주소 그대로).
      정하기는 여기서 저장하지 않는다 — 대본은 콘텐츠 기획의 그 대본 화면, 업무는 맡긴 업무의 그 일에서(결재 요청 규칙). ---------- */
-  S.hfCur = null; S.hfSets = {}; S.hfSetAt = 0; S.hfSetSt = {}; S.hfSum = {};   /* hfSetSt: 채널 설정을 읽은 상태 load · ok · err */
+  S.hfCur = null; S.hfSets = {}; S.hfSetAt = 0; S.hfSetSt = {}; S.hfSum = {}; S.hfSetSeq = {};   /* hfSetSt: 채널 설정을 읽은 상태 load · ok · err · hfSetSeq: 채널마다 마지막 읽기 · 저장 차례(늦은 옛 응답 버림) */
   /* 기획 앱 설정 — 관제 자료보다 먼저 바뀌는 컨펌 · 보관 · 비활성. 관제와 같은 자리를 읽기만. 못 읽으면 관제에 실린 값 그대로 */
   function hfLoad(force) {
     cwLoad(force);
@@ -10,15 +10,18 @@
     S.cw.forEach(function (b) {
       if (!b.scr.length) return;
       if (S.hfSetSt[b.id] !== "ok") S.hfSetSt[b.id] = "load";
+      var q = S.hfSetSeq[b.id] = (S.hfSetSeq[b.id] || 0) + 1;
       window.BRAINY.fetch("ct.set/" + b.id).then(function (d) {
+        /* 그사이 더 새 읽기를 시작했거나 이 화면에서 저장했으면(dcSetDone) 이 응답은 옛것 — 버린다 */
+        if (S.hfSetSeq[b.id] !== q) return;
         /* 설정 문서가 없으면 관제에 실린 값 그대로(관제 offLoad 와 같게) */
-        if (d && typeof d === "object") S.hfSets[b.id] = { inactive: d.inactive === true, confirm: d.confirm || {}, gone: d.gone || {}, scArch: d.scArch || {}, scriptRec: d.scriptRec || null }; else delete S.hfSets[b.id];
+        if (d && typeof d === "object") { if (!HFIRST.staler(d, S.hfSets[b.id])) S.hfSets[b.id] = HFIRST.setOf(d); } else delete S.hfSets[b.id];
         S.hfSetSt[b.id] = "ok"; S.hfV = (S.hfV || 0) + 1; softRender();
-      }, function () { S.hfSetSt[b.id] = "err"; S.hfV = (S.hfV || 0) + 1; softRender(); });
+      }, function () { if (S.hfSetSeq[b.id] !== q) return; S.hfSetSt[b.id] = "err"; S.hfV = (S.hfV || 0) + 1; softRender(); });
     });
   }
-  document.addEventListener("visibilitychange", function () {   /* 대본을 정하고 돌아오면 바로 수가 줄게 */
-    if (document.visibilityState === "visible" && S.hfSetAt && Date.now() - S.hfSetAt > 5000 && S.tab === "today" && tdPane() === "first") hfLoad(true);
+  document.addEventListener("visibilitychange", function () {   /* 대본을 정하고 돌아오면 바로 수가 줄게 — 첫 화면(#today)과 업무(#today/ops) 둘 다. 다른 창에서 정한 것도 여기서 받는다 */
+    if (document.visibilityState === "visible" && S.hfSetAt && Date.now() - S.hfSetAt > 5000 && S.tab === "today" && (tdPane() === "first" || /^#today\/ops(?:\/|$)/.test(location.hash))) hfLoad(true);
   });
   function hfOps() {
     if (!(S.ops && S.ops.ok && window.OPSL)) return [];
@@ -30,7 +33,7 @@
   var hfMemo = { sig: null, list: [], chans: [] };
   function hfMerged() {
     var sig = [S.ops, S.cw, S.hfV || 0];
-    if (!hfMemo.sig || hfMemo.sig.some(function (v, i) { return v !== sig[i]; })) hfMemo = Object.assign({ sig: sig }, HFIRST.merge(hfOps(), HFIRST.chans(S.cw, S.hfSets), S.cw));
+    if (!hfMemo.sig || hfMemo.sig.some(function (v, i) { return v !== sig[i]; })) hfMemo = Object.assign({ sig: sig }, HFIRST.merge(hfOps(), HFIRST.chans(S.cw, S.hfSets, S.hfSetSt), S.cw));
     return hfMemo;
   }
   function hfList() { return hfMerged().list; }
