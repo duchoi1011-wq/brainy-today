@@ -564,8 +564,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "3e5f67a425"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "vocal"}, "tb.req": {app: "pk", host: "vocal"}, "tb.edit": {app: "pk", host: "vocal"}, "px.edit": {app: "vocal"}}};</script>
-<script src="../shim.js?v=3e5f67a425"></script>
+<script>window.BRAINY_VERSION = "c5025b8021"; window.BRAINY_APP = {key: "vocal", name: "보컬 코치", icon: "vc-icon-192.png", sub: "MR 들으며 부르고 마디마다 음정·박자 판정 · 한 가지 바꿔 다시", colls: ["vc.song", "vc.take", "vc.pref", "vc.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "vocal"}, "tb.req": {app: "pk", host: "vocal"}, "tb.edit": {app: "pk", host: "vocal"}, "px.edit": {app: "vocal"}}};</script>
+<script src="../shim.js?v=c5025b8021"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2477,6 +2477,16 @@ body:has(#sg-foot) main{padding-bottom:calc(var(--sg-foot-h,150px) + 12px + env(
 #wt .wt-fix .fx-you b{font-size:14px;color:var(--fx)}
 #wt .wt-fix .fx-you p{margin:2px 0 0;font-size:16px;font-weight:700;line-height:1.5;color:var(--g-fg);overflow-wrap:anywhere}
 #wt .wt-fix .wt-pick{margin-top:8px;width:100%;max-width:560px}
+/* 바로 갈 길 — 누르면 그 길로 바로 진행 */
+#wt .wt-ways{margin-top:10px;display:grid;gap:8px}
+#wt .wt-ways h4{margin:0;font-size:14px;font-weight:700;color:var(--g-acc)}
+#wt .wt-ways .wy{display:block;width:100%;min-height:44px;margin:0;padding:10px 12px;border:1px solid var(--g-line);border-radius:10px;background:var(--g-card);color:var(--g-fg);font:inherit;text-align:left;overflow-wrap:anywhere}
+#wt .wt-ways div.wy{min-height:0;padding:2px 0;border:0;background:none}
+#wt .wt-ways button.wy{cursor:pointer;border-color:color-mix(in srgb,var(--g-acc) 45%,var(--g-line))}
+#wt .wt-ways button.wy:hover{background:color-mix(in srgb,var(--g-acc) 6%,var(--g-card))}
+#wt .wt-ways .wy b{display:block;font-size:16px;font-weight:600;line-height:1.5}
+#wt .wt-ways .wy small{display:block;margin-top:2px;font-size:14px;line-height:1.5;color:var(--g-mut)}
+#wt .wt-ways .wy-1{font-size:12px;font-weight:700;color:var(--g-acc)}
 #wt .wr{margin-top:10px;border:1px solid var(--g-line);border-radius:10px;padding:8px 12px}
 #wt .wr h4{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--g-mut)}
 #wt .wr p{margin:0 0 4px;font-size:14px;line-height:1.5}
@@ -2935,7 +2945,9 @@ window.WT = (() => {
       let fs = Array.from(cd.files || []); if (!fs.length) fs = Array.from(cd.items || []).filter(it => it.kind === "file").map(it => it.getAsFile());
       if (addPics(fs) && !cd.getData("text/plain")) ev.preventDefault(); });
     e.addEventListener("click", ev => {
-      const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1"; fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
+      const c = ev.target.closest("[data-wt-fill]"); if (c) { const go = c.dataset.wtSend === "1", dr = c.dataset.wtWay && E && E.querySelector("#wt-in");
+        if (dr && dr.value.trim()) { fill(T && T.id, c.dataset.wtFill, { append: true }); toast("쓰던 글이 있어 그 뒤에 붙였어요 — 보고 ↑ 로 보내 주세요."); return; }   // 바로 갈 길 단추는 쓰던 글을 지우지 않는다
+        fill(T && T.id, c.dataset.wtFill, { to: c.dataset.wtTo || "", send: go }); return; }
       if (ev.target.closest("[data-wt-write]")) { const ta = E.querySelector("#wt-in"); try { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {} return; }
       if (ev.target.closest("[data-wt-new]")) newTalk();
       if (ev.target.closest("[data-wt-resend]")) { resend(); return; }
@@ -3185,13 +3197,15 @@ window.WT = (() => {
   }
 
   /* 답 아래 「이번에 만든 것」 — 그 말을 보낸 때부터 다음 말까지 결과 폴더에 생긴 자료 */
-  function made(i){
-    const t = T, c = cfg(); if (!c.made) return "";
+  function madeOf(i){
+    const t = T, c = cfg(); if (!c.made) return [];
     const from = WM.toDate(t.turns[i].at), nx = t.turns.slice(i + 1).find(x => x.role === "user"), to = nx ? WM.toDate(nx.at) : null;
-    if (!from) return "";
-    const L = (c.made() || []).filter(m => !WM.isLog(m)).filter(m => { const d = WM.toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-    if (!L.length) return "";
-    return `<div class="made">${WM.cards(L, "wt|" + t.id + "|" + i, 4)}${L.length > 4 ? `<p class="small muted">+${L.length - 4}개 더 — 「만든 것」에서</p>` : ""}</div>`;
+    if (!from) return [];
+    return (c.made() || []).filter(m => !WM.isLog(m)).filter(m => { const d = WM.toDate(m.at); return d && d >= from - 5000 && (!to || d < to); }).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  }
+  function made(i){
+    const L = madeOf(i); if (!L.length) return "";
+    return `<div class="made">${WM.cards(L, "wt|" + T.id + "|" + i, 4)}${L.length > 4 ? `<p class="small muted">+${L.length - 4}개 더 — 「만든 것」에서</p>` : ""}</div>`;
   }
   /* 지금 하는 일 — 답하는 동안 칸 안 진행: 몇 분째 · 단계 목록(✓ 끝 · ● 지금) · 끝나면 무엇이 나오나 (앱 규칙 「만들 때」 11 · 광고 실습 검증 §0-2) */
   function acts(st, n, live){
@@ -3209,15 +3223,26 @@ window.WT = (() => {
   const hm = iso => { const t = WM.toDate(iso); return t ? String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0") : ""; };
   /* 그 답의 파일 이름 → 결과 폴더 미리보기 (없으면 null) */
   function find(f){ const c = cfg(), L = c.made ? (c.made() || []) : []; f = String(f || "").replace(/^\.?\//, ""); const n = f.split("/").pop(); return L.find(m => m.p === f) || L.find(m => String(m.p).endsWith("/" + f)) || L.find(m => String(m.p).split("/").pop() === n) || null; }
-  /* 답 카드 — 한 줄 · 한 일 · 검토할 것 · 다음 · 정할 것 (```report) */
+  const waysOf = r => typeof TALK_WAYS === "undefined" ? [] : TALK_WAYS.of(r);   // 규칙 · 읽기는 wrap-ask.js 한 곳(학습 코치 칸처럼 안 끼운 앱은 없음)
+  /* 한 일 · 이번에 만든 자료 — 대화에는 접힌 한 줄로만(기록은 결과 폴더 · 「만든 것」에 있다) */
+  function log(r, i){
+    const D = Array.isArray(r.done) ? r.done.filter(Boolean) : [];
+    const dn = D.length ? `${D.map(d => `<div class="wr-row"><span class="part">${esc(d.part || "")}</span><div>${esc(d.what || "")}${(d.files || []).length ? `<div class="wr-fl">${d.files.map(f => `<span class="fchip">${esc(String(f).split("/").pop())}</span>`).join("")}</div>` : ""}</div></div>`).join("")}` : "";
+    const m = made(i), n = m ? madeOf(i).length : 0;
+    return dn || m ? `<details class="wt-stepd wt-log"><summary>기록 · ${[D.length ? "한 일 " + D.length : "", n ? "자료 " + n : ""].filter(Boolean).join(" · ")}</summary>${dn}${m}</details>` : "";
+  }
+  /* 답 카드 — 바로 갈 길 · 검토할 것 · 다음 · 정할 것 (```report). 한 일은 log() 가 접어 둔다 */
   function cards(r, i, last, cho){   // cho: 이 답에 예상 답안 버튼(```choices)이 있으면 정할 것의 고르기 칩은 빼고 질문만 — 같은 답이 두 번 보이지 않게
     let h = "";
-    if (Array.isArray(r.done) && r.done.length) h += `<div class="wr"><h4>한 일</h4>${r.done.map(d => `<div class="wr-row"><span class="part">${esc(d.part || "")}</span><div>${esc(d.what || "")}${(d.files || []).length ? `<div class="wr-fl">${d.files.map(f => `<span class="fchip">${esc(String(f).split("/").pop())}</span>`).join("")}</div>` : ""}</div></div>`).join("")}</div>`;
+    const cw = cfg().wait, tx = T.turns[i].content || "", hold = /\x60{3}(approve|ask)/.test(tx) || !!(cw && cw(tx)), ask = last && !cho && !T.busy && !hold, W = cho || (last && hold) ? [] : waysOf(r);   // 승인 · 내 차례 카드가 열려 있으면 그것부터 — 길은 숨긴다
+    const fx = fixOf(r), wait1 = !!(fx && fx.you);   // 위 막힌 것 카드에 「지금 내가 할 것」이 있으면 그것이 먼저 — 길은 그 사이 할 수 있는 것
+    if (W.length) h += `<section class="wt-ways" aria-label="바로 갈 길"><h4>${wait1 ? "그 사이 바로 갈 길" : "바로 갈 길"}${W.length > 1 ? " · " + W.length : ""}</h4>${W.map((w, k) => { const t = `<b>${k || wait1 ? "" : `<span class="wy-1">추천</span> `}${esc(w.go)}</b>${w.gain ? `<small>${esc(w.gain)}</small>` : ""}`; return ask ? `<button type="button" class="wy" data-wt-way="1" data-wt-fill="${esc(TALK_WAYS.say(w))}" data-wt-send="1">${t}</button>` : `<div class="wy">${t}</div>`; }).join("")}</section>`;
     const rv = Array.isArray(r.review) ? r.review.filter(v => v && v.file) : [];
     if (rv.length) { const M = rv.map(v => find(v.file)), F = M.filter(Boolean), lk = "wtr|" + T.id + "|" + i;
       h += `<div class="wr"><h4>검토할 것 · ${rv.length}</h4>${rv.map((v, k) => `<div class="wr-rv">${M[k] ? WM.cards([M[k]], lk, 1, F) : `<span class="fchip">${esc(String(v.file).split("/").pop())}</span>`}<p class="small">${esc(v.look || "")}${M[k] ? "" : ' <span class="muted">· 미리보기는 몇 초 뒤 떠요</span>'}</p></div>`).join("")}</div>`; }
     const dec = !cfg().questionCard && Array.isArray(r.decide) ? r.decide.filter(d => d && d.q) : [];
-    if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${links(r.next)}</p>` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && !cho && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
+    const find1 = ask && !W.length && typeof TALK_WAYS !== "undefined" && !fx && !(r.quiz && r.quiz.q) && !(Array.isArray(r.decide) && r.decide.some(d => d && d.q));   // 길 없이 「다음」만 적힌 답(옛 답 포함)
+    if (r.next || dec.length) h += `<div class="wr nx">${r.next ? `<h4>다음</h4><p>${links(r.next)}</p>${find1 ? `<button type="button" class="wt-pick" data-wt-way="1" data-wt-fill="${esc(TALK_WAYS.FIND)}" data-wt-send="1">기다리지 않고 뚫을 길 찾기</button>` : ""}` : ""}${dec.map(d => `<h4>✋ 내가 정할 것</h4><p>${esc(d.q)}</p>${last && !cho && (d.pick || []).length ? `<div class="wr-pk">${d.pick.map(o => `<button type="button" class="chip" data-wt-fill="${esc(d.q + " — " + o + "(으)로 할게.")}">${esc(o)}</button>`).join("")}</div>` : ""}`).join("")}</div>`;
     return h;
   }
   /* 마지막 답 아래 예상 답안 버튼 — 누르면 그 글을 바로 보낸다(data-wt-send) · 「직접 쓰기」는 입력칸에 초점만 */
@@ -3231,17 +3256,18 @@ window.WT = (() => {
       const ph = x.imgs ? `<div class="wt-shots">${s ? s.P.map((p, k) => `<img src="${esc(p.u)}" alt="보낸 사진 ${k + 1}">`).join("") : ""}<span class="wt-shotn">📷 사진 ${esc(x.imgs)}장</span></div>` : "";
       return `<div class="tm me"><span class="av" aria-hidden="true">나</span><div class="tb"><div class="tl"><b>나</b>${when}</div>${ph}<div class="tx">${links(x.content)}</div></div></div>`; }
     const live = T.busy && last;
-    let body;
+    let body, rp = null;   // rp: 이 답의 보고 블록 — 있으면 한 일 · 자료를 접는다. 없는 답(자료만 부탁한 답 등)은 자료가 그대로 보인다
     if (live) body = `<div id="wt-live"></div>`;   // 속은 paint · paintLast 가 채운다 — 진행 · 시계가 바뀌어도 이 덩이 글은 같아 대화 목록을 다시 그리지 않는다
     else if (unsent(x)) body = `<div class="tx err">⚠ 이 말이 맥에 닿지 않았어요 — 보낼 때 화면이 닫혔거나 로그인이 풀렸어요. 맥은 아직 이 말을 몰라요.</div>${last ? `<div class="wt-cho"><button type="button" class="wt-pick" data-wt-resend>↻ 같은 말 다시 보내기</button></div>` : ""}`;
     else if (x.wait) body = Date.now() - WM.toDate(x.at) < RUN_MAX ? `<p class="wait"><span class="dot" aria-hidden="true"></span><span>다른 화면에서 도는 중이에요 · <span class="wt-farclock" data-t0="${+WM.toDate(x.at)}"></span>${x.live && x.live.doing ? " · 지금: " + esc(x.live.doing) : ""}. 끝나면 여기에 떠요.</span></p>${(x.steps || []).length ? acts(x.steps, x.nsteps, true) : ""}` : `<div class="tx">${esc(x.content)}${x.content ? "\n\n" : ""}⚠ 답을 받기 전에 화면이 닫혔어요. 그사이 만든 것은 오른쪽 「만든 것」에 있어요.</div>`;
     else { const { say, r } = report(x.content), cho = choices(x.content).length > 0, dz = !x.err && c.deco ? c.deco(say, last, cho) : null;   // 앱이 답 안의 정해진 블록을 카드로 (광고 실습 승인 카드 ```approve)
+      rp = x.err ? null : r;
       const line = r && r.say ? `<p class="wr-say">${links(r.say)}</p>` : "";
       const txt = dz != null ? dz : !say ? (r ? "" : `<div class="tx">(빈 답)</div>`) : r && say.length > 200 ? `<details class="wr-full"><summary>전체 글</summary><div class="tx">${links(say)}</div></details>` : `<div class="tx${x.err ? " err" : ""}">${links(say)}</div>`;
       const question = c.questionCard && !x.err ? c.questionCard(r, choices(x.content), last, say) : "";
       const fx = !x.err ? fixOf(r) : null;
       body = (fx ? fixCard(fx, last, /\x60{3}approve/.test(x.content) || !!(c.wait && c.wait(x.content))) : "") + line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
-    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${made(i)}</div></div>`;
+    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${rp ? log(rp, i) : made(i)}</div></div>`;
   }
   function paintLast(t){
     if (t && t !== T) return;
@@ -3288,7 +3314,7 @@ window.WT = (() => {
     return ch;
   }
   function keepOpen(was, now){
-    const sum = d => { const s = d.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
+    const sum = d => { if (d.classList.contains("wt-log")) return "기록"; const s = d.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
     const op = []; was.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && d.open) op.push(sum(d)); }));
     if (op.length) now.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && !d.open && op.includes(sum(d))) d.open = true; }));
   }
