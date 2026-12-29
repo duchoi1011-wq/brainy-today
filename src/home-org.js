@@ -4,7 +4,7 @@
      · 맨 아래 「공통 전문방 15곳 · 스킬」 하나 — 방마다 #work/talk/skill/<id>.
      · 하는 일은 열기 · 이동 · 닫기뿐. 승인 · 발송 · 상태 변경 없음. 이동은 thAct("thsel") 그대로(쓰던 글은 칸마다 남음).
        지금 대화와 같은 일을 누르면 닫기만. 답변 중에도 열린다(대화 칸 · 쓰는 칸을 건드리지 않음).
-     · 폰(899px 이하)은 아래에서 올라오는 시트, 컴퓨터는 가운데 창 — 둘 다 <dialog> showModal(포커스 가둠 · Esc 닫기 · 닫으면 누른 단추로 포커스).
+     · 폰 · 컴퓨터 모두 화면 위쪽 여백을 두고 겹쳐 뜨는 창 — 둘 다 <dialog> showModal(포커스 가둠 · Esc 닫기 · 닫으면 누른 단추로 포커스).
      home-talkhub.js의 thAct에서 연다. ---------- */
   var thOrgS = { dlg: null, from: null, wk: "", q: "", comp: false };
   function thOrgTask(r) { try { return r && r.src === "task" && typeof taskByKey === "function" ? taskByKey(r.key) : null; } catch (e) { return null; } }

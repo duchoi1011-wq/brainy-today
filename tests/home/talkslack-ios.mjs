@@ -289,6 +289,9 @@ await test(7, "대화와 내 일에서 세부 조직도 · 같은 대화·초안
     await sleep(260); await shot("org-"+w);
     const status=await ev(`(()=>{const d=document.querySelector(".tho-dlg"),s=d.querySelector(".tho-scroll");
       return {here:d.querySelector(".tho-here").innerText,current:d.querySelector('[aria-current="true"]').dataset.wk,n:d.querySelectorAll(".tho-room").length,over:s.scrollWidth>s.clientWidth+1,top:s.scrollTop}})()`);
+    const geo=await ev(`(()=>{const d=document.querySelector(".tho-dlg"),r=d.getBoundingClientRect(),s=d.querySelector(".tho-scroll");
+      return {top:Math.round(r.top),bottom:Math.round(r.bottom),left:Math.round(r.left),right:Math.round(innerWidth-r.right),vh:innerHeight,scrolls:s.scrollHeight>s.clientHeight,inView:r.bottom<=innerHeight}})()`);
+    ok(geo.top>=12 && geo.top<=40 && geo.bottom<=geo.vh-12 && geo.inView && geo.left>=8 && geo.right>=8 && Math.abs(geo.left-geo.right)<=1, "조직도 위쪽 여백을 두고 뜸 "+w+JSON.stringify(geo));
     ok(await ev(`getComputedStyle(document.querySelector(".tho-cur .tho-pn")).color!==getComputedStyle(document.querySelector(".tho-dlg")).backgroundColor`),"현재 프로젝트 글자색");
     ok(status.here.includes("광고 세트 만들기") && status.here.includes(PG) && status.here.includes("현재 담당") && status.current===wkA && status.n===15 && !status.over && status.top===0, "조직도 "+w+JSON.stringify(status));
     await ev('document.querySelector(".tho-row.on").click()');
