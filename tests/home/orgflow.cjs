@@ -148,6 +148,19 @@ t("허브 채널 기록 — 방 없는 채널은 칸을 더하고, 이 프로젝
   assert.equal(P.sum, P.n); assert.equal(P.n, 2 + 5, "예전 프로젝트 1 · 보관 기록 4");
   assert.ok(!by.ga.rel.some(x => x.r.wk === "wk-000000c1"), "예전 프로젝트 일은 관련 바로가기로 또 넣지 않음");
 });
+t("관제 로딩 중 허브 별칭과 실제 소속 지정이 일치할 때만 같은 방으로 유지", () => {
+  const spaces = [{ key: "a", label: "해솔의 초록정원 일기" }, { key: "b", label: "나무 일기" }];
+  const o = { content: true, project: "콘텐츠", spaces, rows: [row("wk-00000001", "첫 기록", "doing")],
+    hub: [{ label: "식물 기르기 (초록정원)", tasks: [{ title: "첫 기록" }, { title: "예전 기록", archived: true }] }],
+    route: () => ({ space: "a" }) };
+  const p = F.place(o);
+  assert.equal(p.spaces.length, 2); assert.equal(p.spaces[0].hub.n, 2); assert.equal(p.spaces[0].n, 2);
+  assert.equal(F.place({...o, route: () => null}).spaces.length, 3);
+  assert.equal(F.place({...o, route: () => ({ space: "b" })}).spaces.length, 3);
+  assert.equal(F.place({...o, spaces: [...spaces, {key: "c", label: "초록정원 이야기"}]}).spaces.length, 4);
+  assert.equal(F.place({...o, brands: [{id: "b", name: "식물 기르기"}]}).spaces[1].hub.n, 2);
+});
+
 t("허브 채널 → 관제 채널 — 같은 이름 · 별칭 · 짧은 이름이 한 채널에만 있을 때, 여럿이면 안 고름", () => {
   const B = [{ id: "mo", name: "큰바위 모 극복기" }, { id: "ev", name: "이벤트 연구소", alias: "이벤" }, { id: "k1", name: "키우는 생활" }, { id: "k2", name: "키우는 마음" }];
   assert.equal(F.brandOfLabel("모", B), null, "한 글자는 안 고름");

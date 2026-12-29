@@ -114,9 +114,19 @@
       if (!c || !nfc(c.label).trim()) return;
       var k = spaceOfLabel(c.label, SP, brands), bd = !k ? brandOfLabel(c.label, brands) : null;
       if (!k && bd) k = bd.id;
+      var T = (Array.isArray(c.tasks) ? c.tasks : []).filter(function (t) { return t && tkey(t.title); });
+      /* 관제를 읽기 전에도 허브 별칭과 해당 태스크의 실제 소속 지정이 같은 방 하나를 가리키면 그 칸을 유지한다. */
+      if (!k && o.content && !brands.length && o.route && alt(c.label)) {
+        var alias = alt(c.label), rooms = (o.spaces || []).filter(function (s) { return lkey(s.label).indexOf(alias) >= 0; });
+        if (rooms.length === 1) {
+          var routed = (o.rows || []).filter(function (r) {
+            return r && r.src === "task" && T.some(function (t) { return tkey(t.title) === tkey(r.title); });
+          }).map(o.route).filter(function (rt) { return rt && rt.space; });
+          if (routed.length && routed.every(function (rt) { return rt.space === rooms[0].key; })) k = rooms[0].key;
+        }
+      }
       if (!k) k = "hub:" + lkey(c.label);
       if (!by[k]) { var ns = { key: k, label: bd ? bd.name : nfc(c.label).trim(), href: "", rows: [], rel: [], works: [], why: {}, hub: null, arch: [], old: {} }; SP.push(ns); by[k] = ns; }
-      var T = (Array.isArray(c.tasks) ? c.tasks : []).filter(function (t) { return t && tkey(t.title); });
       var H = by[k].hub = by[k].hub || { n: 0, done: 0, hold: 0, label: c.label };
       T.forEach(function (t) { H.n++; if (DONE_RE.test(nfc(t.status))) H.done++; else if (HOLD_RE.test(nfc(t.status))) H.hold++; });
       HC.push({ key: k, tasks: T });
