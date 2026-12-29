@@ -169,7 +169,7 @@
 #wt .wt-exp b{margin-right:6px}
 #wt .tx.streaming{color:var(--g-mut);margin-top:8px}
 #wt .wr-say{margin:2px 0 0;font-size:16px;font-weight:600;line-height:1.5}
-/* 막힌 것 카드 (보고 블록 fix · 2026-12-29) — 답 맨 위 · 막힌 것 › 원인 › 한 것 › 지금 내가 할 것 › 그다음 */
+/* 막힌 것 카드 (보고 블록 fix · 2026-12-29) — 답 맨 위 · 막힌 것 › 지금 내가 할 것(단추) › 원인 › 한 것 › 그다음 — 폰에서 할 것이 먼저 보이게 */
 #wt .wt-fix{--fx:var(--g-warn,var(--warn,#a3471d));margin:4px 0 12px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--fx) 40%,var(--g-line));border-radius:12px;background:color-mix(in srgb,var(--fx) 5%,var(--g-card))}
 #wt .wt-fix.ok{--fx:var(--g-ok)}
 #wt .wt-fix h4{margin:0;font-size:14px;font-weight:700;color:var(--fx)}
@@ -177,9 +177,10 @@
 #wt .wt-fix dl{margin:0;display:grid;gap:8px}
 #wt .wt-fix dt{font-size:14px;color:var(--g-mut)}
 #wt .wt-fix dd{margin:0;font-size:16px;line-height:1.5;color:var(--g-fg);overflow-wrap:anywhere}
-#wt .wt-fix .you dt{color:var(--g-fg);font-weight:700}
-#wt .wt-fix .you dd{font-weight:700}
-#wt .wt-fix .wt-pick{margin-top:12px;width:100%;max-width:560px}
+#wt .wt-fix .fx-you{margin:0 0 12px;padding:10px 12px;border-radius:10px;background:var(--g-card);border:1px solid var(--g-line)}
+#wt .wt-fix .fx-you b{font-size:14px;color:var(--fx)}
+#wt .wt-fix .fx-you p{margin:2px 0 0;font-size:16px;font-weight:700;line-height:1.5;color:var(--g-fg);overflow-wrap:anywhere}
+#wt .wt-fix .wt-pick{margin-top:8px;width:100%;max-width:560px}
 #wt .wr{margin-top:10px;border:1px solid var(--g-line);border-radius:10px;padding:8px 12px}
 #wt .wr h4{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--g-mut)}
 #wt .wr p{margin:0 0 4px;font-size:14px;line-height:1.5}

@@ -75,7 +75,7 @@
     var dec = talk ? (s.dec || []).map(function (d) { return String(d.q || ""); }).filter(Boolean) : [];
     if (talk && s.k === "mine" && s.ap) return { kind: "ap", at: at, q: dec, files: rv };
     if (talk && o.roomAp) return { kind: "dec", at: at, q: ["광고 변경 요청이 왔어요 — 승인은 원래 과 대화에서만 해요"].concat(dec), files: rv, roomAp: true };
-    if (talk && s.k === "mine" && dec.length) return { kind: "dec", at: at, q: dec, files: rv };
+    if (talk && s.k === "mine" && dec.length) return Object.assign({ kind: "dec", at: at, q: dec, files: rv }, s.dec[0].do ? { todo: true } : {});   // todo: 판단이 아니라 직접 할 것(막힌 것 카드 · 2026-12-29)
     if (rv.length) return { kind: "rv", at: fromRep ? String(rep.at) : at, q: [], files: rv };
     return null;   // 일반 완료 · 이미 답한 질문(마지막 내 말 뒤 새 결정 없음)
   }

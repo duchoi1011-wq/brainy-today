@@ -171,7 +171,7 @@
   function adPlain(s) { return String(s || "").replace(/\*\*|`/g, ""); }
   function adExpect(t) {   // 「끝나면 무엇이 나오나」 — 다음 완료 기준과 결과 폴더
     var k = firstOpenCrit(t), v = adTalk(t.id), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
-    if (me && /안\s?(돼|되|됐|됬|열|보|잡|나와)|못\s?(해|하|찾|열)|막혔|오류|뭘? ?해야/.test(me.content || ""))   // 막혔다는 말 — 설명이 아니라 해결 (task-talk-rules.js SOLVE)
+    if (me && /(^|\s|왜)안\s?(돼|되|됐|됬|열리|열려|보여|보이|잡혀|잡히|나와|눌려|눌리)|못\s?(하겠|찾|열)|막혔|오류(가|나|났)|그대로(야|인데|네)|(뭐|뭘)\s*해야\s*(돼|되|해|하)/.test(me.content || ""))   // 막혔다는 말 — 설명이 아니라 해결 (task-talk-rules.js SOLVE)
       return "막힌 원인을 직접 확인하고, 답 맨 위 「막힌 것」 카드에 원인과 지금 할 것 하나가 와요";
     if (me && !/진행|다음 단계|해 ?줘|만들|보고서|이어서|승인/.test(me.content || "") || me && /읽기만|만들지 말|설명|\?$/.test(String(me.content || "").trim()))   // 질문 — 파일이 생긴다고 약속하지 않는다
       return "질문이라 답만 와요 — 결과 폴더에 새 파일은 안 생겨요";
@@ -200,7 +200,7 @@
           '<div class="ma"><button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">승인 카드 보기</button></div></div>' });
       }
       s.dec.forEach(function (d) {
-        out.push({ at: s.ai.at, h: '<div class="mi"><p class="mh">업무 선택 — ' + esc(d.q) + '</p><p class="ms">' + head + " · 하나를 누르면 그 과 대화 칸에 채워져요(보내기는 내가).</p>" +
+        out.push({ at: s.ai.at, h: '<div class="mi"><p class="mh">' + (d.do ? "할 것" : "업무 선택") + ' — ' + esc(d.q) + '</p><p class="ms">' + head + " · 하나를 누르면 그 과 대화 칸에 채워져요(보내기는 내가).</p>" +
           '<div class="ma">' + (d.pick || []).map(function (o) { return '<button type="button" class="chip" data-adpick="' + esc(t.id) + "|" + esc(d.q + " — " + o) + '">' + esc(o) + "</button>"; }).join("") + '<button type="button" class="btn" data-adopen="' + esc(t.id) + '">대화에서 보기</button></div></div>' });
       });
       var rv = (s.k === "mine" || s.k === "done") && s.ai && String(s.ai.at) > seen ? s.rv : [];

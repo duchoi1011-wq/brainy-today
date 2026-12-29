@@ -238,8 +238,8 @@
         out.push({ at: s.ai.at, h: '<div class="mi ap"><p class="mh">⚠ 승인 — ' + esc(tm ? tm[1] : "밖으로 나가는 일") + '</p><p class="ms">' + head + '</p><div class="ma"><button type="button" class="btn primary" data-pwopen="' + esc(t.key) + '">승인 카드 보기</button></div></div>' });
       }
       s.dec.forEach(function (d) {
-        out.push({ at: s.ai.at, h: '<div class="mi"><p class="mh">✋ 정할 것 — ' + esc(d.q) + '</p><p class="ms">' + head + ((d.pick || []).length ? " · 하나를 누르면 그 태스크 대화 칸에 채워져요(보내기는 내가)." : " · 고를 것은 작업실 대화의 답 아래에 있어요.") + "</p>" +
-          '<div class="ma">' + (d.pick || []).map(function (o) { return '<button type="button" class="chip" data-pwpick="' + esc(t.key) + "|" + esc(d.q + " — " + o + "(으)로 할게.") + '">' + esc(o) + "</button>"; }).join("") + '<button type="button" class="btn' + ((d.pick || []).length ? "" : " primary") + '" data-pwopen="' + esc(t.key) + '">' + ((d.pick || []).length ? "대화에서 보기" : "작업실에서 고르기 →") + "</button></div></div>" });
+        out.push({ at: s.ai.at, h: '<div class="mi"><p class="mh">✋ ' + (d.do ? "할 것" : "정할 것") + ' — ' + esc(d.q) + '</p><p class="ms">' + head + ((d.pick || []).length ? " · 하나를 누르면 그 태스크 대화 칸에 채워져요(보내기는 내가)." : " · 고를 것은 작업실 대화의 답 아래에 있어요.") + "</p>" +
+          '<div class="ma">' + (d.pick || []).map(function (o) { return '<button type="button" class="chip" data-pwpick="' + esc(t.key) + "|" + esc(d.q + " — " + o + (d.do ? "" : "(으)로 할게.")) + '">' + esc(o) + "</button>"; }).join("") + '<button type="button" class="btn' + ((d.pick || []).length ? "" : " primary") + '" data-pwopen="' + esc(t.key) + '">' + ((d.pick || []).length ? "대화에서 보기" : d.do ? "대화에서 보기" : "작업실에서 고르기 →") + "</button></div></div>" });
       });
       var rv = (s.k === "mine" || s.k === "done") && s.ai && String(s.ai.at) > seen ? s.rv : [];
       var rep = WM.report(pwMedia(t)), newRep = rep && WM.toDate(rep.at) && (!seen || WM.toDate(rep.at) > WM.toDate(seen)) && !rv.some(function (v) { return /보고서/.test(v.file); });

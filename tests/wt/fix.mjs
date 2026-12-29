@@ -5,6 +5,7 @@ import { writeFileSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch, openPage, sleep } from "../px/cdp.mjs";
+import { SEED as HOME_SEED } from "../home/fixtures.mjs";
 import { SEED as PX_SEED } from "../px/fixtures.mjs";
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
 const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
@@ -12,8 +13,9 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; ch
 const iso = ms => new Date(Date.now() + ms).toISOString();
 const FIX = { stuck: "인스타에서 온 방문이 통계에 따로 안 보여요", cause: "링크가 스토어 홈으로 가서, 상품을 누르는 순간 「스토어 내부」 방문으로 적혀요", sure: true, did: "방문 리포트와 네이버 안내를 직접 열어 대조했어요", solved: false, you: "폰에서 아래 상품 링크를 한 번 열기", then: "다음 날 오전 9시 30분 뒤 통계에서 확인해요" };
 const mk = fix => ({ at: iso(-60e3), title: "", past: [], turns: [{ role: "user", content: "왜 안 되는거야?", at: iso(-60e3) }, { role: "assistant", content: "상품으로 바로 가는 링크로 바꿨어요.\n```report\n" + JSON.stringify({ say: "", done: [], review: [], next: "", decide: [], fix }) + "\n```", at: iso(-50e3) }] });
-const HELP = "", HOME = {};
-const SEED = f => Object.assign({}, PX_SEED, { "ad.talk/1-1": mk(f) });
+const AP = v => { v = JSON.parse(JSON.stringify(v)); v.turns[1].content = "```approve\n제목: 꾸민 승인\n가 · 나 · 다 · 라\n```\n" + v.turns[1].content; return v; };
+const HELP = "", ROOM = "어디에도 없는 일", HOME = Object.assign({}, HOME_SEED, { "pw.data/main": { updatedAt: iso(0), projects: [], today: { date: "", plan: [] }, tasks: [{ key: "k3", name: ROOM, project: "", status: "할일", crit: [], log: [] }, { key: "k4", name: "승인도 있는 일", project: "", status: "할일", crit: [], log: [] }] }, "pw.data/media": { works: {} }, "pw.talk/k3": mk(FIX), "pw.talk/k4": AP(mk(FIX)) });
+const SEED = f => Object.assign({}, PX_SEED, { "ad.talk/1-1": mk(f), "ad.talk/1-2": AP(mk(f)), "cr.talk/cA-b0": mk(f) });
 /* ---------- 서버 · Chrome ---------- */
 const server = http.createServer((q, s) => {
   let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
@@ -69,5 +71,13 @@ for (const w of [320, 390, 1280]) {
     console.log("✓ " + w);
   } catch (e) { bad++; console.log("✗ " + w + " " + e.message); }
 }
+const SAY = FIX.you + " — 했어, 이어서 풀어 줘";
+async function t2(name, url, wait, expr, chk) { try { await size(1280); await fresh(); logs = []; await P.send("Page.navigate", { url: BASE + url }); await waitFor(wait, 12000, name); await sleep(400); const r = JSON.parse(await ev(`JSON.stringify(${expr})`)); chk(r); ok(!logs.length, logs.join()); console.log("✓ " + name); } catch (e) { bad++; console.log("✗ " + name + " " + String(e.message).slice(0, 500)); } }
+const btn = `!!document.querySelector("#wt .wt-fix button")`;
+await t2("광고 — 승인 카드와 같이면 했어 단추 없음", "/ad/index.html#book/1-2", `document.querySelector("#wt .wt-fix") && document.querySelector("#wt .ad-ok")`, btn, r => ok(!r, "단추 있음"));
+await t2("광고 첫 화면 — 할 것으로 뜸", "/ad/index.html#run", `/막힌 것을 풀려면/.test(document.body.innerText)`, `document.body.innerText`, r => ok(/할 것 보기/.test(r), r));
+await t2("강의 — 카드", "/course/index.html#book/0", `document.querySelector("#wt .wt-fix")`, btn, r => ok(r, "단추 없음"));
+await t2("강의 첫 화면 — 내 차례에 뜸", "/course/index.html#now", `document.querySelector(".mi .mk")`, `[...document.querySelectorAll(".mi")].map(e => e.innerText).join("|")`, r => ok(/할 것/.test(r) && r.includes(FIX.you), r));
+await t2("작업실 첫 화면 — 할 것 · 승인 있으면 단추 없음", "/pw/index.html?solo=1", `document.querySelector("[data-pwpick]")`, `[[...document.querySelectorAll("[data-pwpick]")].map(e => e.dataset.pwpick), document.body.innerText]`, r => ok(r[0].length === 1 && r[0][0] === "k3|" + SAY && /할 것 — /.test(r[1]), JSON.stringify(r[0])));
 server.close(); try { chrome.kill ? chrome.kill() : chrome.close && await chrome.close(); } catch (e) {}
-console.log(bad ? "실패 " + bad : "모두 통과 3/3"); process.exit(bad ? 1 : 0);
+console.log(bad ? "실패 " + bad : "모두 통과 8/8"); process.exit(bad ? 1 : 0);

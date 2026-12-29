@@ -184,10 +184,12 @@
     });
     return ADRV.sort(L);
   }
-  var RVK = { ap: ["실제 승인", "승인 카드 열기 →"], dec: ["질문", "질문 보기 →"], rv: ["미확인 결과", "결과 보기 →"] };
+  var RVK = { ap: ["실제 승인", "승인 카드 열기 →"], dec: ["질문", "질문 보기 →"], rv: ["미확인 결과", "결과 보기 →"], todo: ["할 것", "할 것 보기 →"] };
+  function rvK(x) { return RVK[x.todo ? "todo" : x.kind]; }
   function adRvWhy(x) {
     if (x.kind === "ap") { var s = adSt(x.t), m = TTR.APV.exec((s.ai && s.ai.content) || ""), n = m ? m[1].split("\n").filter(function (l) { return l.trim() && !/^제목\s*[:：]/.test(l.trim()); }).length : 0;
       return "광고 계정을 바꾸는 요청이라 내가 「승인」을 눌러야만 바뀌어요" + (n ? " · 바꿀 줄 " + n + "개" : ""); }
+    if (x.todo) return "막힌 것을 풀려면 내가 할 것 — 「" + adCut(x.q[0], 60) + "」" + (x.q.length > 1 ? " 외 " + (x.q.length - 1) + "개" : "");
     if (x.kind === "dec") return "Brainy가 내 판단을 기다려요 — 「" + adCut(x.q[0], 60) + "」" + (x.q.length > 1 ? " 외 " + (x.q.length - 1) + "개" : "");
     var f = x.files[0] || {}; return "아직 안 본 결과 — 「" + adCut(String(f.file).split("/").pop(), 40) + "」" + (f.look ? ": " + adCut(f.look, 60) : "") + (x.files.length > 1 ? " 외 " + (x.files.length - 1) + "개" : "");
   }
@@ -197,7 +199,7 @@
     var L = adRvList();
     if (!L.length) return '<section class="adrv0" id="ad-review" aria-label="내 검수"><p class="small muted"><b>✋ 내 검수</b> 지금 내가 볼 대화가 없어요. 승인 · 질문 · 안 본 결과가 생기면 여기 맨 위에 떠요.</p>' + st + "</section>";
     return '<section class="panel adrv on" id="ad-review" aria-labelledby="ad-rv-h"><h2 id="ad-rv-h" tabindex="-1">✋ 내 검수 · ' + L.length + '</h2><p class="small muted">한 대화에 한 건 — 누르면 그 대화의 그 자리가 열려요. 여는 것만으로는 아무것도 보내거나 체크하지 않아요.</p><ol class="adrv-l">' +
-      L.map(function (x) { var k = RVK[x.kind]; return '<li class="rvi" data-rvkey="' + esc(x.key) + '"><p class="rvh"><span class="rvk ' + x.kind + '">' + k[0] + "</span> <b>" + esc(x.title) + '</b> <span class="small muted">' + esc(x.area) + (x.at ? " · " + esc(WM.at(x.at)) : "") + "</span></p>" +
+      L.map(function (x) { var k = rvK(x); return '<li class="rvi" data-rvkey="' + esc(x.key) + '"><p class="rvh"><span class="rvk ' + x.kind + '">' + k[0] + "</span> <b>" + esc(x.title) + '</b> <span class="small muted">' + esc(x.area) + (x.at ? " · " + esc(WM.at(x.at)) : "") + "</span></p>" +
         '<p class="rvw small">' + esc(adRvWhy(x)) + '</p><a class="btn' + (x.kind === "ap" ? " primary" : "") + '" href="' + esc(x.href) + '">' + k[1] + "</a></li>"; }).join("") + "</ol>" + st + "</section>";
   }
 
@@ -216,7 +218,7 @@
           var L = adRvList(), cur = adRvCur(), i = -1; L.forEach(function (x, k) { if (x.key === cur) i = k; });
           var me = L[i], nx = ADRV.next(L, cur);
           var acts = (me && me.kind === "rv" ? '<button type="button" class="btn" data-rvseen="' + esc(cur) + '">봤어요 ✓</button>' : "") + (nx ? '<a class="btn" href="' + esc(nx.href) + '">다음 검수 →</a>' : "") + '<a class="btn" href="#review">목록</a>';
-          h += '<div class="rvbar-top"><p class="rvbar-h">' + (!adRvReady ? "✋ 내 검수 — 대화를 불러오는 중이에요…" : me ? '✋ 내 검수 ' + (i + 1) + "/" + L.length + ' · <span class="rvk ' + me.kind + '">' + RVK[me.kind][0] + "</span> " + esc(adRvWhy(me))
+          h += '<div class="rvbar-top"><p class="rvbar-h">' + (!adRvReady ? "✋ 내 검수 — 대화를 불러오는 중이에요…" : me ? '✋ 내 검수 ' + (i + 1) + "/" + L.length + ' · <span class="rvk ' + me.kind + '">' + rvK(me)[0] + "</span> " + esc(adRvWhy(me))
             : "✋ 이 대화에는 지금 내 검수가 없어요 — 이미 답했거나 다른 기기에서 처리했어요" + (L.length ? " · 남은 검수 " + L.length + "개" : "")) + '</p><div class="rvbar-a">' + acts + "</div></div>";
           if (me && me.files.length) {
             var media = adMedia(t, r);

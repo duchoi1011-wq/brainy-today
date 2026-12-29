@@ -40,6 +40,7 @@ function crMine(text){
     L.push(k[1] === "정할 것" ? { k: "정할 것", t: p[0], opts: p.slice(1) } : k[1] === "대조" ? { k: "대조", t: p[0], st: p[1] || "", why: p.slice(2).join(" · ") } : k[1] === "볼 것" ? { k: "볼 것", t: p[0], why: p.slice(1).join(" · ") } : { k: "확인", t: k[2] });
   });
   const r = window.WT && WT.report ? WT.report(text).r : null;   // 공용 보고 블록(```report)의 정할 것 · 검토할 것도 내 차례로 (work-talk.js)
+  const fx = r && WT.fixOf ? WT.fixOf(r) : null; if (fx && fx.you) L.unshift({ k: "할 것", t: fx.you });   // 막힘을 풀 내가 할 것 (보고 블록 fix · 2026-12-29)
   if (r) { (Array.isArray(r.decide) ? r.decide : []).forEach(d => d && d.q && L.push({ k: "정할 것", t: d.q, opts: Array.isArray(d.pick) ? d.pick : [] }));
     (Array.isArray(r.review) ? r.review : []).forEach(v => v && v.file && L.push({ k: "볼 것", t: String(v.file).split("/").pop(), why: v.look || "" })); }
   const a = APV.exec(text);
