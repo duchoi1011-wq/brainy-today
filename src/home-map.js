@@ -544,7 +544,13 @@
     return d ? { tx: "「" + t.proj + "」 프로젝트 일 — " + d, src: "노트에 「왜」가 없어 프로젝트 결과물로 대신" } : null;
   }
   /* 한눈에의 「이 일의 목적」 — 노트 「왜」만. 프로젝트 결과물은 바로 위 「프로젝트 목표」 줄에 있으니 대신 글로 되풀이하지 않는다(중복 줄 정리) */
-  function purposeOf(t) { var x = pwOf(t); return x && String(x.why || "").trim() ? String(x.why).trim() : ""; }
+  function purposeOf(t) {
+    var x = pwOf(t); if (!x || !String(x.why || "").trim()) return "";
+    var pj = function (v) { return String(v || "").normalize("NFC").replace(/\[\[|\]\]/g, "").split("|")[0].replace(/\s+/g, " ").trim(); };
+    var a = pj(x.project), b = pj(t.proj || t.raw);
+    if (a && b && !sameProj(a, b)) return "";   /* 같은 이름 다른 프로젝트 일의 목적은 안 보임 */
+    return String(x.why).trim();
+  }
   /* 바로 할 일과 같은 완료 기준 칸 — 내용이 같을 때만(원문 그대로, 또는 띄어쓰기 · 기호 · 마크다운만 다름) 하나로 잇는다.
      닮기만 한 글은 잇지 않는다 — 「중단」과 「재개」처럼 한 낱말이 반대여도 비슷해 보여 엉뚱한 칸을 체크할 수 있다(2026-12-18 검수). 그땐 바로 할 일은 글만, 기준은 아래 목록에 원문 그대로.
      같은 내용의 칸이 둘 이상이면 원문까지 똑같은 첫 칸, 아니면 잇지 않는다 */
@@ -604,13 +610,17 @@
   /* 한눈에 — 폰에서 펼치자마자 위에서부터: 프로젝트 목표 → 이 일의 목적 → ▶ 바로 할 일 → 진척(상태 · 기준 n/N · 최근 진행) → 남은 기준(체크) · 끝낸 칸(접힘) → 열 곳
      (2026-12-18 동욱 「프로젝트 목표 → 이 일의 목적 → 바로 할 일 · 진척이 폰에서 즉시」). 링크는 이름만, 같은 일은 한 줄만 */
   function muted(tx) { return '<span class="muted">' + tx + "</span>"; }
+  function taskGoals(t) {
+    var pg = projGoal(t), pu = purposeOf(t), wait = !pwOf(t) && (S.pwBusy || !S.pwAt) && !S.pwErr;
+    var goals = "";
+    if (pg) goals += tbRow("프로젝트 목표", "<b>「" + esc(pg.name) + "」</b> " + (pg.goal ? richTx(pg.goal) : muted("목표(결과물)가 아직 안 적혔어요")), "tb-goal");
+    goals += tbRow("이 일의 목표", pu ? richTx(pu) : muted(wait ? "작업실 기록을 읽는 중…" : S.pwErr ? esc(S.pwErr) : "설명이 아직 없어요 — 태스크 노트에 「## 왜」를 쓰면 여기 보여요"), "tb-why");
+    return '<div class="tb-goals tb-goals-top">' + goals + "</div>";   /* 프로젝트 목표 · 이 일의 목적 — 접지 않고 맨 위에서 전체 글로 */
+  }
   function taskBrief(t, ta, o) {
-    var x = pwOf(t), w = twLive(t), st = stLive(t), C = critLive(t), cc = critCount(t), nx = st !== "done" ? nextOf(t) : null, pg = projGoal(t), pu = purposeOf(t);
+    var x = pwOf(t), w = twLive(t), st = stLive(t), C = critLive(t), cc = critCount(t), nx = st !== "done" ? nextOf(t) : null;
     var wait = !x && (S.pwBusy || !S.pwAt) && !S.pwErr;
     var h = '<div class="tk-brief" role="group" aria-label="' + esc(t.title) + ' 한눈에">';
-    var goals = "";
-    if (pg) goals += tbRow("프로젝트 목표", "<b>「" + esc(pg.name) + "」</b> " + (pg.goal ? richTx(pg.goal, 160) : muted("목표(결과물)가 아직 안 적혔어요")), "tb-goal");
-    goals += tbRow("이 일의 목표", pu ? richTx(pu, 220) : muted(wait ? "작업실 기록을 읽는 중…" : S.pwErr ? esc(S.pwErr) : "설명이 아직 없어요 — 태스크 노트에 「## 왜」를 쓰면 여기 보여요"), "tb-why");
     var nxC = nx && !nx.all && nx.tx ? critMatch(nx.tx, C) : null, msg = S.hcMsg[t.key] ? '<span class="tb-err small" role="status">' + esc(S.hcMsg[t.key]) + "</span>" : "";
     /* 바로 할 일이 남은 완료 기준 한 칸이면 여기서 바로 체크 — 그 칸은 아래 남은 목록에서 뺀다.
        체크 칸 옆 글은 그 기준 원문 전체 + 번호(무엇을 체크하는지 가리지 않게). 내용이 다르면 체크 칸 없이 글만 — 기준은 아래 「남은 기준」에서 */
@@ -618,6 +628,7 @@
     if (nx && nx.all) nxRow = finLine(t);
     else if (nx && nxC) nxRow = '<div class="tb-ci tb-nx">' + ckBtn(t, nxC) + '<span class="tb-ct">' + critNo(C, nxC) + richTx(nxC.t) + " " + muted("(" + esc(nx.src) + ")") + ckSt(nxC) + "</span></div>";
     else if (nx) nxRow = richTx(nx.tx, 260) + " " + muted("(" + esc(nx.src) + ")");
+    h += taskGoals(t);
     h += dcTaskTop(t, nxRow);   /* 맨 위 세 칸 — AI가 한 일 · 지금 내가 할 일(예전 「바로 할 일」 줄 그대로) · 정할 것(home-decide.js) */
     /* 진척 — 상태 · 기준 수 · 막대 · 남은 수 한 줄, 그 아래 최근 진행 한 줄(앱 반영 대기 › 작업실 로그). 로그 종류가 상태와 같은 말이면 되풀이하지 않는다 */
     var prog = '<b class="tb-st">' + esc(ST_KO[st]) + "</b>" + (w && w.st ? ' <span class="pill">' + esc((w.from[w.from.length - 1] || "앱") + "에서 바꿈 · 볼트 반영 대기") + "</span>" : "");
@@ -629,7 +640,7 @@
     var last = lg ? muted(esc(String(lg.at).slice(5, 10).replace("-", "/"))) + " " + richTx(lg.tx, 140) + (w && w.st ? "" : " " + muted("(반영 대기)"))
       : pl && pl.tx ? (pl.d ? muted(esc(md(pl.d))) + " " : "") + (kind ? "<b>" + esc(kind) + "</b> " : "") + richTx(pl.tx, 140) : "";
     var cwl = cwProg(t, ta);
-    h += tbRow("진척", prog + (last ? '<span class="tb-rest tb-last">' + last + "</span>" : "") + (cwl ? '<span class="tb-rest">' + cwl + "</span>" : "") + (cc.N ? "" : msg), "tb-prog") + (o && o.chat ? taskChatBtn(t) : "") + foldHtml("tkg:" + t.key, "자세히 보기 — 목표와 까닭", goals, { flat: true, cls: "tb-goals" });   /* 목표 둘은 세 칸 · 진척 아래로(2026-12-28 동욱) */
+    h += tbRow("진척", prog + (last ? '<span class="tb-rest tb-last">' + last + "</span>" : "") + (cwl ? '<span class="tb-rest">' + cwl + "</span>" : "") + (cc.N ? "" : msg), "tb-prog") + (o && o.chat ? taskChatBtn(t) : "");
     var lh = typeof learnTaskHtml === "function" ? learnTaskHtml(t) : ""; if (lh) h += foldHtml("tkl:" + t.key, "자세히 보기 — 이 일에서 배운 노트 · 낱말", lh, { flat: true, cls: "tb-goals" });   /* 📒 이 일 학습 — 업무 판의 같은 태스크에 붙은 학습 노트 · 낱말(home-ops-learn-view.js · 없으면 안 그림) */
     if (cc.N) {
       /* 남은 칸은 원문 그대로 전부(바로 할 일에 올린 칸만 빼고) · 끝낸 칸은 접어 두되 펼쳐서 해제할 수 있게 */

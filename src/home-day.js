@@ -1694,6 +1694,7 @@
     if (!t) return h + '<p class="small muted">' + (S.projLoaded && S.main ? "이 이름의 태스크를 못 찾았어요: 「" + esc(noT(name)) + "」 — 아래 모든 태스크에서 찾아 주세요." : "태스크를 불러오는 중이에요…") + "</p></section>";
     var st = stLive(t), nx = st !== "done" ? dayStep(t) : "";
     h += '<p class="small muted">' + esc(dayWhere(t) || "프로젝트 밖") + '</p><p class="stept">' + esc(noT(t.title)) + '</p><p class="tk-bits"><span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" + dueChip(t) + (nx ? '<span class="small muted">▶ ' + esc(clip(nx, 80)) + "</span>" : "") + "</p>";
+    h += taskGoals(t);   /* 직접 주소로 연 첫 카드에도 목적을 표시한다. */
     var b = dayTkBtn(t, { big: true });
     if (!b) b = '<p class="small muted">' + (st === "done" ? "끝난 일이라 오늘에 담지 않아요." : "보류 중이라 오늘에 담지 않아요 — 작업실에서 다시 열어요.") + "</p>";
     h += '<div class="row tkone-acts">' + b + (t.proj ? '<a class="btn quiet" href="#work/p/' + esc(encodeURIComponent(t.group)) + '">프로젝트에서 보기</a>' : "") + "</div>" + dayTkMsg(t);

@@ -255,6 +255,8 @@ body[data-tab="work"] .app { max-width: 1080px; }
 .tk-brief a { overflow-wrap: anywhere; }
 .tk-brief code { font: 12.5px/1.4 var(--mono, ui-monospace, monospace); background: var(--surface); border-radius: 5px; padding: 0 4px; overflow-wrap: anywhere; }
 .tb-goal .tb-v b { font-weight: 700; }
+.tb-goals-top { margin: 0 0 6px; }
+.tb-goals-top .tb-v { overflow-wrap: anywhere; white-space: normal; }
 .tb-st { font-weight: 700; }
 .tb-last { margin-top: 2px; color: var(--ink); }
 .tb-no { color: var(--muted); font-weight: 700; }

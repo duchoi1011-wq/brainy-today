@@ -50,6 +50,13 @@ await test(0, "순수 함수 · 원본 — 같은 내용만 잇기 · 링크 이
     (MAP.match(/var RICH_RE = .*;\n/) || [""])[0], fnSrc(MAP, "urlHost"), fnSrc(MAP, "richTx"), fnSrc(MAP, "plainTx"),
     "this.R = { critMatch, richTx, plainTx };"].join("\n"), ctx);
   const { critMatch, richTx, plainTx } = ctx.R;
+  const dock = readFileSync(join(ROOT, "src", "home-pwdock.js"), "utf8");
+  ctx.pwOf = t => t.record;
+  ctx.projOf = () => null;
+  vm.runInContext(fnSrc(dock, "sameProj") + "\n" + fnSrc(MAP, "purposeOf"), ctx);
+  const whyFor = (project, proj) => ctx.purposeOf({proj,record:{project,why:"남긴 목적"}});
+  ok(whyFor("", "가") === "남긴 목적" && whyFor("가","") === "남긴 목적", "옛 기록의 빈 소속");
+  ok(whyFor("가","나") === "" && whyFor("가".normalize("NFD"),"가") === "남긴 목적", "소속과 한글 조합 대조");
   const C = (...ts) => ts.map((t, i) => ({ t, done: false, box: i }));
   /* 내용이 같으면(원문 그대로 · 띄어쓰기 · 마크다운만 다름) 그 칸 */
   let cs = C("CH1 실습", "CH2 실습 칸 열기", "CH3 확인 문제");
@@ -91,9 +98,11 @@ await test(0, "순수 함수 · 원본 — 같은 내용만 잇기 · 링크 이
   const TODAY = readFileSync(join(ROOT, "src/home-today.js"), "utf8"), T3 = readFileSync(join(ROOT, "src/home-t3.js"), "utf8");
   ok(/class="card fcard">' \+ foldHtml\("tdBrief"/.test(TODAY) && /class="card fcard">' \+ foldHtml\("tdNote"/.test(TODAY) && /class="card fcard">' \+ foldHtml\("t3pick"/.test(T3) && /class="card fcard">' \+ foldHtml\("wTodayTw"/.test(MAP), "단독 접기 카드(브리핑 · 기록 · t3pick · 오늘 태스크)도 fcard");
   /* 한눈에 순서 · 대화 단추 자리(긴 기준 목록 위) */
+  const goals = fnSrc(MAP, "taskGoals");
+  ok(/tbRow\("프로젝트 목표"[\s\S]*tbRow\("이 일의 목표"/.test(goals),"프로젝트 목표 다음에 이 일의 목표");
   const tb = fnSrc(MAP, "taskBrief");
   const at = s => tb.indexOf(s);
-  ok(at("dcTaskTop(") > 0 && at("dcTaskTop(") < at("taskChatBtn(t)") && at('tbRow("프로젝트 목표"') < at('tbRow("이 일의 목표"') && at("taskChatBtn(t)") < at('foldHtml("tkg:"') && at("taskChatBtn(t)") < at('"남은 기준"'), "한눈에 순서");
+  ok(at("dcTaskTop(") > 0 && at("dcTaskTop(") < at("taskChatBtn(t)") && at("taskGoals(t)") > 0 && at("taskGoals(t)") < at("dcTaskTop(") && !/foldHtml\("tkg:" \+ t\.key/.test(tb) && at("taskChatBtn(t)") < at('"남은 기준"'), "한눈에 순서(목표 · 목적은 접지 않고 맨 위)");
   ok(/taskBrief\(t, ta, \{ chat: true \}\)/.test(fnSrc(MAP, "taskRow")), "업무 줄에 대화 단추");
   /* 열기만 — 이 일 대화 · 칩 넣기는 보내지 않는다 */
   ok(!/sendChat|chatQuick/.test(fnSrc(HOME, "openTaskChat")), "이 일 대화를 열면서 보냄");
@@ -191,6 +200,12 @@ await test(1, "폰 390 — 업무 순서 · 대화 단추는 긴 기준 위 · �
   })()`);
   ok(o.ks.join("|") === "🏁 끝나면|📍 어디서 왔나|🧭 단계|🖊 지금 정할 것|🙋 지금 내가 할 일|🤖 AI가 한 일|진척|남은 기준", "순서: " + o.ks.join("|"));
   ok(o.ci > 0 && o.ci < o.ri, "대화 단추가 남은 기준 위가 아님: " + o.ci + " / " + o.ri);
+  /* 진짜 화면 — 목표 · 목적이 접힘 없이 맨 위에서 보이고 목적 전체가 잘리지 않는다 */
+  const g = await ev(`(() => { const R = ${row(KEY_A)}, B = R.querySelector('.tk-brief'), G = B.querySelector('.tb-goals-top'); if (!G) return { none: true };
+    const r = G.getBoundingClientRect(), first = B.firstElementChild === G, vis = r.height > 0 && r.width > 0 && !G.closest('[hidden], details:not([open])') && getComputedStyle(G).visibility !== 'hidden';
+    const why = G.querySelector('.tb-why .tb-v'); return { first, vis, txt: G.textContent, whyFull: !!why && why.scrollWidth <= why.clientWidth + 1 && !/…$/.test(why.textContent.trim()), top: Math.round(r.top - B.getBoundingClientRect().top), inFold: !!G.closest('.tb-goals.fold') }; })()`);
+  ok(!g.none && g.first && g.vis && !g.inFold, "목표 · 목적이 맨 위에 안 보임: " + JSON.stringify(g));
+  ok(/프로젝트 목표/.test(g.txt) && /큰 방향 산출물/.test(g.txt) && /이 일의 목표/.test(g.txt) && /꾸민 이유 — 강의 3부를 실습으로 끝내야 다음 과정을 열 수 있다/.test(g.txt) && g.whyFull, "목적 전체: " + g.txt);
   ok(o.gaps.every(g => g < 40), "줄 사이 큰 빈칸: " + o.gaps.join(","));
   ok(o.dh >= 44 && o.dn - o.dh <= 2 && o.aboveDn < 16 && o.belowDn < 16, "접힌 끝낸 칸 둘레 빈칸: " + JSON.stringify(o));
   ok(/2\. CH2 실습 칸 열기|5\. CH2 실습 칸 열기/.test(o.next) && /남은 첫 완료 기준/.test(o.next), "바로 할 일(기준 원문 + 번호): " + o.next);

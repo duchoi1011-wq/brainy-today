@@ -363,6 +363,35 @@ await test(8, "업무에서 프로젝트·제안 전환, 하단 조직도, 열�
     await waitFor('location.hash==="#work/talk"',4000,"업무 입구 복귀");
   }
 });
+await test(9, "대화와 태스크의 목적 · 프로젝트 목표 · 긴 맥락 · 초안 유지", async () => {
+  const {wkA,patch}=await seed(), pw=structuredClone(HOME["pw.data/main"]);
+  const why="목표: 하나의 비교표로 정리. 왜: "+"같은 항목이 반복돼서 ".repeat(16)+"누락된 점까지 고르기";
+  Object.assign(pw.tasks[0],{why,crit:[{t:"확인한 자료",done:true,box:0},{t:"표 정리하기",done:false,box:1}]});
+  for(const [w,h] of [[320,640],[390,844],[430,932],[1280,880]]){
+    PATCH={...patch,"pw.data/main":pw};
+    await device(w<700?"iphone":"desk",w);
+    await P.send("Emulation.setDeviceMetricsOverride",{width:w,height:h,deviceScaleFactor:1,mobile:w<700});
+    await hub("#work/talk/id/"+wkA);
+    await waitFor('document.querySelector("#th-room .th-brief")?.innerText.includes("비교표") && WT.cur()==="ad.talk/C1"',5000,"목적 첫 화면");
+    const snap=()=>ev('JSON.stringify(Object.entries(__fakeDocs()).filter(([k])=>k.includes(".talk/")||k.startsWith("ai/")||k==="pw.data/main"))');
+    const before=await snap();
+    await shot("purpose-"+w);
+    const status=await ev(`[...document.querySelectorAll('#th-room .th-brief, #th-room #wt-in, #th-room #wt-go')].map(e=>{const r=e.getBoundingClientRect();return [e.className, Math.round(r.bottom), e.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2))]})`);
+    ok(status.length===3 && status.every(x=>x[2]),w+" 목적과 대화 입력 가림 "+JSON.stringify(status));
+    await ev(`(()=>{const e=document.querySelector("#wt-in");e.value="쓰던 초안";e.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector(".th-brief summary").click();return true})()`);
+    await waitFor('document.querySelector(".th-brief details[open]")',3000,"맥락 열기");
+    const s=await ev('document.querySelector(".th-brief").innerText');
+    for(const x of ["큰 방향 산출물","누락된 점까지 고르기","표 정리하기","확인한 자료","꾸민 결과 로그"])ok(s.includes(x),w+" 빠진 맥락 "+x+" "+s.slice(-250));
+    await shot("context-"+w);
+    ok(await ev('document.documentElement.scrollWidth<=innerWidth+1 && document.querySelector("#wt-in").value==="쓰던 초안" && !document.querySelector(".th-brief input")')&&before===await snap(),"가로 넘침 · 대화 · 쓰기");
+    if(w===390){
+      await click('.th-brief [data-act="daydetail"],.th-brief a[href^="#work/tasks/"]');
+      await waitFor('location.hash.startsWith("#work/tasks") && [...document.querySelectorAll(".tb-goals-top")].some(x=>x.offsetWidth>0 && x.innerText.includes("누락된 점까지 고르기"))',5000,"원래 상세에서 목적 전체");
+      ok(await ev('document.querySelector("#tk-one .tb-why")?.innerText.includes("누락된 점까지 고르기")'),"직접 열리는 카드에도 이유 전체 표시");
+      await shot("detail-"+w);
+    }
+  }
+});
 await device("desk", 1280);
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과")); console.log(`\n${results.length - bad.length}/${results.length} 통과`); process.exit(bad.length ? 1 : 0);

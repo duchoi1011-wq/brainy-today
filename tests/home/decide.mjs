@@ -129,11 +129,11 @@ await test(4, "대화는 묻기만 · 답을 말 칸으로", async () => {
   await click('[data-act="dcfill"][data-w="assistant"]'); await waitFor(`/첫 장면을 짧게/.test(document.querySelector('${P1} .dc-n')?.value || "")`, 3000, "답 옮김"); ok((await docs("/^cmd\\//")).length === 0, "옮기기만 — 안 보냄");
 });
 const openTask = async () => { await home("#work/p/" + encodeURIComponent("가 프로젝트 큰 방향")); await waitFor(`document.querySelector('.tkm')`, 8000, "미션"); await sleep(400); };
-await test(5, "미션 · 태스크 맨 위 세 칸 · 목표는 아래", async () => {
+await test(5, "미션 · 태스크 목표와 이유를 먼저, 출처와 결정·진척 순서", async () => {
   await openTask(); ok(/정할 것 1/.test(await text(".tkm .fhead")) && /내 차례/.test(await text(".tkm .fhead")), "머리: " + await text(".tkm .fhead"));
   ok(await ev(`[...document.querySelectorAll('.dc-mt > .tb-r')].slice(0, 3).map(e => e.className.split(" ").pop()).join() === "tb-ai,tb-next,tb-dec"`), "미션 세 칸"); ok(/자료를 만들어 뒀어요/.test(await text(".dc-mt .tb-ai")), "AI가 한 일: " + await text(".dc-mt .tb-ai"));
   await ev(`(() => { const r = [...document.querySelectorAll('.tkm .tklist [aria-expanded="false"]')].find(e => /강의 실습/.test(e.textContent)); r && r.click(); return !!r; })()`); await waitFor(`document.querySelector('.tklist .tk-brief')`, 3000, "태스크 펼침");
-  const o = await ev(`[...document.querySelector('.tklist .tk-brief').querySelectorAll('.tb-r')].map(e => e.className.split(" ").pop()).join()`); ok(o.startsWith("tb-res,tb-from,pr-step,tb-dec,tb-next,tb-ai,tb-prog,tb-goal,tb-why"), "차례: " + o);
+  const o = await ev(`[...document.querySelector('.tklist .tk-brief').querySelectorAll('.tb-r')].map(e => e.className.split(" ").pop()).join()`); ok(o.startsWith("tb-goal,tb-why,tb-res,tb-from,pr-step,tb-dec,tb-next,tb-ai,tb-prog"), "차례: " + o);
   const tp = await text('.tklist .tk-brief'); ok(/어디서 왔나/.test(tp) && /프로젝트 가 프로젝트 큰 방향/.test(tp) && /미션 가상 미션/.test(tp) && /누가 만들었는지 확인 안 됨/.test(tp), "출처 · 모르면 확인 안 됨: " + tp.slice(0, 300));
   await click('.tklist [data-act="dcopen"]'); await waitFor(`document.querySelector('.tklist .dc-p textarea')`, 3000, "그 자리 확정 칸");
   ok(await ev(`(() => { const a = [...document.querySelectorAll('[id]')].map(e => e.id); return a.length === new Set(a).size; })()`), "겹친 이름표 없음");
