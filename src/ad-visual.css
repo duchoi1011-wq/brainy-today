@@ -123,3 +123,14 @@
 .ad-map header form { flex-shrink:0; }
 .ad-map.flow [data-ad-frame] { transition:background-color .2s,border-color .2s; }
 @media(prefers-reduced-motion:reduce){ .ad-map.flow [data-ad-frame] { transition:none; } }
+
+/* 남은 기준 — 모자란 것 · 할 것 · 채팅에서 진행 (2026-12-29) */
+.ad-lack { margin:2px 0 8px 29px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font-size:14px; line-height:1.55; }
+.ad-lack.al-me { border-color:var(--doing); }
+.ad-lack.al-wait { border-style:dashed; }
+.ad-lack dl { display:grid; gap:8px; margin:0 0 10px; }
+.ad-lack dt { font-weight:700; color:var(--muted); }
+.ad-lack dd { margin:0; overflow-wrap:anywhere; }
+.ad-lack .al-b { display:flex; flex-wrap:wrap; gap:8px; }
+.crit .ad-lack button { display:inline-flex; align-items:center; justify-content:center; width:auto; min-height:44px; padding:6px 14px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font-weight:700; }
+.crit .ad-lack button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-color); }

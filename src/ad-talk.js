@@ -35,12 +35,14 @@
     setTimeout(function () { WT.fill(t.id, text, { send: true }); WT.mount(); }, 60);
   }
   /* ▶ 진행 단추 — 누르면 바로 시작한다. 이미 하는 중이거나 내 답을 기다리는 과는 또 보내지 않고 그 자리를 연다 (2026-12-29) */
-  function adRunNow(t) {
-    if (!adTalkLive) { adOpenTalk(t.id); adWaitLive(t.id); adToast("다른 기기에서 진행한 것이 있는지 확인하는 중이에요 — 확인되면 바로 시작해요."); return; }
+  function adRunNow(t, text) {   // text: 남은 기준 카드가 보낼 말 (ad-visual.js adLackCard) — 직접 할 것만 남은 대화는 막지 않고, 그 할 것이 아직이라고 말에 적는다
+    if (!adTalkLive) { adOpenTalk(t.id); adWaitLive(t.id, text); adToast("다른 기기에서 진행한 것이 있는지 확인하는 중이에요 — 확인되면 바로 시작해요."); return; }
     var s = adSt(t);
     if (adLive(t.id) || s.k === "run") { adOpenTalk(t.id); adToast("이미 진행하고 있어요 — 지금 단계를 열었어요."); return; }
-    if (s.k === "mine") { adOpenTalk(t.id); adToast("먼저 답할 것이 있어요 — 답하면 바로 이어서 진행해요."); return; }
-    adGo(t.id, sayRun(t));
+    if (s.k === "mine" && !(text && !s.ap && s.dec.every(function (d) { return d.do; }))) { adOpenTalk(t.id); adToast("먼저 답할 것이 있어요 — 답하면 바로 이어서 진행해요."); return; }
+    var box = $("wt-in");
+    if (text && view() === "book" && ui.lesson === t.id && box && box.value.trim()) { WT.fill(t.id, text, { append: true }); adToast("쓰던 글이 있어 그 뒤에 붙였어요 — 보고 ↑ 로 보내 주세요."); return; }
+    adGo(t.id, text || sayRun(t));
   }
   /* 광고 한눈에 「▶ 바로 진행」으로 온 과 — 같은 창에만 남는 표시(ad.go)를 한 번 쓰고 지운다. 주소만으로는 시작하지 않는다(다른 사이트 링크로 일이 돌지 않게).
      계획과 대화를 서버에서 다 받은 뒤에 시작한다 — 지난 화면 사본(fromCache)만 보고 보내면 다른 기기 대화를 덮고 도는 과를 또 시작한다 */
@@ -48,15 +50,15 @@
   var AD_GO = (function () {
     try { var g = JSON.parse(sessionStorage.getItem("ad.go") || "null"); sessionStorage.removeItem("ad.go"); return g && Date.now() - g.at < 120000 ? g : null; } catch (e) { return null; }
   })();
-  function adWaitLive(id) {
-    var g = AD_GO = { id: id, at: Date.now() };
+  function adWaitLive(id, text) {
+    var g = AD_GO = { id: id, text: text || "", at: Date.now() };
     setTimeout(function () { if (AD_GO === g) { AD_GO = null; adToast("아직 연결되지 않아 시작하지 못했어요 — 인터넷을 보고 ▶ 진행을 다시 눌러 주세요."); } }, 20000);
   }
   if (AD_GO) adWaitLive(AD_GO.id);
   function adFromAds() {
     if (!AD_GO || !PLAN || !adTalkLive) return;
-    var t = taskBy(AD_GO.id), here = view() === "book" && ui.lesson === AD_GO.id; AD_GO = null;
-    if (t && here) adRunNow(t);   // 그 사이 다른 과로 옮겼으면 시작하지 않는다
+    var t = taskBy(AD_GO.id), text = AD_GO.text, here = view() === "book" && ui.lesson === AD_GO.id; AD_GO = null;
+    if (t && here) adRunNow(t, text);   // 그 사이 다른 과로 옮겼으면 시작하지 않는다
   }
   /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 · 홈 프로젝트 방에서 같은 과 대화(ad.talk/<과>)로 보내도 같은 글 (2026-12-27) */
   function adRules(t) {
@@ -79,7 +81,7 @@
       },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
-      prog: function () { return adSw("prog") + adMapButton(t, true) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adTodo(t) + adPwk(t); },   // 🧭 실습 → 일로 — 실습 흐름 아래에 (practice-work.js · 2026-12-29)
+      prog: function () { return adSw("prog") + adMapButton(t, true) + adTodo(t) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adPwk(t); },   // 🧭 실습 → 일로 — 맨 아래에. 남은 기준(모자란 것 · 할 것)이 흐름보다 먼저 (practice-work.js · 2026-12-29)
       extra: function () { return (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
@@ -107,7 +109,7 @@
   }
   function adPwkCfg(t) {
     var c = adCrit(t), nx = typeof firstOpenCrit === "function" ? firstOpenCrit(t) : null;
-    return { scope: "ad:" + t.id, place: "광고 실습 " + t.id + " " + name(t), proj: (PLAN && PLAN.title) || "광고 실습", back: "#book/" + t.id, self: ["ad:" + t.id, "#book/" + t.id],
+    return { quiet: !!nx, scope: "ad:" + t.id, place: "광고 실습 " + t.id + " " + name(t), proj: (PLAN && PLAN.title) || "광고 실습", back: "#book/" + t.id, self: ["ad:" + t.id, "#book/" + t.id],
       learnHead: '<p class="small"><b>' + esc(t.id + " " + name(t)) + "</b>" + (c.N ? " · 완료 기준 " + c.n + "/" + c.N : "") + (nx ? '<br><span class="muted">다음 기준:</span> ' + esc(String(adCheckText(t, nx)).replace(/[*_`]/g, "")) : "") + "</p>",
       turns: function () { var x = adTalk(t.id); return (x && x.turns) || []; },
       tasks: function () { return adPwkTasks(t); },
@@ -125,7 +127,7 @@
     var rows = (t.crit || []).map(function (k) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(adCheckText(t,k)) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>" + adReferenceButton(t, k.box, refs[k.box]);
+      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(adCheckText(t,k)) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>" + (d ? "" : adLackCard(t, k)) + adReferenceButton(t, k.box, refs[k.box]);
     }).join("");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + ' <span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></h3>' +
       (c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : "") +
@@ -301,6 +303,8 @@
   function adBoardTick() { if (!document.hidden && PLAN && view() === "run" && (WT.busy() || TASKS.some(function (t) { return adSt(t).k === "run"; }))) adBoard(); }
   setInterval(adBoardTick, 1000); document.addEventListener("visibilitychange", adBoardTick);   /* 안 보이는 창은 쉬고 돌아오면 바로 (2026-12-28) */
   document.addEventListener("click", function (e) {
+    var lk = e.target.closest("[data-adlack]");
+    if (lk) { var lt = taskBy(lk.dataset.adlack), lc = lt && (lt.crit || []).filter(function (k) { return String(k.box) === lk.dataset.lackbox; })[0]; if (lc && lk.dataset.did === "1") { WT.fill(lt.id, adLackSay(lt, lc, true), { append: true }); adToast("입력칸에 적어 뒀어요 — 정한 것이나 한 것을 덧붙이고 ↑ 로 보내 주세요."); } else if (lc) adRunNow(lt, adLackSay(lt, lc)); return; }
     var o = e.target.closest("[data-adopen]"); if (o) { adOpenTalk(o.getAttribute("data-adopen")); return; }
     var p = e.target.closest("[data-adpick]"); if (p) { var v = p.getAttribute("data-adpick"), k = v.indexOf("|"); adFill(v.slice(0, k), v.slice(k + 1)); return; }
     var s = e.target.closest("[data-adseen]"); if (s) { adSeen(s.getAttribute("data-adseen")); return; }

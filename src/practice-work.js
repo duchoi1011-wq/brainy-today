@@ -213,11 +213,12 @@
       secHtml(cfg.scope, "way", "🔁 반복할 업무 방식으로 남기기", "매번 같은 순서로 도는 일 — 언제 시작(입력) · 순서 · 결과 · 사람 확인 · 검수 · 기존 스킬 대조를 설계한 뒤, /log 제안으로 카드 · 지침 후보까지만(실행은 설계 확정 뒤)", X.way, m) +
       pinHtml(cfg, m) + "</div>";
   }
-  /* 대화 아래 한 줄 — 후보가 있거나 다른 과에서 넘어왔을 때만 · 폰에선 진행 칸으로 */
+  /* quiet: 남은 완료 기준이 있는 동안은 새 일 후보를 대화 아래에 띄우지 않는다 — 있는 일부터 (2026-12-29). 칸은 진행 맨 아래에 그대로.
+     대화 아래 한 줄 — 후보가 있거나 다른 과에서 넘어왔을 때만 · 폰에선 진행 칸으로 */
   function nudge(cfg) {
     CFG[cfg.scope] = cfg;
     var m = memGet(cfg.scope), X = cands(cfg, m), n = function (L) { return L.filter(function (c) { return !(m.x || {})[c.id]; }).length; }, a = n(X.do), b = n(X.way), bk = backHtml(cfg);
-    return (a || b ? '<p class="pwk-nudge small"><button type="button" class="btn quiet" data-wt-tab="side" data-pwk-go>🧭 이 대화에서 할 일 후보 ' + a + " · 업무 방식 후보 " + b + " — 확인하기</button></p>" : "") + (bk ? '<div class="pwk-nudge">' + bk + "</div>" : "");
+    return ((a || b) && !cfg.quiet ? '<p class="pwk-nudge small"><button type="button" class="btn quiet" data-wt-tab="side" data-pwk-go>🧭 이 대화에서 할 일 후보 ' + a + " · 업무 방식 후보 " + b + " — 확인하기</button></p>" : "") + (bk ? '<div class="pwk-nudge">' + bk + "</div>" : "");
   }
   function find(scope, id) { var c = CFG[scope]; if (!c) return null; var X = cands(c, memGet(scope)); return X.do.concat(X.way).filter(function (x) { return x.id === id; })[0] || null; }
   function repaint(cfg) { if (cfg && cfg.repaint) cfg.repaint(); }
