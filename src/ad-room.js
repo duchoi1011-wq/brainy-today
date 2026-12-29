@@ -16,7 +16,9 @@
     { id: "lead", label: "문의 기록", dept: "sales", stage: "문의 대응", skill: "course-practice", words: ["문의", "상담", "리드", "계약", "고객 기록", "기록표", "CRM", "예약"] },
     { id: "camp", label: "매체별 캠페인", dept: "mk", stage: "광고 운영", skill: "marketing-campaign", words: ["캠페인", "광고 그룹", "광고그룹", "광고 세트", "키워드", "소재", "입찰", "타깃", "타겟", "집행"] },
     { id: "perf", label: "성과 판정", dept: "mk", stage: "광고 운영", skill: "marketing-campaign", words: ["성과", "판정", "ROAS", "CPA", "CPC", "손익", "전환율", "결과당", "효율", "끄기"] },
-    { id: "week", label: "주간 검토", dept: "mk", stage: "광고 운영", skill: "marketing-campaign", words: ["주간", "매주", "통합 리뷰", "리뷰", "회고"] }
+    { id: "week", label: "주간 검토", dept: "mk", stage: "광고 운영", skill: "marketing-campaign", words: ["주간", "매주", "통합 리뷰", "리뷰", "회고"] },
+    /* 6개 방 밖의 새 업무 방식 — 말로 추천하지 않고(words 없음) 직접 고를 때만. 이름 · 목표는 사용자가 정한다(name 함수로 좁힘). 설치 · 등록 · 결재 없음 */
+    { id: "new", label: "새 업무 방식 설계", dept: "practice", stage: "업무 방식 설계", skill: "course-practice", words: [], free: true }
   ];
   function nfc(s) { s = String(s == null ? "" : s); return s.normalize ? s.normalize("NFC") : s; }
   function low(s) { return nfc(s).toLowerCase().replace(/\s+/g, " "); }
@@ -90,7 +92,41 @@
     var L = (items || []).filter(function (x) { return x.key !== key; }); if (!L.length) return null;
     return i >= 0 && items[i + 1] ? items[i + 1] : L[0];
   }
-  var api = { ROOMS: ROOMS, DEPT: DEPT, SKILL: SKILL, room: room, deptName: deptName, skillName: skillName, key: key, parseKey: parseKey, recommend: recommend, skillFor: skillFor, classify: classify, sort: sort, next: next };
+  /* 직접 정한 방 이름 — 글자 · 숫자 · 공백 · 「-·」만, 30자. 경로 · 표시 · 꺾쇠 글자는 뺀다 */
+  function roomName(v) { return nfc(v).replace(/[^\p{L}\p{N} \-·]/gu, "").replace(/\s+/g, " ").trim().slice(0, 30); }
+
+  /* 이번 건을 어떻게 다룰지 — 최근 사용자 발화(AI 발화 · 인용 · 부정 · 취소 · 명령 · 자동으로 붙인 [ ] 줄 제외)와 과 흐름(매주 되풀이)으로.
+     kind once(이번만) | improve(기존 스킬 보완) | new(새 업무스킬 후보) | null(근거 부족 — 직접 고르기). why 는 찾은 말, crit 은 다음 검수 기준 제안 */
+  var INTENT = [
+    ["new", /새 ?(업무 ?스킬|방식|스킬)|새로 스킬로 만들/],
+    ["improve", /앞으로|매번|항상|다음에도|반복(해서|할|되는)|늘 (이렇게|하는)|틀로 만들|기존 ?(스킬|방식|절차)|보완|고쳐 ?(서|줘)|개선|더 (낫게|정확)|다음엔|다음부터/],
+    ["once", /이번만|이번 한 ?번|한 ?번만|일단 이번|지금만|이번 건만/]
+  ];
+  function userLines(turns, n) {
+    var out = [];
+    (turns || []).forEach(function (x) {
+      if (!x || x.role !== "user" || x.err || x.gen || x.auto || x.wait || x.sys || x.draft) return;
+      nfc(x.content).split(/\n+/).forEach(function (l) {
+        l = l.trim(); if (!l) return;
+        if (/^(>|\/|\[|```|「[^」]*」\s*$)/.test(l)) return;   // 인용 · 명령 · 앱이 붙인 줄
+        if (/^(?:그거|방금 ?(?:거|말))?\s*(?:취소|없던 걸로|그만)[.! ]*$/.test(l)) { out.length = 0; return; }
+        if (/취소|그만|됐어|안 ?할래|하지 ?마|말고|필요 ?없|아니야|아니요/.test(l)) return;   // 부정 · 취소
+        out.push(l.replace(/「[^」]*」/g, " "));   // 따옴표 안 인용은 근거로 안 씀
+      });
+    });
+    return out.slice(-(n || 6));
+  }
+  function intent(turns, t) {
+    var L = userLines(turns, 6), hit = {}, why = {};
+    L.forEach(function (l, i) { INTENT.forEach(function (it) { var m = it[1].exec(l); if (m) { hit[it[0]] = (hit[it[0]] || 0) + 1 + i / 10; why[it[0]] = m[0]; } }); });
+    if (L.length && INTENT[2][1].test(L[L.length - 1])) hit = { once: 1 };
+    var K = Object.keys(hit).sort(function (a, b) { return hit[b] - hit[a]; });
+    if (!K.length || hit[K[0]] < 1 || (K[1] && hit[K[0]] - hit[K[1]] < 0.5)) return { kind: null, why: K.length ? "단서가 엇갈려요 — 직접 골라요" : "최근 내 말에 근거가 없어요 — 직접 골라요", crit: "" };
+    var k = K[0];
+    return { kind: k, why: "「" + why[k] + "」", crit: k === "once" ? "이번 결과가 완료 기준과 맞는지" : k === "improve" ? "보완 전후를 같은 자료로 비교해 나아졌는지" : "새 자료 하나로 처음부터 따라 해 같은 결과가 나오는지" };
+  }
+  var INTENT_LABEL = { once: "이번만", improve: "기존 스킬 보완", new: "새 업무스킬 후보" };
+  var api = { INTENT_LABEL: INTENT_LABEL, intent: intent, userLines: userLines, roomName: roomName, ROOMS: ROOMS, DEPT: DEPT, SKILL: SKILL, room: room, deptName: deptName, skillName: skillName, key: key, parseKey: parseKey, recommend: recommend, skillFor: skillFor, classify: classify, sort: sort, next: next };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.ADRV = api;
 })(typeof window !== "undefined" ? window : globalThis);

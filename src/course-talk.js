@@ -64,6 +64,26 @@ function crCellCfg(c, x){
     hello: crStart(c, x),
     foot: "이번 단계 · 근거 · 할 일 체크는 오른쪽 「진행」(폰은 진행 탭), 만든 파일도 그 아래에 계속 보여요 · 앱이 이상하면 맨 위 「✦ 고치기」" };
 }
+/* 🧭 업무스킬 대화 cfg (course-skill.js) — 원래 칸 대화와 다른 키 · 다른 cfg: 할 일 · 체크(prog) · 승인 · 결정 카드 · 교과서 없음.
+   맥락 상자(before)와 실제 요청 규칙(rules)이 같은 CRSK.ctx 를 쓴다 — 프로젝트 · 강의 · 과 · 칸 · 현재 담당 · 왜 추천 · 목표 · 검수 기준. 발화는 원래 칸 대화의 사용자 말 */
+function crSkOpts(c, x, id){
+  const home = placeCell(c, x);
+  return { c, x, id, home, part: partOf(c, x), turns: WT.cur() === home ? WT.turns() : ((TALKS[home] || {}).turns || []),
+    crit: (x.req || []).filter(it => it.id && it.t && !it.skip).map(it => it.t).concat((x.chk || []).filter(it => it.id && it.t && !it.skip).map(it => "확인 · " + (it.q || it.t))) };
+}
+function crSkCfg(c, x, id){
+  const o = () => crSkOpts(c, x, id), rn = () => (CRSK.ROOMS.find(r => r[0] === CRSK.roomOf(id)) || ["", "업무스킬"])[1];
+  return { cls: "card", title: x.title, who: crWho, steps: false, mine: false,
+    head: () => `<span class="wt-k">🧭 업무스킬 대화 · ${esc(rn())}</span><b class="wt-t">${esc(x.title)}</b>`,
+    before: () => CRSK.box(o()),
+    rules: () => [CRSK.rule(o()), ER.RULE].join("\n"),
+    deco: tx => tx ? ER.block(tx, { media: crMedia(c, x) }) : null,
+    folder: crPath(c, x) + "/", reportHint: "업무스킬 대화는 보고서를 쓰지 않아요 — 칸 보고서는 「↩ 원래 실습」에서",
+    chips: () => [["반복 근거 정리", "최근 내 말 중 반복 근거만 골라 스킬 후보로 정리해 줘. 아직 아무것도 바꾸지 마.", "", false],
+      ["검수 기준 맞춰 보기", "이 업무를 원래 칸의 검수 기준에 맞춰 무엇이 되고 무엇이 비는지 표로 보여 줘.", "", false]],
+    made: () => crMedia(c, x),
+    foot: "업무스킬 대화 — 원래 칸 대화와 따로예요 · 요구 체크 · 결정은 「↩ 원래 실습」에서" };
+}
 /* 🧭 실습 → 일로 (2026-12-29 · 광고 실습과 같은 공통 부품 practice-work.js) — 이 칸 대화에서 나온 할 일 · 반복 방식 후보 · 직접 고르기 · 설계 칸 · 기존 일과 잇기 · /log 제안(쓰던 글 뒤에 붙이기만).
    이을 일 = 같은 강의의 다른 칸(#cell/<강의>/<칸>) + 작업실 태스크(pw.data/main 을 누를 때 한 번 BRAINY.fetch — colls 는 안 늘림). 이 칸 자신은 뺀다. 만들거나 끝냈다고 적지 않는다 · 체크 · 복습 · 대화는 그대로 */
 let CR_PWK_PW = null;

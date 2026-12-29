@@ -37,14 +37,21 @@
   /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 · 홈 프로젝트 방에서 같은 과 대화(ad.talk/<과>)로 보내도 같은 글 (2026-12-27) */
   function adRules(t) {
     var H = window.BRAINY_HOOK || {};
-    return TTR.ad({ id: t.id, name: name(t), crit: t.crit, media: ER.mediaNote(adMedia(t)), rule: ER.RULE }).concat([H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
+    return TTR.ad({ id: t.id, name: name(t), crit: t.crit, media: ER.mediaNote(adMedia(t)), rule: ER.RULE }).concat([adRoomRule(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
+  }
+  /* 과 대화 지침에 위치 · 업무 대화 담당을 — 추천은 제안일 뿐, 스킬 설치 · 등록 · 전송 · 결재 없음 (2026-12-29) */
+  function adRoomRule(t) {
+    if (typeof adCard !== "function" || !ADRV.key(t.id, "conv")) return "";
+    var c = adCard(t);
+    return "- 위치: 광고 실습 #book/" + t.id + " 과 대화. 업무 대화는 같은 과 안의 방(#book/" + t.id + "/wk/<방>)이고, 지금 추천 방은 " + (c.r ? "「" + c.r.label + "」 · 담당 " + ADRV.deptName(c.r) : "없음(사용자가 직접 고름)") +
+      ". 이번 건 추천: " + (c.it.kind ? ADRV.INTENT_LABEL[c.it.kind] + " — 근거 " + c.it.why : "근거 부족 — 추측하지 말고 사용자에게 고르게") + ". 스킬을 설치 · 등록하거나 보내기 · 결재하지 않는다.";
   }
   function adCfg(t) {
     return { cls: "panel", title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
       head: function () {
         var c = adCrit(t), st = stateOf(t.id);
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "");   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (typeof adRoomTop === "function" ? adRoomTop(t) : "");   // 🎯 업무스킬 대화 — 맨 아래 접힌 칸을 찾지 않아도 (ad-review.js · 2026-12-29)   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
       },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,

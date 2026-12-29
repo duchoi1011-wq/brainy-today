@@ -86,3 +86,10 @@
 @media (max-width:760px){.cf-hn,.cf-more,.cf-st .btn{min-height:44px}.cf-d{margin-left:8px}.cf-src>summary,.cf-loose>summary{min-height:44px}
   #wt .wt-tabs button,#wt .wt-sw button,#wt .wt-chips>.chip{min-height:44px}}
 @media (pointer:coarse){.cf-src>summary,.cf-loose>summary{min-height:44px}}
+/* 업무스킬 대화 띠 (course-skill.js) — 폰 가로 넘침 없게 */
+.crsk{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px;overflow-wrap:anywhere}
+.crsk-where{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.crsk-goal{display:flex;gap:6px;align-items:center;min-width:0}.crsk-goal input{flex:1;min-width:0;max-width:100%;min-height:44px}
+.crsk-cand{margin:0;padding-left:18px}.crsk-btns{display:flex;flex-wrap:wrap;gap:6px}.crsk-btns button,.crsk-go{min-height:44px;max-width:100%}
+.crsk-sort,.crsk-crit{font-size:.92em;min-width:0;overflow-wrap:anywhere}.crsk-btns button[aria-pressed=true]{font-weight:700;border-color:currentColor}
+.cellbar:has(.crsk-btns,.crsk-go){flex-wrap:wrap;gap:6px}.cellbar .crsk-btns,.cellbar .crsk-go{margin-left:auto}

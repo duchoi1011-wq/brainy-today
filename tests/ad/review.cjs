@@ -46,5 +46,24 @@ const L = A.sort([{ key: "C3", kind: "rv", at: "3" }, { key: "C2", kind: "dec", 
 ok(L.map(x => x.key).join(",") === "C1,w,C2,C3", "승인 › 질문(새것 먼저) › 결과 · 같은 대화 한 번: " + L.map(x => x.key));
 ok(A.next(L, "C1").key === "w" && A.next(L, "C3").key === "C1" && A.next(L, "없음").key === "C1" && A.next([L[0]], "C1") === null, "다음 검수");
 
+/* 5 새 업무 방식 방 · 이번 건 추천 — AI 발화 · 인용 · 부정 · 취소 · 명령 제외, 근거 부족이면 추측 안 함 */
+ok(A.key("C1", "new") === "wk-C1-new" && A.room("new").free && A.room("new").words.length === 0, "새 업무 방식 설계 방 — 말로 추천 안 함");
+ok(A.recommend({ name: "아무 단서 없는 과", crit: [] }, "").room === null, "새 방은 자동 추천 안 됨");
+ok(A.roomName("<b>새/방</b>  이름../") === "b새방b 이름" && A.roomName("x".repeat(50)).length === 30, "직접 이름 좁힘");
+const U = c => ({ role: "user", content: c }), AI = c => ({ role: "assistant", content: c });
+ok(A.intent([U("앞으로 매번 이렇게 해 줘")]).kind === "improve", "반복은 기존 스킬 먼저");
+ok(A.intent([U("새 업무스킬 만들어")]).kind === "new", "새 업무스킬 후보");
+ok(A.intent([U("매번 표로 정리"), U("취소")]).kind === null, "직전 요청 취소");
+ok(A.intent([U("매번 표로 정리"), U("이번만 다르게")]).kind === "once", "이번 검수 우선");
+ok(A.intent([U("기존 방식 보완해 줘")]).kind === "improve", "기존 스킬 보완");
+ok(A.intent([U("이번만 이렇게")]).kind === "once", "이번만");
+ok(A.intent([AI("앞으로 매번 반복해서 하세요")]).kind === null, "AI 발화 제외");
+ok(A.intent([U("> 앞으로 매번"), U("/log 매번"), U("[업무 대화 · 매번 반복]")]).kind === null, "인용 · 명령 · 앱이 붙인 줄 제외");
+ok(A.intent([U("매번 하지 마"), U("새 스킬 필요 없어"), U("반복 취소")]).kind === null, "부정 · 취소 제외");
+ok(A.intent([U("그가 「매번」이라고 했어")]).kind === null, "따옴표 안 인용 제외");
+ok(A.intent([U("C1 진행해 줘")]).kind === null && /직접/.test(A.intent([]).why), "근거 부족 → 직접 고르기");
+ok(A.intent([U("이번만"), U("앞으로 매번")]).kind === null, "엇갈리면 단정 안 함");
+ok(A.intent([], { recurring: true }).kind === null, "흐름만으로는 단정 안 함");
+
 console.log((bad ? "✗ " : "✓ ") + (n - bad) + "/" + n + " 통과");
 process.exit(bad ? 1 : 0);

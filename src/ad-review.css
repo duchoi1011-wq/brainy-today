@@ -54,3 +54,9 @@
 .rvbar-files .fcs { display: block; }
 .rvbar-files .fcard { width: 100%; min-height: 44px; }
 .rvbar-files .fcard .fn { white-space: normal; overflow-wrap: anywhere; }
+
+/* 🎯 업무스킬 대화 — 과 대화 머리 한 줄 (2026-12-29). 폰 320 에서 줄바꿈 · 입력칸을 덮지 않게 흐름 안에 둔다 */
+.adrm-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex-basis:100%;min-width:0}
+.adrm-top .btn{min-height:44px;white-space:nowrap}
+.adrm-top .small{min-width:0;overflow-wrap:anywhere}
+.adrm-it{margin:0 0 6px}

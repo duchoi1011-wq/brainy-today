@@ -223,6 +223,7 @@ await test(6, "새 업무 대화 — 열기만으로 문서 없음 · 초안 따
   ok((await docOf("ad.talk/C1")).turns.length === c1, "과 대화가 바뀜");
   await sleep(300);
   const req = await ev(`(() => { const D = window.__fakeDocs(); const k = Object.keys(D).filter(k => k.indexOf("ai/") === 0).pop(); return k ? JSON.stringify(D[k].data) : ""; })()`);
+  ok(req.includes("위치: #book/C1/wk/conv") && req.includes("담당: 개발팀"), "같은 방 위치 · 담당");
   ok(/과에서 연 업무 대화/.test(req) && /개선할 업무 방식/.test(req) && /다음 검수 기준 「태그 발화 1회 확인」/.test(req) && /후보일 뿐/.test(req) && /이 방에서 쓰지 않는다/.test(req), "규칙에 목표 · 금지: " + req.slice(0, 300));
   ok(!/```approve\n제목/.test(req.replace(/\\n/g, "\n").split("과에서 연 업무 대화")[1] || ""), "방 규칙에 과 승인 표");
   await ev(`localStorage.removeItem("adrm:wk-C1-conv")`);
@@ -290,6 +291,38 @@ await test(8, "폰 320×640 · 390×844 · 1280 — 첫 행동 · 고른 자리 
       if (w >= 390) ok(g[0] <= g[1] + 1, w + ": 입력칸이 가려짐 " + g); else ok(g[0] <= g[2] + 1, w + ": 입력칸이 작업 칸 밖 " + g); }
     await shot(w + "-next-room-card");
   }
+});
+
+await test(10, "🎯 업무스킬 대화 — 과 머리 버튼 · 과 · 사업/매체 · 담당 · 누르면 선택기 펼침 · 새 업무 방식 설계 방 · 같은 제안 한 번 · 320 입력 보임", async () => {
+  await size(1280); await open("#book/C1", `WT.cur() === "C1" && document.querySelector("#wt [data-adrm-top]")`);
+  const top = await text("#wt .adrm-top");
+  ok(/업무스킬 대화 (열기|이어가기)/.test(top) && /C1 · 사업 「상품 A」 한정 \/ 공통 · 담당 개발팀/.test(top), "머리 한 줄: " + top);
+  ok(!(await ev(`document.querySelector("#wt .adrm").open`)), "처음부터 펼침");
+  await ev(`document.querySelector("#wt [data-adrm-top]").click()`); await sleep(300);
+  ok(await ev(`document.querySelector("#wt .adrm").open`), "눌러도 안 펼침");
+  ok(/이번 건 추천/.test(await text("#wt .adrm-it")) && /직접 골라요/.test(await text("#wt .adrm-it")), "근거 없는데 단정: " + await text("#wt .adrm-it"));
+  ok(await ev(`[...document.querySelectorAll('#wt [data-adrm-f="room"] option')].some(o => o.value === "new")`), "새 업무 방식 설계 방이 없음");
+  const n0 = (await docs()).length;
+  await ev(`(() => { const s = document.querySelector('#wt [data-adrm-f="room"]'); s.value = "new"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(250);
+  await ev(`document.querySelector("#wt [data-adrm-open]").click()`);
+  await waitFor(`location.hash === "#book/C1/wk/new" && WT.cur() === "wk-C1-new"`, 6000, "새 업무 방식 방");
+  await sleep(300);
+  ok(/새 업무 방식 설계/.test(await text("#wt .wt-t")) && /담당 실습 · 공통/.test(await text("#wt")) && /← C1 과/.test(await text("#wt .wt-k")), "방 머리 · 담당 · 원래 과: " + await text("#wt .wt-k"));
+  ok(await ev(`!!document.querySelector('#wt [data-adrm-g="name"]')`), "직접 이름 칸 없음");
+  await ev(`(() => { const i = document.querySelector('#wt [data-adrm-g="name"]'); i.value = "<b>점검/순서</b>"; i.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(250);
+  ok(/점검순서/.test(await text("#wt .wt-t")) && !/[<\/]/.test(await text("#wt .wt-t")), "직접 이름: " + await text("#wt .wt-t"));
+  const v1 = await ev(`document.getElementById("wt-in").value`);
+  ok((v1.match(/\[업무 대화/g) || []).length === 1, "첫 줄 붙이기: " + v1.slice(0, 120));
+  await go("#book/C1"); await waitFor(`WT.cur() === "C1" && document.querySelector("#wt [data-adrm-open]")`, 6000, "C1 다시");
+  await ev(`(() => { const d = document.querySelector("#wt .adrm"); d.open = true; const s = document.querySelector('#wt [data-adrm-f="room"]'); s.value = "new"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(250);
+  await ev(`document.querySelector("#wt [data-adrm-open]").click()`); await waitFor(`WT.cur() === "wk-C1-new"`, 6000, "다시 열기"); await sleep(300);
+  ok(((await ev(`document.getElementById("wt-in").value`)).match(/\[업무 대화/g) || []).length === 1, "같은 제안이 두 번 붙음");
+  ok((await docs()).length === n0, "열기만으로 문서가 생김");
+  await size(320, 640); await go("#book/C1"); await waitFor(`WT.cur() === "C1" && document.querySelector("#wt [data-adrm-top]")`, 6000, "320");
+  ok(await overflow() <= 0, "320 넘침"); const sm = await small("#wt [data-adrm-top]"); ok(!sm.length, "320 버튼 44 미만 " + sm);
+  const g = await ev(`(() => { const i = document.getElementById("wt-in"), W = document.getElementById("wt"); return [Math.round(i.getBoundingClientRect().bottom), Math.round(W.getBoundingClientRect().bottom)]; })()`);
+  ok(g[0] <= g[1] + 1, "320 입력칸이 작업 칸 밖 " + g);
+  await shot("320-skill-top");
 });
 
 console.log("\n" + results.map(r => `${r[0]}. ${r[2] === "통과" ? "✓" : "✗"} ${r[1]} — ${r[2]} (${r[3]}ms)`).join("\n"));

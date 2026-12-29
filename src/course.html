@@ -551,7 +551,7 @@ function courseFromHash(){
 const logSeg = v => `<nav class="chips logseg" aria-label="기록"><a class="chip${v === "notes" ? " on" : ""}" href="#log/notes"${v === "notes" ? ' aria-current="page"' : ""}>배운 것</a><a class="chip${v === "memo" ? " on" : ""}" href="#log/memo"${v === "memo" ? ' aria-current="page"' : ""}>내 메모</a></nav>`;
 function render(){
   const ae = document.activeElement;
-  if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
+  if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in" || ae.dataset && ae.dataset.crsk === "goal")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
   pendingRender = false;
   if (/^#task\//.test(location.hash || "") && loaded && DATA.courses.length) taskFromHash();
   if (/^#course\//.test(location.hash || "") && loaded && DATA.courses.length) courseFromHash();
@@ -582,7 +582,7 @@ function jumpTo(el){
 function openCell(key){
   if (document.activeElement && document.activeElement.classList.contains("memo-in")) document.activeElement.blur();   // 다른 칸으로 갈 때 쓰던 메모 칸을 놓아야 화면이 바뀐다
   const v = view(); if (v !== "cell") { S.from = v; S.fromHash = location.hash.slice(1) || v; }   // 돌아가기는 보던 교과서 장(#book/3)까지
-  S.cell = key; lsPut("cr.cell", key);
+  S.cell = key; S.wk = null; lsPut("cr.cell", key);
   const nh = "#cell/" + encodeURIComponent((course() || {}).id || S.cid) + "/" + encodeURIComponent(key);
   if (location.hash === nh) { render(); window.scrollTo(0, 0); } else location.hash = nh;
 }
@@ -613,12 +613,24 @@ document.addEventListener("click", e => {
   if (d.filt) { S.filt = d.filt; render(); return; }
   if (d.unit) { const el = document.getElementById("unit-" + d.unit); if (el) { el.open = true; jumpTo(el); } return; }
 });
+/* 🧭 업무스킬 대화 — 열기(같은 칸 기존 대화 먼저) · 방 바꾸기 · 원래 실습으로. 화면만 바꾼다(문서 · 전송 · 체크 없음 — WT 는 첫 말을 보낼 때만 저장) */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-crsk]"); if (!b || b.dataset.crsk === "goal") return;
+  const c = course(), x = c && cellBy(c, S.cell); if (!x || view() !== "cell") return;
+  const k = b.dataset.crsk;
+  if (k === "open") S.wk = { cid: c.id, cell: x.key, id: CRSK.pick(c, x, Object.keys(TALKS)).id };
+  else if (k === "room") S.wk = { cid: c.id, cell: x.key, id: CRSK.key(c, x, b.dataset.room) };
+  else if (k === "back") S.wk = null;
+  else return;
+  render();
+});
+document.addEventListener("input", e => { const i = e.target.closest && e.target.closest('[data-crsk="goal"]'), w = i && i.closest("[data-crsk-id]"); if (w) CRSK.setGoal(w.dataset.crskId, i.value); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { const m = document.getElementById("cmenu"); if (m && !m.hidden) { cmenu(false); document.getElementById("cpick").focus(); } } });
 window.addEventListener("hashchange", () => {
   if (view() === "cell" && S.lastV) { S.from = S.lastV; S.fromHash = S.lastHash; }   // 지금 탭 링크(<a href="#cell/…">)로 와도 돌아가기는 보던 화면으로
   const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });
 document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("nowtalk")) S.nowOpen = e.target.open; }, true);   // 칸에서 돌아오면 그 칸 줄로 (render 가 옮긴다)
-document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.target.classList && (e.target.classList.contains("memo-in") || e.target.classList.contains("ask-in"))) setTimeout(() => { if (pendingRender) render(); }, 0); });
+document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.target.dataset && e.target.dataset.crsk === "goal" || e.target.classList && (e.target.classList.contains("memo-in") || e.target.classList.contains("ask-in"))) setTimeout(() => { if (pendingRender) render(); }, 0); });
 
 /*@include course-check.js*/
 /*@include course-book.js*/
@@ -631,6 +643,7 @@ document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.ta
 /*@include course-jobs.js*/
 /*@include course-flow.js*/
 /*@include practice-talk.js*/
+/*@include course-skill.js*/
 /*@include course-talk.js*/
 
 (function(){   // 받침이 body 끝에 붙인 #bsync 를 머리말 자리로

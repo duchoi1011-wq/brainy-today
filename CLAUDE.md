@@ -118,3 +118,7 @@
 2. 끝: `python3 build.py` → `python3 .github/check_apps.py` → 실제 화면(데스크톱·폰 너비)에서 확인. **check_apps.py 결과를 `| tail` 로 잘라 `&&` 로 커밋·푸시를 잇지 않는다** — 파이프는 실패를 삼켜 문법 오류 판이 올라간다(2026-11-18 2분간 콘텐츠 기획이 깨진 채 배포). `check_apps.py && git commit …` 처럼 그대로 잇는다.
 3. Brainy 대화(대화창 · 홈 칸 대화 · 같이 하기 칸)는 모두 맥으로만 간다 — `shim.js` `sample` 이 Supabase `ai/<id>` 에 두면 맥(볼트 `.claude/scripts/ai_runner.py`, 본계정 맥스 구독의 Claude Code)이 집어 답한다. 클라우드(Edge Function `supabase/functions/brainy-ai` · 콘솔 API 키)로는 넘기지 않는다(2026-12-08 동욱 「콘솔 사용량 말고 내 맥스 사용한도로」). 45초 안에 맥이 안 집으면 거두고 알린다. 대화창·홈 칸 대화는 `nolimit` — 시간 한도 없이 끝까지, 멈추기는 ■(맥이 2초마다 본다). 같이 하기 칸은 `long`(90분).
 4. 비밀값: Supabase `ANTHROPIC_API_KEY`·`BRAINY_GITHUB_TOKEN`, GitHub Actions `ANTHROPIC_API_KEY`. 값은 어디에도 적지 않는다.
+
+### 앱 버전 및 업무 대화 (2026-12-29)
+- 결과 검수와 기존 절차 개선이 대화의 기본 목적이다. 한 번 수정과 반복 개선을 구분하고 별도 절차가 필요할 때만 새 스킬을 검토한다. 담당 전환은 일 번호와 원래 방을 유지한다. 실습에서 설계와 검수 대화를 열어도 확정은 원래 자리에서만 한다.
+- 앱 소스 변경 후 python3 build.py로 빌드하고 판별 공개 가능한 설명만 tools/app_versions_notes.json에 적는다. 앱과 version.txt를 먼저 커밋하고 다시 빌드한 뒤 versions/ 기록을 같은 배포에 포함한다. 앱별 현재 판이 history.json 마지막 판과 맞는지 확인한다. 주소 이동 전용 앱과 저장 전 빌드는 제외한다. 개인 이름, 대화, 계정 번호, 커밋 메시지는 기록하지 않는다.

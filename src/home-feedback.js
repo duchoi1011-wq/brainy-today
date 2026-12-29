@@ -272,7 +272,7 @@
       "- 원래 말은 각 일의 대화(업무 대화 #work/talk/id/<일 번호>)에서 확인. 확인 전에는 스킬 · 예약 · 노트를 만들거나 고치지 말아 줘."]).join("\n");
   }
 
-  var api = { MARK: MARK, CLS: CLS, SCOPES: SCOPES, SCOPE_OF: SCOPE_OF, detect: detect, sentences: sentences, cueOf: cueOf, tokens: tokens, similar: similar, hid: hid, norm: norm,
+  var api = { turnSkip: turnSkip, MARK: MARK, CLS: CLS, SCOPES: SCOPES, SCOPE_OF: SCOPE_OF, detect: detect, sentences: sentences, cueOf: cueOf, tokens: tokens, similar: similar, hid: hid, norm: norm,
     merge: merge, prune: prune, emptyIdx: emptyIdx, okIdx: okIdx, weekItems: weekItems, weekly: weekly, draft: draft, weekDraft: weekDraft, scopeLine: scopeLine, when: when, day: day, suggest: suggest };
   if (typeof module === "object" && module.exports) module.exports = api;
   root.FB = api;

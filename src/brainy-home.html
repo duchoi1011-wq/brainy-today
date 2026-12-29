@@ -3600,7 +3600,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   function appsHtml() {
     var apps = (window.BRAINY_APP && window.BRAINY_APP.apps) || [], mine = myAppsHtml();   /* ⭐ 내 바로가기(home-myapps.js)가 맨 위 */
     if (!apps.length && !mine) return "";
-    return '<section class="card" id="my-apps" tabindex="-1"><h2>앱 모음</h2>' + mine + (apps.length ? '<div class="appgrid">' + apps.map(function (a) {
+    return '<section class="card" id="my-apps" tabindex="-1"><h2>앱 모음</h2><a class="btn quiet" href="../versions/">앱별 버전과 변경 기록</a>' + mine + (apps.length ? '<div class="appgrid">' + apps.map(function (a) {
       return '<a class="appi" href="' + esc(a.url) + '"><img src="' + esc(a.icon) + '" alt="" loading="lazy"><div><b>' + esc(a.name) + "</b><span>" + esc(a.sub) + "</span></div></a>";
     }).join("") + "</div>" : "") + "</section>";
   }

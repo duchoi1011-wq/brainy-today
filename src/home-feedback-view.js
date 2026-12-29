@@ -103,6 +103,7 @@
       if (typeof WT === "undefined" || WT.cur() !== m.doc) { if (el.innerHTML) el.innerHTML = ""; M.last = ""; M.html = ""; return; }   /* 다른 칸이 열려 있으면 그 말을 이 일에 붙이지 않는다 */
       var turns = WT.turns() || [], r;
       try { r = FB.detect(turns, { wk: m.wk, proj: m.proj, skills: m.skills }); } catch (e) { return; }
+      dpRefresh();
       index(m.doc, turns, m, r.cands);
       var s = sel(), focus = get(SS_FOCUS, null, true), back = get(SS_BACK, null, true);
       if (M.wk !== m.wk || M.doc !== m.doc) { M.wk = m.wk; M.doc = m.doc; M.hit = ""; M.miss = false; M.open = false; M.html = ""; }   /* 다른 일로 오면 펼침 · 표시를 새로 */

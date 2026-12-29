@@ -4,7 +4,8 @@
    · 인계 문장 칸은 늘 빈칸으로 시작한다 — 기존 WT 초안 · 본문을 자동으로 옮겨 오지 않는다.
    · 팀용: 요청/진행/결과 · 일 번호 · 내가 쓴 말만. URL · 로컬 경로 · 비밀 의심이면 복사를 거절. 사용자가 직접 붙여 넣는다.
    · 개인용 듀엣: 프로젝트 · 제목 · wk · 고른 자동화 스킬/범위 · 내가 쓴 말 + 「원래 일 대조, 실행 전 확인」 지시를 복사하고 그 듀엣 방을 연다(자동 전송 없음).
-   · 듀엣 방 주소는 비공개 설정에서만: { rooms: { 논리키: "https://claude.ai/duet/방번호" }, byWork: { wk: { project, title, room: 논리키 } } }
+   · 듀엣 방 주소는 비공개 설정에서만: { rooms: { 논리키: "https://claude.ai/duet/방번호" }, byWork: { wk: { project, title, room: 논리키, byKind?: { 담당id: 논리키 } } } }
+     담당을 바꾼 일은 byKind 의 그 담당 방만 — 없으면 원래 방이 아니라 목록. 팀용 「프로젝트·담당 포함」 · 「추천 분류」는 누를 때만(기본 꺼짐).
      등록이 없거나 프로젝트 · 제목이 지금 일과 안 맞으면 목록(https://claude.ai/duet)만 연다.
    · 적은 말은 이 페이지 메모리에만(일 번호별) — 저장소 · 서버에 남기지 않는다. 같은 일 다시 그리기 · 한글 조합 중 · 일 전환에서 지킨다.
    · Slack 원글 열기는 기존 부모 단추를 쓴다(여기엔 없음). */
@@ -40,10 +41,16 @@
   function whyText(r) { return r.map(function (k) { return WHY[k]; }).join(" · "); }
 
   /* 팀용 미리보기 — 요청/진행/결과 · 일 번호 · 내가 쓴 말만 */
-  function teamText(kind, work, text) {
-    var t = clean(text), wk = wkOf(work);
+  /* opt.ctx = 사용자가 「프로젝트·담당 포함」을 눌렀을 때만(기본 꺼짐) · opt.rec = 추천 분류명만(근거 · 본문 없음) */
+  var REC = { once: "이번 수정", patch: "기존 스킬 보완", "new": "새 업무스킬 후보", thin: "근거 부족" };
+  function teamText(kind, work, text, opt) {
+    var t = clean(text), wk = wkOf(work); opt = opt || {};
     if (!t || !KINDS[kind]) return "";
-    return "[" + KINDS[kind] + "]" + (wk ? " 일 " + wk : "") + "\n" + t;
+    var head = "[" + KINDS[kind] + "]" + (wk ? " 일 " + wk : "");
+    if (opt.ctx) { var pj = clean(work && work.project).slice(0, 60), who = clean(work && (work.kindLabel || work.kind)).slice(0, 30);
+      if (pj || who) head += "\n" + [pj ? "프로젝트: " + pj : "", who ? "담당: " + who : ""].filter(Boolean).join(" · "); }
+    if (opt.rec && REC[opt.rec]) head += "\n추천: " + REC[opt.rec];
+    return head + "\n" + t;
   }
 
   /* 개인용 듀엣 인계문 */
@@ -53,7 +60,9 @@
     lines.push("프로젝트: " + (clean(work.project) || "(없음)"));
     lines.push("일: " + (clean(work.title) || "(제목 없음)") + (wkOf(work) ? " (" + wkOf(work) + ")" : ""));
     var skill = clean(pick.skill || work.skill || (work.skills || []).join(", "));
-    if (work.kind) lines.push("담당: " + clean(work.kind));
+    if (work.kindFrom && work.kindTo && work.kindFrom !== work.kindTo) lines.push("지금 담당: " + clean(work.kindLabel || work.kindTo) + " (원래 방: " + clean(work.kindFromLabel || work.kindFrom) + " — 같은 일 · 같은 대화 · 원래 Slack 원글과 일 번호 그대로, 원래 초안 · 승인 유지)");
+    else if (work.kind || work.kindLabel) lines.push("담당: " + clean(work.kindLabel || work.kind));
+    if (work.rec && REC[work.rec.cls]) lines.push("업무스킬 추천: " + REC[work.rec.cls] + (work.rec.why ? " — " + clean(work.rec.why).slice(0, 80) : "") + " (제안만 · 자동 적용 안 함)");
     if (skill) lines.push("자동화 스킬: " + skill);
     var scope = [work.level, work.mode, work.goal, pick.scope].filter(Boolean).map(clean).join(" · ");
     if (scope) lines.push("범위: " + scope);
@@ -68,18 +77,22 @@
   }
 
   /* 듀엣 방 고르기 — 등록 · 대조가 다 맞을 때만 그 방, 아니면 목록 */
+  /* 담당을 바꾼 일(kindTo ≠ kindFrom)은 byKind[kindTo] 논리키만 — 없으면 원래 방을 열지 않고 목록 */
+  function own(o, k) { return !!o && typeof o === "object" && typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k); }
   function room(cfg, work) {
-    var wk = wkOf(work), b = cfg && cfg.byWork && wk && Object.prototype.hasOwnProperty.call(cfg.byWork, wk) ? cfg.byWork[wk] : null;
+    var wk = wkOf(work), b = cfg && own(cfg.byWork, wk) ? cfg.byWork[wk] : null;
     if (!b || typeof b !== "object") return { url: DUET_LIST, matched: false, why: "등록 없음" };
     if (clean(b.project).normalize("NFC") !== clean(work.project).normalize("NFC") || clean(b.title).normalize("NFC") !== clean(work.title).normalize("NFC")) return { url: DUET_LIST, matched: false, why: "프로젝트·제목이 지금 일과 다름" };
-    var u = cfg.rooms && typeof b.room === "string" && Object.prototype.hasOwnProperty.call(cfg.rooms, b.room) ? cfg.rooms[b.room] : "";
+    var sw = work.kindTo && work.kindFrom && work.kindTo !== work.kindFrom, key = b.room;
+    if (sw) { key = own(b.byKind, work.kindTo) ? b.byKind[work.kindTo] : ""; if (!key) return { url: DUET_LIST, matched: false, why: "바꾼 담당의 듀엣 방 등록 없음" }; }
+    var u = cfg.rooms && own(cfg.rooms, key) ? cfg.rooms[key] : "";
     if (typeof u !== "string" || !ROOM_RE.test(u)) return { url: DUET_LIST, matched: false, why: "방 주소 없음·형식 다름" };
     return { url: u, matched: true, why: "" };
   }
 
   /* 메모리만 — 일 번호별 적은 말 · 고른 칸 · 열림 */
   var mem = {};
-  function st(wk) { var k = "w:" + wk; return mem[k] || (mem[k] = { text: "", kind: "prog", skill: "", scope: "", open: false }); }
+  function st(wk) { var k = "w:" + wk; return mem[k] || (mem[k] = { text: "", kind: "prog", skill: "", scope: "", open: false, ctx: false, rec: false }); }
 
   function html(work, opts) {
     opts = opts || {};
@@ -97,20 +110,23 @@
       '<div class="relay-row" role="radiogroup" aria-label="팀에 알릴 종류">' + kinds + "</div>" +
       '<div class="relay-row"><select data-relay-f="skill" aria-label="자동화 스킬">' + sk + '</select>' +
       '<input type="text" data-ime="1" data-relay-f="scope" maxlength="200" aria-label="범위" placeholder="범위(선택)" value="' + esc(s.scope) + '"></div>' +
-      '<div class="small muted">팀용 미리보기</div><pre class="relay-pv" data-relay-pv aria-live="polite">' + esc(teamText(s.kind, work, s.text) || "(적은 말이 없어요)") + "</pre>" +
+      '<div class="relay-row"><label class="relay-k"><input type="checkbox" data-relay-f="ctx"' + (s.ctx ? " checked" : "") + '> 프로젝트·담당 포함</label>' +
+      (work.rec && REC[work.rec.cls] ? '<label class="relay-k"><input type="checkbox" data-relay-f="rec"' + (s.rec ? " checked" : "") + '> 추천 분류 포함</label>' : "") + "</div>" +
+      '<div class="small muted">팀용 미리보기</div><pre class="relay-pv" data-relay-pv aria-live="polite">' + esc(teamText(s.kind, work, s.text, tOpt(s, work)) || "(적은 말이 없어요)") + "</pre>" +
       '<div class="relay-row"><button type="button" class="btn" data-relay-act="team">📋 팀용 복사</button>' +
       '<button type="button" class="btn" data-relay-act="duet">듀엣으로 이어가기</button><button type="button" class="btn" data-relay-act="dot">닷으로 이어가기</button></div>' +
       '<div class="small relay-msg" data-relay-msg role="status"></div>' +
       "</div></div></details>";
   }
 
+  function tOpt(s, work) { return { ctx: !!s.ctx, rec: s.rec && work && work.rec ? work.rec.cls : "" }; }
   /* 단추 동작 — io = { copy(text) → Promise, open(url) } (시험에서는 가짜) */
   function team(work, io) {
     var s = st(wkOf(work)), t = clean(s.text);
     if (!t) return Promise.resolve({ ok: false, msg: "먼저 이어갈 말을 적어 주세요." });
-    var r = check(t);
+    var out = teamText(s.kind, work, t, tOpt(s, work)), r = check(out);
     if (r.length) return Promise.resolve({ ok: false, msg: "팀용 복사를 막았어요 — " + whyText(r) + "이(가) 들어 있어요. 빼고 다시 눌러 주세요." });
-    return io.copy(teamText(s.kind, work, t)).then(function () { return { ok: true, msg: "복사했어요. Slack에 직접 붙여 넣어 주세요." }; },
+    return io.copy(out).then(function () { return { ok: true, msg: "복사했어요. Slack에 직접 붙여 넣어 주세요." }; },
       function () { return { ok: false, msg: "복사가 안 됐어요. 미리보기를 길게 눌러 직접 복사해 주세요." }; });
   }
   function duet(work, cfg, io, dot) {
@@ -144,8 +160,8 @@
     function upd(el) {
       var x = ctxOf(el); if (!x) return;
       var s = st(wkOf(x.c.work)), f = el.getAttribute("data-relay-f");
-      if (f === "kind") { if (el.checked) s.kind = el.value; } else if (f) s[f] = String(el.value || "").slice(0, f === "scope" ? 200 : MAX);
-      var pv = x.d.querySelector("[data-relay-pv]"); if (pv) pv.textContent = teamText(s.kind, x.c.work, s.text) || "(적은 말이 없어요)";
+      if (f === "kind") { if (el.checked) s.kind = el.value; } else if (f === "ctx" || f === "rec") s[f] = !!el.checked; else if (f) s[f] = String(el.value || "").slice(0, f === "scope" ? 200 : MAX);
+      var pv = x.d.querySelector("[data-relay-pv]"); if (pv) pv.textContent = teamText(s.kind, x.c.work, s.text, tOpt(s, x.c.work)) || "(적은 말이 없어요)";
     }
     box.addEventListener("compositionstart", function () { composing = true; });
     box.addEventListener("compositionend", function (e) { composing = false; upd(e.target); });
@@ -156,6 +172,15 @@
       var b = e.target.closest && e.target.closest("[data-relay-act]"); if (!b) return;
       var x = ctxOf(b); if (!x) return;
       var a = b.getAttribute("data-relay-act"), m = x.d.querySelector("[data-relay-msg]");
+      if (a === "team") {
+        var s = st(x.c.work.wk), pv = x.d.querySelector("[data-relay-pv]");
+        var next = teamText(s.kind, x.c.work, s.text, tOpt(s, x.c.work)) || "(적은 말이 없어요)";
+        if (!pv || pv.textContent !== next) {
+          if (pv) pv.textContent = next;
+          if (m) m.textContent = "내용이 바뀌었어요. 미리보기를 확인하고 다시 눌러 주세요.";
+          return;
+        }
+      }
       b.disabled = true;
       (a === "team" ? team(x.c.work, io) : duet(x.c.work, x.c.cfg, io, a === "dot")).then(function (r) { b.disabled = false; if (m) {
         m.textContent = r.msg;
@@ -164,7 +189,7 @@
     });
   }
 
-  var api = { check: check, teamText: teamText, duetText: duetText, room: room, html: html, team: team, duet: duet, bind: bind, busy: busy,
+  var api = { REC: REC, check: check, teamText: teamText, duetText: duetText, room: room, html: html, team: team, duet: duet, bind: bind, busy: busy,
     _reset: function () { mem = {}; composing = false; }, _st: st, DUET_LIST: DUET_LIST, ROOM_RE: ROOM_RE };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.RELAY = api;

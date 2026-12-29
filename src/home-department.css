@@ -28,3 +28,6 @@
 .dept-ret { justify-self: start; }
 .dept-re { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 @media (max-width: 420px) { .dept { margin-inline: 8px; } .dept-b { padding-inline: 6px; } }
+/* 320×640: 상단 이름표는 한 줄 줄임 — 대화 첫 입력을 가리지 않게, 한글은 낱말 단위로 끊는다 */
+.dept-head{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;word-break:keep-all;font-weight:600}
+@media (max-width:360px){.dept-s{font-size:12px;line-height:1.35}.dept-d:not([open]) .dept-b{display:none}}

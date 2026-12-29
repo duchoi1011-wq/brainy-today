@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "47b46464be"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=47b46464be"></script>
+<script>window.BRAINY_VERSION = "ec7124cdc8"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=ec7124cdc8"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1916,6 +1916,13 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 @media (max-width:760px){.cf-hn,.cf-more,.cf-st .btn{min-height:44px}.cf-d{margin-left:8px}.cf-src>summary,.cf-loose>summary{min-height:44px}
   #wt .wt-tabs button,#wt .wt-sw button,#wt .wt-chips>.chip{min-height:44px}}
 @media (pointer:coarse){.cf-src>summary,.cf-loose>summary{min-height:44px}}
+/* 업무스킬 대화 띠 (course-skill.js) — 폰 가로 넘침 없게 */
+.crsk{display:flex;flex-direction:column;gap:6px;min-width:0;max-width:100%;padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:10px;overflow-wrap:anywhere}
+.crsk-where{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.crsk-goal{display:flex;gap:6px;align-items:center;min-width:0}.crsk-goal input{flex:1;min-width:0;max-width:100%;min-height:44px}
+.crsk-cand{margin:0;padding-left:18px}.crsk-btns{display:flex;flex-wrap:wrap;gap:6px}.crsk-btns button,.crsk-go{min-height:44px;max-width:100%}
+.crsk-sort,.crsk-crit{font-size:.92em;min-width:0;overflow-wrap:anywhere}.crsk-btns button[aria-pressed=true]{font-weight:700;border-color:currentColor}
+.cellbar:has(.crsk-btns,.crsk-go){flex-wrap:wrap;gap:6px}.cellbar .crsk-btns,.cellbar .crsk-go{margin-left:auto}
 
 /* 🧭 실습 → 일로 (practice-work.js) — 배우는 방 진행 칸 안. 앱 공통 .btn · .pill · --line · --surface · --ink · --warn 그대로 */
 .pwk { display: grid; gap: 10px; min-width: 0; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
@@ -6914,7 +6921,7 @@ function courseFromHash(){
 const logSeg = v => `<nav class="chips logseg" aria-label="기록"><a class="chip${v === "notes" ? " on" : ""}" href="#log/notes"${v === "notes" ? ' aria-current="page"' : ""}>배운 것</a><a class="chip${v === "memo" ? " on" : ""}" href="#log/memo"${v === "memo" ? ' aria-current="page"' : ""}>내 메모</a></nav>`;
 function render(){
   const ae = document.activeElement;
-  if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
+  if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in" || ae.dataset && ae.dataset.crsk === "goal")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
   pendingRender = false;
   if (/^#task\//.test(location.hash || "") && loaded && DATA.courses.length) taskFromHash();
   if (/^#course\//.test(location.hash || "") && loaded && DATA.courses.length) courseFromHash();
@@ -6945,7 +6952,7 @@ function jumpTo(el){
 function openCell(key){
   if (document.activeElement && document.activeElement.classList.contains("memo-in")) document.activeElement.blur();   // 다른 칸으로 갈 때 쓰던 메모 칸을 놓아야 화면이 바뀐다
   const v = view(); if (v !== "cell") { S.from = v; S.fromHash = location.hash.slice(1) || v; }   // 돌아가기는 보던 교과서 장(#book/3)까지
-  S.cell = key; lsPut("cr.cell", key);
+  S.cell = key; S.wk = null; lsPut("cr.cell", key);
   const nh = "#cell/" + encodeURIComponent((course() || {}).id || S.cid) + "/" + encodeURIComponent(key);
   if (location.hash === nh) { render(); window.scrollTo(0, 0); } else location.hash = nh;
 }
@@ -6976,12 +6983,24 @@ document.addEventListener("click", e => {
   if (d.filt) { S.filt = d.filt; render(); return; }
   if (d.unit) { const el = document.getElementById("unit-" + d.unit); if (el) { el.open = true; jumpTo(el); } return; }
 });
+/* 🧭 업무스킬 대화 — 열기(같은 칸 기존 대화 먼저) · 방 바꾸기 · 원래 실습으로. 화면만 바꾼다(문서 · 전송 · 체크 없음 — WT 는 첫 말을 보낼 때만 저장) */
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-crsk]"); if (!b || b.dataset.crsk === "goal") return;
+  const c = course(), x = c && cellBy(c, S.cell); if (!x || view() !== "cell") return;
+  const k = b.dataset.crsk;
+  if (k === "open") S.wk = { cid: c.id, cell: x.key, id: CRSK.pick(c, x, Object.keys(TALKS)).id };
+  else if (k === "room") S.wk = { cid: c.id, cell: x.key, id: CRSK.key(c, x, b.dataset.room) };
+  else if (k === "back") S.wk = null;
+  else return;
+  render();
+});
+document.addEventListener("input", e => { const i = e.target.closest && e.target.closest('[data-crsk="goal"]'), w = i && i.closest("[data-crsk-id]"); if (w) CRSK.setGoal(w.dataset.crskId, i.value); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { const m = document.getElementById("cmenu"); if (m && !m.hidden) { cmenu(false); document.getElementById("cpick").focus(); } } });
 window.addEventListener("hashchange", () => {
   if (view() === "cell" && S.lastV) { S.from = S.lastV; S.fromHash = S.lastHash; }   // 지금 탭 링크(<a href="#cell/…">)로 와도 돌아가기는 보던 화면으로
   const keep = !!S.backTo; if (!keep) window.scrollTo(0, 0); render(); });
 document.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("nowtalk")) S.nowOpen = e.target.open; }, true);   // 칸에서 돌아오면 그 칸 줄로 (render 가 옮긴다)
-document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.target.classList && (e.target.classList.contains("memo-in") || e.target.classList.contains("ask-in"))) setTimeout(() => { if (pendingRender) render(); }, 0); });
+document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.target.dataset && e.target.dataset.crsk === "goal" || e.target.classList && (e.target.classList.contains("memo-in") || e.target.classList.contains("ask-in"))) setTimeout(() => { if (pendingRender) render(); }, 0); });
 
 /* ── 내 체크 — 동욱이 앱에서 직접 누르는 체크 (build.py 가 course.html 에 끼움 · 2026-11-24 동욱 「내가 한 건 수동으로도 체크」) ──
    정본은 볼트 지도 카드다. 앱은 누른 것 하나를 Supabase 문서 하나로 보낸다:
@@ -7467,8 +7486,9 @@ function renderCell(c, x){
   CR_SEEN[crDir(c, x)] = nowIso(); lsPut("cr.seen", CR_SEEN);   // 이 칸을 연 뒤 생긴 파일만 지금 탭 「새로 만든 것」(course-jobs.js)
   /* 작업 모드 (UI·UX 설계 §5 · 2026-12-05 「동욱이 정할 것」 2 ① — 아래 탭 줄 숨김): 맨 위 작업실(대화 · 오른쪽 할 일·진행·결과).
      요구·확인 체크와 끝 표시는 작업실 오른쪽 「할 일」(course-talk.js crTodo). 아래는 「교안 자세히」 접기와 내 메모만 */
-  return `<div class="cellbar"><button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>${keys.has(x.key) ? `<span class="pill now">지금 태스크</span>` : ""}</div>
-  ${WT.slot(placeCell(c, x), crCellCfg(c, x))}
+  const wk = S.wk && S.wk.cid === c.id && S.wk.cell === x.key ? S.wk.id : null;   // 🧭 업무스킬 대화(course-skill.js) — 같은 자리에 다른 키 · cfg 의 대화
+  return `<div class="cellbar"><button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>${keys.has(x.key) ? `<span class="pill now">지금 태스크</span>` : ""}${listen ? "" : CRSK.bar(!!wk, wk)}</div>
+  ${wk ? WT.slot(wk, crSkCfg(c, x, wk)) : WT.slot(placeCell(c, x), crCellCfg(c, x))}
   ${crCellBook(c, x)}
   <details class="card fold"><summary><h2>교안 자세히 — 만드는 것 · 재료 · 원문</h2></summary>
     ${(c.study || []).length ? "" : easyBox(c, x)}
@@ -8103,6 +8123,109 @@ function crHeadPill(c, x, st){
 
   const practiceTalk = { questionCard: practiceQuestionCard, history: practiceHistory, choiceRule: practiceChoiceRule };
 
+/* ── 업무스킬 대화 — 강의 실습 (2026-12-29 · 광고 실습 「🧭 다음 대화」와 같은 원리)
+   같은 실습에서 결과 검수와 기존 스킬 개선을 이어간다.
+   · 칸 화면 「🧭 업무스킬 대화」 → 같은 자리(WT.slot)에 별도 대화 cr.talk/<강의>-wk-<칸>-<방> 을 그린다 — 원래 칸 대화(<강의>-c<칸>)와 키 · cfg 가 다르다.
+   · 키는 강의 id · 칸 번호표를 자르거나 한글을 지우지 않는다 — 허용 문자만이면 그대로, 아니면 해시(WT.hid)를 붙여 다른 강의 · 칸과 겹치지 않게.
+   · 같은 칸의 기존 업무 대화(TALKS)가 있으면 그걸 다시 연다. 여는 것만으로 문서 · AI 호출 · 발송 · 승인 · 체크 없음 — 첫 말을 보낼 때 WT 가 저장한다.
+   · 「↩ 원래 실습」: 원래 칸 대화로 — WT 가 대화 id 마다 쓰던 글(DRAFT)을 들고 있어 그대로 돌아온다. 체크 · 결정은 원래 칸(오른쪽 「진행」)에서만.
+   · 최근 사용자 발화(원래 칸 대화)를 반복 · 이번만 · 취소 · 부정 · 인용 · 명령으로 나눈다. 후보는 반복 근거로만 — 스킬은 안 바꾼다. */
+const CRSK = (() => {
+  const ROOMS = [["skill", "업무스킬"], ["plan", "설계"], ["check", "검수"]];
+  const roomName = r => (ROOMS.find(o => o[0] === r) || [r, r])[1];
+  const hid = k => (typeof WT !== "undefined" && WT.hid) ? WT.hid(k) : String(k).length.toString(36);
+  /* 키 조각 — 허용 문자(a-z0-9-, 40자 안)면 그대로. 아니면 읽히는 앞부분 + 해시: 잘림 · 한글 제거로 서로 같아지지 않게 */
+  function part(s){
+    s = String(s == null ? "" : s); if (!s) return "";
+    if (/^[a-z0-9][a-z0-9-]{0,39}$/.test(s)) return s;
+    const a = s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 16);
+    return (a ? a + "-" : "") + "h" + hid(s);
+  }
+  const room0 = r => ROOMS.some(o => o[0] === r) ? r : "skill";
+  function key(c, x, room){
+    const ci = part(c && c.id), xi = part(x && x.key);
+    return ci && xi ? ci + "-wk-" + xi + "-" + room0(room) : null;
+  }
+  const ids = (c, x) => ROOMS.map(o => key(c, x, o[0])).filter(Boolean);
+  const isWk = (id, c, x) => !!id && ids(c, x).includes(id);
+  function where(c, x, part2, room){
+    return [["프로젝트", c && c.name ? "강의 실습 · " + c.name : ""], ["강의", c && c.name], ["과", part2], ["칸", x && x.title], ["현재 담당", roomName(room0(room))]]
+      .filter(o => o[1]).map(o => o[0] + " 「" + o[1] + "」").join(" · ");
+  }
+  /* 최근 본인 발화 → 인용 · 취소 · 이번만 · 부정 · 반복 · 명령 · 근거 부족 (앞의 것이 이긴다) */
+  const QUOTE = /^\s*(["“'‘>「『]|인용[:：]|\(인용\))/, CANCEL = /(취소|없던 걸로|없던 일로|그거 빼|방금 (거|말) (빼|취소)|철회)/,
+    ONCE = /(이번만|이번에만|오늘만|지금만|한 번만|이번 칸만)/, NEG = /(하지 ?마|안 ?해도|않아도|말고|아니야|아니요|필요 ?없|싫어)/,
+    REP = /(새\s*(업무\s*)?스킬|기존\s*스킬\s*보완|매번|항상|늘 |다음에도|앞으로|반복|계속|자동으로|기본으로|매일|맨날)/, CMD = /(줘|줄래|하자|해라|해요|만들어|정리해|넣어|바꿔)[.!?\s]*$/;
+  function kindOf(s){ return QUOTE.test(s) ? "quote" : CANCEL.test(s) ? "cancel" : ONCE.test(s) ? "once" : NEG.test(s) ? "neg" : REP.test(s) ? "rep" : CMD.test(s) ? "cmd" : "weak"; }
+  function sortTurns(turns, n){
+    const mine = (turns || []).filter(t => t && t.role === "user" && !t.err && !t.sys && !t.auto && !t.wait && !t.draft && !t.gen && !/^\s*[\/\[]/.test(t.content) && String(t.content || "").trim()).slice(-(n || 8)).map(t => String(t.content).replace(/\s+/g, " ").trim().slice(0, 200));
+    const out = { rep: [], once: [], cancel: [], neg: [], quote: [], cmd: [], weak: [] };
+    mine.forEach(s => {
+      const k = kindOf(s); out.latest = k;
+      if (k === "cancel") { const L = out.rep.length ? out.rep : out.cmd; if (L.length) L.pop(); }   // 취소는 바로 앞 반복 · 명령 근거를 지운다
+      out[k].push(s);
+    });
+    /* 같은 명령이 두 번 넘게 나오면 반복 근거로 올린다 */
+    const cnt = {}; out.cmd.forEach(s => { const k = s; cnt[k] = (cnt[k] || 0) + 1; });
+    out.cmd = out.cmd.filter(s => { if (cnt[s] > 1) { out.rep.push(s); return false; } return true; });
+    return out;
+  }
+  const sortLine = s => `반복 ${s.rep.length} · 이번만 ${s.once.length} · 취소 ${s.cancel.length} · 부정 ${s.neg.length} · 인용 ${s.quote.length} · 명령 ${s.cmd.length} · 근거 부족 ${s.weak.length}`;
+  /* 후보 — 단정하지 않는다. 반복은 기존 스킬 보완 · 별도 요청은 새 스킬 검토 · 0 후보 없음 */
+  function propose(sorted, goal){
+    const n = sorted.rep.length, L = [];
+    if (sorted.latest === "once") return [{kind: "wait", name: "이번 결과만 검수", why: "최근 요청은 이번만 적용해요"}];
+    if (sorted.latest === "cancel" || sorted.latest === "neg") return [{kind: "wait", name: "추천 보류", why: "최근 취소 또는 부정한 요청은 반영하지 않아요"}];
+    if (n && /새\s*(업무\s*)?스킬/.test(sorted.rep[n - 1])) L.push({kind: "new", name: "새 업무스킬 설계 후보", why: "별도 절차 요청 · 기존 스킬로 충분한지 먼저 검토해요"});
+    if (n >= 1) L.push({ kind: "fix", name: "기존 스킬 보완 후보 (course-practice)", why: n >= 2 ? "새로 만들기 전에 기존 진행 방식에 한 줄 더하는 것으로 충분한지 먼저 봐요" : "반복 근거 1개 — 새 스킬보다 기존 스킬 한 줄 보완이 맞아요" });
+    if (!n) L.push({ kind: "wait", name: "아직 후보 없음", why: sorted.once.length ? "이번만인 말뿐이라 스킬로 만들지 않아요" : sorted.cancel.length || sorted.neg.length ? "취소 · 부정한 말은 근거로 치지 않아요" : "근거가 부족해요 — 같은 말이 다시 나오면 후보로 올려요" });
+    return L;
+  }
+  /* 기존 같은 칸 대화 먼저 — known: 이미 있는 cr.talk id 목록. 고른 방이 없으면 그 칸의 다른 방 */
+  function pick(c, x, known, room){
+    const mine = (known || []).filter(id => isWk(id, c, x)), want = key(c, x, room);
+    return { id: mine.includes(want) ? want : (mine[0] || want), exists: mine.length > 0 };
+  }
+  const GOAL = {};
+  const goalOf = id => GOAL[id] || "";
+  const setGoal = (id, v) => (GOAL[id] = String(v || "").replace(/\s+/g, " ").trim().slice(0, 200));
+  const roomOf = id => (ROOMS.find(o => String(id || "").endsWith("-" + o[0])) || ROOMS[0])[0];
+  /* 맥락 — 화면 상자와 실제 요청 규칙이 같은 것을 쓴다. o: {c, x, part, id, turns, crit:[글], home} */
+  function ctx(o){
+    const room = roomOf(o.id), sorted = sortTurns(o.turns), goal = goalOf(o.id), L = propose(sorted, goal);
+    return { where: where(o.c, o.x, o.part, room), room, goal, sorted, L, why: L.map(p => p.name + " — " + p.why).join(" / "), crit: (o.crit || []).filter(Boolean).slice(0, 8) };
+  }
+  function esc2(s){ return typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
+  function rule(o){
+    const k = ctx(o), s = k.sorted;
+    return ["[강의 실습 — 업무스킬 대화] " + k.where + ". 이 대화는 그 칸 실습 대화와 따로 둔 업무 대화다 — 하는 일(대화 · 스킬 자동화)은 같고 일하는 창구 · 역할만 다르다.",
+      "- 목표: " + (k.goal || "(아직 안 정함 — 먼저 한 줄로 묻는다)"),
+      "- 왜 추천: " + k.why,
+      "- 검수 기준(원래 칸의 교안 요구 · 확인): " + (k.crit.length ? k.crit.join(" / ") : "(없음)"),
+      "- 최근 사용자 말 구분: " + sortLine(s) + (s.rep.length ? " · 반복 근거: " + s.rep.map(t => "「" + t.slice(0, 60) + "」").join(" ") : ""),
+      "- 이번만 · 취소 · 부정 · 인용한 말은 스킬 근거로 치지 않는다. 스킬 · 문서는 후보로만 말하고 사용자가 확인하기 전엔 바꾸지 않는다(저장 · 승인 · 자동 공유 없음).",
+      "- 요구 체크 · 칸 끝 · 결정은 원래 칸 화면에서만 한다 — 여기서 체크했다고 말하지 않는다. 다른 강의 · 다른 칸 이야기는 섞지 않는다."].join("\n");
+  }
+  /* 화면 맥락 상자 — 대화 맨 위(before)에 늘 보인다. 폰 넘침 없게 줄바꿈(course-flow.css .crsk) */
+  function box(o){
+    const k = ctx(o);
+    return `<div class="crsk" data-crsk-id="${esc2(o.id)}"><div class="crsk-where">${esc2(k.where)}</div>` +
+      `<label class="crsk-goal">목표 <input type="text" data-crsk="goal" maxlength="200" value="${esc2(k.goal)}" placeholder="이 업무로 이루려는 것 — 보낼 때 같이 가요"></label>` +
+      `<div class="crsk-sort">${esc2(sortLine(k.sorted))}</div>` +
+      `<ul class="crsk-cand">${k.L.map(p => `<li data-kind="${p.kind}"><b>${esc2(p.name)}</b> — ${esc2(p.why)}</li>`).join("")}</ul>` +
+      `<div class="crsk-crit"><b>검수 기준</b> ${k.crit.length ? k.crit.map(t => "• " + esc2(t)).join("<br>") : "원래 칸에 교안 요구가 아직 없어요"}</div>` +
+      `<p class="small muted">체크 · 결정은 원래 칸에서만 해요. 여기서 여는 것만으로는 아무것도 저장되지 않아요.</p></div>`;
+  }
+  /* 칸 화면 띠 — 닫힘: 단추 하나 · 열림: 방 고르기 + 돌아가기 */
+  function bar(open, id){
+    if (!open) return `<button type="button" class="crsk-go" data-crsk="open" aria-label="업무스킬 대화 열기">🧭 업무스킬 대화</button>`;
+    const r = roomOf(id);
+    return `<span class="crsk-btns">${ROOMS.map(o => `<button type="button" data-crsk="room" data-room="${o[0]}" aria-pressed="${o[0] === r}">${esc2(o[1])}</button>`).join("")}<button type="button" data-crsk="back">↩ 원래 실습</button></span>`;
+  }
+  return { ROOMS, part, key, ids, isWk, where, sortTurns, sortLine, propose, pick, ctx, rule, box, bar, setGoal, goalOf, roomOf };
+})();
+if (typeof window !== "undefined") window.CRSK = CRSK;
+
 /* ── 같이 하기 · 진행·결과 — 강의 실습 (2026-12-05 동욱 「내 모든 강의 실습, 광고 실습 앱도 이렇게 만들어. 직접 내가 자료들을 보고 확인하고
    어떤 부분들이 되어가는 지 확인하고 되어가는 과정을 볼수있는 이 방식대로 … 너가 하게 한다고 그걸 될때까지 보는 걸로만 그치지 않고
    내가 하고 있는 상황을 직관적으로 보고 보고서나 결과들을 확인할수 있도록」) — 콘텐츠 관제와 같은 공통 부품(work-talk.js · work-media.js).
@@ -8168,6 +8291,26 @@ function crCellCfg(c, x){
     made: () => crMedia(c, x),
     hello: crStart(c, x),
     foot: "이번 단계 · 근거 · 할 일 체크는 오른쪽 「진행」(폰은 진행 탭), 만든 파일도 그 아래에 계속 보여요 · 앱이 이상하면 맨 위 「✦ 고치기」" };
+}
+/* 🧭 업무스킬 대화 cfg (course-skill.js) — 원래 칸 대화와 다른 키 · 다른 cfg: 할 일 · 체크(prog) · 승인 · 결정 카드 · 교과서 없음.
+   맥락 상자(before)와 실제 요청 규칙(rules)이 같은 CRSK.ctx 를 쓴다 — 프로젝트 · 강의 · 과 · 칸 · 현재 담당 · 왜 추천 · 목표 · 검수 기준. 발화는 원래 칸 대화의 사용자 말 */
+function crSkOpts(c, x, id){
+  const home = placeCell(c, x);
+  return { c, x, id, home, part: partOf(c, x), turns: WT.cur() === home ? WT.turns() : ((TALKS[home] || {}).turns || []),
+    crit: (x.req || []).filter(it => it.id && it.t && !it.skip).map(it => it.t).concat((x.chk || []).filter(it => it.id && it.t && !it.skip).map(it => "확인 · " + (it.q || it.t))) };
+}
+function crSkCfg(c, x, id){
+  const o = () => crSkOpts(c, x, id), rn = () => (CRSK.ROOMS.find(r => r[0] === CRSK.roomOf(id)) || ["", "업무스킬"])[1];
+  return { cls: "card", title: x.title, who: crWho, steps: false, mine: false,
+    head: () => `<span class="wt-k">🧭 업무스킬 대화 · ${esc(rn())}</span><b class="wt-t">${esc(x.title)}</b>`,
+    before: () => CRSK.box(o()),
+    rules: () => [CRSK.rule(o()), ER.RULE].join("\n"),
+    deco: tx => tx ? ER.block(tx, { media: crMedia(c, x) }) : null,
+    folder: crPath(c, x) + "/", reportHint: "업무스킬 대화는 보고서를 쓰지 않아요 — 칸 보고서는 「↩ 원래 실습」에서",
+    chips: () => [["반복 근거 정리", "최근 내 말 중 반복 근거만 골라 스킬 후보로 정리해 줘. 아직 아무것도 바꾸지 마.", "", false],
+      ["검수 기준 맞춰 보기", "이 업무를 원래 칸의 검수 기준에 맞춰 무엇이 되고 무엇이 비는지 표로 보여 줘.", "", false]],
+    made: () => crMedia(c, x),
+    foot: "업무스킬 대화 — 원래 칸 대화와 따로예요 · 요구 체크 · 결정은 「↩ 원래 실습」에서" };
 }
 /* 🧭 실습 → 일로 (2026-12-29 · 광고 실습과 같은 공통 부품 practice-work.js) — 이 칸 대화에서 나온 할 일 · 반복 방식 후보 · 직접 고르기 · 설계 칸 · 기존 일과 잇기 · /log 제안(쓰던 글 뒤에 붙이기만).
    이을 일 = 같은 강의의 다른 칸(#cell/<강의>/<칸>) + 작업실 태스크(pw.data/main 을 누를 때 한 번 BRAINY.fetch — colls 는 안 늘림). 이 칸 자신은 뺀다. 만들거나 끝냈다고 적지 않는다 · 체크 · 복습 · 대화는 그대로 */

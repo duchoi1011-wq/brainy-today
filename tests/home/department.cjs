@@ -101,4 +101,28 @@ test("스킬 목록 표시 — 받아 둔 맥 목록이 있을 때만 있음/없
   ok(D.skillMark("email-ops", cat) === "listed" && D.skillMark("content-check", cat) === "missing", "있음 · 에이전트는 스킬 아님");
 });
 
+
+test("업무스킬 추천 — 직접 보낸 말만 · 다른 대화 · AI · 명령 · 인용 · 취소 제외 · 피드백은 실제 담당만", () => {
+  const K = info("subtitle");
+  ok(D.skillRec({ task: "자막", kind: K, msgs: [] }).cls === "thin", "근거 부족");
+  ok(D.skillRec({ task: "자막", kind: K, talk: "t1", msgs: [{ role: "user", talk: "t1", text: "이번만 싱크 맞춰" }] }).cls === "once", "이번 수정");
+  const rec = (...texts) => D.skillRec({ kind: K, task: "자동화", msgs: texts.map(text => ({role:"user", text})) }).cls;
+  ok(rec("다음에도 싱크 맞춰") === "patch" && rec("다음에도 맞춰", "이번만 바꿔") === "once" && rec("새 업무스킬 만들어") === "new", "이번 요청 우선 · 기존 절차 먼저");
+  const p = D.skillRec({ task: "자막", kind: K, talk: "t1", msgs: [{ role: "user", talk: "t1", text: "매번 싱크 틀려 앞으로 이렇게" }] });
+  ok(p.cls === "patch" && p.auto === false && p.check.indexOf("검수") === 0, "기존 스킬 보완");
+  const x = m => D.skillRec({ task: "자막", kind: K, talk: "t1", msgs: [m] }).cls;
+  ok(x({ role: "assistant", talk: "t1", text: "매번 하세요" }) === "thin", "AI 말 제외");
+  ok(x({ role: "user", talk: "t2", text: "매번 해" }) === "thin", "다른 대화 제외");
+  ok(x({ role: "user", talk: "t1", text: "/log 매번" }) === "thin" && x({ role: "user", talk: "t1", text: "> 매번 해" }) === "thin", "명령 · 인용 제외");
+  ok(x({ role: "user", talk: "t1", text: "매번 하던 거 취소" }) === "thin", "취소 제외");
+  ok(D.skillRec({ kind: K, fb: [{ kind: "ads" }, { kind: "ads" }] }).cls === "thin", "다른 담당 피드백은 안 셈");
+  ok(D.skillRec({ kind: K, fb: [{ kind: "subtitle" }, { kind: "subtitle" }] }).cls === "patch", "같은 담당 피드백 2번 → 보완");
+  ok(D.skillRec({ kind: Object.assign({}, K, { skills: [] }), talk: "t", msgs: [{ role: "user", talk: "t", text: "앞으로 매주" }] }).cls === "new", "새 후보");
+});
+test("상단 이름표 — 지금 담당이 먼저, 원래 방은 대화 자리로만", () => {
+  const h = D.head("가상 프로젝트", info("script"), info("dev"));
+  ok(h.indexOf("가상 프로젝트") >= 0 && h.indexOf("지금 담당 " + info("dev").icon) >= 0 && h.indexOf("대화 자리: " + info("script").label) >= 0, h);
+  ok(D.head("", info("dev"), info("dev")).indexOf("대화 자리") < 0, "안 바꿨으면 자리 줄 없음");
+});
+
 console.log(bad ? `✗ ${n - bad}/${n}` : `✓ ${n}/${n}`); process.exit(bad ? 1 : 0);

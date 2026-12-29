@@ -590,3 +590,12 @@ print("index.html → home/ 넘김")
 # 2026-11-12 덧대기를 모두 원본(src)에 합쳤다 — 이제 0개가 기준. patch() 를 쓰면 빌드 끝에 알려 준다 (멈추진 않는다).
 if PATCH_N:
     print("⚠ 덧대기 " + ", ".join(f"{k} {v}개" for k, v in PATCH_N.items()) + " — 원본(src)에 직접 합칠 수 있는지 먼저 보세요")
+
+# ═════════════════════════ 앱 버전 기록 (2026-12-29) ═════════════════════════
+# versions/index.html · versions/history.json 만 쓴다(내용이 바뀔 때만). Git HEAD 에 저장된 */version.txt 이력 기준 — 커밋 전 빌드는 쌓지 않는다.
+# 변경 설명은 tools/app_versions_notes.json {"앱": {"판": "설명"}} 에 승인된 글만. 없으면 기본 문구.
+import importlib.util as _ilu
+_spec = _ilu.spec_from_file_location("app_versions", root / "tools" / "app_versions.py")
+_av = _ilu.module_from_spec(_spec)
+_spec.loader.exec_module(_av)
+_av.main(root)

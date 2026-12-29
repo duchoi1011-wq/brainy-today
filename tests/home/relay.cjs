@@ -95,6 +95,30 @@ t("duet: 비밀 의심 · 복사 실패면 방도 안 연다", async () => {
   eq((await R.duet(W, CFG, io2)).ok, false, "복사 실패"); eq(io2.opened, [], "안 엶");
 });
 
+t("room: 바꾼 담당은 byKind 방만 · 없으면 목록(원래 방 안 엶)", () => {
+  const C = { rooms: { a: "https://claude.ai/duet/chan_DEMO0000", b: "https://claude.ai/duet/chan_DEMO1111" },
+    byWork: { "wk-demo-1": { project: "가상 프로젝트", title: "가짜 일 하나", room: "a", byKind: { dev: "b" } } } };
+  eq(R.room(C, W).url, C.rooms.a, "원래 담당은 원래 방");
+  eq(R.room(C, Object.assign({}, W, { kindFrom: "script", kindTo: "dev" })).url, C.rooms.b, "바꾼 담당 방");
+  const x = R.room(C, Object.assign({}, W, { kindFrom: "script", kindTo: "sales" })); eq(x.url, R.DUET_LIST, "대응 방 없음 → 목록"); eq(x.matched, false, "안 맞음");
+  eq(R.room(C, Object.assign({}, W, { kindFrom: "script", kindTo: "__proto__" })).url, R.DUET_LIST, "이상한 키");
+});
+t("teamText: 프로젝트·담당 · 추천은 누를 때만, 개인 제목 · 목표는 안 넣음", () => {
+  const w = Object.assign({}, W, { kindLabel: "개발", goal: "개인 목표" });
+  ok(!R.teamText("prog", w, "진행 중").includes("가상 프로젝트"), "기본은 안 넣음");
+  const on = R.teamText("prog", w, "진행 중", { ctx: true, rec: "patch" });
+  ok(on.includes("프로젝트: 가상 프로젝트 · 담당: 개발") && on.includes("추천: 기존 스킬 보완"), on);
+  ok(!on.includes("가짜 일 하나") && !on.includes("개인 목표"), "제목 · 목표 없음");
+});
+t("team: 포함한 프로젝트에 주소가 있으면 막는다", async () => {
+  R._reset(); const w = Object.assign({}, W, { project: "x https://example.com" }); const s = R._st(w.wk); s.text = "진행"; s.ctx = true;
+  eq((await R.team(w, fakeIO())).ok, false, "막음");
+});
+t("duetText: 담당 전환 · 추천이 인계에 들어간다(일 번호 그대로)", () => {
+  const d = R.duetText(Object.assign({}, W, { kindFrom: "script", kindTo: "dev", kindLabel: "개발", kindFromLabel: "대본", rec: { cls: "new", why: "반복 요청" } }), {}, "이어서");
+  ok(d.includes("지금 담당: 개발 (원래 방: 대본") && d.includes("일 번호 그대로") && d.includes("새 업무스킬 후보") && d.includes("wk-demo-1"), d);
+});
+
 (async () => {
   for (const [name, fn] of jobs) { try { await fn(); pass++; console.log("✓ " + name); } catch (e) { fail++; console.log("✗ " + name + "\n   " + e.message); } }
   console.log(`\n${pass} 통과 · ${fail} 실패`); process.exit(fail ? 1 : 0);

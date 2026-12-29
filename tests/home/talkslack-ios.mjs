@@ -256,6 +256,8 @@ await test(6, "팀 후보 → 기존 일 검토 · 음성으로 적은 내용의
   await sleep(200);
   ok(await ev("window.__relayCopy")==="[진행] 일 "+S0.wk+"\n내일 비교해 줘", "팀용 내용 최소화");
   ok(await ev("document.documentElement.scrollWidth<=innerWidth+1"),"320에서 협업 칸 넘침");
+  await ev(`(()=>{let d=document.querySelector(".relay"); for(let k of ["ctx","rec"]) d.querySelector('[data-relay-f="'+k+'"]').click(); d.querySelector('[data-relay-act="team"]').click()})()`);await sleep(150);
+  const shared = await ev("window.__relayCopy");ok(shared.includes(PJ)&&shared.includes("추천")&&!shared.includes("따로 콘텐츠 대본 쓰기"),"선택한 프로젝트와 추천만 공유");
   for (let [action,url] of [["dot","https://chatgpt.com/"],["duet",room]]) {
     await ev(`document.querySelector('[data-relay-act="${action}"]').click()`);await sleep(150);
     ok((await ev("window.__relayOpen.at(-1)"))===url,action+" 목적지");

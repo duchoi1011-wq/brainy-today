@@ -17,7 +17,7 @@
     var HINT = { dev: ["조회값", "값이 틀", "값이 안", "안 떠", "안 보여", "안 열려", "깨져", "오류", "에러", "고쳐야", "수정해야"], sales: ["응대", "답장", "회신"], subtitle: ["싱크"], script: ["다듬어"] };
     var UP_W = ["전체 흐름", "전체 절차", "흐름 전체", "전 과정", "절차", "순서", "파이프라인", "단계 사이", "인계", "최종 검수", "전체"];
     var DETAIL_W = ["누락", "대조", "판정", "입력값", "출력값", "조회값", "한 칸", "하나만", "특정"];
-    var REPEAT_W = ["매주", "매번", "매일", "매달", "반복", "자동화", "다음부터", "앞으로", "루틴", "템플릿", "양식", "체계"];
+    var REPEAT_W = ["다음에도", "항상", "매주", "매번", "매일", "매달", "반복", "자동화", "다음부터", "앞으로", "루틴", "템플릿", "양식", "체계"];
     var ONCE_W = ["이번만", "이번", "한 번만", "지금만", "오늘만"];
     var CUT = /\s*(?:→|->|=>|그\s?다음(?:에는|엔|에)?|다음(?:에는|엔|에)?\s|고\s?나서|끝나면|뒤에|후에|하다가|\s중(?:에)?\s)\s*/;
     function nfc(s) { return TH.nfc(s); }
@@ -113,6 +113,7 @@
       if (g.length) L.push("- 지킬 선(둘이 부딪치면 더 엄격한 쪽): " + g.join(" / "));
       L.push("- 전환은 발송 · 중지 · 승인 · 자동 실행이 아니다. 기존 게시 · 결제 · 광고 · 실습 승인 카드, 초안과 결과를 나누는 절차, 대화 · 첨부 · 일 번호 · 프로젝트 · Slack/T3 연결은 그대로다. 운영 설정을 바꾸지 않는다.");
       L.push("- 다른 결과물의 기존 일로 넘어가야 하면 그 일 번호를 적어 제안만 한다 — 이 대화에서 그 일을 대신 진행하거나 내용을 옮기지 않는다.");
+      if (o.rec && REC[o.rec.cls]) L.push("- 업무스킬 추천(제안만 · 자동 적용 금지): " + REC[o.rec.cls] + " — " + o.rec.why + " / " + o.rec.check);
       if (o.soft) L.push("- 지금 막힘: " + o.soft);
       return L;
     }
@@ -123,7 +124,28 @@
       var b = (newLines || []).map(function (l) { return place && l.indexOf("- 자리:") === 0 ? place + " (대화가 사는 원래 방 — 담당만 바뀜)" : l; }).join("\n");
       return ctx.split(a).join(b);
     }
-    var api = { LEVEL: LEVEL, MODE: MODE, LEVEL_HOW: LEVEL_HOW, HINT: HINT, suggest: suggest, levelGuess: levelGuess, modeGuess: modeGuess, norm: norm, blank: blank, touched: touched, setLevel: setLevel,
+    /* 업무스킬 추천 — 근거: 태스크 · 지금 담당 · 이 대화에서 사용자가 직접 보낸 최근 말(최대 3). 다른 대화 · AI · 명령(/) · 인용(>) · 취소/부정은 뺀다.
+       fb: 기존 피드백 신호([{kind, text}]) — 지금 담당과 같은 것만 센다(검수 · 주간 피드백 실제 담당 대조). 결과는 제안만 · 자동 적용 없음. */
+    var REC = { once: "이번 수정", patch: "기존 스킬 보완", "new": "새 업무스킬 후보", thin: "근거 부족" };
+    var NEG = /(?:취소|하지\s?마|하지\s?말|안\s?해도|아니(?:야|에요|요)?$|말고|그만|됐어|없던\s?일)/;
+    function usable(m, talk) { return m && m.role === "user" && (m.direct !== false) && (!talk || m.talk === talk) && typeof m.text === "string" && !/^\s*[\/>]/.test(m.text) && !NEG.test(str(m.text)); }
+    function skillRec(o) {
+      o = o || {}; var K = o.kind || {}, sk = K.skills || [], msgs = (o.msgs || []).filter(function (m) { return usable(m, o.talk); }).slice(-3);
+      var said = msgs.map(function (m) { return str(m.text, 200); }), text = [str(o.task, 120)].concat(said).filter(Boolean).join(" ");
+      var fb = (o.fb || []).filter(function (f) { return f && f.kind === K.id; }).length;
+      var who = K.label ? K.label + " 담당" : "지금 담당", chk = "검수: " + (K.review && K.review.label ? "「" + K.review.label + "」에서 " : "") + who + "의 결과를 직접 확인";
+      if (!said.length && fb < 2) return { cls: "thin", why: "이 대화에서 직접 보낸 말이 없어요", check: chk, auto: false };
+      var last = said[said.length - 1] || "";
+      if (modeGuess(last) === "once" || /이번만|이번 건만/.test(last)) return { cls: "once", why: "이번 결과만 수정해 달라는 요청", check: chk, auto: false };
+      if (/새\s*(업무\s*)?스킬|기존에\s*없는\s*(일|절차)/.test(last)) return { cls: "new", why: "별도 절차 요청 · 기존 스킬로 가능한지 먼저 확인", check: chk, auto: false };
+      var rep = modeGuess(last) === "repeat" || /기존\s*(스킬|절차).*보완/.test(last) || fb >= 2 || o.repeat, hit = sk.filter(function (n) { return text.indexOf(n) >= 0; })[0] || "";
+      if (!rep) return { cls: "once", why: "반복 신호 없음 — 이 태스크 결과만", check: chk, auto: false };
+      if (hit || sk.length) return { cls: "patch", skill: hit || sk[0], why: (fb >= 2 ? "같은 담당 피드백 " + fb + "번" : "반복 요청") + " — 「" + (hit || sk[0]) + "」 보완", check: chk, auto: false };
+      return { cls: "new", why: (fb >= 2 ? "같은 담당 피드백 " + fb + "번" : "반복 요청") + " — 이 담당에 맞는 스킬 없음", check: chk, auto: false };
+    }
+    /* 상단 이름표 — 프로젝트 · 지금 담당이 먼저, 원래 방은 「대화 자리」로만(현재 담당처럼 보이지 않게) */
+    function head(proj, F, K) { var p = str(proj, 40); return (p ? "📁 " + p + " · " : "") + "지금 담당 " + K.icon + " " + K.label + (F && F.id !== K.id && F.label !== K.label ? " · 대화 자리: " + F.label + " 방" : ""); }
+    var api = { REC: REC, skillRec: skillRec, head: head, LEVEL: LEVEL, MODE: MODE, LEVEL_HOW: LEVEL_HOW, HINT: HINT, suggest: suggest, levelGuess: levelGuess, modeGuess: modeGuess, norm: norm, blank: blank, touched: touched, setLevel: setLevel,
       lock: lock, effective: effective, candidates: candidates, skillMark: skillMark, MARK: MARK, rules: rules, ctxSwap: ctxSwap };
     if (NODE) module.exports = api;
     if (root) root.DEPT = api;
@@ -155,9 +177,41 @@
   function dpSave(c, s) { s = Object.assign({}, s, { at: new Date().toISOString() }); dpPut(DP_LS + c.wk, DEPT.touched(s) ? s : null); return s; }
   function dpMark(n) { return DEPT.skillMark(n, S.abCat); }
   /* ttCfg.rules 가 보낼 때마다 부른다 — 지금 값으로 */
+  function dpRecommend(c, K) {
+    var doc = c.p && TTR.doc(c.p), msgs = [], repeat = false, fb = [];
+    if (doc && !DEPT.lock(c.lk).hard && WT.cur() === doc) {
+      var turns = (WT.turns() || []).filter(function (x) { return !FB.turnSkip(x); }).slice(-3);
+      var hits = FB.detect(turns, { wk: c.wk, proj: c.proj, skills: K.skills }).cands;
+      var ti = turns.length - 1, last = ti >= 0 ? turns[ti].content.trim() : "";
+      var hit = hits.filter(function (h) { return h.ti === ti; }).pop();
+      if (hit) {
+        last = hit.text;
+        repeat = hit.cls !== "once";
+        if (repeat && hit.n > 1) fb = [{kind: K.id}, {kind: K.id}];
+      } else if (/^[\/>\[]|[?？"“”「」]|필요\s*없|안\s*해도|취소|없던\s*걸로|하지\s*마/.test(last) || last.includes(FB.MARK) || last.includes("\x60")) last = "";
+      if (last) msgs.push({ role: "user", text: last, talk: doc });
+    }
+    return DEPT.skillRec({ task: c.title, kind: K, talk: doc, msgs: msgs, repeat: repeat, fb: fb });
+  }
+  function dpRecHtml(c, s, K) {
+    var a = dpRecommend(c, K);
+    var purpose = c.r && c.r.state.mine ? "결과 검수 대기" : s.mode === "repeat" ? "스킬 개선 검토" : "검수 기준 확인";
+    return '<b>' + esc(purpose) + ' · ' + esc(DEPT.REC[a.cls]) + '</b><br>' + esc(a.why) +
+      '<br>' + esc(s.check ? "검수 기준 · " + s.check : a.check) +
+      '<br><span class="muted">추천만 표시해요. 스킬 변경과 승인은 직접 결정해요.</span>';
+  }
+  function dpRefresh() {
+    var box = document.querySelector(".dept-d[open] .dept-rec"); if (!box) return;
+    var e = dpWhere(box), c = e && dpCtx0(e.name); if (!c || e.wk !== c.wk) return;
+    var s = DEPT.effective(dpSel(c), c.lk) || DEPT.blank(c);
+    var html = dpRecHtml(c, s, TALKHUB.kindInfo(s.to));
+    if (box.innerHTML !== html) box.innerHTML = html;
+  }
   function dpRules(name) {
     var c = dpCtx0(name), s = DEPT.effective(dpSel(c), c.lk); if (!s) return "";
-    var L = DEPT.rules(s, { from: TALKHUB.kindInfo(s.from), to: TALKHUB.kindInfo(s.to), mark: dpMark, soft: DEPT.lock(c.lk).soft });
+    var rec = dpRecommend(c, TALKHUB.kindInfo(s.to));
+    if (!DEPT.touched(s) && (rec.cls === "patch" || rec.cls === "new")) return "이전 대화 기준 제안만 · 이번 지시 우선 · 자동 적용 금지: " + DEPT.REC[rec.cls] + " — " + rec.why + " / " + rec.check;
+    var L = DEPT.rules(s, { rec: rec, from: TALKHUB.kindInfo(s.from), to: TALKHUB.kindInfo(s.to), mark: dpMark, soft: DEPT.lock(c.lk).soft });
     return L.join("\n");
   }
   function dpCtx(name, ctx) {
@@ -175,7 +229,7 @@
   }
   function dpLine(s, F, K) {
     var g = s.level ? DEPT.LEVEL[s.level] + (s.what ? " 「" + clip(s.what, 24) + "」" : "") : "개선 목표 안 정함";
-    return "🎯 " + esc(g) + (s.mode ? " · " + DEPT.MODE[s.mode] : "") + (s.recheck ? " · ↺ 상위 재검증" : "") + ' <span class="dept-who">· 담당 ' + K.icon + " " + esc(K.label) + (s.to !== s.from ? ' <span class="muted">(원래 ' + F.icon + ")</span>" : "") + "</span>";
+    return '<span class="dept-head">' + esc(DEPT.head(s.proj, null, K)) + (s.to !== s.from ? ' <span class="dept-who">(원래 ' + F.icon + ")</span>" : "") + '</span><span>🎯 ' + esc(g) + (s.mode ? " · " + DEPT.MODE[s.mode] : "") + (s.recheck ? " · ↺ 상위 재검증" : "") + "</span>";
   }
   /* 담당을 골랐을 때 — 같은 프로젝트에 다른 결과물의 기존 일이 있으면 그 원래 대화 먼저, 여기서 바꾸기는 다음 */
   function dpPickHtml(c, s, to) {
@@ -187,6 +241,9 @@
   }
   function dpBody(c, s, F, K, L) {
     var dis = L.hard || L.soft ? " disabled" : "", h = "";
+    h += '<div class="small"><b>' + esc(c.proj || "단독 업무") + ' › ' + esc(noT(c.title)) + '</b><br>원래 방 ' + esc(F.label) + ' · 지금 담당 ' + esc(K.label) +
+      '<br>절차 · ' + esc(K.how || K.out || "결과 확인") + '<br>스킬 후보 · ' + esc(s.skill || (K.skills || []).join(" · ") || "아직 없음") +
+      (c.r && c.r.next ? '<br>다음 · ' + esc(noT(c.r.next)) : "") + '</div><div class="dept-rec small">' + dpRecHtml(c, s, K) + '</div>';
     if (L.hard || L.soft) h += '<p class="small dept-lock" role="status">🔒 ' + esc(L.hard || L.soft) + "</p>";
     h += '<p class="small muted dept-note">담당 이름표와 다음 요청의 기준만 바뀌어요 — 같은 대화 · 초안 · 일 번호 · 승인 그대로, 보내기 · 승인 · 자동 실행 아님. 그 부서 에이전트가 실제로 맡아 돈 것은 아니에요.</p>';
     /* 개선 목표 — 업무 방식이 먼저 */
@@ -262,7 +319,7 @@
     document.addEventListener("toggle", function (ev) {
       var d = ev.target; if (!d || !d.getAttribute) return;
       var k = d.getAttribute("data-dept-open"), a = d.getAttribute("data-dept-all");
-      if (k != null) { S.dpOpen[k] = d.open; var fx = d.querySelector(".dept-fx"); if (fx) fx.textContent = d.open ? "접기 ▴" : "바꾸기 ▾"; if (!d.open && S.dpPick[k]) { S.dpPick[k] = ""; var pk = d.querySelector(".dept-pick"); if (pk) pk.remove(); } }   /* 다시 그리지 않음 — 쓰던 글 · 한글 조합 그대로 */
+      if (k != null) { if (d.open) dpRefresh(); S.dpOpen[k] = d.open; var fx = d.querySelector(".dept-fx"); if (fx) fx.textContent = d.open ? "접기 ▴" : "바꾸기 ▾"; if (!d.open && S.dpPick[k]) { S.dpPick[k] = ""; var pk = d.querySelector(".dept-pick"); if (pk) pk.remove(); } }   /* 다시 그리지 않음 — 쓰던 글 · 한글 조합 그대로 */
       if (a != null) { S.dpAll[a] = d.open; var sa = d.querySelector("summary"); if (sa) sa.textContent = d.open ? "모든 부서 접기 ▴" : "모든 부서 ▸"; }
     }, true);
     document.addEventListener("change", function (ev) { var e = ev.target; if (e && e.getAttribute && e.getAttribute("data-dept-f") && app.contains(e)) dpField(e); });
