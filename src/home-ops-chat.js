@@ -53,7 +53,7 @@
     if (nx.raw || x.next) L.push("- 다음 걸음: " + (nx.raw || x.next));
     if (CX) { if (CX.why) L.push("- 왜 하는 일: " + CX.why); if (CX.done.length) L.push("- 이미 끝낸 것: " + CX.done.join(" · ")); if (CX.log.length) L.push("- 최근 기록: " + CX.log.join(" · ")); }
     if (x.text) L.push("- 맥이 만든 자료 앞부분:\n" + x.text.slice(0, 3000) + (x.text.length > 3000 ? "\n  … (뒤는 앱 「자료 원문」)" : ""));
-    L.push("- 지킬 것: 이 대화는 묻고 같이 정하는 자리다. 앱 · 볼트에 쓰거나 맥에 명령을 보내지 않고, 확정 · 태스크 완료 · 발송 · 결제 · 보안 허가 · 바깥 실행을 했다고 말하지 않는다. 동욱이 정하면 정한 내용을 한두 줄 「정한 것:」으로 묶어 주고, 앱 대화창 아래 「업무로 넘기기」를 눌러야 맥이 이어서 진행한다고 알린다. 보안 · 방향은 동욱이 정한다 — 선택지와 추천 · 이유만.");
+    L.push("- 지킬 것: 이 대화는 묻고 같이 정하는 자리다. 앱 · 볼트에 쓰거나 맥에 명령을 보내지 않고, 확정 · 태스크 완료 · 발송 · 결제 · 보안 허가 · 바깥 실행을 했다고 말하지 않는다. 동욱이 정하면 정한 내용을 한두 줄 「정한 것:」으로 묶어 주고, 앱 대화창 아래 「업무로 넘기기」를 눌러야 맥이 이어서 진행한다고 알린다. 기록 · 체크 · 완료 · 마무리 부탁이면 다른 대화로 가서 다시 말하라고 하지 않는다 — 「반영할 것:」 한 줄로 묶고, 대화창 아래 「📝 기록 · 완료 요청」에서 동욱이 대상 태스크를 보고 보내면 맥이 처리한다고 알린다(보내기 전엔 반영 · 완료했다고 말하지 않는다). 보안 · 방향은 동욱이 정한다 — 선택지와 추천 · 이유만.");
     return L.join("\n");
   }
   /* 빈 대화일 때 보여 줄 「연결된 맥락」 — 막힌 이유 · 안건 · 정할 것 · 다음 걸음(보내기는 동욱) */
@@ -74,7 +74,7 @@
       (LN.qs.length && !LN.picks.length ? row("답할 질문", LN.qs.slice(0, 2).map(function (q) { return cut(q, 90); }).join("<br>")) : "") +
       ((F && F.next) || nx.raw || x.next ? row("다음 걸음", cut((F && F.next) || nx.raw || x.next, 140)) : "") +
       "</dl>" + (t ? '<p class="small muted">프로젝트 탭 「이 일 AI와 대화」와 같은 대화예요 — 그동안 나눈 말이 이어져요.</p>' : "") +
-      '<p class="small muted">묻기만으로는 업무가 바뀌지 않아요. 정한 답은 아래 「📤 정한 답 업무로 넘기기」에서 보낼 때만 맥이 이어서 진행해요.</p></div>';
+      '<p class="small muted">묻기만으로는 업무가 바뀌지 않아요. 정한 답은 아래 「📤 정한 답 업무로 넘기기」에서 보낼 때만 맥이 이어서 진행해요. 기록 · 완료를 부탁하면 아래 「📝 기록 · 완료 요청」 칸이 채워져요 — 보고 보낼 때만 반영돼요.</p></div>';
     return h;
   }
   function opsChatStarters(x) {
@@ -89,18 +89,19 @@
     var box = document.getElementById("chat-ops"), sh = document.getElementById("sheet"); if (!box) return;
     var c = S.chat, id = c && c.ops;
     if (!id || sh.hidden) { sh.classList.remove("ops-hand"); if (!box.hidden) { box.hidden = true; box.innerHTML = ""; } return; }
-    var a = document.activeElement; if (a && box.contains(a) && a.tagName === "TEXTAREA") { S.pendingRender = true; return; }
+    var a = document.activeElement; if (a && box.contains(a) && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) { S.pendingRender = true; return; }   /* 📝 기록 · 완료 요청의 태스크 고르기 칸도 같다 */
     if (dcIsSc(id)) { sh.classList.remove("ops-hand"); dcChatBar(box, id); return; }
     var x = opsChatItem(c), now = Date.now();
     box.hidden = false;
     if (!x) { sh.classList.remove("ops-hand"); box.innerHTML = '<p class="small muted ops-ch-none">이 대화의 업무가 지금 판에 없어 넘길 수 없어요 — 묻기만 돼요.</p>'; return; }
+    var rq = typeof opsReqHtml === "function" ? opsReqHtml(id) : "";   /* 📝 기록 · 완료 요청(home-ops-req.js) — 넘기기와 다른 길. 둘 중 하나만 편다 */
     var can = opsCanWrite(), shown = S.opsShown[x.id], stale = shown != null && shown !== x.rev, busy = S.opsBusy[x.id];
     var has = opsChatHas(x.id), open = opsChatIsOpen(x.id);
     var lastAi = c.turns.filter(function (t) { return t.role === "assistant" && t.content && !t.pending; }).slice(-1)[0];
     /* 펴면 「넘기기 보기」(sheet.ops-hand) — 작은 폰(home-ops.css)에선 입력 칸 · 답할 AI 줄을 접고 이 칸이 남은 높이를 쓴다. 머리 단추가 두 보기를 오간다 */
-    sh.classList.toggle("ops-hand", open);
+    sh.classList.toggle("ops-hand", open || /ops-rq-b/.test(rq));
     var head = '<button type="button" class="ops-ch-h" data-act="opschbar" aria-expanded="' + open + '" aria-controls="ops-ch-b"><span class="ops-ch-l">📤 정한 답 업무로 넘기기' + (has ? ' <span class="small">· 쓴 글 있음</span>' : "") + '</span><span class="small muted ops-ch-st">' + opsPill(x.state) + ' <span class="ops-ch-tt">' + esc(clip(opsTitle(x), 40)) + '</span></span><span class="small ops-ch-tg">' + (open ? "접고 묻기 ▾" : "펴기 ▴") + "</span></button>";
-    if (!open) { box.innerHTML = head; return; }
+    if (!open) { box.innerHTML = head + rq; box.querySelectorAll("textarea.grow").forEach(grow); return; }
     var body = "";
     if (x.state === "accepted") body += '<p class="small muted">확정한 결과라 더 넘기지 않아요 — 다음 단계가 생기면 그때 넘겨요.</p>';
     else {
@@ -115,7 +116,7 @@
       var why = opsWhy(x, now, stale); if (why) body += '<p class="small muted ops-why">' + esc(why) + "</p>";
     }
     body += opsMsgHtml(x.id) + opsCmdLines(OPS.cmdsFor(opsCmdsAll(), x.id, false), 2, now) + '<p class="small"><a href="' + esc(opsHref(x.id)) + '" data-act="opschgo" data-id="' + esc(x.id) + '">업무 자세히 열기 →</a></p>';
-    box.innerHTML = head + '<div class="ops-ch-b" id="ops-ch-b">' + body + "</div>";
+    box.innerHTML = head + '<div class="ops-ch-b" id="ops-ch-b">' + body + "</div>" + rq;
     box.querySelectorAll("textarea.grow").forEach(grow);
   }
   var OPS_CH_NOREV = "판 기록 없음";   /* 판이 적히지 않은 말 · 답(업무 대화 전 · 예전 저장분)에서 넣은 글의 판 — 지금 판과 늘 달라 확인을 거친다 */
@@ -152,7 +153,8 @@
   }
   function opsChatAct(act, t) {
     if (act === "opschat") { openOpsChat(t.getAttribute("data-id") || ""); return true; }
-    if (act === "opschbar") { S.opsChatOpen = !opsChatIsOpen(S.chat.ops); opsChatBar(); return true; }
+    if (typeof opsReqAct === "function" && opsReqAct(act, t)) return true;   /* 📝 기록 · 완료 요청(home-ops-req.js) */
+    if (act === "opschbar") { S.opsChatOpen = !opsChatIsOpen(S.chat.ops); if (S.opsChatOpen && S.opsRq && S.opsRq[S.chat.ops] && S.opsRq[S.chat.ops].open) rqPut(S.chat.ops, { open: null }); opsChatBar(); return true; }
     if (act === "opschfill") { opsChatFill(t.getAttribute("data-id") || "", t.getAttribute("data-w")); return true; }
     if (act === "opschgo") { if (!opsWide()) closeChat(); return false; }   /* 링크 그대로 따라가게(주소 → 그 업무 자세히) · 폰은 대화창이 덮으니 닫고, 컴퓨터는 옆 칸이라 둔다 */
     return false;

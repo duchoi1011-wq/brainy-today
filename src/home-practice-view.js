@@ -146,7 +146,7 @@
     var c = it.c, x = it.x, dir = WT.dirName, say = HPR.sayCourse(c, x), made = function () { return (S.ttWork["cr.data/media"] || {})[dir(c.name) + "/" + dir(x.title)] || []; };
     return Object.assign({}, practiceTalk, {
       done: hprAfter, cls: "tt-wt", title: x.title, who: function () { return "Brainy"; }, sideName: "진행 · 결과", steps: false, folder: HPR.coursePath(c, x, dir) + "/", reportHint: "칸을 끝내면 여기 생겨요",
-      rules: function () { return HPR.courseRules(it, dir, ER.RULE, ER.mediaNote(made())) + "\n" + HPR.STOP; },
+      rules: function () { return [HPR.courseRules(it, dir, ER.RULE, ER.mediaNote(made())), HPR.STOP].concat(TTR.FLOW, TTR.openLines(WT.cur() === it.doc ? WT.turns() : [], hprWait)).join("\n"); },   /* 강의 실습 crRules 와 같은 [이어 가기] · [끝맺음] · 바로 앞 답에 열린 것(지금 이 칸 대화) */
       deco: function (tx, last) { return hprDeco(tx, last, TTR.BTN.pw, made()); }, wait: hprWait, made: made,
       head: function () { return '<b class="wt-t">Brainy와 같이 하기</b>'; },
       prog: function () {

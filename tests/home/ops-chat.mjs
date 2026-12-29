@@ -57,7 +57,7 @@ await test(0, "원본 — 열기만 · 맥락은 데이터 앞 · 업무 대화�
   const bar = fnSrc(CHAT, "opsChatBar");
   ok(/opsReviseBox\(x, can, stale, busy, now, \{ fid: "ops-cn-"/.test(bar), "넘기기 칸이 업무 자세히 수정 지시 칸(같은 쓰던 글 · 같은 보내기)을 안 씀");
   ok(/data-act="opscmd" data-a="revise"/.test(fnSrc(VIEW, "opsReviseBox")) && /S\.opsDraft\[x\.id\]/.test(fnSrc(VIEW, "opsReviseBox")), "수정 지시 칸 보내기 · 쓰던 글이 바뀜");
-  ok(/box\.contains\(a\) && a\.tagName === "TEXTAREA"/.test(bar), "쓰는 중 다시 그려 글 · 커서를 잃음");
+  ok(/box\.contains\(a\) && \(a\.tagName === "TEXTAREA" \|\| a\.tagName === "INPUT"\)/.test(bar), "쓰는 중 다시 그려 글 · 커서를 잃음(기록 · 완료 요청의 태스크 칸 포함)");
   ok(!/data-a="(?!revise")|opsSend\(|newCmd\(/.test(CHAT), "넘기기 칸이 수정 지시 말고 다른 명령(확정 · 다시 시도 · 자동 진행 · 멈춤)을 씀");
   /* 재접속 — 저장하는 말 · 답에 판(orev)이 남고, 채우기는 넣는 말의 판으로(지금 판 자동 취급 금지) · 지난 대화로 바꾸기는 chatSwap(쓰던 글 · 첨부 따로) */
   ok(/if \(t\.orev\) o\.orev = t\.orev/.test(fnSrc(HOME, "slimTurns")), "저장할 때 답이 본 판(orev)을 버림");

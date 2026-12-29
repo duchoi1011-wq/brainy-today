@@ -54,12 +54,13 @@
       var x = (WT.turns() || []).filter(function (y) { return y.role === "assistant" && y.content && !y.wait && !y.err; }).pop(); if (!x) return "";
       var r = WT.report(x.content); return String(r.say || (r.r && r.r.say) || "").trim();
     };
-    return Object.assign({}, a ? practiceTalk : {}, { done: hprAfter,   /* 광고 실습 과는 그 앱과 같은 질문 카드 · 복습 채점 */
+    return Object.assign({}, a ? practiceTalk : { history: TTR.history }, { done: hprAfter,   /* 광고 실습 과는 그 앱과 같은 질문 카드 · 복습 채점 · 작업실 일은 앞 답의 다음 · 물은 것 · 보기를 같이 다시 준다(TTR.history) */
       cls: "tt-wt", title: p0.name, who: function () { return "Brainy"; }, sideName: "진행 · 결과",
       folder: (a ? TTR.adPath(a, p0.name) : TTR.pwPath(p0.name)) + "/", reportHint: "태스크를 끝내면 여기 생겨요",
       rules: function () {
         var t = P(), where = "Brainy 홈의 태스크 「" + t.name + "」 세부 안 대화 칸(" + (a ? "광고 실습 " + a + " 과" : "프로젝트 작업실의 그 태스크 방") + "과 같은 대화)";
-        return (a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: where, media: ER.mediaNote(this.made()), rule: ER.RULE }) : TTR.pw(t, { where: where })).concat([HPR.STOP, TTR.homeLines(typeof dpCtx === "function" ? dpCtx(name, window.BR_ROOM ? BR_ROOM.ctx(name) : "") : window.BR_ROOM ? BR_ROOM.ctx(name) : "", past()), typeof dpRules === "function" ? dpRules(name) : ""]).filter(Boolean).join("\n");   /* 🎯 담당 · 개선 목표 전환(home-department.js) — 고른 담당 맥락으로 바꿔 끼우고 전환 규칙을 붙인다 */
+        var tn = WT.turns(), wf = a ? hprWait : TTR.wait;   /* 이어 가기 — 바로 앞 답에 열린 질문 · 승인이 있었나 (TTR.openLines) */
+        return (a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: where, media: ER.mediaNote(this.made()), rule: ER.RULE, turns: tn, wait: wf }) : TTR.pw(t, { where: where, turns: tn, wait: wf })).concat([HPR.STOP, TTR.homeLines(typeof dpCtx === "function" ? dpCtx(name, window.BR_ROOM ? BR_ROOM.ctx(name) : "") : window.BR_ROOM ? BR_ROOM.ctx(name) : "", past()), typeof dpRules === "function" ? dpRules(name) : ""]).filter(Boolean).join("\n");   /* 🎯 담당 · 개선 목표 전환(home-department.js) — 고른 담당 맥락으로 바꿔 끼우고 전환 규칙을 붙인다 */
       },
       deco: function (tx, last) { return a ? hprDeco(tx, last, TTR.BTN.ad, this.made()) : TTR.approve(tx, last, TTR.BTN.pw); }, wait: a ? hprWait : TTR.wait,
       head: function () { return '<b class="wt-t">Brainy와 같이 하기</b><span class="small muted tt-hw"> · ' + esc(a ? "🎓 광고 실습 " + a + " 대화" : "💬 「" + clip(p0.name, 40) + "」 전용 대화") + "</span>"; },   /* 들어간 뒤에도 어느 대화인지 — 이 칸이 실제로 쓰는 문서 기준(TTR.doc) */
@@ -72,7 +73,7 @@
         var L = past(); if (!L.length) return "";
         return '<details class="tt-past"' + (WT.turns().length ? "" : " open") + "><summary>앞서 홈 대화창에서 나눈 말 · " + L.length + "마디</summary>" + L.map(function (u) { return '<p class="small"><b>' + (u.role === "user" ? "나" : "✦") + "</b> " + esc(WT.report(u.content).say.slice(0, 600)) + "</p>"; }).join("") + "</details>";
       },
-      extra: function () { return keepBtns(p0.name, "Brainy 홈 태스크 대화") + (!WT.busy() && window.BR_ROOM && BR_ROOM.canHand(name) && say() ? '<div class="tt-hand"><button type="button" class="btn" data-act="tthand" data-k="' + esc(name) + '">📤 이 답을 「하고 싶은 말」 칸에 넣기</button><span class="small muted">넣기만 해요. 보내기와 확정은 따로 눌러요.</span></div>' : ""); },
+      extra: function () { return (a ? "" : TTR.endNote(WT.turns())) + keepBtns(p0.name, "Brainy 홈 태스크 대화") + (!WT.busy() && window.BR_ROOM && BR_ROOM.canHand(name) && say() ? '<div class="tt-hand"><button type="button" class="btn" data-act="tthand" data-k="' + esc(name) + '">📤 이 답을 「하고 싶은 말」 칸에 넣기</button><span class="small muted">넣기만 해요. 보내기와 확정은 따로 눌러요.</span></div>' : ""); },
       chips: function () {
         var where = ["지금 어디까지?", "이 태스크 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", true]; var kp = [TT_KEEP.chip, TT_KEEP.say, "", true]; if (end()) return [where, kp];
         return [["▶ 진행", TTR.sayRun(P()), "", true], ["다음 단계", "다음 단계 해 줘.", "", true], where,

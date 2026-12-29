@@ -20,7 +20,8 @@
   /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 안 대화도 같은 글을 보낸다. 광고 실습 과와 이어진 태스크(홈 틀 안에서 이 방으로 연 것)는 광고 실습 과 규칙 · 그 과 결과 폴더 */
   function pwRules(t) {
     var H = window.BRAINY_HOOK || {}, a = pwAdTalk(t);
-    var L = a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: "Brainy 홈 프로젝트 탭의 태스크 「" + t.name + "」 방(광고 실습 " + a + " 과와 같은 대화) 대화 칸", rule: window.ER ? ER.RULE : "" }) : TTR.pw(t);
+    var tn = pwNowTurns(t);   /* 이어 가기 — 바로 앞 답에 열린 질문 · 보기 · 승인이 있었나 (TTR.openLines) */
+    var L = a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: "Brainy 홈 프로젝트 탭의 태스크 「" + t.name + "」 방(광고 실습 " + a + " 과와 같은 대화) 대화 칸", rule: window.ER ? ER.RULE : "", turns: tn, wait: pwWait }) : TTR.pw(t, { turns: tn, wait: pwWait });
     return L.concat([pwHomeRules(t), window.PW_EMBED ? "" : pwHubCtx(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");   /* 홈 틀 안이면 분류 맥락은 홈이 ctx 로 같이 준다 */
   }
   /* 💬 업무 대화 맥락 (2026-12-29 — 태스크 대화창을 프로젝트 › 전문방 › 태스크 구조로) — 방 머리 띠와 보낼 규칙.
@@ -72,6 +73,7 @@
           (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "") + pxBtn(t) + pwHub(t);   // 💡 쉽게 보기 — 왜 이 일? · 쉽게 설명 · 그림으로 보기 (pw-explain.js)
       },
       deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(T()); },
+      history: TTR.history,   // 앞 답을 다시 줄 때 다음 · 물은 것 · 보기 · 승인 기다림도 같이 — 기본 history 는 본문만 줘서 앞에서 물은 것을 잊고 되풀이했다
       prog: function () { return pwTodo(T()); },
       book: function () { return pwNote(T()); }, bookName: "노트", sideName: "진행",
       get folder() { return pwPath(T()) + "/"; }, reportHint: "태스크를 끝내면 여기 생겨요 — 「보고서 써 줘」",
@@ -85,7 +87,7 @@
       },
       made: function () { return pwMedia(T()); },
       before: function () { return pwBefore(T()); },
-      extra: function () { return pwPrev(T()) + pwHand(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
+      extra: function () { return pwPrev(T()) + pwHand(T()) + TTR.endNote(WT.turns()); },   // 마지막 답이 하는 중 말로 끝났으면 「답 끝남 · 결과 미확인」 + 확인 요청을 입력칸 끝에 덧붙이는 단추(보내지 않음)   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
       hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 이어서 끝까지 하고(승인 · 로그인 · 내가 정할 것에서만 멈춰요), 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p><p>맥락이 헷갈리면 위 <b>💡 쉽게 보기</b> — 왜 이 일인지 · 쉬운 설명 · 그림으로 보여 줘요(설명만 · 아무것도 바꾸지 않아요).</p>",
       foot: "체크·상태·로그는 「진행」, 배경은 「노트」. 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
@@ -287,7 +289,7 @@
         else if (!ai) { k = "stop"; why = "답 없음"; }
         else if (ai.wait) { if (Date.now() - (+WM.toDate(ai.at) || 0) < WT.RUN_MAX) k = "run"; else { k = "stop"; why = "화면이 닫힘"; } }
         else if (ai.err) { k = "stop"; why = /멈췄어요/.test(ai.content || "") ? "내가 멈춤" : "오류"; }
-        else k = nx < 0 && last.k === "mine" ? "mine" : "done";
+        else { k = nx < 0 && last.k === "mine" ? "mine" : "done"; if (k === "done" && TTR.dangling(ai.content)) why = "결과 미확인 — 「하는 중」 말로 끝남"; }
         var from = WM.toDate(x.at), to = nx < 0 ? null : WM.toDate(T2[nx].at);
         var made = pwMedia(t).filter(function (m) { var d = WM.toDate(m.at); return !WM.isLog(m) && d && from && d >= from - 5000 && (!to || d < to); });
         var say = ai && !ai.wait ? (WT.report(ai.content).r || {}).say || "" : "";

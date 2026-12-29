@@ -222,8 +222,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "b9f4e7c901"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=b9f4e7c901"></script>
+<script>window.BRAINY_VERSION = "d9638acf5c"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=d9638acf5c"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -3638,7 +3638,7 @@ window.WT = (() => {
         "- 태스크를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 밖으로 나간 것(승인받은 줄만) · 동욱이 정한 것 · 배운 것 한 줄 · 다음 한 걸음.",
         "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
         "```report", REPORT_PW, "```",
-        "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다."];
+        "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다."].concat(FLOW, openLines(o.turns, o.wait));
     }
     /* 광고 실습 과 — o { id, name(과 이름 = 태스크 이름), crit [{box, t}], where, media(사진 메모 줄), rule(설명하는 법 줄) } */
     function ad(o) {
@@ -3655,7 +3655,7 @@ window.WT = (() => {
         "- 과를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 바꾼 광고 설정(승인받은 줄만) · 확인 질문과 동욱의 답 · 배운 것 한 줄 · 다음 과.",
         "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 진행 보고는 줄글로 늘이지 않는다 — 한두 줄 + 필요하면 흐름 · 표 하나. 설명 질문의 답은 [설명하는 법]대로 자세히 쓰고 보고 블록을 붙이지 않는다. 실습을 진행했거나(읽기 · 쓰기 · 실행) 정할 것 · 복습 문제 · 검토할 파일이 있는 답에만 맨 끝에 보고 블록을 붙인다(승인 블록이 있으면 그 앞에). say 는 본문을 되풀이하지 않는 한 줄. 앱이 카드(한 일 · 검토할 것 · 다음 · 내가 정할 것)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
         "```report", REPORT_AD, "```",
-        "  · files·file 은 이 과 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다."].filter(Boolean);
+        "  · files·file 은 이 과 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다."].concat(FLOW, openLines(o.turns, o.wait)).filter(Boolean);
     }
     /* 홈에서 이 일로 나눈 말 · 업무 판 값 — 방(작업실) · 홈 카드가 같이 보낸다. past [{role, content}] 오래된 것부터 */
     function homeLines(ctx, past) {
@@ -3688,7 +3688,116 @@ window.WT = (() => {
       var before = text.slice(0, m.index).trim(), after = text.slice(m.index + m[0].length).trim();
       return (o.rich ? (before ? rich(before) : "") : rich(before)) + card + (after ? rich(after) : "");
     }
-    return { adId: adId, doc: doc, dirName: dirName, pwPath: pwPath, adPath: adPath, pw: pw, ad: ad, homeLines: homeLines, sayRun: sayRun, wait: wait, approve: approve, BTN: BTN, APV: APV };
+    /* ---------- 이어 가기 · 끝맺음 — 여기 함수는 대화 문서 · 승인 · 선택지를 읽기만 한다.
+       · history(답 글): 앞 답을 AI 에게 다시 줄 때 본문 + 「그 답 끝에 보였던 것」(다음 · 물은 것 · 화면 보기 번호 · 승인 기다림). 광고 · 강의 실습은 practiceHistory.
+       · openLines(대화, wait): 바로 앞 답에 열린 질문 · 보기 · 승인이 있었다는 것만 알린다(내용은 history). 지금 말이 그 답인지는 AI 가 원문으로 판단하고,
+         단추 글과 똑같을 때만 앱이 「그 답」이라고 적는다.
+       · dangling(답 글) / endNote(대화): 끝난 답의 마지막 문장이 하는 중 말이면 「답 끝남 · 결과 미확인」 안내 + 확인 요청을 입력칸 끝에 덧붙이는 단추(보내지 않음). ---------- */
+    var FLOW = ["- [이어 가기] 「다음 단계」 · 「진행」 · 「계속」 같은 짧은 말은 그것만으로 승인 · 완료 확인이 아니다(앞 답 보기 글과 똑같을 때만 그 보기를 고른 것). 앞 답에 열린 질문이나 승인 블록이 있으면 그 답 없이 할 수 있는 나머지를 먼저 하고, 그 답이 꼭 있어야 더 갈 수 있을 때만 「앞에서 물은 것」이라고 밝혀 같은 질문을 한 번 다시 묻는다. 말만 바꾼 같은 질문을 새로 만들지 않는다.",
+      "- [끝맺음] 답은 이번에 실제로 확인한 결과(만든 · 바꾼 파일 이름, 못 한 것과 그 이유)와 다음 한 행동으로 끝낸다. 「진행 중이에요」 · 「~할게요」처럼 하는 중인 말로 끝내지 않는다 — 답이 끝난 뒤의 결과는 이 대화에 저절로 오지 않는다. 다 못 했으면 「여기까지 함 · 남은 것 · 이어 하려면 보낼 말」을 쓴다."];
+    function cut(s, n) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+    function rep(text) { return typeof WT !== "undefined" && WT.report ? WT.report(text) : { say: String(text || ""), r: null }; }
+    function cho(text) { return typeof WT !== "undefined" && WT.choices ? WT.choices(text) : []; }
+    function apvTitle(text) { var m = APV.exec(String(text || "")), tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]); return m ? (tm ? tm[1].trim() : "밖으로 나가는 일") : ""; }
+    function decs(r) { return r && Array.isArray(r.decide) ? r.decide.filter(function (d) { return d && typeof d.q === "string" && d.q.trim() && d.kind !== "quiz"; }) : []; }
+    function quizOf(r) { return !!(r && ((r.quiz && typeof r.quiz.q === "string" && r.quiz.q.trim()) || (Array.isArray(r.decide) && r.decide.some(function (d) { return d && d.kind === "quiz"; })))); }
+    function pk(d) { return (Array.isArray(d.pick) ? d.pick : []).filter(function (x) { return typeof x === "string" && x.trim(); }); }
+    function picks(L) { return L.slice(0, 6).map(function (p, i) { return (i + 1) + ") " + cut(p, 60); }).join(" "); }
+    /* 그 답 끝에 보였던 것 — 줄 목록(없으면 빈 배열). choices 단추가 있으면 화면은 그 단추만 보이므로(work-talk cards) 물은 것의 pick 은 번호를 매기지 않는다 */
+    function shown(text) {
+      var s = String(text || ""), R = rep(s), r = R.r, L = [], C = cho(s);
+      if (r && typeof r.say === "string" && r.say.trim() && (R.say || "").indexOf(r.say.trim()) < 0) L.push("• 한 줄: " + cut(r.say, 200));
+      if (r && typeof r.next === "string" && r.next.trim()) L.push("• 다음(그 답이 적은 것): " + cut(r.next, 200));
+      decs(r).slice(0, 3).forEach(function (d) { var P = C.length ? [] : pk(d); L.push("• 물은 것: " + cut(d.q, 160) + (P.length ? " — 보기 " + picks(P) : "")); });
+      if (C.length) L.push("• 보기 단추: " + picks(C));
+      var qq = r && ((r.quiz && r.quiz.q) || (Array.isArray(r.decide) ? (r.decide.filter(function (d) { return d && d.kind === "quiz" && d.q; })[0] || {}).q : ""));
+      if (qq) L.push("• 복습 문제(채점만 · 업무 선택 아님): " + cut(qq, 160));
+      var at = apvTitle(s); if (at) L.push("• 승인 기다림: 「" + cut(at, 80) + "」 — 동욱이 「승인」이라고 답하기 전에는 하지 않는다");
+      return L;
+    }
+    function history(text) {
+      var s = String(text || ""), say = rep(s).say, L = shown(s);
+      if (!L.length) return say || s;
+      return (say ? say + "\n" : "") + "[이 답 끝에 보였던 것]\n" + L.join("\n");
+    }
+    /* 지금 말이 앞 답의 단추 글과 똑같은가 — 단추를 눌러 보낸 말만 앱이 판정한다. 그 밖(부분 일치 · 번호 · 「승인하지 마」 · 뜻 묻기)은 AI 가 원문으로 */
+    function sameBtn(me, D, C, ap) {
+      var sq = function (x) { return String(x || "").replace(/\s+/g, " ").trim(); }, m = sq(me);
+      if (!m) return "";
+      if (ap && (m === sq(BTN.pw.ok) || m === sq(BTN.ad.ok))) return "ok";
+      if (ap && (m === sq(BTN.pw.no) || m === sq(BTN.ad.no))) return "no";
+      var opts = C.slice();
+      D.forEach(function (d) { pk(d).filter(function (o) { return !C.length || C.indexOf(o) >= 0; }).forEach(function (o) { opts.push(o, d.q + " — " + o + "(으)로 할게.", d.q + " — " + o); }); });   /* choices 단추가 있으면 화면엔 그 단추만 — 숨은 decide.pick 은 답으로 치지 않는다 */
+      return opts.some(function (o) { return sq(o) === m; }) ? "pick" : "";
+    }
+    function openLines(turns, waitFn) {
+      if (turns === undefined && typeof WT !== "undefined" && WT.turns) turns = WT.turns();   /* TTR.pw · TTR.ad 를 turns 없이 부르면(광고 실습 앱) 보내는 순간의 지금 대화 */
+      var L = Array.isArray(turns) ? turns : [], ui = -1, i;
+      for (i = L.length - 1; i >= 0; i--) if (L[i] && L[i].role === "user") { ui = i; break; }
+      if (ui < 1) return [];
+      var ai = null; for (i = ui - 1; i >= 0; i--) { var x = L[i]; if (!x) continue; if (x.role === "user") break; if (x.role === "assistant" && x.content && !x.wait && !x.err) { ai = x; break; } }
+      if (!ai) return [];
+      var tx = String(ai.content || ""), R0 = rep(tx).r, D = decs(R0), C = cho(tx), qz = quizOf(R0), ap = !!apvTitle(tx), card = !ap && !!(waitFn && waitFn(tx));
+      if (!D.length && !C.length && !qz && !ap && !card) return [];   /* 열린 것이 없으면 덧붙이지 않는다 */
+      var open = [D.length ? "질문 " + D.length + "개" : "", C.length ? "보기 단추 " + C.length + "개" : "", qz ? "복습 문제" : "", ap ? "승인 기다림" : "", card ? "답을 기다리는 확인 카드" : ""].filter(Boolean).join(" · ");
+      var hit = sameBtn(L[ui].content, D, C, ap);
+      var how = hit === "ok" ? "지금 동욱의 말은 그 답 승인 카드의 「승인」 단추 글과 같다 — 그 승인 블록의 줄만 승인한 것이다."
+        : hit === "no" ? "지금 동욱의 말은 그 답 승인 카드의 「하지 마」 단추 글과 같다 — 그 블록의 일은 하지 않는다."
+        : hit === "pick" ? "지금 동욱의 말은 그 답 보기 단추 글과 같다 — 그 보기를 고른 답이다."
+        : "지금 동욱의 말이 그 답인지는 원문 그대로 판단한다(보기를 고른 말 · 뜻을 묻는 말 · 새 지시 · 섞인 말). 모호하면 답이라고 단정하지 말고 하기 전에 한 번 확인한다. 「n번」은 그 답 화면에 보인 보기 순서다.";
+      return ["- [바로 앞 답에 열린 것] " + open + " — 내용은 대화 기록의 그 답 끝에 있다. " + how + (qz ? " 복습 문제는 화면에서 채점만 한다 — 그 답은 업무 선택 · 승인이 아니다." : "") + (ap && hit !== "ok" ? " 승인은 「승인」 단추 글로 답했을 때만이다 — 다른 말을 승인으로 넓히지 않는다." : "")];
+    }
+    /* 끝난 답이 하는 중 말로 끝났나 — 고를 것 · 승인 · 볼 것 · 질문이 있는 답(동욱을 기다리는 답)은 아니다 */
+    var PROG = /((만들|쓰|그리|모으|옮기|불러오|나누|돌리|찾|읽)고\s*있|진행\s*중|하는\s*중|작업\s*중|확인\s*중|처리\s*중|준비\s*중|보는\s*중|찾는\s*중|읽는\s*중|만드는\s*중|돌리는\s*중|기다리는\s*중|(진행|확인|작업|처리|정리|준비|시작|검토|살펴보)(하고|되고)\s*있|잠시만|잠깐만|곧\s*(알려|보여|올려|정리|끝)|[할볼릴갈올들줄]게요|하겠습니다|진행합니다|시작합니다)/;
+    var FIN = /(했어요|했습니다|끝났|마쳤|완료(했|됐|되었)|만들었|저장했|확인했|고쳤|바꿨|적었|남겼|올렸|못\s*했|실패|막혔|없어요|됐어요)/;
+    function lastLine(say, r) {
+      var b = String(say || "").replace(/```[\s\S]*?(```|$)/g, " ").trim();
+      if (!b && r && typeof r.say === "string") b = r.say.trim();
+      var S = b.split(/\n+/).reduce(function (a, ln) { return a.concat(ln.match(/[^.!?。…]+[.!?。…]*/g) || []); }, []).map(function (x) { return x.trim(); }).filter(function (x) { return x && !/^[•\-*·]+$/.test(x); });
+      return S.length ? S[S.length - 1] : "";
+    }
+    /* 확인된 결과 뒤의 단순 다음 제안(「다음엔 표지를 볼게요」) — 「이제 2단계를 진행할게요」처럼 지금 하는 말은 아니다 */
+    var NEXT = /^(다음(엔|에는|에|은|으로는?)\s|다음\s*(단계|차례|번)(에서|에는|엔|는|로|으로)?\s)/;
+    function doneOk(r) {   /* report.done 에 실제로 끝난 결과(파일 · 한 일)가 있나 — 하는 중 말뿐인 한 일은 결과가 아니다 */
+      return !!(r && Array.isArray(r.done) && r.done.some(function (d) {
+        if (!d) return false;
+        if (Array.isArray(d.files) && d.files.some(function (f) { return typeof f === "string" && f.trim(); })) return true;
+        var w = typeof d.what === "string" ? d.what.trim() : ""; return !!w && !(PROG.test(w) && !FIN.test(w));
+      }));
+    }
+    function danglingParts(say, r, C) {
+      if (APV.test(say || "") || /```ask/.test(say || "") || (C && C.length)) return "";
+      if (r && (decs(r).length || (Array.isArray(r.review) && r.review.some(function (v) { return v && v.file; })) || quizOf(r))) return "";
+      if (doneOk(r)) return "";
+      var l = lastLine(say, r);
+      if (!l || /[?？]\s*$/.test(l) || !PROG.test(l) || FIN.test(l)) return "";
+      if (NEXT.test(l) && FIN.test(String(say || "").replace(/```[\s\S]*?(```|$)/g, " ").split(l)[0])) return "";
+      return l;
+    }
+    function dangling(text) { var s = String(text || ""), R = rep(s); return danglingParts(R.say, R.r, cho(s)); }
+    var RECHECK = "방금 답이 「하는 중」이라는 말에서 끝났어. 결과 폴더와 진행 기록에서 실제로 끝난 것과 아직 안 된 것을 확인해서 알려 줘. 승인이 필요한 일은 하지 말고, 확인된 결과와 다음 한 행동으로 끝내 줘.";
+    /* 안내 단추는 data-wt-fill 을 쓰지 않는다 — 공용 단추는 입력칸을 덮어써서 쓰던 글이 지워진다. 그린 대화(data-tt-room)와 지금 대화가 같을 때만 WT.fill append(쓰던 글 뒤에 붙임 · 같은 글이 있으면 그대로 · 받는 이 그대로) */
+    function endNoteHtml(l) {
+      var room = typeof WT !== "undefined" && WT.cur ? WT.cur() || "" : "";
+      return '<div class="wr nx tt-end" role="note"><h4>⚠ 이 답은 여기서 끝났어요 · 결과 미확인</h4><p>마지막 말이 「' + esc(cut(l, 40)) + '」예요. 그 뒤 결과는 이 대화에 저절로 오지 않아요 — 결과 · 진행 기록을 보거나 아래 단추로 확인을 요청해요.</p>' +
+        '<div class="wt-cho"><button type="button" class="wt-pick" data-tt-refill="1" data-tt-room="' + esc(room) + '">결과 다시 확인하기 — 입력칸에 덧붙이기</button></div><p class="small muted">쓰던 글은 그대로 두고 끝에 붙여요. 보내기는 ↑ 로 직접 해요.</p></div>';
+    }
+    function refill(ev) {
+      var b = ev && ev.target && ev.target.closest ? ev.target.closest("[data-tt-refill]") : null;
+      if (!b || typeof WT === "undefined" || !WT.fill || !WT.cur) return false;
+      var cur = WT.cur() || "";
+      if (!cur || (b.getAttribute("data-tt-room") || "") !== cur) { if (typeof toast === "function") toast("다른 대화의 안내예요 — 그 대화를 열고 다시 눌러 주세요."); return false; }
+      WT.fill(cur, RECHECK, { append: true });
+      return true;
+    }
+    if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", refill);
+    function endNote(turns) {
+      var L = Array.isArray(turns) ? turns : [], x = L[L.length - 1];
+      if (!x || x.role !== "assistant" || x.wait || x.err || !x.content || (typeof WT !== "undefined" && WT.busy && WT.busy())) return "";
+      var l = dangling(x.content); return l ? endNoteHtml(l) : "";
+    }
+    return { adId: adId, doc: doc, dirName: dirName, pwPath: pwPath, adPath: adPath, pw: pw, ad: ad, homeLines: homeLines, sayRun: sayRun, wait: wait, approve: approve, BTN: BTN, APV: APV,
+      FLOW: FLOW, history: history, openLines: openLines, dangling: dangling, danglingParts: danglingParts, endNote: endNote, endNoteHtml: endNoteHtml, refill: refill, RECHECK: RECHECK };
   })();
 
 window.WORK_KINDS_DATA = {
@@ -5541,7 +5650,8 @@ var TB = (function () {
   /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 안 대화도 같은 글을 보낸다. 광고 실습 과와 이어진 태스크(홈 틀 안에서 이 방으로 연 것)는 광고 실습 과 규칙 · 그 과 결과 폴더 */
   function pwRules(t) {
     var H = window.BRAINY_HOOK || {}, a = pwAdTalk(t);
-    var L = a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: "Brainy 홈 프로젝트 탭의 태스크 「" + t.name + "」 방(광고 실습 " + a + " 과와 같은 대화) 대화 칸", rule: window.ER ? ER.RULE : "" }) : TTR.pw(t);
+    var tn = pwNowTurns(t);   /* 이어 가기 — 바로 앞 답에 열린 질문 · 보기 · 승인이 있었나 (TTR.openLines) */
+    var L = a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: "Brainy 홈 프로젝트 탭의 태스크 「" + t.name + "」 방(광고 실습 " + a + " 과와 같은 대화) 대화 칸", rule: window.ER ? ER.RULE : "", turns: tn, wait: pwWait }) : TTR.pw(t, { turns: tn, wait: pwWait });
     return L.concat([pwHomeRules(t), window.PW_EMBED ? "" : pwHubCtx(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");   /* 홈 틀 안이면 분류 맥락은 홈이 ctx 로 같이 준다 */
   }
   /* 💬 업무 대화 맥락 (2026-12-29 — 태스크 대화창을 프로젝트 › 전문방 › 태스크 구조로) — 방 머리 띠와 보낼 규칙.
@@ -5593,6 +5703,7 @@ var TB = (function () {
           (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + (dc ? '<span class="wt-due">' + esc(dc) + "</span>" : "") + pxBtn(t) + pwHub(t);   // 💡 쉽게 보기 — 왜 이 일? · 쉽게 설명 · 그림으로 보기 (pw-explain.js)
       },
       deco: pwDeco, wait: pwWait, expect: function () { return pwExpect(T()); },
+      history: TTR.history,   // 앞 답을 다시 줄 때 다음 · 물은 것 · 보기 · 승인 기다림도 같이 — 기본 history 는 본문만 줘서 앞에서 물은 것을 잊고 되풀이했다
       prog: function () { return pwTodo(T()); },
       book: function () { return pwNote(T()); }, bookName: "노트", sideName: "진행",
       get folder() { return pwPath(T()) + "/"; }, reportHint: "태스크를 끝내면 여기 생겨요 — 「보고서 써 줘」",
@@ -5606,7 +5717,7 @@ var TB = (function () {
       },
       made: function () { return pwMedia(T()); },
       before: function () { return pwBefore(T()); },
-      extra: function () { return pwPrev(T()) + pwHand(T()); },   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
+      extra: function () { return pwPrev(T()) + pwHand(T()) + TTR.endNote(WT.turns()); },   // 마지막 답이 하는 중 말로 끝났으면 「답 끝남 · 결과 미확인」 + 확인 요청을 입력칸 끝에 덧붙이는 단추(보내지 않음)   // 지금 대화가 비고 지난 대화만 있으면 빈 안내 대신 「지난 대화 이어 보기」 (2026-12-23)
       hello: "<p><b>이 태스크를 Brainy와 같이 해요.</b></p><p>▶ 진행 — 완료 기준을 이어서 끝까지 하고(승인 · 로그인 · 내가 정할 것에서만 멈춰요), 만든 것은 답 아래와 「진행」에 떠요. 체크 · 상태 · 기록은 「진행」, 배경은 「노트」. 밖으로 나가는 일은 승인한 것만 해요.</p><p>맥락이 헷갈리면 위 <b>💡 쉽게 보기</b> — 왜 이 일인지 · 쉬운 설명 · 그림으로 보여 줘요(설명만 · 아무것도 바꾸지 않아요).</p>",
       foot: "체크·상태·로그는 「진행」, 배경은 「노트」. 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
@@ -5808,7 +5919,7 @@ var TB = (function () {
         else if (!ai) { k = "stop"; why = "답 없음"; }
         else if (ai.wait) { if (Date.now() - (+WM.toDate(ai.at) || 0) < WT.RUN_MAX) k = "run"; else { k = "stop"; why = "화면이 닫힘"; } }
         else if (ai.err) { k = "stop"; why = /멈췄어요/.test(ai.content || "") ? "내가 멈춤" : "오류"; }
-        else k = nx < 0 && last.k === "mine" ? "mine" : "done";
+        else { k = nx < 0 && last.k === "mine" ? "mine" : "done"; if (k === "done" && TTR.dangling(ai.content)) why = "결과 미확인 — 「하는 중」 말로 끝남"; }
         var from = WM.toDate(x.at), to = nx < 0 ? null : WM.toDate(T2[nx].at);
         var made = pwMedia(t).filter(function (m) { var d = WM.toDate(m.at); return !WM.isLog(m) && d && from && d >= from - 5000 && (!to || d < to); });
         var say = ai && !ai.wait ? (WT.report(ai.content).r || {}).say || "" : "";

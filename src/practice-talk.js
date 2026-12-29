@@ -44,6 +44,9 @@
     if (/`{3}approve/.test(say)) return "";
     const quiz = r && r.quiz;
     const decisions = r ? r.decide : [];
+    // 마지막 답이 하는 중 말로 끝났고 고를 것 · 볼 것이 없으면 「답 끝남 · 결과 미확인」 안내(task-talk-rules.js — 강의 실습은 course.html 이 그 파일을 같이 넣어야 뜬다)
+    const dangle = last && typeof TTR !== "undefined" && TTR.danglingParts && !quiz && !decisions.length && !options.length ? TTR.danglingParts(say, r, options) : "";
+    if (dangle) return TTR.endNoteHtml(dangle);
     if (r && !quiz && !decisions.length && !options.length && !r.review?.length && !/`{3}ask/.test(say))
       return r.done && r.done.length ? '<div class="practice-info">진행 보고 · 답변 필요 없음</div>' : "";   // 한 일이 없는 답(설명)에는 붙이지 않는다
     if (!quiz && !decisions.length && options.length) return practiceQuestion({ q: "", pick: options }, "reply", last);

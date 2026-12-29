@@ -240,14 +240,19 @@
     if (/^c:/.test(id)) return chChatCtx(id);
     var x = dcScOf(id), it = dcFull(x) || {};
     return ["## 지금 같이 보는 대본 — 동욱이 홈 「내가 정할 것」에서 열었다. 질문은 다른 말이 없으면 이 대본에 대한 것이다.", "- 채널: " + x.bname + " · 제목: " + x.title + " · 상태: 동욱의 확정을 기다림", it.summary ? "- 요약:\n" + String(it.summary).slice(0, 2500) : "", it.script ? "- 대본:\n" + String(it.script).slice(0, 9000) : "- 대본 글을 못 읽었다 — 내용을 지어내지 않는다.", it.todo ? "- 찍기 전에 정할 것:\n" + String(it.todo).slice(0, 1200) : "",
-      "- 지킬 것: 묻고 답하는 자리다. 대본을 고쳤다 · 확정했다고 말하지 않는다. 고칠 말이 정해지면 「고칠 말:」 한두 줄로 묶어 주고, 동욱이 대화창 아래 「하고 싶은 말」 칸에 넣고 「적은 말대로 고쳐 오기」를 눌러야 맥이 고친다고 알린다."].filter(Boolean).join("\n");
+      "- 지킬 것: 묻고 답하는 자리다. 대본을 고쳤다 · 확정했다고 말하지 않는다. 고칠 말이 정해지면 「고칠 말:」 한두 줄로 묶어 주고, 동욱이 대화창 아래 「하고 싶은 말」 칸에 넣고 「적은 말대로 고쳐 오기」를 눌러야 맥이 고친다고 알린다. 이 대본으로 정하자고 하면 대화창 아래 「✓ 이 대본으로 정하기」를 누르고 확인하면 정해진다고 알린다. 기록 · 완료 · 마무리 부탁이면 다른 대화로 가서 다시 말하라고 하지 않는다 — 「반영할 것:」 한 줄로 묶고, 대화창 아래 「📝 기록 · 완료 요청」에서 동욱이 대상 태스크를 보고 보내면 맥이 처리한다고 알린다."].filter(Boolean).join("\n");
   }
   function dcChatHello(id) { if (/^c:/.test(id)) return chChatHello(id); var x = dcScOf(id); return '<div class="tkc-ctx ops-cctx" role="note"><p class="small muted">이 대본을 같이 보고 답해요</p><p><b>「' + esc(x.title) + '」</b></p><p class="small muted">묻기만으로는 대본이 바뀌거나 확정되지 않아요.</p></div>'; }
   function dcChatStarters() { if (/^c:/.test(S.chat.ops || "")) return chChatStarters(); return ["이 대본에서 내가 꼭 봐야 할 곳만 짚어 줘", "더 재미있게 바꿀 곳 두 군데만 골라 줘", "이 대본에서 노트나 단어장에 넣을 만한 것 3개만 「말: 뜻」으로 뽑아 줘"]; }
   function dcChatBar(box, id) {
     var x = dcFind(id), ai = S.chat.turns.some(function (t) { return t.role === "assistant" && t.content && !t.pending; }), me = S.chat.turns.some(function (t) { return t.role === "user"; });
-    box.hidden = false; if (/^c:/.test(id)) { box.innerHTML = chChatBar(x); return; }
-    box.innerHTML = x ? '<div class="dc-cb"><p class="small muted">묻는 말은 대본을 바꾸지 않아요. 고칠 말이 정해졌으면 넣어 주세요.</p><div class="chips"><button type="button" class="chip" data-act="dcfill" data-w="user"' + (me ? "" : " disabled") + '>내 마지막 말을 「하고 싶은 말」에</button><button type="button" class="chip" data-act="dcfill" data-w="assistant"' + (ai ? "" : " disabled") + ">Brainy 답을 「하고 싶은 말」에</button></div></div>" : '<p class="small muted ops-ch-none">이 대본은 이미 정했거나 목록에서 빠졌어요. 묻기만 돼요.</p>';
+    var rq = typeof opsReqHtml === "function" ? opsReqHtml(id) : "";   /* 📝 기록 · 완료 요청(home-ops-req.js) */
+    box.hidden = false; document.getElementById("sheet").classList.toggle("ops-hand", /ops-rq-b/.test(rq));
+    if (/^c:/.test(id)) { box.innerHTML = chChatBar(x) + rq; box.querySelectorAll("textarea.grow").forEach(grow); return; }
+    /* 「✓ 이 대본으로 정하기」 = 채널 카드의 그 후보 확정 확인 칸으로(chPick — 예전 확정 길 그대로 · 여기서는 정하지 않는다) */
+    var pk = x && dcCanScript() && !S.dcBusy[id] ? '<button type="button" class="chip" data-act="chpick" data-id="' + esc(id) + '">✓ 이 대본으로 정하기</button>' : "";
+    box.innerHTML = (x ? '<div class="dc-cb"><p class="small muted">묻는 말은 대본을 바꾸지 않아요. 고칠 말이 정해졌으면 넣고, 이대로 정하려면 확인 칸으로 가요.</p><div class="chips"><button type="button" class="chip" data-act="dcfill" data-w="user"' + (me ? "" : " disabled") + '>내 마지막 말을 「하고 싶은 말」에</button><button type="button" class="chip" data-act="dcfill" data-w="assistant"' + (ai ? "" : " disabled") + ">Brainy 답을 「하고 싶은 말」에</button>" + pk + "</div></div>" : '<p class="small muted ops-ch-none">이 대본은 이미 정했거나 목록에서 빠졌어요. 묻기만 돼요.</p>') + rq;
+    box.querySelectorAll("textarea.grow").forEach(grow);
   }
   function dcFill(w) {
     var id = S.chat.ops, t = S.chat.turns.filter(function (y) { return y.role === w && y.content && !y.pending; }).slice(-1)[0]; if (!t || !dcFind(id)) return;

@@ -36,8 +36,12 @@ const crAskRule = `- 동욱의 자료나 검토가 필요할 때만(복습은 qu
 function crRules(c, x, place, media){   // media: 이 자리 사진 목록(칸 = 그 칸 · 교과서 장 = 그 Part 칸들) — 확인된 파일 이름 · 맥락을 AI 에 (2026-12-18)
   const H = window.BRAINY_HOOK || {};
   return [crHead(c, place), ER.mediaNote(media || (x ? crMedia(c, x) : crAll(c))), x ? crSave(c, x) : "- 만든 것이 생기면 그 칸의 결과 폴더(볼트 4_Outputs/강의 실습 앱/결과/<강의>/<칸 제목>/)에 파일로 저장한다.", crAskRule,
-    H.work ? H.work() : "", H.ctx ? H.ctx() : "", crLast].filter(Boolean).join("\n");
+    ...crFlowLines(), H.work ? H.work() : "", H.ctx ? H.ctx() : "", crLast].filter(Boolean).join("\n");
 }
+/* [이어 가기] · [끝맺음] · 바로 앞 답에 열린 것 — 작업실 · 광고 실습과 같은 규칙(task-talk-rules.js). 대화는 보내는 순간의 지금 대화(work-talk 가 내 말을 넣은 뒤 rules 를 부른다).
+   기다림 = 승인 블록 · 내 차례(```ask) 카드. 복습 문제(quiz)는 TTR 이 채점용으로 따로 센다 — 업무 선택 · 승인으로 치지 않는다 */
+const crWaitTx = tx => TTR.wait(tx) || ASK.test(String(tx || ""));
+const crFlowLines = () => typeof TTR !== "undefined" && TTR.FLOW ? TTR.FLOW.concat(TTR.openLines(WT.turns(), crWaitTx)) : [];
 /* 맨 끝 — 뒤에 붙는 「짧게 답한다」(H.work) · 「보고 블록」(practiceChoiceRule) 보다 설명 질문은 [설명하는 법]이 먼저 (2026-12-18 검수: 실제 송신에서 짧게 규칙이 ER.RULE 뒤에 겹침) */
 const crLast = "- [우선순위] 개념 · 「왜」「어디서」「어떻게」 설명 질문은 위 [설명하는 법]이 「짧게」 규칙보다 먼저다 — 결론 문단 → 충분한 풀이 → 맞는 그림 · 표 하나 + 해석. 진행 · 실행 보고만 짧게.";
 const crWho = () => "Brainy";
