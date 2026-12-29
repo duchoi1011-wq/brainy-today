@@ -1,0 +1,66 @@
+/* 🧭 세부 조직도 (home-org.js) — 폰은 아래 시트, 컴퓨터는 가운데 창. 색 · 글꼴은 내 일(home-talkhub.css)의 변수 그대로 */
+.tho-lock { overflow: hidden; }
+.tho-dlg { box-sizing: border-box; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface, var(--bg)); color: var(--ink); font: inherit;
+  width: min(720px, calc(100vw - 32px)); max-height: min(86dvh, 860px); overflow: hidden; display: none; flex-direction: column; }
+.tho-dlg[open] { display: flex; }
+.tho-dlg::backdrop { background: rgba(0, 0, 0, .42); }
+.tho-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--line); flex: none; }
+.tho-top h2 { margin: 0; font-size: 1.05rem; }
+.tho-x { min-width: 44px; min-height: 44px; font-size: 1.1rem; }
+.tho-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling: touch; }
+.tho-h { margin: 0 0 6px; font-size: .92rem; color: var(--muted); font-weight: 600; }
+.tho-here { border: 2px solid var(--accent); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; }
+.tho-path { margin: 0 0 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; line-height: 1.45; overflow-wrap: anywhere; }
+.tho-sep { color: var(--muted); }
+.tho-me { color: var(--accent); }
+.tho-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: .92rem; }
+.tho-dl dt { color: var(--muted); }
+.tho-dl dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.tho-warn { color: var(--warn); }
+.tho-go { margin-top: 10px; min-height: 44px; width: 100%; }
+.tho-q { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px 12px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--bg, transparent); color: inherit; }
+.tho-p, .tho-k, .tho-rooms { border-top: 1px solid var(--line); }
+.tho-p > summary, .tho-k > summary, .tho-rooms > summary { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; cursor: pointer; padding: 6px 2px; list-style-position: inside; }
+.tho-p > summary .num, .tho-k > summary .num { color: var(--muted); font-weight: 500; }
+.tho-pn { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.tho-cur > summary .tho-pn { color: var(--accent); }
+.tho-tag { font-size: .75rem; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--accent-ink, #fff); }
+.tho-k { margin-left: 14px; }
+.tho-sk { flex-basis: 100%; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.tho-k ul, .tho-rooms ul { list-style: none; margin: 0 0 6px; padding: 0 0 0 6px; }
+.tho-row, .tho-room { box-sizing: border-box; width: 100%; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; text-align: left; padding: 6px 10px; margin: 2px 0;
+  border: 1px solid transparent; border-radius: 10px; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: none; }
+.tho-row:hover, .tho-room:hover { border-color: var(--line); }
+.tho-row:focus-visible, .tho-room:focus-visible, .tho-dlg summary:focus-visible, .tho-q:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tho-row.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); font-weight: 600; }
+.tho-t { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
+.tho-wk { font-size: .75rem; color: var(--muted); }
+.tho-room { flex-direction: column; align-items: flex-start; }
+.tho-note { margin: 12px 0 0; color: var(--muted); }
+
+/* 폰 — 아래에서 올라오는 시트 */
+@media (max-width: 899px) {
+  .tho-dlg { width: 100vw; max-width: 100vw; max-height: 88dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; border-bottom: 0; }
+  .tho-dlg[open] { animation: tho-up .18s ease-out; }
+  .tho-top::before { content: ""; position: absolute; left: 50%; top: 5px; width: 36px; height: 4px; margin-left: -18px; border-radius: 2px; background: var(--line); }
+  .tho-top { position: relative; padding-top: 14px; }
+}
+@media (max-width: 360px) {
+  .tho-scroll { padding-left: 10px; padding-right: 10px; }
+  .tho-k { margin-left: 6px; }
+}
+@keyframes tho-up { from { transform: translateY(24px); opacity: .6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tho-dlg[open] { animation: none; } }
+
+.tho-title { display: block; font-size: 1.08rem; margin: 0 0 6px; overflow-wrap: anywhere; }
+.tho-here { overflow-wrap: anywhere; }
+.tho-extra > summary, .tho-dl a { display: flex; align-items: center; cursor: pointer; min-height: 44px; font-size: .9rem; }
+.tho-extra > summary::after { content: "＋"; margin-left:auto; }
+.tho-extra[open] > summary::after { content: "−"; }
+.tho-extra p { font-size: .9rem; margin: 6px 0; }
+.tho-dl { grid-template-columns: max-content minmax(0,1fr); align-items: center; }
+.tho-q { font-size: 16px; }
+
+.tho-tree details > summary::before, .tho-rooms > summary::before { content: "›"; display: inline-block; font-size: 1.1rem; font-weight: 700; color: var(--muted); }
+.tho-tree details[open] > summary::before, .tho-rooms[open] > summary::before { transform: rotate(90deg); }
+.tho-dlg summary::-webkit-details-marker { display:none; }

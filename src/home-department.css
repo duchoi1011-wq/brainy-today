@@ -3,10 +3,10 @@
 .dept { display: grid; gap: 4px; margin: 0 12px 6px; min-width: 0; }
 .dept-d { border: 1px dashed var(--line); border-radius: 10px; min-width: 0; }
 .dept-d[open] { border-style: solid; }
-.dept-s { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; cursor: pointer; list-style: none; font-size: 13px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dept-s { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-height: 44px; padding: 4px 10px; cursor: pointer; list-style: none; font-size: 13px; line-height: 1.3; min-width: 0; box-sizing: border-box; }   /* 줄임표 없이 — 길면 줄을 바꾼다(2026-12-29 「한 줄 잘림」) */
 .dept-s::-webkit-details-marker { display: none; }
 .dept-s:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.dept-s > :not(.dept-fx) { overflow: hidden; text-overflow: ellipsis; }
+.dept-s > :not(.dept-fx) { min-width: 0; overflow-wrap: anywhere; word-break: keep-all; }
 .dept-who { color: var(--muted); }
 .dept-fx { margin-left: auto; flex: none; font-weight: 600; color: var(--accent); }
 .dept-b { display: grid; gap: 8px; padding: 4px 10px 10px; min-width: 0; }
@@ -28,6 +28,7 @@
 .dept-ret { justify-self: start; }
 .dept-re { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 @media (max-width: 420px) { .dept { margin-inline: 8px; } .dept-b { padding-inline: 6px; } }
-/* 320×640: 상단 이름표는 한 줄 줄임 — 대화 첫 입력을 가리지 않게, 한글은 낱말 단위로 끊는다 */
-.dept-head{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;word-break:keep-all;font-weight:600}
-@media (max-width:360px){.dept-s{font-size:12px;line-height:1.35}.dept-d:not([open]) .dept-b{display:none}}
+/* 담당 이름표 — 말줄임 없이 낱말 단위로 줄바꿈. 업무 대화 방(#th-room)은 머리의 「프로젝트 · 대화 · 담당」 줄이 같은 것을 이미 보여 주므로 여기선 숨긴다(중복 표시는 화면과 화면 읽기에서 함께 생략) */
+.dept-head { font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
+#th-room .dept-head { display: none; }
+@media (max-width: 360px) { .dept-s { font-size: 12px; padding-inline: 8px; } .dept-fx { font-size: 12px; } }

@@ -241,10 +241,18 @@
   }
   function dpBody(c, s, F, K, L) {
     var dis = L.hard || L.soft ? " disabled" : "", h = "";
+    if (L.hard || L.soft) h += '<p class="small dept-lock" role="status">🔒 ' + esc(L.hard || L.soft) + "</p>";
+    /* 담당 바꾸기 — 펼치면 맨 먼저(2026-12-29 「담당 변경 조작 명확히」) · 제안 한 곳 · 모든 부서는 펼칠 때만 */
+    h += '<div class="dept-who-b"><span class="small"><b>담당 바꾸기</b> · 지금 ' + K.icon + " " + esc(K.label) + (s.to !== s.from ? " · 원래 " + F.icon + " " + esc(F.label) : " · 원래 분류") + '</span><span class="dept-sug" aria-live="polite">' + (dis ? "" : dpSugHtml(c, s.to)) + "</span></div>";
+    if (!dis && S.dpPick[c.wk]) h += dpPickHtml(c, s, S.dpPick[c.wk]);
+    if (!dis) h += '<details class="dept-all" data-dept-all="' + esc(c.wk) + '"' + (S.dpAll[c.wk] ? " open" : "") + "><summary>" + (S.dpAll[c.wk] ? "모든 부서 접기 ▴" : "모든 부서 ▸") + "</summary>" + '<div class="dept-list">' + TALKHUB.table().order.map(function (id) { var X = TALKHUB.kindInfo(id); return '<button type="button" class="chip" data-dept="pick" data-to="' + esc(id) + '" aria-pressed="' + (id === s.to) + '">' + X.icon + " " + esc(X.label) + (id === s.from ? " · 원래" : "") + "</button>"; }).join("") + "</div>" + "</details>";
+    var acts = [];
+    if (!dis && s.to !== s.from) acts.push('<button type="button" class="btn" data-dept="back">↩ 원래 담당(' + F.icon + " " + esc(F.label) + ")으로</button>");
+    if (!dis && DEPT.touched(s)) acts.push('<button type="button" class="btn quiet" data-dept="reset">처음대로(목표 · 담당 지우기)</button>');
+    h += acts.length ? '<div class="row dept-acts">' + acts.join("") + "</div>" : "";
     h += '<div class="small"><b>' + esc(c.proj || "단독 업무") + ' › ' + esc(noT(c.title)) + '</b><br>원래 방 ' + esc(F.label) + ' · 지금 담당 ' + esc(K.label) +
       '<br>절차 · ' + esc(K.how || K.out || "결과 확인") + '<br>스킬 후보 · ' + esc(s.skill || (K.skills || []).join(" · ") || "아직 없음") +
       (c.r && c.r.next ? '<br>다음 · ' + esc(noT(c.r.next)) : "") + '</div><div class="dept-rec small">' + dpRecHtml(c, s, K) + '</div>';
-    if (L.hard || L.soft) h += '<p class="small dept-lock" role="status">🔒 ' + esc(L.hard || L.soft) + "</p>";
     h += '<p class="small muted dept-note">담당 이름표와 다음 요청의 기준만 바뀌어요 — 같은 대화 · 초안 · 일 번호 · 승인 그대로, 보내기 · 승인 · 자동 실행 아님. 그 부서 에이전트가 실제로 맡아 돈 것은 아니에요.</p>';
     /* 개선 목표 — 업무 방식이 먼저 */
     var guess = DEPT.levelGuess([c.title, c.t && c.t.next].join(" ")), mg = DEPT.modeGuess([c.title, c.t && c.t.next].join(" "));
@@ -260,21 +268,14 @@
     h += '<label class="dept-f"><span>다음 검수 기준</span><input data-ime="1" data-dept-f="check" maxlength="200" value="' + esc(s.check) + '" placeholder="' + esc(K.review && K.review.label ? "「" + K.review.label + "」에서 사람이 검수" : "사람이 검수") + '"></label>';
     if (s.recheck) h += '<p class="small dept-re">↺ 세부 「' + esc(clip(s.recheck.what, 40)) + '」 뒤 상위 재검증 — 다음 요청에 전체 절차 대조를 붙여요. <button type="button" class="btn quiet" data-dept="redone">재검증 줄 지우기</button></p>';
     h += "</fieldset>";
-    /* 담당 — 제안 한 곳 · 모든 부서는 펼칠 때만 */
-    h += '<div class="dept-who-b"><span class="small"><b>담당</b> ' + K.icon + " " + esc(K.label) + (s.to !== s.from ? " · 원래 " + F.icon + " " + esc(F.label) : " · 원래 분류") + '</span><span class="dept-sug" aria-live="polite">' + (dis ? "" : dpSugHtml(c, s.to)) + "</span></div>";
-    if (!dis && S.dpPick[c.wk]) h += dpPickHtml(c, s, S.dpPick[c.wk]);
-    if (!dis) h += '<details class="dept-all" data-dept-all="' + esc(c.wk) + '"' + (S.dpAll[c.wk] ? " open" : "") + "><summary>" + (S.dpAll[c.wk] ? "모든 부서 접기 ▴" : "모든 부서 ▸") + "</summary>" + '<div class="dept-list">' + TALKHUB.table().order.map(function (id) { var X = TALKHUB.kindInfo(id); return '<button type="button" class="chip" data-dept="pick" data-to="' + esc(id) + '" aria-pressed="' + (id === s.to) + '">' + X.icon + " " + esc(X.label) + (id === s.from ? " · 원래" : "") + "</button>"; }).join("") + "</div>" + "</details>";
-    var acts = [];
-    if (!dis && s.to !== s.from) acts.push('<button type="button" class="btn" data-dept="back">↩ 원래 담당(' + F.icon + " " + esc(F.label) + ")으로</button>");
-    if (!dis && DEPT.touched(s)) acts.push('<button type="button" class="btn quiet" data-dept="reset">처음대로(목표 · 담당 지우기)</button>');
-    return h + (acts.length ? '<div class="row dept-acts">' + acts.join("") + "</div>" : "");
+    return h;
   }
   /* ttBox 안 한 줄 — 펼친 칸(.tt.on)에서만 보임(home-department.css). 업무 · 강의 칸(태스크 없는 것)은 없음 */
   function dpBar(name) {
     var c = dpCtx0(name); if (!c.wk) return "";
     var s0 = dpSel(c), L = DEPT.lock(c.lk), s = L.hard ? DEPT.blank(c) : s0, F = TALKHUB.kindInfo(s.from), K = TALKHUB.kindInfo(s.to), open = !!S.dpOpen[c.wk];
     var back = dpGet(DP_BACK, null, true), bk = back && back.to === c.wk && back.from && back.from.wk !== c.wk ? '<a class="btn quiet dept-ret" href="' + esc(thIdHref(back.from.wk)) + '" data-dept="ret">↩ 출발 일 「' + esc(clip(back.from.title, 24)) + "」로</a>" : "";
-    return '<div class="dept" data-dept-wk="' + esc(c.wk) + '" data-dept-n="' + esc(name) + '">' + bk + '<details class="dept-d" data-dept-open="' + esc(c.wk) + '"' + (open ? " open" : "") + '><summary class="dept-s">' + dpLine(s, F, K) + (L.hard && DEPT.touched(s0) ? ' <span class="small muted">· 원래 담당으로 둠</span>' : "") + '<span class="dept-fx">' + (open ? "접기 ▴" : "바꾸기 ▾") + "</span></summary>" + '<div class="dept-b">' + dpBody(c, s, F, K, L) + "</div>" + "</details></div>";
+    return '<div class="dept" data-dept-wk="' + esc(c.wk) + '" data-dept-n="' + esc(name) + '">' + bk + '<details class="dept-d" data-dept-open="' + esc(c.wk) + '"' + (open ? " open" : "") + '><summary class="dept-s">' + dpLine(s, F, K) + (L.hard && DEPT.touched(s0) ? ' <span class="small muted">· 원래 담당으로 둠</span>' : "") + '<span class="dept-fx">' + (open ? "접기 ▴" : "담당·목표 바꾸기 ▾") + "</span></summary>" + '<div class="dept-b">' + dpBody(c, s, F, K, L) + "</div>" + "</details></div>";
   }
   function dpToast(m) { if (typeof ttToast === "function") ttToast(m); }
   function dpRe() { if (typeof softRender === "function") softRender(); else render(); }
@@ -319,7 +320,7 @@
     document.addEventListener("toggle", function (ev) {
       var d = ev.target; if (!d || !d.getAttribute) return;
       var k = d.getAttribute("data-dept-open"), a = d.getAttribute("data-dept-all");
-      if (k != null) { if (d.open) dpRefresh(); S.dpOpen[k] = d.open; var fx = d.querySelector(".dept-fx"); if (fx) fx.textContent = d.open ? "접기 ▴" : "바꾸기 ▾"; if (!d.open && S.dpPick[k]) { S.dpPick[k] = ""; var pk = d.querySelector(".dept-pick"); if (pk) pk.remove(); } }   /* 다시 그리지 않음 — 쓰던 글 · 한글 조합 그대로 */
+      if (k != null) { if (d.open) dpRefresh(); S.dpOpen[k] = d.open; var fx = d.querySelector(".dept-fx"); if (fx) fx.textContent = d.open ? "접기 ▴" : "담당·목표 바꾸기 ▾"; if (!d.open && S.dpPick[k]) { S.dpPick[k] = ""; var pk = d.querySelector(".dept-pick"); if (pk) pk.remove(); } }   /* 다시 그리지 않음 — 쓰던 글 · 한글 조합 그대로 */
       if (a != null) { S.dpAll[a] = d.open; var sa = d.querySelector("summary"); if (sa) sa.textContent = d.open ? "모든 부서 접기 ▴" : "모든 부서 ▸"; }
     }, true);
     document.addEventListener("change", function (ev) { var e = ev.target; if (e && e.getAttribute && e.getAttribute("data-dept-f") && app.contains(e)) dpField(e); });

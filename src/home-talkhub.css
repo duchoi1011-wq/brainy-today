@@ -2,7 +2,7 @@
 body[data-wv="talk"] .app { max-width: 1240px; }
 .th-app { display: grid; gap: 14px; min-width: 0; align-items: start; }
 .th-side { display: grid; gap: 8px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 10px; box-sizing: border-box; }
-.th-sh { display: flex; align-items: center; gap: 8px; }
+.th-sh { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .th-h { font-size: 16px; }
 .th-toroom { margin-left: auto; min-height: 44px; }
 .th-search input { width: 100%; min-height: 44px; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg, var(--surface)); color: var(--ink); box-sizing: border-box; }
@@ -289,7 +289,7 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
   .th-conv #wt.tt-wt > .wt-top { order: 2; }
   .th-conv #wt.tt-wt > .wt-top [data-wt-new] { min-height: 44px; }
   .th-conv #wt.tt-wt .wt-top:has([data-wt-new][hidden]) { display: none; }
-  .th-conv #wt.tt-wt { --wt-fit: clamp(202px, calc(100dvh - 472px - env(safe-area-inset-bottom, 0px)), 500px); }
+  .th-conv #wt.tt-wt { --wt-fit: clamp(202px, calc(100dvh - 500px - env(safe-area-inset-bottom, 0px)), 500px); }
 }
 @media (max-width: 899.98px) and (pointer: coarse) {
   .th-conv #wt.tt-wt textarea.bg-on { flex-basis: calc(100% - 68px); margin-right: 68px; padding-right: 4px !important; }
@@ -304,3 +304,55 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
 .th-lpr { display: grid; gap: 6px; }
 .th-lpgo, .th-lpok { width: 100%; justify-content: center; min-height: 44px; text-align: center; overflow-wrap: anywhere; }
 .th-lpm { display: grid; gap: 2px; }
+
+/* ---------- 어디서 진행되나 ----------
+   대화 머리 세 줄 — 프로젝트(링크) · 대화(태스크 이름) · 담당(전문방 · 소속팀, 바꿨으면 원래 방 링크 따로). 이름표(.th-lb)를 붙이고 말줄임 없이 줄바꿈.
+   🗂 조직도는 대화 머리와 내 일 목록 머리에 하나씩(본체 · 이벤트는 다른 파일 · data-act="thorg") */
+.th-lb { flex: none; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .02em; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.4; }
+a.th-crumb.th-wp { gap: 6px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+a.th-crumb.th-wp .th-wv { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; overflow-wrap: anywhere; word-break: keep-all; }
+.th-orgb { min-height: 44px; font-weight: 700; border-color: var(--accent); color: var(--accent); white-space: nowrap; }
+.th-mh > .th-orgb { margin-left: auto; }
+.th-sh > .th-orgb { margin-left: auto; }
+.th-ttw { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 0 1 auto; }
+.th-main .th-th > .th-ttw > .th-tt { flex: 1 1 auto; min-width: 0; }
+.th-who { order: 1; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 0; font-size: 13px; }
+.th-who a.th-crumb { font-size: 13px; color: var(--ink); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; word-break: keep-all; }
+.th-wn { font-weight: 700; color: var(--ink); }
+.th-team { color: var(--muted); white-space: nowrap; }
+.th-rv { white-space: normal; text-align: left; }
+@media (max-width: 899.98px) {
+  .th-who { order: 0; }   /* 폰 — 프로젝트 › 대화 › 담당 차례 그대로, 👀 · 더보기는 그 아래 */
+  .th-tt { font-size: 16px; }
+  .th-main:has(> .th-guide) .th-th > .th-ttw { flex: 1 1 calc(100% - 100px); }
+  .th-main > .th-mh > .th-crumb.th-wp { flex: 1 1 auto; display: inline-flex; white-space: normal; overflow: visible; line-height: 1.25; min-width: 0; }
+  .th-main > .th-mh:has(> .th-back) { flex-wrap: wrap; }
+}
+@media (max-width: 360px) {
+  .th-main > .th-mh { gap: 4px; }
+  .th-main > .th-mh > .th-tolist, .th-main > .th-mh > .th-orgb { padding-inline: 8px; }
+  a.th-crumb.th-wp { font-size: 13px; gap: 4px; }
+  .th-lb { font-size: 10.5px; padding-inline: 4px; }
+}
+.th-same { border-left: 1px solid var(--line); padding-left: 7px; color: var(--accent); font-weight: 600; word-break: keep-all; }
+@media (max-width: 899.98px) and (max-height: 740px) {
+  .app:has(.th-app[data-pane="room"] .th-who) .anav-line { margin-top: max(0px, calc(var(--nav-top, 8px) - 46px)); }
+  .th-app[data-pane="room"] .th-main:has(.th-who) { gap: 3px; }
+  .th-main .th-th:has(.th-who) { row-gap: 0; }
+  .th-conv #wt.tt-wt .wt-compose { display: flex; flex-direction: column; padding-block: 4px; }
+  .th-conv #wt.tt-wt .wt-chips { order: 1; margin: 4px 0 0; }
+  .th-conv #wt.tt-wt .wt-msgs { padding-block: 4px; }
+  .th-conv #wt.tt-wt { --wt-fit: clamp(196px, calc(100dvh - 445px - env(safe-area-inset-bottom, 0px)), 300px); }
+}
+@media (min-width: 900px) {
+  .th-main:has(.th-who) .th-conv #wt.tt-wt { --wt-fit: max(210px, calc(100dvh - 490px - env(safe-area-inset-bottom, 0px))); }
+}
+
+@media (max-width: 899.98px) {
+  .th-main:is(.th-phome,.th-rhome) > .th-mh > .th-crumb { white-space: normal; overflow: visible; line-height: 1.35; display: inline-flex; align-items: center; }
+  .th-main:is(.th-phome,.th-rhome) > .th-mh { flex-wrap: wrap; }
+}
+@media (max-width: 390px) {
+  .th-sh { column-gap: 4px; }
+  .th-sh .btn { padding-inline: 6px; font-size: 13px; }
+}

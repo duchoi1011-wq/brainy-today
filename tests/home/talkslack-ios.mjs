@@ -265,6 +265,51 @@ await test(6, "팀 후보 → 기존 일 검토 · 음성으로 적은 내용의
   }
   ok(!await ev('document.querySelector("#wt-in").value'),"대화 입력칸을 건드림");
 });
+await test(7, "대화와 내 일에서 세부 조직도 · 같은 대화·초안 유지 · 검색 후 이동", async () => {
+  const {wk, wkA, patch} = await seed();
+  for (const [w,h] of [[430,850],[320,640],[390,844],[1280,860]]) {
+    PATCH = patch;
+    await device(w<700?"iphone":"desk",w);
+    await P.send("Emulation.setDeviceMetricsOverride",{width:w,height:h,deviceScaleFactor:1,mobile:w<700});
+    await hub("#work/talk/id/"+wkA);
+    await waitFor('document.querySelector("#th-room #wt-in") && document.querySelector("#th-room [data-act=thorg]")');
+    const snap = () => ev('Object.keys(__fakeDocs()).filter(k=>k.includes(".talk/")||k.startsWith("ai/")).sort().join("|")');
+    const before = await snap();
+    await shot("where-"+w);
+    const action = '#th-room [data-act=thorg]';
+    ok(await ev(`document.querySelector(".th-who").innerText.includes("광고 실습 C1 대화") && WT.cur()==="ad.talk/C1"`),"실제 과 대화");
+    ok(await ev(`[...document.querySelectorAll("#th-room .th-wv,#th-room .th-who a,#th-room .th-tt")].every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1)`),"잘리지 않는 대화 이름과 담당");
+    const check=await ev(`(()=>{const org=document.querySelector('#th-room [data-act=thorg]'),go=document.getElementById('wt-go');
+      const hit=e=>{const b=e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))};
+      return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,org:hit(org),go:hit(go),orgH:org.getBoundingClientRect().height,goY:go.getBoundingClientRect().bottom}
+    })()`);
+    ok(!check.overflow && check.org && check.orgH>=44 && check.go, "대화 첫 화면 "+JSON.stringify(check));
+    await ev(`(()=>{const a=document.getElementById("wt-in");a.value="검수하던 초안";a.dispatchEvent(new Event("input",{bubbles:true}));document.querySelector("#th-room [data-act=thorg]").click()})()`);
+    await waitFor('document.querySelector(".tho-dlg[open] .tho-row.on")',3000,"현재 위치");
+    await sleep(260); await shot("org-"+w);
+    const status=await ev(`(()=>{const d=document.querySelector(".tho-dlg"),s=d.querySelector(".tho-scroll");
+      return {here:d.querySelector(".tho-here").innerText,current:d.querySelector('[aria-current="true"]').dataset.wk,n:d.querySelectorAll(".tho-room").length,over:s.scrollWidth>s.clientWidth+1,top:s.scrollTop}})()`);
+    ok(await ev(`getComputedStyle(document.querySelector(".tho-cur .tho-pn")).color!==getComputedStyle(document.querySelector(".tho-dlg")).backgroundColor`),"현재 프로젝트 글자색");
+    ok(status.here.includes("광고 세트 만들기") && status.here.includes(PG) && status.here.includes("현재 담당") && status.current===wkA && status.n===15 && !status.over && status.top===0, "조직도 "+w+JSON.stringify(status));
+    await ev('document.querySelector(".tho-row.on").click()');
+    await waitFor('!document.querySelector(".tho-dlg[open]")');
+    ok(await ev('document.getElementById("wt-in").value')==="검수하던 초안" && await snap()===before,"같은 일 대화·초안");
+    await toList();
+    await click("#th-side [data-act=thorg]");
+    await waitFor('document.querySelector(".tho-dlg[open] #tho-q")');
+    await ev(`(()=>{const a=document.getElementById("tho-q");a.value="따로 콘텐츠 대본";a.dispatchEvent(new Event("input",{bubbles:true}))})()`);
+    ok(await ev('document.querySelectorAll(".tho-row").length')===1,"검색");
+    await click(".tho-row");
+    await waitFor('WT.cur()==="pw.talk/k10" && !document.querySelector(".tho-dlg[open]")',5000,"다른 원래 대화");
+    ok(await ev("location.hash")==="#work/talk/id/"+wk && !await ev("document.getElementById('wt-in').value") && await snap()===before, "이동 때 혼동 또는 전송");
+    await click(action); await click('[data-tho="close"]');
+    ok(!await ev('document.querySelector(".tho-dlg").open'),"닫기");
+    await click(action);
+    await ev(`document.querySelector('.tho-row[data-wk="${wkA}"]').click()`);
+    await waitFor('WT.cur()==="ad.talk/C1" && document.getElementById("wt-in").value==="검수하던 초안"',5000,"왕복 뒤 원래 대화의 초안");
+    ok(await snap()===before,"조직도에서 왕복할 때 문서 변경");
+  }
+});
 await device("desk", 1280);
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과")); console.log(`\n${results.length - bad.length}/${results.length} 통과`); process.exit(bad.length ? 1 : 0);

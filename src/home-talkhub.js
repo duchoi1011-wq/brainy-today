@@ -270,7 +270,7 @@
       (S.thBox ? "" : thChips(c)) + '<div id="th-new">' + (S.thBox ? "" : thNewHtml()) + "</div>" + '<div id="th-box"' + (S.thBox ? "" : " hidden") + ">" + (S.thBox ? thBoxHtml() : "") + "</div>";
     return '<aside class="th-side" id="th-side" aria-label="내 일">' +
       '<div class="th-sh"><h2 class="th-h">내 일</h2><button type="button" class="btn primary th-newb" data-act="thnew" aria-expanded="' + !!S.thNewOpen + '" aria-controls="th-newp">＋ 새 일</button>' +
-      '<button type="button" class="btn quiet th-toroom" data-act="thpane" data-v="room">대화로 →</button></div>' +
+      '<button type="button" class="btn quiet th-toroom" data-act="thpane" data-v="room">대화로 →</button>' + thOrgBtn("") + "</div>" +
       (S.thNewOpen ? thNewPanel() : "") +
       '<div class="th-scroll" id="th-scroll">' + (busy || S.thBox ? "" : thHomeHtml(B)) +
       (busy || S.thBox ? "" : INTAKE.html(S.thIntake, {ios: TSLACK.isIOS(navigator)})) +
@@ -380,7 +380,7 @@
     var rv = o.rv, mineId = o.mineId, M = TGUIDE.main({ mine: r.state.mine, done: r.state.main === "done", reviewHref: rv && rv.href, hasRun: !!o.run });
     var big = "";
     if (M.id === "decide" && mineId) big = '<a class="btn primary th-gbig th-ok" href="' + esc(opsHref(mineId)) + '">' + esc(M.label) + "</a>";
-    else if ((M.id === "review" || M.id === "see") && rv && rv.href) big = '<a class="btn primary th-gbig" href="' + esc(rv.href) + '" title="보기만 — 승인은 그 앱의 승인 칸이나 업무 결재에서">' + esc(M.label) + " · " + esc(rv.label) + "</a>";
+    else if ((M.id === "review" || M.id === "see") && rv && rv.href) big = '<a class="btn primary th-gbig" href="' + esc(rv.href) + '" title="' + esc(thRvTitle(rv)) + '">' + esc(M.label) + " · " + esc(rv.label) + "</a>";
     else if (M.id === "write") big = '<button type="button" class="btn primary th-gbig" data-act="thfill" data-v="material">' + esc(M.label) + "</button>";
     /* 한 화면에 대화 칸까지 보이게 — 주 행동 + 넣기 칩 한 줄 · 오늘 할 일 · 진행 상황 · 도움말은 한 줄(진행 · 도움말은 접힘) */
     var h = '<section class="th-guide" aria-label="이 방에서 할 일">';
@@ -515,7 +515,7 @@
   function thRoomHome(kind) {
     var B = thBuild(), K = TALKHUB.kindInfo(kind), V = TALKHUB.view(B, "open", ""), RM = TALKHUB.rooms(V, B).filter(function (x) { return x.id === kind; })[0] || { projects: [], n: 0, all: 0 };
     var sl = S.thSlack && TSLACK.place(S.thSlack, "", kind), h = '<section class="th-main th-rhome" id="th-room" aria-label="' + esc(K.label) + ' 전문방">';
-    h += '<div class="th-mh"><button type="button" class="btn quiet th-tolist" data-act="thpane" data-v="list">← 내 일</button><span class="th-crumb">전문방 바로가기 · 모든 프로젝트</span></div>';
+    h += '<div class="th-mh"><button type="button" class="btn quiet th-tolist" data-act="thpane" data-v="list">← 내 일</button><span class="th-crumb">전문방 바로가기 · 모든 프로젝트</span>' + thOrgBtn("") + "</div>";
     h += '<h2 class="th-tt">' + K.icon + " " + esc(K.label) + "</h2>" + thFlowHtml(K, true);
     if (sl) h += '<div class="row th-go">' + thSlackBtn(sl.href, sl.level === "room" ? "💬 Slack 「" + K.label + "」 전문방 열기" : "💬 Slack 업무 입구 열기", sl.note, "", sl.level) + "</div>";
     h += '<h3 class="th-h3">이 방의 열린 일 · ' + RM.n + (RM.all > RM.n ? ' <span class="small muted">(보류 · 끝 ' + (RM.all - RM.n) + "개는 왼쪽 칩에서)</span>" : "") + "</h3>";
@@ -552,7 +552,7 @@
     var name = Pn ? Pn.name : proj, label = Pn ? thPLabel(Pn) : proj, icon = Pn ? thPIcon(Pn) : "📁 ", outside = !!(Pn && (Pn.solo || Pn.misc)), K = kind ? TALKHUB.kindInfo(kind) : null, st = Pn ? thPState(Pn) : "";
     var h = '<section class="th-main th-phome" id="th-room" data-proj="' + esc(name) + '"' + (K ? ' data-kind="' + esc(K.id) + '"' : "") + ' aria-label="' + esc(label + (K ? " · " + K.label : "")) + '">';
     h += '<div class="th-mh"><button type="button" class="btn quiet th-tolist" data-act="thpane" data-v="list">← 내 일</button>' +
-      (K ? '<a class="th-crumb" href="' + esc(thHref(name)) + '">' + icon + esc(label) + '</a><span class="th-crumb muted">› 전문방</span>' : '<span class="th-crumb">' + (outside ? "프로젝트 밖 묶음" : "프로젝트") + "</span>") + "</div>";
+      (K ? '<a class="th-crumb" href="' + esc(thHref(name)) + '">' + icon + esc(label) + '</a><span class="th-crumb muted">› 전문방</span>' : '<span class="th-crumb">' + (outside ? "프로젝트 밖 묶음" : "프로젝트") + "</span>") + thOrgBtn("") + "</div>";
     h += '<div class="th-th"><h2 class="th-tt">' + (K ? K.icon + " " + esc(K.label) : icon + esc(label)) + "</h2>" + (st ? '<span class="th-st">' + esc(st) + "</span>" : "") + "</div>";
     var sl = S.thSlack ? TSLACK.place(S.thSlack, outside ? "" : name, kind || "") : null;
     if (K) {
@@ -623,6 +623,24 @@
   RELAY.bind(document, function () {
     return { work: thRelayWork(thIdx(thBuild())[S.thSel]), cfg: S.thDuet };
   });
+  /* 🗂 조직도 — 본체 · 이벤트는 다른 파일(data-act="thorg"). wk: 지금 대화의 일 번호(목록 머리는 "") */
+  function thOrgBtn(wk) { return '<button type="button" class="btn th-orgb" aria-haspopup="dialog" data-act="thorg" data-wk="' + esc(wk || "") + '" title="부서 · 전문방 조직도 열기' + (wk ? " — 이 일의 자리 표시" : "") + '">🗂 조직도</button>'; }
+  /* 소속팀 — 분류표 team 경로가 「부서/<팀>/…」일 때만 그 폴더 이름. 없으면 빈 칸(짐작하지 않음) */
+  function thTeam(K) { var m = /(?:^|\/)부서\/([^/]+)\//.exec(String((K && K.team) || "")); return m ? m[1] : ""; }
+  function thChatId(r) {
+    if (!r || r.src !== "task" || r.arch) return "";
+    var p = pwByName(r.key);
+    return p && TTR.adId(p.ad) || "";
+  }
+  function thWhoHtml(g, K, relay, lesson) {
+    var sw = relay && relay.kindTo && relay.kindTo !== K.id, N = sw ? TALKHUB.kindInfo(relay.kindTo) : K, tm = thTeam(N);
+    var room = '<a class="th-crumb th-wr" href="' + esc(thHref(g, K.id)) + '" title="이 프로젝트 안의 ' + esc(K.label) + ' 방 — 이 대화가 사는 원래 방">' + (sw ? "원래 방 " : "") + K.icon + " " + esc(K.label) + "</a>";
+    return '<div class="th-who"><span class="th-lb">담당</span>' + (sw ? '<b class="th-wn">지금 ' + N.icon + " " + esc(N.label) + "</b>" : room) +
+      (tm && tm !== "공통" ? '<span class="th-team">· ' + esc(tm) + "</span>" : "") + (sw ? room : "") + (lesson ? '<span class="th-same">광고 실습 ' + esc(lesson) + ' 대화</span>' : "") + "</div>";
+  }
+  /* 검수 링크와 대화 문서의 연결은 따로 확인한다. */
+  function thRvCode(rv) { var m = rv && rv.href && /#book\/([A-Za-z]{1,3}\d{1,3})(?:\/|$)/.exec(rv.href); return m ? m[1] : ""; }
+  function thRvTitle(rv) { var c = thRvCode(rv); return (c ? "광고 실습 " + c + " 검수 화면 열기. " : "") + "보기만 — 승인은 그 앱의 승인 칸이나 업무 결재에서"; }
   function thRoomHtml(P) {
     var h = '<section class="th-main" id="th-room" aria-label="대화">';
     var bar = '<div class="th-mh"><button type="button" class="btn quiet th-tolist" data-act="thpane" data-v="list">← 내 일</button>';
@@ -633,11 +651,13 @@
     var r = P.r, t = r.src === "task" ? taskByKey(r.key) : null, K = TALKHUB.kindInfo(r.kindId), bits = [], go = [], more = [], stb = "";   /* go: 보기 · 결재 · 업무 자세히 / more(⋯ 더보기): Slack · T3 · 작업실 · 주소 복사 */
     var g = r.group || "단독 태스크", gl = thIsSolo(g) && typeof grpLabel === "function" ? grpLabel(g) : g;
     var relay = thRelayWork(r);
-    h += bar + '<a class="th-crumb" href="' + esc(thHref(g)) + '" title="프로젝트 방">' + (thIsSolo(g) ? "📎 " : "📁 ") + esc(gl) + '</a><a class="th-crumb" href="' + esc(thHref(g, K.id)) + '" title="이 프로젝트 안의 ' + esc(K.label) + ' 방">› ' + (relay && relay.kindTo !== K.id ? "원래 방 " : "") + K.icon + " " + esc(K.label) + "</a></div>";
+    /* 어디서 진행되나 — 프로젝트 · 대화(태스크 이름) · 담당(전문방 · 소속팀)을 이름표와 함께 한 번씩만.
+       담당은 지금 담당(home-department 의 고른 값)이 먼저, 바꿨으면 원래 방은 링크로 따로. 팀은 분류표 team 경로(부서/<팀>/…)에 있을 때만 */
+    h += bar + '<a class="th-crumb th-wp" href="' + esc(thHref(g)) + '" title="프로젝트 방 열기"><span class="th-lb">프로젝트</span><span class="th-wv">' + (thIsSolo(g) ? "📎 " : "📁 ") + esc(gl) + "</span></a>" + thOrgBtn(r.wk) + "</div>";
     var from = S.thFrom && S.thFrom.wk === r.wk ? S.thFrom.h : "";
     if (from) h = h.replace(/<\/div>$/, '<a class="btn quiet th-back" href="' + esc(from) + '">↩ ' + esc(/^#today\/ops/.test(from) ? "맡긴 업무로" : "오늘 할 일로") + "</a></div>");   /* 다른 칸에서 💬 로 왔으면 한 번에 돌아가기 */
     if (!t) h += thFlowHtml(K, false);
-    h += '<div class="th-th"><h2 class="th-tt">' + esc(noT(r.title)) + "</h2>" + thPill(r) + '<code class="th-wk" title="같은 일 번호 — Slack · T3 에서 이 일을 찾는 열쇠">' + esc(r.wk) + "</code>" + (P.why ? '<span class="small muted th-why">' + esc(TH_WHY[P.why] || "") + "</span>" : "") + "<!--th-go--></div>";   /* 버금 단추 줄(T3 · 작업실 · 복사 · Slack)은 제목 줄 오른쪽에 — 아래에서 채움 */
+    h += '<div class="th-th"><div class="th-ttw"><span class="th-lb">대화</span><h2 class="th-tt">' + esc(noT(r.title)) + "</h2></div>" + thPill(r) + '<code class="th-wk" title="같은 일 번호 — Slack · T3 에서 이 일을 찾는 열쇠">' + esc(r.wk) + "</code>" + (P.why ? '<span class="small muted th-why">' + esc(TH_WHY[P.why] || "") + "</span>" : "") + thWhoHtml(g, K, relay, thChatId(r)) + "<!--th-go--></div>";   /* 버금 단추 줄(T3 · 작업실 · 복사 · Slack)은 제목 줄 오른쪽에 — 아래에서 채움 */
     if (r.also && r.also.length) bits.push('<span class="pill">다른 방에도 · ' + esc(r.also.map(function (a) { return TALKHUB.kindInfo(a).label; }).join(" · ")) + " — 같은 대화</span>");
     var mine = (r.ops || []).filter(function (o) { return o.lane === "decide"; });
     if (r.state.mine && !t) go.push('<a class="pill warn th-ok" href="' + esc(opsHref(mine[0].id)) + '">✋ 내 확인 ' + r.state.mine + " · 결재 한 장 열기 →</a>");
@@ -649,7 +669,7 @@
       var sent = ((S.prio && S.prio.sent) || {})[t.key], last = pwLast(t), hk = r.wk, run = thRunOf(t, hk), room = roomOf(t), rv = thReview(r, t);
       var Mg = typeof TGUIDE !== "undefined" ? TGUIDE.main({ mine: r.state.mine, done: r.state.main === "done", reviewHref: rv && rv.href, hasRun: !!run }) : { id: "" };
       if (r.state.mine && typeof TGUIDE === "undefined") go.push('<a class="pill warn th-ok" href="' + esc(opsHref(mine[0].id)) + '">✋ 내 확인 ' + r.state.mine + " · 결재 한 장 열기 →</a>");
-      if (rv && rv.href && rv.href !== room && Mg.id !== "review" && Mg.id !== "see") go.push('<a class="btn" href="' + esc(rv.href) + '" title="보기만 — 승인은 그 앱의 승인 칸이나 업무 결재에서">👀 ' + esc(rv.label) + " 보기</a>");
+      if (rv && rv.href && rv.href !== room && Mg.id !== "review" && Mg.id !== "see") go.push('<a class="btn th-rv" href="' + esc(rv.href) + '" title="' + esc(thRvTitle(rv)) + '">👀 ' + esc(rv.label) + " 보기</a>");
       if (sent) bits.push('<span class="pill accent" title="T3 초안 열기를 누른 시각 — 보낸 것 · 실행된 것이 아님">🧵 T3 초안 열기 요청 ' + esc(kstText(sent)) + (run ? "" : " · 결과 미확인") + "</span>");
       if (run) bits.push('<span class="small th-run" title="작업실 로그 중 이 일의 같은 일 번호가 적힌 줄"><b>🧵 T3 기록 · ' + esc(hk) + "</b> " + (run.d ? esc(md(run.d)) + " " : "") + esc(clip(noT(run.tx), 90)) + "</span>");
       else if (last && last.tx) bits.push('<span class="small muted th-last">최근 기록 ' + (last.d ? esc(md(last.d)) + " " : "") + esc(clip(noT(last.tx), 90)) + "</span>");
@@ -801,6 +821,7 @@
     else done(false);
   }
   function thAct(act, t) {
+    if (act === "thorg") { thOrgOpen(t); return true; }
     if (act === "thf") { S.thF = t.getAttribute("data-f") || "open"; if (t.hasAttribute("data-clear")) S.thQ = ""; render(); return true; }
     if (act === "thintake") {
       if (!INTAKE._valid(S.thIntake)) return true;

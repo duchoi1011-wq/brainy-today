@@ -160,6 +160,10 @@ await test(3, "같은 일 전환 → 실제 요청 규칙 · 같은 대화 · �
   await ev(`(() => { const t = document.getElementById("wt-in"); t.value = "쓰던 초안 그대로"; t.dispatchEvent(new Event("input", { bubbles: true })); return 1; })()`); await sleep(200);
   await allOpen(); await chip("dev"); await sleep(300);
   ok(/🛠 앱 · 자동화 개발/.test(await sum()) && /원래 ✍️/.test(await sum()), "전환 한 줄: " + await sum());
+  ok(await ev(`document.querySelector("#th-room .th-who").innerText.includes("앱 · 자동화 개발")`),"담당 줄 전환");
+  await click("#th-room [data-act=thorg]");
+  ok(await ev(`/대본 · 기획[\\s\\S]*현재 담당[\\s\\S]*앱 · 자동화 개발/.test(document.querySelector(".tho-here").innerText)`),"조직도에서 원래 방과 현재 담당");
+  await click('[data-tho="close"]');
   ok(await ev(`WT.cur()`) === "pw.talk/k10" && await ev(`document.getElementById("wt-in").value`) === "쓰던 초안 그대로", "같은 대화 · 쓰던 글");
   ok(!/발송|승인했|실행했|맡았/.test(await sum()), "확정 표시");
   ok(/에이전트가 실제로 맡아 돈 것은 아니에요/.test(await text("#th-room .dept-note")), "에이전트 미실행 안내");
