@@ -139,3 +139,18 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
   .th-why { display: none; }
   .th-conv #wt.tt-wt { --wt-fit: max(260px, calc(100dvh - 520px - env(safe-area-inset-bottom, 0px))); }
 }
+/* 📱 아이폰 · 아이패드 Slack 묶음 (2026-12-29 — home-talkhub.js thSlackIOS) — 큰 단추(앱 · 원글) + 「웹」 · 「앱 채널」 · 「주소 복사」.
+   묶음이 여러 개(소속 · 관련 방 …)여도 폰 320 · 390 에서 줄을 바꿔 가로로 넘치지 않게 — 폰의 한 줄 밀기(th-go nowrap)도 이 묶음이 있으면 줄 바꿈으로 */
+.th-slk { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; max-width: 100%; min-width: 0; white-space: normal; }
+.th-slk > .btn { min-height: 44px; }
+/* 좁은 화면에서도 어느 방의 웹 링크인지 같은 줄에서 보인다. */
+.th-slk[data-kind="channel"] { display: inline-grid; grid-template-columns: minmax(0, 1fr) auto; }
+.th-slk[data-kind="channel"] > .th-slack { min-width: 0; }
+.th-slk > .th-slack { white-space: normal; overflow-wrap: anywhere; max-width: 100%; text-align: left; }
+.th-slk > .th-slk-alt { min-width: 44px; padding: 0 10px; font-size: 13px; justify-content: center; white-space: nowrap; }
+.th-slk-msg { flex-basis: 100%; overflow-wrap: anywhere; }
+.th-slk-msg:empty { display: none; }
+.th-slk-msg code { -webkit-user-select: all; user-select: all; overflow-wrap: anywhere; }
+.th-go:has(> .th-slk) { flex-wrap: wrap; overflow-x: visible; }
+.th-main:not(.th-rhome):not(.th-phome) .th-go:has(> .th-slk) { flex-wrap: wrap; overflow-x: visible; }
+.th-main:not(.th-rhome):not(.th-phome) .th-go > .th-slk { flex: 0 1 auto; white-space: normal; }

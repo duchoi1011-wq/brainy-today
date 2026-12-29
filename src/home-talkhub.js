@@ -280,7 +280,49 @@
       "<li><b>사람이 검수</b> " + (a ? '<a href="' + esc(a.url) + '"' + (tabsOk() ? ' target="_blank" rel="noopener"' : "") + ">" + esc(rv.label || a.name) + "</a>" : esc(rv.label || "—")) + "</li></ol>" +
       (K.how ? '<p class="small">' + esc(K.how) + "</p>" : "") + (K.gate ? '<p class="small muted">지킬 선 · ' + esc(K.gate) + "</p>" : "") + "</details>";
   }
-  function thSlackBtn(href, label, note, cls, level) { return '<a class="btn th-slack' + (cls ? " " + cls : "") + '" href="' + esc(href) + '" target="_blank" rel="noopener"' + (level ? ' data-level="' + esc(level) + '"' : "") + ' title="' + esc((note ? note + " — " : "") + (level === "post" ? "이 일의 원글 — 번호 · 프로젝트 · 제목이 맞는 것만. " : level ? "이 일 원글이 아니라 방 링크예요. " : "") + "Slack 에서 열기만 해요(보내지 않아요)") + '">' + esc(label) + "</a>"; }
+  function thSlackBtn(href, label, note, cls, level) {
+    var nat = thSlIOS() && S.thSlack ? TSLACK.native(S.thSlack, href) : null;   /* 📱 아이폰 · 아이패드 — 아래 thSlackIOS. 바꿀 수 없는 주소면 예전 그대로 */
+    if (nat) return thSlackIOS(nat, label, note, cls, level);
+    return '<a class="btn th-slack' + (cls ? " " + cls : "") + '" href="' + esc(href) + '" target="_blank" rel="noopener"' + (level ? ' data-level="' + esc(level) + '"' : "") + ' title="' + esc((note ? note + " — " : "") + (level === "post" ? "이 일의 원글 — 번호 · 프로젝트 · 제목이 맞는 것만. " : level ? "이 일 원글이 아니라 방 링크예요. " : "") + "Slack 에서 열기만 해요(보내지 않아요)") + '">' + esc(label) + "</a>";
+  }
+  /* 📱 아이폰 · 아이패드(터치 맥 포함) Slack 단추 (2026-12-29 — 아이폰에서 누르면 방이 안 열림).
+     새 창 · 비동기 · 타이머 없이 누르는 그 자리 앵커 하나로 연다:
+     · 채널(방) — 큰 단추 = Slack 공식 앱 링크 slack://channel?team=&id= · 옆 「웹」 = 원래 app.slack.com 주소(앱이 없을 때 · 새 탭).
+     · 이 일 원글 — 큰 단추 = 검증된 원글 주소(https://회사.slack.com/archives/…/p…) 그대로, 새 창 없이(전역 새 탭 처리가 붙인 target 을 뗌) ·
+       옆 「앱 채널」 = 그 원글이 있는 채널을 앱에서 · 「주소 복사」 = 원글 주소만.
+     어떤 주소도 지어내지 않는다 — TSLACK.native 가 설정에 등록된 팀 · 채널 · 원글로 확인한 것만. 맥 · 웹은 손대지 않음. */
+  function thSlIOS() { try { return typeof TSLACK !== "undefined" && !!TSLACK.isIOS && TSLACK.isIOS(window.navigator); } catch (e) { return false; } }
+  function thSlackIOS(n, label, note, cls, level) {
+    var post = n.kind === "post", lv = level ? ' data-level="' + esc(level) + '"' : "";
+    var tip = (note ? note + " — " : "") + (post ? "이 일의 원글 — 번호 · 프로젝트 · 제목이 맞는 것만. 이 창에서 원글 주소로 가요(Slack 앱이 있으면 앱으로). " : "Slack 앱에서 이 방을 바로 열어요. " + (level && level !== "post" ? "이 일 원글이 아니라 방 링크예요. " : "")) + "열기만 해요(보내지 않아요)";
+    var main = '<a class="btn th-slack' + (cls ? " " + cls : "") + '" href="' + esc(post ? n.web : n.app) + '"' + (post ? " data-thsl-same" : "") + ' data-thsl="' + (post ? "post" : "app") + '"' + lv + ' title="' + esc(tip) + '">' + esc(label) + "</a>";
+    var alt = post
+      ? '<a class="btn quiet th-slk-alt" href="' + esc(n.app) + '" data-thsl="app" title="Slack 앱에서 이 원글이 있는 채널을 열어요(글 하나는 원글 단추로)">앱 채널</a>' +
+        '<button type="button" class="btn quiet th-slk-alt" data-thsl-copy="' + esc(n.web) + '" title="원글 주소만 복사해요 — 제목 · 대화는 안 실어요">주소 복사</button>'
+      : '<a class="btn quiet th-slk-alt" href="' + esc(n.web) + '" target="_blank" rel="noopener" data-thsl="web" aria-label="' + esc(label + " 웹으로 열기") + '" title="Slack 앱이 없거나 안 열리면 웹으로 열어요">웹</a>';
+    return '<span class="th-slk" data-kind="' + n.kind + '">' + main + alt + '<span class="small th-slk-msg" role="status"></span></span>';
+  }
+  /* 원글 주소 복사 — 다시 확인한 원글 주소만. 못 하면 주소를 보여 길게 눌러 복사 */
+  function thSlCopy(b) {
+    var u = b.getAttribute("data-thsl-copy") || "", n = S.thSlack && typeof TSLACK !== "undefined" ? TSLACK.native(S.thSlack, u) : null, m = b.parentNode && b.parentNode.querySelector(".th-slk-msg");
+    var request = {};
+    if (m) m.copyRequest = request;
+    var say = function (ok) {
+      if (!m || m.copyRequest !== request) return;
+      m.textContent = ok === null ? "복사 중이에요. 늦어지면 아래 주소를 길게 누르세요." : ok ? "원글 주소를 복사했어요 — 주소만(제목 · 대화 없음)." : n ? "복사하지 못했어요 — 아래 주소를 길게 눌러 복사해요: " : "확인된 원글 주소가 아니라 복사하지 않았어요.";
+      if (!ok && n) { var c = document.createElement("code"); c.textContent = n.web; m.appendChild(c); }
+    };
+    if (!n || n.kind !== "post") { n = null; say(false); return; }
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { say(null); navigator.clipboard.writeText(n.web).then(function () { say(true); }, function () { say(false); }); return; } } catch (e) {}
+    say(false);
+  }
+  /* 전역 새 탭 처리(home-tabs.js — 바깥 https 에 target=_blank)가 원글 링크에 붙인 새 창을 누름 직후 뗀다(기본 동작은 전달이 끝난 뒤라 뗀 값으로 열림) */
+  (function () {
+    if (typeof document === "undefined") return;
+    var same = function (ev) { var a = ev.target && ev.target.closest && ev.target.closest("a[data-thsl-same]"); if (a) a.removeAttribute("target"); };
+    document.addEventListener("click", same, true); window.addEventListener("click", same, false);
+    document.addEventListener("click", function (ev) { var b = ev.target && ev.target.closest && ev.target.closest("[data-thsl-copy]"); if (!b) return; ev.preventDefault(); thSlCopy(b); });
+  })();
   /* 링크 이름 — 원글(이 일)과 방(프로젝트 · 전문방 · 입구)을 섞어 부르지 않는다 */
   function thSlackLabel(x, K) {
     var kl = K ? K.label : "";

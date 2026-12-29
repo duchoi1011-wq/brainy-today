@@ -233,6 +233,42 @@
     var r = resolve(c, { wk: wk, kind: kind }); if (!r) return null;
     return { href: r.href, thread: r.thread, room: r.level === "room", note: r.note, level: r.level };
   }
+  /* 📱 아이폰 · 아이패드(터치 맥 포함) — Slack 앱으로 바로 (2026-12-29).
+     아이폰에서 웹 주소가 앱으로 이어지지 않을 때를 위해 Slack 공식 앱 링크 slack://channel?team=<팀>&id=<채널> 만 만든다.
+     바꾸는 건 이 파일이 만든 꼴 그대로의 웹 주소뿐 — 팀이 설정 팀 · 채널이 설정에 등록된 채널 · 원글은 회사 주소와 검증된 원글(bindings)일 때만.
+     하나라도 어긋나면 null(바꾸지 않음 · 추정 금지). 원글 웹 주소(archives/…/p…)는 그대로 두고 앱 쪽은 그 원글 채널만 연다(공식 앱 링크엔 글 하나 열기가 없음). */
+  function isIOS(nav) {
+    try { var ua = String((nav && nav.userAgent) || ""); return /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && Number(nav.maxTouchPoints || 0) > 1); } catch (e) { return false; }
+  }
+  /* 설정에 등록된 채널인가 — 업무 입구 · 공통 방 · 프로젝트 기본방 · 프로젝트 전문방 · 소속 방 · 검증된 원글 채널 */
+  function known(c, ch) {
+    if (!c || !CHAN.test(String(ch || ""))) return false;
+    var vals = function (o) { return o ? Object.keys(o).map(function (k) { return o[k]; }) : []; };
+    if (ch === c.channel || vals(c.rooms).indexOf(ch) >= 0) return true;
+    var P = c.projects || {}, B = c.bindings || {};
+    return Object.keys(P).some(function (p) { var x = P[p]; return x.channel === ch || vals(x.rooms).indexOf(ch) >= 0 || vals(x.spaces).some(function (s) { return s.channel === ch; }); }) ||
+      Object.keys(B).some(function (k) { return B[k].channel === ch; });
+  }
+  var APP = /^slack:\/\/channel\?team=T[A-Z0-9]{8,12}&id=[CG][A-Z0-9]{8,12}$/;
+  function appUrl(c, ch) {
+    if (!c || !TEAM.test(str(c.team)) || !known(c, ch)) return "";
+    var u = "slack://channel?team=" + c.team + "&id=" + ch;
+    return APP.test(u) ? u : "";
+  }
+  /* 웹 주소 → { kind: channel|post, app(slack://), web(그대로), ch } | null */
+  function native(c, href) {
+    if (!c) return null;
+    var h = String(href || ""), m = /^https:\/\/app\.slack\.com\/client\/(T[A-Z0-9]{8,12})\/([CG][A-Z0-9]{8,12})$/.exec(h), a;
+    if (m) {
+      if (m[1] !== c.team || channelUrl(c, m[2]) !== h) return null;
+      a = appUrl(c, m[2]); return a ? { kind: "channel", app: a, web: h, ch: m[2] } : null;
+    }
+    m = /^https:\/\/([a-z0-9-]+\.slack\.com)\/archives\/([CG][A-Z0-9]{8,12})\/p(\d{10})(\d{6})$/.exec(h);
+    if (!m || !c.domain || m[1] !== c.domain) return null;
+    var ts = m[3] + "." + m[4], B = c.bindings || {};
+    if (threadUrl(c, m[2], ts) !== h || !Object.keys(B).some(function (k) { return B[k].channel === m[2] && B[k].ts === ts; })) return null;
+    a = appUrl(c, m[2]); return a ? { kind: "post", app: a, web: h, ch: m[2] } : null;
+  }
   /* 붙일 글 — 같은 일로 다시 오는 홈 주소. base 는 홈 주소(쿼리 · # 앞까지) — http(s) 만 */
   function linkOf(base, wk) {
     if (!WK.test(String(wk || ""))) return "";
@@ -243,7 +279,7 @@
     } catch (e) { return ""; }
   }
   function copyText(base, wk) { var l = linkOf(base, wk); return l ? wk + " " + l : ""; }
-  var api = { parse: parse, open: open, room: room, place: place, resolve: resolve, spaceOf: spaceOf, spaces: spaces, routed: routed, routeOf: routeOf, projState: projState, norm: norm, channelUrl: channelUrl, linkOf: linkOf, copyText: copyText, WK: WK };
+  var api = { parse: parse, open: open, room: room, place: place, resolve: resolve, spaceOf: spaceOf, spaces: spaces, routed: routed, routeOf: routeOf, projState: projState, norm: norm, channelUrl: channelUrl, isIOS: isIOS, appUrl: appUrl, native: native, linkOf: linkOf, copyText: copyText, WK: WK };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.TSLACK = api;
 })(typeof window !== "undefined" ? window : globalThis);

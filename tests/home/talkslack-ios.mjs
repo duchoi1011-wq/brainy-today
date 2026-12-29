@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+/* 📱 아이폰 · 아이패드에서 업무 대화 Slack 단추 (2026-12-29 — 아이폰에서 누르면 방이 안 열림) — 꾸민 자료 · 가짜 서버 · 모의 iPhone(사용자 표시 · 터치)만.
+   실제 아이폰 입력 · Slack 앱 실행 · 실제 계정 전송은 하지 않는다(누름은 끝에서 기본 동작을 막고 그때의 href · target 만 본다). 돌리기: python3 build.py && node tests/home/talkslack-ios.mjs [번호]
+   1 맥 · 웹(1280) — 예전 그대로: app.slack.com · 원글 주소 · 새 탭
+   2 아이폰 390 — 채널 단추는 slack://channel?team=&id= 직접 앵커(새 창 · window.open 없음) · 옆 「웹」 · 원글은 검증된 원글 주소 그대로 새 창 없이(전역 새 탭 처리 뗌) · 「앱 채널」 · 「주소 복사」(실패하면 주소 보임)
+   3 아이폰 390 · 320 — /client/ 방 링크가 여럿이어도 가로 넘침 없음 · 누를 곳 44 · 프로젝트 방 · 태스크 세부 길
+   4 아이패드 데스크톱 모드(맥 사용자 표시 + 터치) — 아이폰과 같게
+   5 홈 화면 설치형 모의 환경 — 채널과 원글을 각각 확인 */
+import http from "node:http";
+import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launch, openPage, sleep } from "../px/cdp.mjs";
+import { SEED as HOME_SEED } from "./fixtures.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
+const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
+const ONLY = process.argv[2] || "", ONLYS = ONLY.split(","), SHOTS = process.env.SHOTS || "";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const server = http.createServer((q, s) => {
+  let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  if (p === "/__blank") { s.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" }); s.end("<!doctype html><title>blank</title>"); return; }
+  const f = join(ROOT, p);
+  if (!f.startsWith(ROOT + "/") || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
+  s.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+const HOME = Object.assign({}, HOME_SEED, {
+  "ops.board/main": { version: 1, updatedAt: Date.now() - 30000, paused: false, acks: {}, caps: [], items: [
+    { id: "d1", title: "어디에도 없는 일", project: "", kind: "task", state: "review", step: "꾸민 단계", reason: "", href: "", rev: "rd1", summary: "", text: "", updatedAt: Date.now() - 60000, flow: { t: "어디에도 없는 일", kind: "security", why: "꾸민 보안 판단", next: "" } }] }
+});
+
+const chrome = await launch({ width: 1280, height: 900 });
+const P = await openPage(chrome.port);
+let logs = [];
+P.on("Runtime.consoleAPICalled", e => { if (e.type === "error") logs.push(e.args.map(a => a.value || a.description || "").join(" ")); });
+P.on("Runtime.exceptionThrown", e => logs.push("예외: " + (e.exceptionDetails.exception && e.exceptionDetails.exception.description || e.exceptionDetails.text)));
+P.on("Page.javascriptDialogOpening", () => P.send("Page.handleJavaScriptDialog", { accept: true }).catch(() => {}));
+P.on("Fetch.requestPaused", e => {
+  const u = e.request.url;
+  if (/supabase(\.min)?\.js/.test(u)) P.send("Fetch.fulfillRequest", { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from(FAKE).toString("base64") }).catch(() => {});
+  else if (u.startsWith(BASE)) P.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  else P.send("Fetch.failRequest", { requestId: e.requestId, errorReason: "BlockedByClient" }).catch(() => {});   /* Slack · 바깥 주소는 하나도 안 나감 */
+});
+await P.send("Page.enable"); await P.send("Runtime.enable");
+await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+await P.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(HOME)}; window.confirm = function () { return true; };
+  try { const pt = JSON.parse(sessionStorage.getItem("__seedPatch") || "null"); if (pt) Object.keys(pt).forEach(k => { window.__SEED[k] = pt[k]; }); } catch (e) {}` });
+const DESK_UA = (await P.send("Browser.getVersion")).userAgent;
+const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1";
+const IPAD_DESK_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15";
+const ev = x => Promise.race([P.evaluate(x), sleep(15000).then(() => { throw new Error("페이지가 15초 넘게 멈춤"); })]);
+async function waitFor(expr, ms = 10000, what = expr) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) { try { if (await ev(`!!(${expr})`)) return; } catch (e) {} await sleep(80); }
+  throw new Error("기다려도 안 됨: " + what);
+}
+/* 기기 — desk(맥 · 웹) | iphone | ipad(맥 사용자 표시 + 터치 5) */
+async function device(kind, w) {
+  const ua = kind === "iphone" ? IPHONE_UA : kind === "ipad" ? IPAD_DESK_UA : DESK_UA, touch = kind !== "desk";
+  await P.send("Emulation.setUserAgentOverride", { userAgent: ua, platform: kind === "iphone" ? "iPhone" : "MacIntel" });
+  await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: w < 700 ? 844 : 900, deviceScaleFactor: 1, mobile: kind === "iphone" });
+  await P.send("Emulation.setTouchEmulationEnabled", touch ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
+}
+let PATCH = null;
+async function fresh() { await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(150); await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), ${PATCH ? `sessionStorage.setItem("__seedPatch", ${JSON.stringify(JSON.stringify(PATCH))}),` : ""} true`); await sleep(100); }
+async function hub(hash = "#work/talk") {
+  await fresh(); await P.send("Page.navigate", { url: BASE + "/home/index.html" + hash }); await sleep(200);
+  await waitFor(`document.querySelector(".th-app") && document.getElementById("th-list") && /어디에도 없는 일/.test(document.getElementById("th-list").textContent) && document.getElementById("th-room") && !/찾는 중/.test(document.getElementById("th-room").textContent)`, 12000, "업무 대화 화면");
+  await sleep(250);
+}
+const click = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.scrollIntoView({ block: "center" }); e.click(); return true; })()`);
+const ok = (c, m) => { if (!c) throw new Error(m); };
+async function shot(name) { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); const r = await P.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(SHOTS, name + ".png"), Buffer.from(r.data, "base64")); }
+const results = [];
+async function test(no, name, fn) {
+  if (ONLY && !ONLYS.includes(String(no))) return;
+  const t0 = Date.now(); logs = [];
+  try { await fn(); if (logs.length) throw new Error("콘솔 오류: " + logs.slice(0, 4).join(" / ")); results.push([no, name, "통과", Date.now() - t0]); console.log(`✓ ${no}. ${name}`); }
+  catch (e) { results.push([no, name, "실패: " + e.message, Date.now() - t0]); console.log(`✗ ${no}. ${name}\n   ${e.message}${logs.length ? "\n   콘솔: " + logs.slice(0, 5).join(" / ") : ""}`); }
+  finally { PATCH = null; }
+}
+const rowOf = n => `[...document.querySelectorAll("#th-list .th-row")].find(r => !r.classList.contains("th-also") && r.querySelector(".th-t").textContent.trim() === ${JSON.stringify(n)})`;
+const wkOf = n => ev(`${rowOf(n)}.getAttribute("data-wk")`);
+async function toList() { if (await ev(`document.querySelector(".th-app").getAttribute("data-pane") === "room" && !!document.querySelector(".th-tolist") && !!document.querySelector(".th-tolist").getClientRects().length`)) { await click(".th-tolist"); await sleep(200); } }
+async function pick(n) {
+  await toList();
+  const ok1 = await ev(`(() => { const r = ${rowOf(n)}; if (!r) return false; r.scrollIntoView({ block: "center" }); r.click(); return true; })()`); ok(ok1, "줄 없음: " + n);
+  await waitFor(`document.querySelector("#th-room .th-tt") && document.querySelector("#th-room .th-tt").textContent.trim() === ${JSON.stringify(n)} && /^#work[/]talk[/]id[/]wk-[0-9a-f]{8}$/.test(location.hash)`, 6000, "고른 일 방: " + n);
+  await sleep(250);
+}
+/* 누름 — 끝(window 거품)에서 그때의 href · target · 앱이 막았는지만 적고 기본 동작은 막는다(실제로 Slack 을 열지 않음). window.open · 타이머 수도 센다 */
+const probe = sel => ev(`(() => {
+  const a = document.querySelector(${JSON.stringify(sel)}); if (!a) return null;
+  let rec = null, opened = 0, timers = 0; const wo = window.open, st = window.setTimeout;
+  window.open = function () { opened++; return null; }; window.setTimeout = function () { timers++; return st.apply(window, arguments); };
+  const end = e => { rec = { href: a.getAttribute("href"), target: a.getAttribute("target"), appPrevented: e.defaultPrevented }; e.preventDefault(); };
+  window.addEventListener("click", end, { once: true });
+  a.scrollIntoView({ block: "center" }); a.click();
+  window.open = wo; window.setTimeout = st;
+  return Object.assign(rec || {}, { opened, timers });
+})()`);
+const PJ = "다 프로젝트 따로", PG = "가 프로젝트 큰 방향", enc = encodeURIComponent;
+const LONG = "꾸민 아주 긴 이름의 글 채널 — 폰에서 줄이 넘치는지 보는 방 이름";
+async function seed() {
+  await device("desk", 1280); await hub();
+  const wk = await wkOf("따로 콘텐츠 대본 쓰기"), wkA = await wkOf("광고 세트 만들기");
+  return { wk, wkA, patch: { "marks/talkSlack": { team: "TFAKE00001", channel: "CFAKE00001", domain: "fake-co.slack.com", rooms: { script: "CFAKE00002" },
+    projects: { [PJ]: { channel: "CFAKE00010", rooms: { script: "CFAKE00011" }, spaces: { video: { label: "꾸민 영상 채널", channel: "CFAKE00012" }, blog: { label: LONG, channel: "CFAKE00013" }, shorts: { label: "꾸민 짧은 영상", channel: "CFAKE00014" } } },
+      [PG]: { channel: "CFAKE00020", spaces: { brand: { label: "꾸민 브랜드 방", channel: "CFAKE00021" } } } },
+    bindings: { [wk]: { channel: "CFAKE00011", ts: "1234567890.000001", project: PJ, title: "T-따로 콘텐츠 대본 쓰기" } },
+    routes: { [wkA]: { project: PG, title: "T-광고 세트 만들기", space: "brand", related: [{ project: PJ, space: "video" }, { project: PJ, space: "blog" }, { project: PJ, space: "shorts" }, { project: PJ, space: "" }] } } } } };
+}
+const POST = "https://fake-co.slack.com/archives/CFAKE00011/p1234567890000001", APP = ch => "slack://channel?team=TFAKE00001&id=" + ch, WEB = ch => "https://app.slack.com/client/TFAKE00001/" + ch;
+const slackA = `[...document.querySelectorAll("#th-room a.th-slack")].map(a => [a.getAttribute("href"), a.getAttribute("target"), a.getAttribute("data-level")])`;
+
+await test(1, "맥 · 웹 1280 — 예전 그대로(app.slack.com · 원글 주소 · 새 탭) · 아이폰 묶음 없음", async () => {
+  const S0 = await seed(); PATCH = S0.patch; await device("desk", 1280); await hub();
+  await pick("따로 콘텐츠 대본 쓰기");
+  ok(JSON.stringify(await ev(slackA)) === JSON.stringify([[POST, "_blank", "post"]]), "원글: " + JSON.stringify(await ev(slackA)));
+  await pick("광고 세트 만들기");
+  const a = await ev(slackA);
+  ok(JSON.stringify(a) === JSON.stringify([[WEB("CFAKE00021"), "_blank", "space"], [WEB("CFAKE00012"), "_blank", "related"], [WEB("CFAKE00013"), "_blank", "related"], [WEB("CFAKE00014"), "_blank", "related"], [WEB("CFAKE00010"), "_blank", "related"]]), "방 링크: " + JSON.stringify(a));
+  ok(!(await ev(`document.querySelector(".th-slk, [data-thsl], [href^='slack:']")`)), "맥 · 웹에 앱 링크가 생김");
+});
+
+await test(2, "아이폰 390 — 채널은 slack:// 직접 앵커(새 창 · window.open · 타이머 없음) · 웹 대체 · 원글은 그 주소 그대로 새 창 없이 · 앱 채널 · 주소 복사", async () => {
+  const S0 = await seed(); PATCH = S0.patch; await device("iphone", 390); await hub();
+  ok(await ev(`TSLACK.isIOS(navigator)`), "모의 아이폰 판별");
+  await pick("광고 세트 만들기");
+  const a = await ev(slackA);
+  ok(JSON.stringify(a) === JSON.stringify([[APP("CFAKE00021"), null, "space"], [APP("CFAKE00012"), null, "related"], [APP("CFAKE00013"), null, "related"], [APP("CFAKE00014"), null, "related"], [APP("CFAKE00010"), null, "related"]]), "앱 링크: " + JSON.stringify(a));
+  const webs = await ev(`[...document.querySelectorAll("#th-room .th-slk a[data-thsl=web]")].map(a => [a.getAttribute("href"), a.getAttribute("target"), a.textContent])`);
+  ok(JSON.stringify(webs) === JSON.stringify(["CFAKE00021", "CFAKE00012", "CFAKE00013", "CFAKE00014", "CFAKE00010"].map(c => [WEB(c), "_blank", "웹"])), "웹 대체: " + JSON.stringify(webs));
+  let r = await probe("#th-room .th-slk a.th-slack");
+  ok(r && r.href === APP("CFAKE00021") && r.target === null && !r.appPrevented && r.opened === 0 && r.timers === 0, "채널 누름: " + JSON.stringify(r));
+  r = await probe('#th-room .th-slk a.th-slack[data-level="related"]');
+  ok(r && r.href === APP("CFAKE00012") && r.target === null && !r.appPrevented && r.opened === 0, "관련 방 누름: " + JSON.stringify(r));
+  /* 원글 — 검증된 원글 주소 그대로 · 전역 새 탭 처리(home-tabs.js)가 붙인 target 을 뗌 */
+  await pick("따로 콘텐츠 대본 쓰기");
+  const g = await ev(`[...document.querySelectorAll("#th-room .th-slk")].map(s => [...s.querySelectorAll("a, button")].map(x => [x.tagName, x.getAttribute("href") || x.getAttribute("data-thsl-copy"), x.getAttribute("target"), x.textContent]))`);
+  ok(JSON.stringify(g) === JSON.stringify([[["A", POST, null, "💬 Slack 원글(이 일)"], ["A", APP("CFAKE00011"), null, "앱 채널"], ["BUTTON", POST, null, "주소 복사"]]]), "원글 묶음: " + JSON.stringify(g));
+  const tabsGlobal = await ev(`(() => { const a = document.createElement("a"); a.href = "https://example.invalid/x"; document.body.appendChild(a); let t = null; const end = e => { t = a.getAttribute("target"); e.preventDefault(); }; window.addEventListener("click", end, { once: true }); a.click(); a.remove(); return t; })()`);
+  ok(tabsGlobal === "_blank", "전역 새 탭 처리 확인(바깥 https 에 _blank): " + tabsGlobal);
+  r = await probe('#th-room .th-slk a[data-thsl="post"]');
+  ok(r && r.href === POST && r.target === null && !r.appPrevented && r.opened === 0 && r.timers === 0, "원글 누름은 새 창 없이: " + JSON.stringify(r));
+  r = await probe('#th-room .th-slk a[data-thsl="app"]');
+  ok(r && r.href === APP("CFAKE00011") && r.target === null && !r.appPrevented, "앱 채널 누름: " + JSON.stringify(r));
+  /* 주소 복사 — 원글 주소만 · 실패하면 길게 눌러 복사할 주소 */
+  await ev(`(Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => { window.__clip = t; return Promise.resolve(); } } }), 1)`);
+  await click('#th-room [data-thsl-copy]'); await sleep(150);
+  ok(await ev("window.__clip") === POST && /원글 주소를 복사했어요/.test(await ev(`document.querySelector("#th-room .th-slk-msg").textContent`)), "복사: " + await ev("window.__clip"));
+  await ev(`(Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => Promise.reject(new Error("막힘")) } }), 1)`);
+  await click('#th-room [data-thsl-copy]'); await sleep(150);
+  ok(await ev(`(document.querySelector("#th-room .th-slk-msg code") || {}).textContent`) === POST, "실패 시 주소 보임");
+  await ev(`(Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => new Promise(() => {}) } }), 1)`);
+  await click('#th-room [data-thsl-copy]');
+  ok(await ev(`document.querySelector("#th-room .th-slk-msg code").textContent`) === POST, "복사 응답이 없어도 원글 주소 표시");
+  /* 꾸민 주소로 바꿔 놓은 단추 — 확인 안 된 주소는 복사하지 않음 */
+  await ev(`document.querySelector('#th-room [data-thsl-copy]').setAttribute("data-thsl-copy", "https://fake-co.slack.com/archives/CFAKE00011/p1234567890000009")`);
+  await ev(`(Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => { window.__clip2 = t; return Promise.resolve(); } } }), 1)`);
+  await click('#th-room [data-thsl-copy]'); await sleep(150);
+  ok(!(await ev("window.__clip2")) && /복사하지 않았어요/.test(await ev(`document.querySelector("#th-room .th-slk-msg").textContent`)), "확인 안 된 주소 복사함");
+  ok(await ev(`Object.keys(window.__fakeDocs()).every(k => !/slack/i.test(k) || k === "marks/talkSlack")`), "Slack 쪽 문서가 생김");
+  await shot("ios-390-post");
+});
+
+await test(3, "아이폰 390 · 320 — 방 링크 다섯 묶음도 가로 넘침 없음 · 누를 곳 44 · 프로젝트 방 · 태스크 세부", async () => {
+  const S0 = await seed(); PATCH = S0.patch;
+  for (const w of [390, 320]) {
+    await device("iphone", w); await hub();
+    await pick("광고 세트 만들기");
+    ok(await ev(`document.querySelectorAll("#th-room .th-slk").length`) === 5, w + " 묶음 수");
+    ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), w + " 화면 넘침: " + await ev(`document.documentElement.scrollWidth`));
+    const out = await ev(`[...document.querySelectorAll("#th-room .th-slk, #th-room .th-slk > *")].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()).filter(r => r.left < -1 || r.right > innerWidth + 1).length`);
+    ok(out === 0, w + " 화면 밖 단추 " + out);
+    const rows = await ev(`[...document.querySelectorAll("#th-room .th-go")].filter(g => g.querySelector(".th-slk")).map(g => g.scrollWidth - g.clientWidth)`);
+    ok(rows.every(d => d <= 1), w + " 줄 안 옆 밀림: " + rows);
+    const small = await ev(`[...document.querySelectorAll("#th-room .th-slk > a, #th-room .th-slk > button")].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()).filter(r => r.height < 43.5 || r.width < 43.5).length`);
+    ok(small === 0, w + " 작은 누를 곳 " + small);
+    ok(await ev(`[...document.querySelectorAll('#th-room .th-slk[data-kind="channel"]')].every(g => {
+      const a = g.querySelector('a.th-slack').getBoundingClientRect(), b = g.querySelector('a[data-thsl="web"]').getBoundingClientRect();
+      return a.right <= b.left && a.top < b.bottom && b.top < a.bottom;
+    })`), w + " 채널과 웹 단추를 한 줄로");
+    await shot("ios-" + w + "-rooms");
+    /* 프로젝트 방 — 입구 큰 단추도 앱 링크(primary 유지) */
+    await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PJ))}`); await waitFor(`document.querySelector('#th-room.th-phome[data-proj="${PJ}"]:not([data-kind])')`, 5000, "프로젝트 방"); await sleep(250);
+    if (await ev(`document.querySelector(".th-app").getAttribute("data-pane") === "list"`)) { await click(".th-toroom"); await sleep(200); }
+    ok(await ev(`document.querySelector("#th-room .th-pc a.th-slack.primary").getAttribute("href")`) === APP("CFAKE00010"), w + " 프로젝트 방 입구");
+    ok(await ev(`[...document.querySelectorAll('#th-room .th-sp1 a.th-slack')].map(a => a.getAttribute("href")).join(" ")`) === [APP("CFAKE00012"), APP("CFAKE00013"), APP("CFAKE00014")].join(" "), w + " 소속 방 링크");
+    ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), w + " 프로젝트 방 넘침");
+    const small2 = await ev(`[...document.querySelectorAll("#th-room .th-slk > a, #th-room .th-slk > button")].filter(b => b.getClientRects().length).map(b => b.getBoundingClientRect()).filter(r => r.height < 43.5 || r.width < 43.5).length`);
+    ok(small2 === 0, w + " 프로젝트 방 작은 누를 곳 " + small2);
+    await shot("ios-" + w + "-proj");
+  }
+  /* 다른 길 — 태스크 세부 대화 칸(.tt-sl)도 같은 원글 묶음 */
+  await ev(`location.hash = "#work/tasks"`);
+  await waitFor(`[...document.querySelectorAll('.tk.tk-c')].some(t => /따로 콘텐츠 대본 쓰기/.test(t.textContent))`, 6000, "태스크 목록");
+  await ev(`(() => { const t = [...document.querySelectorAll('.tk.tk-c')].find(t => /따로 콘텐츠 대본 쓰기/.test(t.textContent)); if (!t.classList.contains("open")) t.querySelector(".tk-h").click(); return 1; })()`);
+  await waitFor(`document.querySelector('.tk.tk-c.open .tt-sl .th-slk a.th-slack')`, 6000, "태스크 세부 Slack");
+  ok(await ev(`document.querySelector('.tk.tk-c.open .tt-sl a.th-slack').getAttribute("href")`) === POST && await ev(`document.querySelector('.tk.tk-c.open .tt-sl a[data-thsl=app]').getAttribute("href")`) === APP("CFAKE00011"), "세부 원글 · 앱 채널");
+  ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), "세부 넘침");
+});
+
+await test(4, "아이패드 데스크톱 모드(맥 사용자 표시 + 터치) — 아이폰과 같은 앱 링크", async () => {
+  const S0 = await seed(); PATCH = S0.patch; await device("ipad", 1024); await hub();
+  ok(await ev(`TSLACK.isIOS(navigator)`), "터치 맥 판별");
+  await pick("광고 세트 만들기");
+  const r = await probe("#th-room .th-slk a.th-slack");
+  ok(r && r.href === APP("CFAKE00021") && r.target === null && r.opened === 0, "아이패드 누름: " + JSON.stringify(r));
+});
+
+await test(5, "홈 화면 설치형 모의 환경 — 채널은 앱으로, 원글은 글 주소로", async () => {
+  const S0 = await seed(); PATCH = S0.patch;
+  const { identifier } = await P.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: 'Object.defineProperty(navigator, "standalone", { configurable: true, value: true });'
+  });
+  try {
+    await device("iphone", 390); await hub();
+    ok(await ev("navigator.standalone === true"), "홈 화면 모의 조건");
+    await pick("광고 세트 만들기");
+    const app = await probe('#th-room .th-slk a.th-slack');
+    ok(app && app.href === APP("CFAKE00021") && !app.target && !app.appPrevented && !app.opened, "앱 채널 직접 열기");
+    const web = await probe('#th-room .th-slk a[data-thsl="web"]');
+    ok(web && web.href === WEB("CFAKE00021") && !web.appPrevented, "웹 대체 경로");
+    await pick("따로 콘텐츠 대본 쓰기");
+    const post = await probe('#th-room .th-slk a[data-thsl="post"]');
+    ok(post && post.href === POST && !post.target && !post.appPrevented && !post.opened, "원글 직접 열기");
+  } finally {
+    await P.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  }
+});
+
+await device("desk", 1280);
+P.close(); chrome.close(); server.close();
+const bad = results.filter(r => !r[2].startsWith("통과")); console.log(`\n${results.length - bad.length}/${results.length} 통과`); process.exit(bad.length ? 1 : 0);

@@ -175,9 +175,54 @@ t("소속 방 — 프로젝트 · 제목이 다르면 소속 방 안 염 · 없�
   d = SDOC(); d.projects[PD].spaces.brand.channel = "CFAKE00031"; c2 = S.parse(d, KINDS);
   assert.equal(S.projState(c2, PC), "blocked"); assert.equal(S.projState(c2, PD), "blocked"); assert.deepEqual(Object.keys(c2.routes), [], "한 채널이 두 프로젝트 칸에 — 둘 다 막힘 · 지정도 버림");
 });
+/* ---------- 📱 아이폰 · 아이패드 — Slack 공식 앱 링크(slack://channel?team=&id=) (2026-12-29) ---------- */
+t("아이폰 판별 — iPhone · iPad · iPod · 터치 맥(아이패드 데스크톱 모드)만 · 맥 · 안드로이드 · 빈 값은 아님", () => {
+  assert.equal(S.isIOS({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148", maxTouchPoints: 5 }), true);
+  assert.equal(S.isIOS({ userAgent: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)", maxTouchPoints: 5 }), true);
+  assert.equal(S.isIOS({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15", maxTouchPoints: 5 }), true, "아이패드 데스크톱 모드");
+  assert.equal(S.isIOS({ userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15", maxTouchPoints: 0 }), false, "맥");
+  assert.equal(S.isIOS({ userAgent: "Mozilla/5.0 (Linux; Android 15) Mobile", maxTouchPoints: 5 }), false);
+  for (const v of [null, undefined, {}, { userAgent: 7 }]) assert.equal(S.isIOS(v), false);
+});
+t("앱 링크 — 웹 주소를 그대로 대조해 등록된 팀 · 채널만 slack://channel 로 · 원글은 웹 주소 그대로 두고 앱은 그 채널", () => {
+  const c = S.parse(SDOC(), KINDS), app = ch => "slack://channel?team=TFAKE00001&id=" + ch;
+  for (const ch of ["CFAKE00001", "CFAKE00002", "CFAKE00010", "CFAKE00011", "CFAKE00031", "CFAKE00041"])
+    assert.deepEqual(S.native(c, "https://app.slack.com/client/TFAKE00001/" + ch), { kind: "channel", app: app(ch), web: "https://app.slack.com/client/TFAKE00001/" + ch, ch }, ch);
+  const post = S.resolve(c, { wk: WA, project: PA, title: TA, kind: "subtitle" });
+  assert.equal(post.level, "post");
+  assert.deepEqual(S.native(c, post.href), { kind: "post", app: app("CFAKE00011"), web: "https://fake-co.slack.com/archives/CFAKE00011/p1234567890000001", ch: "CFAKE00011" });
+  /* resolve · place · spaces 가 내는 모든 웹 주소는 앱 링크로 바뀐다 */
+  const outs = [S.resolve(c, { wk: WR, project: PD, title: TR, kind: "ads" }), S.place(c, PA, "subtitle"), S.place(c, "", "voice"), S.place(c, "", "")].concat(S.spaces(c, PC));
+  outs.concat(outs[0].related).forEach(x => assert.ok(S.native(c, x.href), x.href));
+});
+t("앱 링크 — 등록 안 된 채널 · 다른 팀 · 다른 집 · 꾸민 원글 · 덧붙인 꼴은 바꾸지 않음(null)", () => {
+  const c = S.parse(SDOC(), KINDS);
+  for (const h of [
+    "https://app.slack.com/client/TFAKE00001/CFAKE00099",          /* 등록 안 된 채널 */
+    "https://app.slack.com/client/TFAKE00002/CFAKE00001",          /* 다른 팀 */
+    "https://app.slack.com/client/TFAKE00001/CFAKE00001/",
+    "https://app.slack.com/client/TFAKE00001/CFAKE00001?x=1",
+    "https://app.slack.com/client/TFAKE00001/CFAKE00001#x",
+    "http://app.slack.com/client/TFAKE00001/CFAKE00001",
+    "https://evil.io/client/TFAKE00001/CFAKE00001",
+    "https://app.slack.com.evil.io/client/TFAKE00001/CFAKE00001",
+    "https://other-co.slack.com/archives/CFAKE00011/p1234567890000001",   /* 다른 회사 주소 */
+    "https://fake-co.slack.com/archives/CFAKE00011/p1234567890000009",    /* 등록 안 된 원글 */
+    "https://fake-co.slack.com/archives/CFAKE00099/p1234567890000001",
+    "https://fake-co.slack.com/archives/CFAKE00011/p1234567890000001?thread_ts=1",
+    "slack://channel?team=TFAKE00001&id=CFAKE00001", "javascript:alert(1)", "", null, 7])
+    assert.equal(S.native(c, h), null, String(h));
+  assert.equal(S.native(null, "https://app.slack.com/client/TFAKE00001/CFAKE00001"), null);
+  const d = PDOC(); delete d.domain; const c2 = S.parse(d, KINDS);
+  assert.equal(S.native(c2, "https://fake-co.slack.com/archives/CFAKE00011/p1234567890000001"), null, "회사 주소 없는 설정은 원글 주소를 받지 않음");
+  assert.equal(S.native(c2, S.resolve(c2, { wk: WA, project: PA, title: TA, kind: "subtitle" }).href).kind, "channel", "회사 주소 없으면 원글 채널 링크");
+  assert.equal(S.appUrl(c, "CFAKE00099"), ""); assert.equal(S.appUrl(c, "CFAKE00001&id=CFAKE00002"), ""); assert.equal(S.appUrl(Object.assign({}, c, { team: "T1" }), "CFAKE00001"), "");
+  const blocked = SDOC(); blocked.projects[PD].spaces.brand.channel = "CFAKE00031"; const c3 = S.parse(blocked, KINDS);
+  assert.equal(S.native(c3, "https://app.slack.com/client/TFAKE00001/CFAKE00041"), null, "막힌 프로젝트 채널은 등록으로 안 침");
+});
 t("코드에 실제 번호 · 회사 주소 없음(꾸민 값만)", () => {
   const fs = require("node:fs"), path = require("node:path");
-  for (const f of ["src/talk-slack.js", "src/home-talkhub.js", "tests/home/talkhub.mjs", "tests/home/talkslack.cjs"]) {
+  for (const f of ["src/talk-slack.js", "src/home-talkhub.js", "tests/home/talkhub.mjs", "tests/home/talkslack-ios.mjs", "tests/home/talkslack.cjs"]) {
     const s = fs.readFileSync(path.join(__dirname, "../..", f), "utf8");
     const ids = (s.match(/\b[TCG][A-Z0-9]{8,12}\b/g) || []).filter(x => !/FAKE/.test(x) && !/^(T|C|G)[A-Z]+$/.test(x));
     assert.deepEqual(ids, [], f + " 에 실제 같은 번호: " + ids);
