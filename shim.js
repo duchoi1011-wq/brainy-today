@@ -74,6 +74,7 @@
     return { docs: list.map(function (p) { return docSnap(p, fromCache); }), metadata: { fromCache: !!fromCache } };
   }
   function fire(s, fromCache) {
+    if (s.srv && s.srv()) fromCache = false;   /* 따라 보는 문서(follow) — 서버에서 먼저 읽었으니 앱 자료가 사본이어도 이 문서는 최신이다 (2026-12-29) */
     try { s.cb(s.kind === "doc" ? docSnap(s.path, fromCache) : collSnap(s, fromCache)); } catch (e) { console.error(e); }
   }
   function notify(path) {
@@ -228,7 +229,7 @@
     readAt(path).then(function (r) {
       if (!on || ep !== acct) return;
       if (!(pending[path] > 0)) { if (r.data == null) delete docs[path]; else docs[path] = r.data; }
-      un = listen({ kind: "doc", path: path, cb: cb });
+      un = listen({ kind: "doc", path: path, cb: cb, srv: function () { return ep === acct; } });
       if (!state.live && !state.cached) fire({ kind: "doc", path: path, cb: cb }, false);   /* 앱 자료가 아직 안 왔어도 이 문서는 서버에서 읽었다 */
       var first = true;
       chan = sb.channel("doc-" + rid()).on("postgres_changes", { event: "*", schema: "public", table: "docs", filter: "id=eq." + idOf(path) }, function (p) {
@@ -790,6 +791,7 @@
     boot(id);
   }
   function showCached(d) {
+    Object.keys(follows).forEach(function (p) { if (docs[p] !== undefined) d[p] = docs[p]; });   /* 이미 서버에서 읽은 따라 보기 문서를 사본으로 바꾸며 잃지 않게 */
     docs = d; state.cached = true; notifyAll(true); hideGate(); bsShow(true);
     if (conn.slow) paintSlow(); else bsPaint();
   }

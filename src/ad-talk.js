@@ -34,6 +34,30 @@
     location.hash = "#book/" + t.id;   // 과를 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
     setTimeout(function () { WT.fill(t.id, text, { send: true }); WT.mount(); }, 60);
   }
+  /* ▶ 진행 단추 — 누르면 바로 시작한다. 이미 하는 중이거나 내 답을 기다리는 과는 또 보내지 않고 그 자리를 연다 (2026-12-29) */
+  function adRunNow(t) {
+    if (!adTalkLive) { adOpenTalk(t.id); adWaitLive(t.id); adToast("다른 기기에서 진행한 것이 있는지 확인하는 중이에요 — 확인되면 바로 시작해요."); return; }
+    var s = adSt(t);
+    if (adLive(t.id) || s.k === "run") { adOpenTalk(t.id); adToast("이미 진행하고 있어요 — 지금 단계를 열었어요."); return; }
+    if (s.k === "mine") { adOpenTalk(t.id); adToast("먼저 답할 것이 있어요 — 답하면 바로 이어서 진행해요."); return; }
+    adGo(t.id, sayRun(t));
+  }
+  /* 광고 한눈에 「▶ 바로 진행」으로 온 과 — 같은 창에만 남는 표시(ad.go)를 한 번 쓰고 지운다. 주소만으로는 시작하지 않는다(다른 사이트 링크로 일이 돌지 않게).
+     계획과 대화를 서버에서 다 받은 뒤에 시작한다 — 지난 화면 사본(fromCache)만 보고 보내면 다른 기기 대화를 덮고 도는 과를 또 시작한다 */
+  var adTalkLive = false;
+  var AD_GO = (function () {
+    try { var g = JSON.parse(sessionStorage.getItem("ad.go") || "null"); sessionStorage.removeItem("ad.go"); return g && Date.now() - g.at < 120000 ? g : null; } catch (e) { return null; }
+  })();
+  function adWaitLive(id) {
+    var g = AD_GO = { id: id, at: Date.now() };
+    setTimeout(function () { if (AD_GO === g) { AD_GO = null; adToast("아직 연결되지 않아 시작하지 못했어요 — 인터넷을 보고 ▶ 진행을 다시 눌러 주세요."); } }, 20000);
+  }
+  if (AD_GO) adWaitLive(AD_GO.id);
+  function adFromAds() {
+    if (!AD_GO || !PLAN || !adTalkLive) return;
+    var t = taskBy(AD_GO.id), here = view() === "book" && ui.lesson === AD_GO.id; AD_GO = null;
+    if (t && here) adRunNow(t);   // 그 사이 다른 과로 옮겼으면 시작하지 않는다
+  }
   /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 · 홈 프로젝트 방에서 같은 과 대화(ad.talk/<과>)로 보내도 같은 글 (2026-12-27) */
   function adRules(t) {
     var H = window.BRAINY_HOOK || {};

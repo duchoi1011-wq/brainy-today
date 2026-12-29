@@ -19,13 +19,13 @@
     ctx: function () {
       var a = A(); if (!a || !a.data()) return "[지금 앱 상태 — 광고 한눈에] 데이터를 아직 못 받았어요.";
       var D = a.data(), B = a.selBrands(), R = a.rules(), T = a.checksOf(B), Q = a.requests();
-      var L = ["[지금 앱 상태 — 광고 한눈에]", "- 보고 있는 화면: " + a.view() + " (now 점검 · metrics 지표 · control 조율 · log 기록)",
+      var L = ["[지금 앱 상태 — 광고 한눈에]", "- 보고 있는 화면: " + a.view() + " (ads 광고와 로그인 아이디 · now 점검 · metrics 지표 · control 조율 · log 기록)",
         "- 고른 브랜드: " + B.map(function (b) { return b.name; }).join(", ") + " · 판정 기준 조정 " + R.adjust + " / 정지 " + R.stop + "클릭",
         "- 네이버 숫자 받은 때: " + (D.naver && D.naver.at || "못 받음") + " · 스토어: " + (D.store && D.store.ok ? "연결 " + D.store.period : "연결 안 됨 (" + (D.store && D.store.error || "") + ")")];
       B.forEach(function (b) {
         var t = a.totalsOf([b]);
         L.push("## " + b.name + " (" + (b.product || "") + ")" + (b.breakeven ? " · 손익분기 구매당 광고비 " + b.breakeven + "원" : "") + (a.maxCpc(b) ? " · 허용 CPC " + a.maxCpc(b) + "원 (전환율 " + b.cvr + "% 가정)" : ""));
-        ["naver", "meta", "google"].forEach(function (ch) { var s = a.chState(b, ch); L.push("- " + ch + ": " + s.t + (((b.channels || {})[ch] || {}).plan ? " — " + b.channels[ch].plan : "")); });
+        ["naver", "meta", "google"].forEach(function (ch) { var s = a.chState(b, ch); var cf = (b.channels || {})[ch] || {}, lg = (D.hub.logins || {})[cf.login]; L.push("- " + ch + ": " + s.t + (cf.plan ? " — " + cf.plan : "") + (lg ? " · 로그인 아이디 " + lg.id + " (" + lg.site + ")" : "")); });
         a.campsOf(b).forEach(function (c) { L.push("  · 캠페인 " + c.name + " [" + c.id + "] " + (c.on ? "켜짐" : "꺼짐") + (c.budget ? " · 일예산 " + c.budget : "") + " · 7일 노출 " + c.s7.imp + " 클릭 " + c.s7.clk + " 광고비 " + c.s7.cost + "원" + (c.all ? " · 누적(" + (c.from || c.start) + "~) 클릭 " + c.all.clk + " 광고비 " + c.all.cost + "원" : "")); });
         if (t.camps) L.push("  · 합계 7일 광고비 " + t.s7.cost + "원 · 클릭 " + t.s7.clk + " · 누적 " + t.all.cost + "원");
       });
@@ -37,8 +37,8 @@
       return L.join("\n");
     },
     tools: [
-      { name: "ads_open", description: "광고 한눈에 앱에서 브랜드·탭을 연다. brand 는 브랜드 이름 일부 또는 「전체」, view 는 now(점검)·metrics(지표)·control(조율)·log(기록).",
-        inputSchema: { type: "object", properties: { brand: { type: "string" }, view: { type: "string", enum: ["now", "metrics", "control", "log"] } } },
+      { name: "ads_open", description: "광고 한눈에 앱에서 브랜드·탭을 연다. brand 는 브랜드 이름 일부 또는 「전체」, view 는 ads(광고 · 로그인 아이디)·now(점검)·metrics(지표)·control(조율)·log(기록).",
+        inputSchema: { type: "object", properties: { brand: { type: "string" }, view: { type: "string", enum: ["ads", "now", "metrics", "control", "log"] } } },
         execute: function (i) {
           var a = A(); if (!a || !a.data()) throw new Error("앱을 아직 못 읽었어요");
           if (i.brand) {

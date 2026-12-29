@@ -1,4 +1,4 @@
-/* ── 「점검」 탭 (build.py 가 ads.html 에 끼움) — 위에서부터 막힘 띠 → 점검표 → 지난 7일 숫자 → 브랜드 표 (UI·UX 설계 §5) ──
+/* ── 「점검」 탭 (build.py 가 ads.html 에 끼움) — 위에서부터 막힘 띠 → 점검표 → 지난 7일 숫자 (UI·UX 설계 §5 · 브랜드마다 매체 상태는 「광고」 탭 ads-my.js) ──
    줄은 ads-calc.js checksOf() 가 숫자에서 뽑는다: 빨강 문제 · 노랑 주의 · 회색 숫자 없음 · 초록 좋음 · 파랑 참고.
    광고를 멈추게 한 문제(isBlock)는 점검표에서 빼고 맨 위 띠 한 장으로(긴 이유 · 안내는 띠 안 접기). 점검표는 3줄만 보이고 나머지는 접는다.
    점검표 카드에는 제목을 따로 두지 않는다 — 고른 거르기 칩(「손볼 것 4」)이 제목 노릇(같은 말 두 번 · 2026-12-19).
@@ -44,17 +44,6 @@ function weekNums(list, blocked){
   return `<section>${head}<div class="kpis">${cells.map(([k, v, label, sub]) => `<button type="button" class="k ${k}" data-go="metrics" aria-label="${esc(label)} ${esc(v)} — 지표 탭 열기"><span>${esc(label)}</span><b>${esc(v)}</b><i>${esc(sub)}</i></button>`).join("")}</div></section>`;
 }
 
-/* 브랜드 표 — 전체 화면 맨 아래. 상태 알약은 브랜드 칸 안(폰 390에서 표가 넘치지 않게). 누르면 그 브랜드만 */
-function brandTable(list, B){
-  const cell = (b, ch) => B.some(x => x.b.id === b.id && x.ch === ch) ? `<span class="pill bad">⛔ 멈춤</span>` : stPill(chState(b, ch));
-  const st = b => { const C = checksOf([b]), bad = C.filter(x => x.lv === "bad").length, warn = C.filter(x => x.lv === "warn").length;
-    return bad ? `<span class="pill bad">⛔ 문제 ${bad}</span>` : warn ? `<span class="pill warn">! 주의 ${warn}</span>` : chOrder().some(ch => chState(b, ch).k === "run") ? `<span class="pill ok">✓ 문제 없음</span>` : `<span class="pill none">광고 없음</span>`; };
-  return `<section class="card"><div class="part"><h2>브랜드</h2><small class="txt">${list.length}곳 · 이름을 누르면 그 브랜드만</small></div>
-    <div class="tbl"><table class="btbl"><thead><tr><th>브랜드</th>${chOrder().map(ch => `<th>${esc(chName(ch))}</th>`).join("")}</tr></thead><tbody>
-    ${list.map(b => `<tr><td><button type="button" class="linkbtn" data-brand="${esc(b.id)}" aria-label="${esc(b.name)}만 보기">${esc(b.short || b.name)}</button>${b.product ? `<small>${esc(b.product)}</small>` : ""}${st(b)}</td>${chOrder().map(ch => `<td>${cell(b, ch)}</td>`).join("")}</tr>`).join("")}
-    </tbody></table></div></section>`;
-}
-
 function renderNow(){
   const list = selBrands(), all = checksOf(list), many = list.length > 1;
   const B = all.filter(isBlock), T = all.filter(x => !isBlock(x));
@@ -73,7 +62,6 @@ function renderNow(){
     h += `<section class="card" aria-label="${esc(cfName)} ${L.length}줄">${L.length ? L.slice(0, CK_SHOW).map(x => checkRow(x, many)).join("") + (rest.length ? `<details class="fold ckmore"${S.ckOpen ? " open" : ""}><summary><span>나머지 ${rest.length}줄</span></summary>${rest.map(x => checkRow(x, many)).join("")}</details>` : "") : `<p class="empty">${S.cf === "need" ? (B.length ? "띠 말고는 손볼 지표가 없어요." : "손볼 지표가 없어요.") : "이 거르기에 맞는 줄이 없어요."}</p>`}</section>`;
   }
   h += weekNums(list, B.length > 0);
-  if (many) h += brandTable(list, B);
   h += `<p class="small muted" style="text-align:center;padding:0 8px">메타·구글은 주간 리뷰 숫자예요. 기준은 광고 실습 교과서의 「외울 것」과 볼트 광고 문서에서 왔어요.</p>`;
   return h;
 }

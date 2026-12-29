@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "bbae96ab54"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=bbae96ab54"></script>
+<script>window.BRAINY_VERSION = "c20c25cf5f"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=c20c25cf5f"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -4552,7 +4552,7 @@ window.ER = (() => {
        대화 문서에는 「사진 n장」(imgs)만 — 사진 자체는 남기지 않는다. 보내기에 실패하면 고른 사진과 쓴 말을 칸에 되돌려 ↑ 한 번으로 다시 보낸다.
      · WT.state(대화 문서, wait) — 칸 하나의 상태 {k: none · run · mine(내 결정 기다림) · done · stop, me 내 말, ai 답, dec 정할 것, rv 검토할 것, ap 승인} · 앱 첫 화면이 모든 칸을 이것으로 읽는다. */
 window.WT = (() => {
-  let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null, tgen = 0;   // tgen: 대화 번호(🎙 받아쓰기 열쇠)
+  let coll = "", db = null, sample = null, toast = m => {}, T = null, pending = null, goLater = null, tgen = 0;   // tgen: 대화 번호(🎙 받아쓰기 열쇠)
   const CFG = {}, DRAFT = {}, MAX = 60;
   /* 📷 고른 사진 — 칸 id → [{k, f 파일, u 미리보기 주소, st load · ok · bad}] · 보낸 사진 SENT[칸 id|보낸 때] = {P, q 쓴 말}: 실패 때 되돌리기 · 이 화면의 보낸 말 미리보기 (저장 안 함) */
   const PICS = {}, SENT = {}, PIC_MAX = 5; let pk = 0;
@@ -4622,7 +4622,7 @@ window.WT = (() => {
   }
 
   function setup(o){ prepareReport = o.prepareReport; coll = o.coll; if (o.toast) toast = o.toast; }
-  function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); else if (T) attach(T); }
+  function connect(d, s){ db = d; sample = s; if (T && !T.unsub) open(T.id); else if (T) attach(T); sendLater(); }
   /* 칸 id → 대화 문서 주소. 보통은 <coll>/<id>. id 에 「/」가 있으면 그 자체가 주소 — 한 화면에서 다른 앱의 대화 문서를 같이 연다
      (2026-12-27 홈 업무 카드 안 대화: pw.talk/<key> · ad.talk/<과> — 작업실 · 광고 실습과 같은 대화) */
   const docPath = id => String(id).indexOf("/") >= 0 ? String(id) : coll + "/" + id;
@@ -4729,14 +4729,14 @@ window.WT = (() => {
     const fresh = s => {
       const t = T; if (!t || t.id !== id) return;
       const v = s.exists ? (s.data() || {}) : {};
-      t.loaded = true;
+      t.loaded = true; if (!(s.metadata && s.metadata.fromCache)) t.live = true;   // live — 서버에서 받은 값(지난 화면 사본이 아님). 보내기는 이때부터: 낡은 사본 위에 이어 저장하면 다른 기기의 대화가 지워진다 (2026-12-29)
       if (!t.busy && (v.at || "") !== t.saved) { t.turns = Array.isArray(v.turns) ? v.turns : []; t.past = Array.isArray(v.past) ? v.past : []; t.saved = v.at || ""; }   // 내가 쓴 것(같은 at)은 다시 받지 않는다 · 답하는 중엔 이 화면 것이 앞선다
       const first = !t.shown; t.shown = 1;
-      paint(first || "auto"); attach(t);   // 처음 열 때만 맨 아래로 — 뒤로는 위를 읽는 중이면 끌어내리지 않는다 (2026-12-05 동욱 「글을 쓰는칸이 스크롤을 끝까지해야 보여줘서 불편해」)
+      paint(first || "auto"); attach(t); sendLater();   // 처음 열 때만 맨 아래로 — 뒤로는 위를 읽는 중이면 끌어내리지 않는다 (2026-12-05 동욱 「글을 쓰는칸이 스크롤을 끝까지해야 보여줘서 불편해」)
     };
     /* 이 앱 묶음 밖 문서(홈 카드의 pw.talk · ad.talk)는 db.watch 가 서버에서 먼저 읽은 뒤에야 알린다. 못 읽으면 「불러오는 중」 그대로 — 빈 대화로 보고 덮어 저장하지 않게 */
     const bad = () => { if (T && T.id === id) { T.failed = 1; paint(); } };
-    T.unsub = db.watch ? db.watch(docPath(id), fresh, bad) : db.doc(docPath(id)).onSnapshot(fresh, () => { if (T && T.id === id) { T.loaded = true; paint(); } });
+    T.unsub = db.watch ? db.watch(docPath(id), fresh, bad) : db.doc(docPath(id)).onSnapshot(fresh, () => { if (T && T.id === id) { T.loaded = true; T.failed = 1; paint(); } });
   }
   function save(t){
     t = t || T; if (!t || !db) return;
@@ -4769,8 +4769,19 @@ window.WT = (() => {
     ta.value = f.text; ta.dispatchEvent(new Event("input"));
     paint();
     e.scrollIntoView({ block: "start", behavior: "smooth" });   // 위 상태 줄부터 — 고정 머리가 있는 앱은 #wt 의 scroll-margin-top 으로 그 밑에 (2026-12-05 검증 중간)
+    if (f.send && T && ((db && !T.live && !T.failed) || !sample)) { const g = goLater = { id: T.id, text: f.text, pics: f.pics }; setTimeout(() => { if (goLater === g) { goLater = null; toast("아직 연결되지 않아 보내지 못했어요 — 쓴 말은 칸에 있어요. 로그인을 보고 ↑ 로 보내 주세요."); } }, 15000); return; }   // 대화나 연결을 아직 읽는 중 — 다 읽으면 저절로 보낸다(전엔 한 번 더 눌러야 했다 · 2026-12-29)
     if (f.send) { send(f.text, f.pics); return; }
     try { ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); } catch (x) {}
+  }
+  /* 읽기를 기다리던 말 — 그 사이 다른 칸으로 옮겼거나 글을 고쳤으면 보내지 않는다 */
+  function sendLater(){
+    const g = goLater; if (!g || !T) return;
+    if (T.id !== g.id) { goLater = null; return; }
+    if ((db && !T.live) || !sample) return;
+    goLater = null;
+    if (el().querySelector("#wt-in").value !== g.text) return;
+    if (T.busy) { toast("앞 말에 아직 답하는 중이에요. 답이 끝나면 다시 눌러 주세요."); return; }
+    send(g.text, g.pics);
   }
   function newTalk(){
     const t = T; if (!t || t.busy || !t.turns.length) return;
@@ -4843,7 +4854,7 @@ window.WT = (() => {
     const P = withPics && t ? (PICS[t.id] || []) : [];
     if (!t || (!q && !P.length) || t.busy) return;
     if (!sample) { toast("지금은 보낼 수 없어요 — 로그인했는지 봐 주세요."); return; }
-    if (db && !t.loaded) { toast(t.failed ? "대화를 못 불러와서 보내지 않았어요 — 인터넷을 보고 다시 열어 주세요. 쓴 말은 칸에 그대로 있어요." : "대화를 불러오는 중이에요 — 잠깐 뒤 다시 보내 주세요."); return; }   // 못 읽은 대화 위에 저장해 앞말을 덮지 않게 (앱 규칙 「만들 때」 19)
+    if (db && !t.live) { toast(t.failed ? "대화를 못 불러와서 보내지 않았어요 — 인터넷을 보고 다시 열어 주세요. 쓴 말은 칸에 그대로 있어요." : "대화를 불러오는 중이에요 — 잠깐 뒤 다시 보내 주세요."); return; }   // 못 읽은 대화 위에 저장해 앞말을 덮지 않게 (앱 규칙 「만들 때」 19)
     /* 대화창 명령 — /compact 대화 줄이기 · /new · /clear 새 대화는 여기서. /스킬이름 · /help 는 그대로 맥에 보내 맥(slash_cmd.py)이 스킬을 부른다 (앱 규칙 「만들 때」 23 · 2026-12-09 동욱 「이모든 것들이 다른앱에도 적용되고」) */
     if (P.some(p => p.st !== "ok")) { toast(P.some(p => p.st === "bad") ? "열 수 없는 사진이 있어요 — ✕로 빼거나 「다시」를 눌러 주세요. 아직 보내지 않았어요." : "사진을 여는 중이에요 — 잠깐 뒤 다시 보내 주세요."); return; }
     const sl = /^\/(compact|compat|clear|new|reset)(?:\s+([\s\S]*))?$/i.exec(q);
@@ -4906,7 +4917,7 @@ window.WT = (() => {
   }
   /* 화면을 열었을 때 마지막 답이 아직 「기다림」이고 요청 번호가 있으면 그 진행에 다시 붙는다 */
   function attach(t){
-    if (!t || t.busy || t.tried || !t.loaded || !sample || !sample.watch || !CFG[t.id]) return;
+    if (!t || t.busy || t.tried || (db && !t.live) || !sample || !sample.watch || !CFG[t.id]) return;
     const ai = t.turns[t.turns.length - 1];
     if (!ai || ai.role !== "assistant" || !ai.wait || !ai.rid || Date.now() - (+WM.toDate(ai.at) || 0) > RUN_MAX) return;
     t.tried = 1; begin(t, ai); if (ai.steps) t.prog = { status: "쓰는 중", steps: ai.steps, nsteps: ai.nsteps };
@@ -7979,6 +7990,30 @@ var TB = (function () {
     location.hash = "#book/" + t.id;   // 과를 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
     setTimeout(function () { WT.fill(t.id, text, { send: true }); WT.mount(); }, 60);
   }
+  /* ▶ 진행 단추 — 누르면 바로 시작한다. 이미 하는 중이거나 내 답을 기다리는 과는 또 보내지 않고 그 자리를 연다 (2026-12-29) */
+  function adRunNow(t) {
+    if (!adTalkLive) { adOpenTalk(t.id); adWaitLive(t.id); adToast("다른 기기에서 진행한 것이 있는지 확인하는 중이에요 — 확인되면 바로 시작해요."); return; }
+    var s = adSt(t);
+    if (adLive(t.id) || s.k === "run") { adOpenTalk(t.id); adToast("이미 진행하고 있어요 — 지금 단계를 열었어요."); return; }
+    if (s.k === "mine") { adOpenTalk(t.id); adToast("먼저 답할 것이 있어요 — 답하면 바로 이어서 진행해요."); return; }
+    adGo(t.id, sayRun(t));
+  }
+  /* 광고 한눈에 「▶ 바로 진행」으로 온 과 — 같은 창에만 남는 표시(ad.go)를 한 번 쓰고 지운다. 주소만으로는 시작하지 않는다(다른 사이트 링크로 일이 돌지 않게).
+     계획과 대화를 서버에서 다 받은 뒤에 시작한다 — 지난 화면 사본(fromCache)만 보고 보내면 다른 기기 대화를 덮고 도는 과를 또 시작한다 */
+  var adTalkLive = false;
+  var AD_GO = (function () {
+    try { var g = JSON.parse(sessionStorage.getItem("ad.go") || "null"); sessionStorage.removeItem("ad.go"); return g && Date.now() - g.at < 120000 ? g : null; } catch (e) { return null; }
+  })();
+  function adWaitLive(id) {
+    var g = AD_GO = { id: id, at: Date.now() };
+    setTimeout(function () { if (AD_GO === g) { AD_GO = null; adToast("아직 연결되지 않아 시작하지 못했어요 — 인터넷을 보고 ▶ 진행을 다시 눌러 주세요."); } }, 20000);
+  }
+  if (AD_GO) adWaitLive(AD_GO.id);
+  function adFromAds() {
+    if (!AD_GO || !PLAN || !adTalkLive) return;
+    var t = taskBy(AD_GO.id), here = view() === "book" && ui.lesson === AD_GO.id; AD_GO = null;
+    if (t && here) adRunNow(t);   // 그 사이 다른 과로 옮겼으면 시작하지 않는다
+  }
   /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 · 홈 프로젝트 방에서 같은 과 대화(ad.talk/<과>)로 보내도 같은 글 (2026-12-27) */
   function adRules(t) {
     var H = window.BRAINY_HOOK || {};
@@ -8821,7 +8856,7 @@ var TB = (function () {
     var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
     var acts = p.mine ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">✋ 답하러 가기 →</button>'
       : p.run ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">● 보러 가기 →</button>'
-      : p.doing ? '<a class="btn primary" href="#book/' + esc(t.id) + '">이어서 하기 →</a>'
+      : p.doing ? '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ 바로 이어서 진행</button><a class="btn" href="#book/' + esc(t.id) + '">작업실 열기</a>'
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '/read">📖 먼저 읽기</a>';
     var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.prio ? p.prio + " · " + (p.doing ? "이어서 할 과" : "오늘 할 과") : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
       "<h2>" + esc(name(t)) + "</h2>" + (c.N ? '<div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div></div>' : "") +
@@ -9042,7 +9077,7 @@ var TB = (function () {
     if (qz) { var qp = qz.getAttribute("data-adquiz").split("|"), qt = taskBy(qp[0]), qq = qt && ((qt.book || {}).quiz || [])[+qp[1]];
       if (qq) adGo(qt.id, "(" + qt.id + " " + name(qt) + ") 확인 문제 Q" + (+qp[1] + 1) + " 「" + String(qq.q).replace(/\*\*/g, "") + "」 — 답을 먼저 알려 주지 말고 나에게 물어본 뒤, 내 답을 듣고 맞는지 짚어 줘."); return; }
     var rb = e.target.closest("[data-run]");
-    if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adGo(rt.id, sayRun(rt)); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
+    if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adRunNow(rt); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
   });
   document.addEventListener("keydown", function (e) {
     if (!e.isComposing && e.altKey && e.shiftKey && e.code === "KeyT" &&
@@ -9104,6 +9139,7 @@ var TB = (function () {
     refresh();
     if (first && location.hash === "#review") adRvShow();
     if (first && ui.rv) adRvFocus();
+    if (first) adFromAds();
     return true;
   }
   var timer = setTimeout(function () { if (!PLAN) $("sync").textContent = "볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."; }, 10000);
@@ -9120,9 +9156,9 @@ var TB = (function () {
         var ex = {};
         var rd = {};
         q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else if (ADRV.parseKey(d.id)) rd[d.id] = d.data() || {}; else o[d.id] = d.data() || {}; });   // wk-<과>-<방> = 과에서 연 업무 대화 (ad-review.js)
-        ROOMDOCS = rd; adRvReady = true;
+        ROOMDOCS = rd; adRvReady = true; if (!(q.metadata && q.metadata.fromCache)) adTalkLive = true;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
-        TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); adRvBar(); }
+        TALKS = o; SEENS = sn; adFromAds(); if (PLAN) { renderToday(); adBoard(); adRvBar(); }
       }, function () {});
       db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); if (view() === "book") renderBook(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {

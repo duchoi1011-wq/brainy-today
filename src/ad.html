@@ -978,7 +978,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
     var acts = p.mine ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">✋ 답하러 가기 →</button>'
       : p.run ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">● 보러 가기 →</button>'
-      : p.doing ? '<a class="btn primary" href="#book/' + esc(t.id) + '">이어서 하기 →</a>'
+      : p.doing ? '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ 바로 이어서 진행</button><a class="btn" href="#book/' + esc(t.id) + '">작업실 열기</a>'
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '/read">📖 먼저 읽기</a>';
     var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.prio ? p.prio + " · " + (p.doing ? "이어서 할 과" : "오늘 할 과") : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
       "<h2>" + esc(name(t)) + "</h2>" + (c.N ? '<div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div></div>' : "") +
@@ -1199,7 +1199,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (qz) { var qp = qz.getAttribute("data-adquiz").split("|"), qt = taskBy(qp[0]), qq = qt && ((qt.book || {}).quiz || [])[+qp[1]];
       if (qq) adGo(qt.id, "(" + qt.id + " " + name(qt) + ") 확인 문제 Q" + (+qp[1] + 1) + " 「" + String(qq.q).replace(/\*\*/g, "") + "」 — 답을 먼저 알려 주지 말고 나에게 물어본 뒤, 내 답을 듣고 맞는지 짚어 줘."); return; }
     var rb = e.target.closest("[data-run]");
-    if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adGo(rt.id, sayRun(rt)); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
+    if (rb) { var rt = taskBy(rb.getAttribute("data-run")); if (rt) adRunNow(rt); }   // 교과서 그 과를 열고 그 과 같이 하기 칸에서 바로 진행
   });
   document.addEventListener("keydown", function (e) {
     if (!e.isComposing && e.altKey && e.shiftKey && e.code === "KeyT" &&
@@ -1261,6 +1261,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     refresh();
     if (first && location.hash === "#review") adRvShow();
     if (first && ui.rv) adRvFocus();
+    if (first) adFromAds();
     return true;
   }
   var timer = setTimeout(function () { if (!PLAN) $("sync").textContent = "볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."; }, 10000);
@@ -1277,9 +1278,9 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         var ex = {};
         var rd = {};
         q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else if (ADRV.parseKey(d.id)) rd[d.id] = d.data() || {}; else o[d.id] = d.data() || {}; });   // wk-<과>-<방> = 과에서 연 업무 대화 (ad-review.js)
-        ROOMDOCS = rd; adRvReady = true;
+        ROOMDOCS = rd; adRvReady = true; if (!(q.metadata && q.metadata.fromCache)) adTalkLive = true;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
-        TALKS = o; SEENS = sn; if (PLAN) { renderToday(); adBoard(); adRvBar(); }
+        TALKS = o; SEENS = sn; adFromAds(); if (PLAN) { renderToday(); adBoard(); adRvBar(); }
       }, function () {});
       db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); if (view() === "book") renderBook(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/main").onSnapshot(function (s) {

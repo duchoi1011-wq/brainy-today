@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a97570f3a7"; window.BRAINY_APP = {key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "ads"}, "tb.req": {app: "pk", host: "ads"}, "tb.edit": {app: "pk", host: "ads"}, "px.edit": {app: "ads"}}};</script>
-<script src="../shim.js?v=a97570f3a7"></script>
+<script>window.BRAINY_VERSION = "4681b292b2"; window.BRAINY_APP = {key: "ads", name: "광고 한눈에", icon: "ah-icon-192.png", sub: "모든 브랜드의 광고 지표를 점검하고 바로 조율", colls: ["ah.data", "ah.req", "ad.data", "ad.talk", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "ads"}, "tb.req": {app: "pk", host: "ads"}, "tb.edit": {app: "pk", host: "ads"}, "px.edit": {app: "ads"}}};</script>
+<script src="../shim.js?v=4681b292b2"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1793,14 +1793,31 @@ a{color:var(--accent)}
 .kpis .k b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:20px;line-height:1.3;overflow-wrap:anywhere}
 .kpis .k i{font-style:normal;font-size:12px;color:var(--muted)}
 .kpis .k.bad b{color:var(--s-bad)}
-/* 브랜드 표 */
-.tbl table.btbl{min-width:0;font-size:14px}
-.btbl th,.btbl td{white-space:normal;padding:8px 6px;vertical-align:top}
-.btbl th:first-child,.btbl td:first-child{padding-left:12px}
-.btbl td:not(:first-child)>.pill{margin-top:4px}
-.btbl .linkbtn{display:flex;min-height:44px;margin-block:-8px;font-size:14px}
-.btbl small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-.btbl .pill{white-space:nowrap}
+/* 「광고」 탭 — 사업 카드 · 매체 줄 · 펼친 자리 (ads-my.js) */
+.mybrand{padding:0;overflow:hidden}
+.mybrand .mh{padding:16px 16px 8px}.mybrand h3{font-size:20px}
+.chan{border-top:1px solid var(--line)}
+.chan .row{padding:12px 16px}
+.chan.open>.row{background:var(--surface-2)}
+.row .ct .who,.who{font-family:var(--f-mono);font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.opn{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+.chbody{padding:4px 16px 16px 30px;background:var(--surface-2)}
+.chbody h4{font-size:12px;font-weight:600;color:var(--muted);margin:16px 0 4px}
+.chbody h4:first-child{margin-top:4px}
+.lid{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lid b{font-family:var(--f-mono);font-size:16px;overflow-wrap:anywhere;min-width:0;user-select:all}
+.lseen{font-size:12px;color:var(--muted);margin-top:8px}
+.warnline{color:var(--s-bad);font-weight:600;margin-top:4px}
+.camps,.lessons{list-style:none;margin:0;padding:0}
+.camps li{padding:6px 0;font-size:14px}.camps b{display:block;font-weight:600}.camps span{color:var(--muted)}
+.lessons li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.lessons li:first-child{border-top:0}
+.lessons li>div{min-width:0}.lessons b{display:block;font-weight:600}.lessons span{font-size:12px;color:var(--muted)}
+.lessons .btn{flex:none}
+.storelog{border-top:1px solid var(--line);padding:8px 16px}
+.nextdo{border-top:1px solid var(--line);padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.nextdo .btn{min-height:44px}
+.nextdo>div{flex:1 1 200px;min-width:0}.nextdo b{display:block;font-weight:600}
 /* 상태 알약 · 급함 띠 */
 .pill.run{color:var(--s-run);border-color:var(--s-run)}.pill.stop{color:var(--s-stop);border-color:var(--s-stop)}.pill.prep{color:var(--s-prep);border-color:var(--s-prep)}.pill.none{border-style:dashed}
 .pill.bad{color:var(--s-bad);border-color:var(--s-bad)}.pill.warn{color:var(--s-stop);border-color:var(--s-stop)}.pill.ok{color:var(--s-run);border-color:var(--s-run)}.pill.info{color:var(--s-prep);border-color:var(--s-prep)}
@@ -1908,8 +1925,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 점검 = 지표마다 값·기준·할 일 · 지표 = 브랜드별 숫자 한 장 · 조율 = 캠페인·그룹·키워드를 보며 바로 바꾸기 · 기록 = 요청·바꾼 것·기준·출처 -->
+<!-- 아래 탭: 광고 = 사업마다 어떤 광고를 어떤 아이디로 하는지(첫 화면) · 점검 = 지표마다 값·기준·할 일 · 지표 = 브랜드별 숫자 한 장 · 조율 = 캠페인·그룹·키워드를 보며 바로 바꾸기 · 기록 = 요청·바꾼 것·기준·출처 -->
 <nav id="tabbar" aria-label="화면">
+  <a href="#ads" data-v="ads"><span aria-hidden="true">☰</span>광고</a>
   <a href="#now" data-v="now"><span aria-hidden="true">✓</span>점검</a>
   <a href="#metrics" data-v="metrics"><span aria-hidden="true">▦</span>지표</a>
   <a href="#control" data-v="control"><span aria-hidden="true">⇅</span>조율</a>
@@ -2470,7 +2488,7 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
    이 앱이 쓰는 것은 ah.req(조율 요청)뿐 — 한 줄 확인 뒤 남기고, 맥이 limits 안에서 네이버에 적용한다 (ads-req.js). 「Brainy와 조율」은 대화창을 채울 뿐.
    숫자·목록을 코드에 넣지 않는다. 기준 숫자는 데이터의 hub.rules · hub.checks · hub.limits 에서 읽는다. */
 let D = null, AD = null, loaded = false;
-const S = { bid: lsGet("ah.bid", "all"), cf: "need", kf: "act", grp: "", kwMore: false, ckOpen: false, bwOpen: false };
+const S = { bid: lsGet("ah.bid", "all"), cf: "need", kf: "act", grp: "", kwMore: false, ckOpen: false, bwOpen: false, op: "", storeOpen: false, todoOpen: false };
 
 const won = n => n == null || !isFinite(n) ? "—" : Math.round(n).toLocaleString("ko-KR");
 const wonK = n => n == null || !isFinite(n) ? "—" : n >= 100000 ? (n / 10000).toFixed(n >= 1000000 ? 0 : 1).replace(/\.0$/, "") + "만" : Math.round(n).toLocaleString("ko-KR");
@@ -2703,7 +2721,131 @@ function bidCtl(type, o, b, cur){
 }
 const onBtn = (type, o, b) => rqBtn({ kind: "onoff", type, id: o.id, name: o.kw || o.name, brand: b.id, from: !!o.on, to: !o.on }, o.on ? "끄기" : "켜기", o.on ? "" : "ok");
 
-/* ── 「점검」 탭 (build.py 가 ads.html 에 끼움) — 위에서부터 막힘 띠 → 점검표 → 지난 7일 숫자 → 브랜드 표 (UI·UX 설계 §5) ──
+/* ── 「광고」 탭 — 앱을 열면 첫 화면 (build.py 가 ads.html 에 끼움 · 2026-12-29 「어떤 광고를 어떤 아이디로 진행하는지 누르면 바로 보이게」) ──
+   사업 카드 → 매체 줄(상태 · 로그인 아이디) → 누르면 그 자리에서 펼침: 로그인 · 지금 광고 · 진행 방식 · 실습 단계.
+   아이디 · 계정 이름은 정본 hub.logins 와 channels.<매체>.login 에서만 읽는다 — 공개 저장소라 코드에는 적지 않는다. 비밀번호는 어디에도 두지 않는다.
+   「▶ 바로 진행」은 광고 실습의 그 과를 열고 바로 시작한다(표시 한 장을 이 창에만 남김 → ad.html adFromAds). 주소: #ads · #ads/<브랜드> · #ads/<브랜드>/<매체> */
+const LOGINS = () => (D && D.hub.logins) || {};
+const chConf = (b, ch) => (b.channels || {})[ch] || {};
+const myKey = (b, ch) => b.id + "/" + ch;
+const adBrands = list => list.filter(b => b.plan);
+const loginOf = (b, ch) => LOGINS()[chConf(b, ch).login] || null;
+const critOf = t => { const K = t.crit || []; return K.length ? `${K.filter(k => k.done).length}/${K.length}` : ""; };
+const INSPECT = { APPROVED: "승인", UNDER_REVIEW: "심사 중" };
+function siteLine(b, ch){
+  const site = chConf(b, ch).site; if (!site) return "";
+  const L = NV().sites; if (!Array.isArray(L)) return `${site} 심사 상태를 못 받았어요`;
+  const s = L.find(x => String(x.url || "").includes(site)); if (!s) return `${site} 아직 등록 안 됨`;
+  const p = INSPECT[s.pc] || "승인 전", m = INSPECT[s.mobile] || "승인 전";
+  return `${site} ${p === m ? p : `PC ${p} · 모바일 ${m}`}`;
+}
+/* 매체 한 줄의 지금 — 막힌 광고는 「집행 중」이라 하지 않는다 */
+function myState(b, ch, blocks){
+  const st = chState(b, ch), conf = chConf(b, ch), L = ch === "naver" ? campsOf(b) : [], on = L.filter(c => c.on);
+  const B = blocks.filter(x => x.ch === ch);
+  if (B.length) return { k: "bad", t: "⛔ 멈춤", sub: `켜 둔 광고 ${on.length}개가 안 나가요 · ${B[0].name} ${B[0].val}`, block: B };
+  if (ch === "naver" && L.length) return { k: st.k, t: st.t, sub: `켜 둔 광고 ${on.length}개 · 꺼 둔 광고 ${L.length - on.length}개` };
+  return { k: st.k, t: st.t, sub: siteLine(b, ch) || conf.now || (st.k === "none" ? "광고를 하지 않아요" : "켠 광고가 없어요") };
+}
+function loginBox(b, ch){
+  const l = loginOf(b, ch), note = chConf(b, ch).loginNote;
+  if (!l) return `<p class="small muted">${chState(b, ch).k === "none" ? "이 매체는 광고를 하지 않아 로그인할 곳이 없어요." : "로그인 아이디가 아직 기록되지 않았어요."}</p>`;
+  return `<div class="login"><p class="lid"><b>${esc(l.id)}</b><button type="button" class="btn sm" data-copy="${esc(l.id)}" aria-label="아이디 ${esc(l.id)} 복사">복사</button></p>
+    <p class="small muted">${esc(l.how)}${l.account ? " · " + esc(l.account) : ""}</p>
+    ${note ? `<p class="small">${esc(note)}</p>` : ""}${l.note ? `<p class="small muted">${esc(l.note)}</p>` : ""}
+    <div class="btns act"><a class="btn sm" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.site)} 열기 ↗</a></div>
+    ${l.seen ? `<p class="lseen">${esc(l.seen)}에 로그인된 화면에서 확인 · 비밀번호는 저장하지 않아요</p>` : ""}</div>`;
+}
+const campLine = c => `<li><b>${esc(c.name)}</b><span>${c.on ? "켬" : "끔"}${c.budget ? ` · 하루 ${won(c.budget)}원` : ""} · 7일 노출 ${won(c.s7.imp)} · 클릭 ${won(c.s7.clk)} · 광고비 ${won(c.s7.cost)}원</span></li>`;
+function adsBox(b, ch, st){
+  const L = ch === "naver" ? campsOf(b) : [], on = L.filter(c => c.on), off = L.filter(c => !c.on);
+  const fix = (st.block || []).find(x => x.link);
+  return (on.length ? `<ul class="camps">${on.map(campLine).join("")}</ul>` : `<p class="small">켠 광고가 없어요.${L.length ? "" : ` <span class="muted">${esc(siteLine(b, ch) || chConf(b, ch).now || "")}</span>`}</p>`) +
+    (st.block ? `<p class="small warnline">${esc(st.block.map(x => `${x.name} ${x.val}`).join(" · "))}</p>` : "") +
+    (fix || on.length ? `<div class="btns act">${fix ? `<a class="btn danger sm" href="${esc(fix.link.href)}" target="_blank" rel="noopener">${esc(fix.link.label)}</a>` : ""}${on.length ? `<button type="button" class="btn sm" data-goctl="${esc(b.id)}" data-gf="">입찰 · 예산 바꾸기</button>` : ""}</div>` : "") +
+    (off.length ? `<details class="fold offs"><summary><span class="small">꺼 둔 광고 ${off.length}개</span></summary><ul class="camps">${off.map(campLine).join("")}</ul></details>` : "");
+}
+const bookHref = t => `../ad/#book/${encodeURIComponent(t.id)}`;
+/* 실습 대화의 지금 — ask: 내 답(정할 것 · 승인)을 기다림 · run: 도는 중. 판정은 광고 실습(work-talk.js state)과 같은 차례. wk-<과>-<방> 은 그 과에서 연 업무 대화 */
+let TALK = {};
+function turnOf(v){
+  const L = v && Array.isArray(v.turns) ? v.turns : [], i = L.map(x => x.role).lastIndexOf("user"); if (i < 0) return "";
+  const a = L.slice(i + 1).find(x => x.role === "assistant"); if (!a || a.err) return "";
+  if (a.wait) return a.rid && Date.now() - Date.parse(a.at) < 864e5 ? "run" : "";
+  const text = String(a.content || ""), m = /```report\s*\n([\s\S]*?)\n?```/.exec(text); let r = null; try { r = m && JSON.parse(m[1]); } catch (e) {}
+  return /```approve\s*\n/.test(text) || (r && Array.isArray(r.decide) && r.decide.some(d => d && d.q)) ? "ask" : "";
+}
+function talkOf(t){
+  const pre = "wk-" + t.id + "-", L = Object.keys(TALK).filter(k => k === t.id || (k.startsWith(pre) && /^[a-z]{3,5}$/.test(k.slice(pre.length)))).sort((p, q) => (q === t.id) - (p === t.id)).map(k => ({ k: turnOf(TALK[k]), room: k === t.id ? "" : k.slice(pre.length) }));
+  return L.find(x => x.k === "ask") || L.find(x => x.k === "run") || { k: "", room: "" };
+}
+const talkHref = t => bookHref(t) + (talkOf(t).room ? "/wk/" + talkOf(t).room : "");   // 업무방에서 물은 것은 그 방으로
+const goBtn = (t, cls) => talkOf(t).k ? `<a class="btn ${cls}" href="${talkHref(t)}" aria-label="${esc(taskName(t))} ${talkOf(t).k === "ask" ? "답하기" : "진행 보기"}">${talkOf(t).k === "ask" ? "✋ 답하기" : "진행 보기"}</a>` : `<button type="button" class="btn ${cls}" data-lesson="${esc(t.id)}" aria-label="${esc(taskName(t))} 바로 진행">▶ 바로 진행</button>`;
+/* 공통 준비가 남으면 아직 시작 안 한 매체 과는 열어 보기만 — 광고 실습의 순서(공통 기반 → 매체)와 같다 */
+function lessonLine(t, locked){
+  const n = critOf(t), tk = talkOf(t).k, run = tk || (t.status !== "완료" && t.status !== "보류" && !(locked && t.status !== "진행"));
+  return `<li><div><b>${esc(taskName(t))}</b><span>${tk === "ask" ? "✋ 내 답을 기다려요 · " : tk === "run" ? "🤖 하는 중 · " : ""}${esc(t.status || "할일")}${n ? ` · 완료 기준 ${n}` : ""}${locked && t.status === "할일" ? " · 공통 준비 뒤에" : ""}</span></div>${run ? goBtn(t, "sm") : `<a class="btn sm" href="${bookHref(t)}" aria-label="${esc(taskName(t))} 열기">열기</a>`}</li>`;
+}
+function chanRow(b, ch, blocks, locked){
+  const st = myState(b, ch, blocks), l = loginOf(b, ch), conf = chConf(b, ch), key = myKey(b, ch), open = S.op === key;
+  const T = (conf.tasks || []).map(taskBy).filter(Boolean);
+  return `<div class="chan${open ? " open" : ""}" id="my-${esc(b.id)}-${esc(ch)}"><button type="button" class="row ${st.k}" data-op="${esc(key)}" aria-expanded="${open}">
+      <span class="ct"><b>${esc(((D.hub.channels[ch]) || {}).full || chName(ch))}</b>${l ? `<span class="who">👤 ${esc(l.id)}</span>` : ""}<span>${esc(st.sub)}</span></span>
+      <span class="tags">${stPill(st)}<span class="opn">${open ? "접기 ▴" : "보기 ▾"}</span></span></button>
+    ${open ? `<div class="chbody"><h4>로그인 아이디</h4>${loginBox(b, ch)}<h4>지금 광고</h4>${adsBox(b, ch, st)}<h4>진행 방식</h4><p class="small">${esc(conf.plan || "아직 정한 방식이 없어요.")}</p>${T.length ? `<h4>실습 단계</h4><ul class="lessons">${T.map(t => lessonLine(t, locked)).join("")}</ul>` : ""}</div>` : ""}</div>`;
+}
+function brandCard(b, all){
+  const blocks = all.filter(x => x.b.id === b.id && isBlock(x)), base = baseTasks(b), left = base.filter(t => t.status !== "완료");
+  const next = left.find(t => t.status === "진행") || left.find(t => t.status !== "보류") || chOrder().map(ch => nextTask(b, ch)).find(Boolean) || null;
+  const s = b.store ? LOGINS().store : null, n = next ? critOf(next) : "";
+  return `<section class="card mybrand" aria-label="${esc(b.name)}"><div class="mh"><h3>${esc(b.product || b.name)}</h3><p class="small muted">${esc(b.name)} · 목표 ${esc(b.goal)}</p></div>
+    <div class="chans">${chOrder().map(ch => chanRow(b, ch, blocks, left.length > 0)).join("")}</div>
+    ${s ? `<details class="fold storelog"${S.storeOpen ? " open" : ""}><summary><span class="small">주문 보는 곳 · ${esc(s.site)}<br><b class="who">👤 ${esc(s.id)}</b></span></summary><p class="small muted">${esc(s.how)}${s.account ? " · " + esc(s.account) : ""}</p><div class="btns act"><button type="button" class="btn sm" data-copy="${esc(s.id)}">아이디 복사</button><a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.site)} 열기 ↗</a></div></details>` : ""}
+    ${next ? `<div class="nextdo"><div><span class="small muted">다음 할 일${n ? ` · 완료 기준 ${n}` : ""}</span><b>${esc(taskName(next))}</b></div>${goBtn(next, "primary")}</div>` : AD ? `<p class="small muted nextdo">남은 실습이 없거나 모두 보류예요. <a href="../ad/">광고 실습에서 보기</a></p>` : ""}</section>`;
+}
+/* 기다리는 일 전부 — 막힌 광고 · 진행 중인 실습 · 아직 안 한 실습을 사업 가리지 않고 한 목록에 (2026-12-29 「전반적으로 열린 기다리는 태스크가 보이게」) */
+function openCard(list, all){
+  const blocks = all.filter(isBlock).filter((x, i, L) => L.findIndex(y => y.b.id === x.b.id && y.ch === x.ch) === i), seen = new Set(), T = [];
+  list.forEach(b => { const base = baseTasks(b), locked = base.some(t => t.status !== "완료");
+    [[base, false], ...chOrder().map(ch => [(chConf(b, ch).tasks || []).map(taskBy).filter(Boolean), locked])].forEach(([L, lk]) => L.forEach(t => { if (seen.has(t.id) || ((t.status === "완료" || t.status === "보류") && !talkOf(t).k)) return; seen.add(t.id); T.push([t, lk]); })); });
+  const act = x => talkOf(x[0]).k || x[0].status === "진행", rank = x => talkOf(x[0]).k === "ask" ? 0 : 1, run = T.filter(act).sort((p, q) => rank(p) - rank(q)), todo = T.filter(x => !act(x)), n = blocks.length + run.length;
+  if (!n && !todo.length) return "";
+  return `<section class="card opencard" aria-label="기다리는 일"><h3>기다리는 일 · ${n + todo.length}</h3><ul class="lessons">
+    ${blocks.map(x => `<li><div><b>✋ ${esc(x.b.product || x.b.name)} · ${esc(chName(x.ch))} 광고 멈춤</b><span>${esc(x.name)} ${esc(x.val)}</span></div>${x.link ? `<a class="btn sm" href="${esc(x.link.href)}" target="_blank" rel="noopener">${esc(x.link.label)}</a>` : `<button type="button" class="btn sm" data-op="${esc(myKey(x.b, x.ch))}">보기</button>`}</li>`).join("")}
+    ${run.map(([t, lk]) => lessonLine(t, lk)).join("")}</ul>
+    ${todo.length ? `<details class="fold"${S.todoOpen ? " open" : ""} data-todo><summary><span class="small">아직 시작 안 한 실습 ${todo.length}개</span></summary><ul class="lessons">${todo.map(([t, lk]) => lessonLine(t, lk)).join("")}</ul></details>` : ""}</section>`;
+}
+function renderMy(){
+  const list = adBrands(selBrands());
+  if (!list.length) return `<section class="card"><p class="empty">이 브랜드는 아직 광고 계획이 없어요.</p><div class="btns"><button type="button" class="btn" data-brand="all">진행하는 광고 모두 보기</button></div></section>`;
+  const all = checksOf(list), rest = S.bid === "all" ? brands().filter(b => !b.plan) : [];
+  return openCard(list, all) + list.map(b => brandCard(b, all)).join("") + (rest.length ? `<p class="small muted" style="text-align:center">광고 계획이 없는 브랜드: ${esc(rest.map(b => b.short || b.name).join(" · "))}</p>` : "");
+}
+/* 주소 #ads/<브랜드>/<매체> → 고른 브랜드 · 펼친 줄. 없는 이름이면 그냥 첫 화면 */
+function myRoute(){
+  const [v, bid, ch] = (location.hash || "#ads").slice(1).split("/"); if (v !== "ads" || !D || !bid) return;
+  const b = brands().find(x => x.id === bid); if (!b) return;
+  if (!ch) { S.bid = b.id; lsPut("ah.bid", b.id); return; }
+  if (S.bid !== "all" && S.bid !== b.id) { S.bid = b.id; lsPut("ah.bid", b.id); }
+  S.op = chOrder().includes(ch) ? myKey(b, ch) : "";
+}
+function myToggle(key){
+  S.op = S.op === key ? "" : key;
+  history.replaceState(history.state, "", S.op ? "#ads/" + S.op : "#ads");
+  render();
+  const e = document.querySelector(`[data-op="${CSS.escape(key)}"]`); if (e) e.focus({ preventScroll: true });   // 다시 그려도 누른 줄에 키보드 자리가 남게
+}
+function goLesson(id){
+  try { sessionStorage.setItem("ad.go", JSON.stringify({ id, at: Date.now() })); } catch (e) {}   // 못 남기면 과만 열린다
+  location.href = `../ad/#book/${encodeURIComponent(id)}`;
+}
+function copyId(text){
+  const no = () => toast("복사하지 못했어요. 아이디를 길게 눌러 복사해 주세요.");
+  if (!navigator.clipboard) return no();
+  navigator.clipboard.writeText(text).then(() => toast("아이디를 복사했어요."), no);
+}
+
+/* ── 「점검」 탭 (build.py 가 ads.html 에 끼움) — 위에서부터 막힘 띠 → 점검표 → 지난 7일 숫자 (UI·UX 설계 §5 · 브랜드마다 매체 상태는 「광고」 탭 ads-my.js) ──
    줄은 ads-calc.js checksOf() 가 숫자에서 뽑는다: 빨강 문제 · 노랑 주의 · 회색 숫자 없음 · 초록 좋음 · 파랑 참고.
    광고를 멈추게 한 문제(isBlock)는 점검표에서 빼고 맨 위 띠 한 장으로(긴 이유 · 안내는 띠 안 접기). 점검표는 3줄만 보이고 나머지는 접는다.
    점검표 카드에는 제목을 따로 두지 않는다 — 고른 거르기 칩(「손볼 것 4」)이 제목 노릇(같은 말 두 번 · 2026-12-19).
@@ -2749,17 +2891,6 @@ function weekNums(list, blocked){
   return `<section>${head}<div class="kpis">${cells.map(([k, v, label, sub]) => `<button type="button" class="k ${k}" data-go="metrics" aria-label="${esc(label)} ${esc(v)} — 지표 탭 열기"><span>${esc(label)}</span><b>${esc(v)}</b><i>${esc(sub)}</i></button>`).join("")}</div></section>`;
 }
 
-/* 브랜드 표 — 전체 화면 맨 아래. 상태 알약은 브랜드 칸 안(폰 390에서 표가 넘치지 않게). 누르면 그 브랜드만 */
-function brandTable(list, B){
-  const cell = (b, ch) => B.some(x => x.b.id === b.id && x.ch === ch) ? `<span class="pill bad">⛔ 멈춤</span>` : stPill(chState(b, ch));
-  const st = b => { const C = checksOf([b]), bad = C.filter(x => x.lv === "bad").length, warn = C.filter(x => x.lv === "warn").length;
-    return bad ? `<span class="pill bad">⛔ 문제 ${bad}</span>` : warn ? `<span class="pill warn">! 주의 ${warn}</span>` : chOrder().some(ch => chState(b, ch).k === "run") ? `<span class="pill ok">✓ 문제 없음</span>` : `<span class="pill none">광고 없음</span>`; };
-  return `<section class="card"><div class="part"><h2>브랜드</h2><small class="txt">${list.length}곳 · 이름을 누르면 그 브랜드만</small></div>
-    <div class="tbl"><table class="btbl"><thead><tr><th>브랜드</th>${chOrder().map(ch => `<th>${esc(chName(ch))}</th>`).join("")}</tr></thead><tbody>
-    ${list.map(b => `<tr><td><button type="button" class="linkbtn" data-brand="${esc(b.id)}" aria-label="${esc(b.name)}만 보기">${esc(b.short || b.name)}</button>${b.product ? `<small>${esc(b.product)}</small>` : ""}${st(b)}</td>${chOrder().map(ch => `<td>${cell(b, ch)}</td>`).join("")}</tr>`).join("")}
-    </tbody></table></div></section>`;
-}
-
 function renderNow(){
   const list = selBrands(), all = checksOf(list), many = list.length > 1;
   const B = all.filter(isBlock), T = all.filter(x => !isBlock(x));
@@ -2778,7 +2909,6 @@ function renderNow(){
     h += `<section class="card" aria-label="${esc(cfName)} ${L.length}줄">${L.length ? L.slice(0, CK_SHOW).map(x => checkRow(x, many)).join("") + (rest.length ? `<details class="fold ckmore"${S.ckOpen ? " open" : ""}><summary><span>나머지 ${rest.length}줄</span></summary>${rest.map(x => checkRow(x, many)).join("")}</details>` : "") : `<p class="empty">${S.cf === "need" ? (B.length ? "띠 말고는 손볼 지표가 없어요." : "손볼 지표가 없어요.") : "이 거르기에 맞는 줄이 없어요."}</p>`}</section>`;
   }
   h += weekNums(list, B.length > 0);
-  if (many) h += brandTable(list, B);
   h += `<p class="small muted" style="text-align:center;padding:0 8px">메타·구글은 주간 리뷰 숫자예요. 기준은 광고 실습 교과서의 「외울 것」과 볼트 광고 문서에서 왔어요.</p>`;
   return h;
 }
@@ -2986,7 +3116,7 @@ function renderHead(){
 }
 
 /* ── 화면 고르기 ── */
-const view = () => { const v = (location.hash || "#now").slice(1); return ["now", "metrics", "control", "log"].includes(v) ? v : "now"; };
+const view = () => { const v = (location.hash || "#ads").slice(1).split("/")[0]; return ["ads", "now", "metrics", "control", "log"].includes(v) ? v : "ads"; };
 function render(){
   const ae = document.activeElement;
   if (ae && ae.classList && ae.classList.contains("bidin")) { render.later = true; return; }   // 입찰·예산 칸에 쓰는 중이면 다시 그리지 않는다
@@ -2997,17 +3127,20 @@ function render(){
   renderHead();
   const main = document.getElementById("view");
   if (!D) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "광고 데이터가 아직 없어요.<br>맥의 동기화가 볼트 「광고 한눈에.json」과 네이버 광고 숫자를 올리면 여기에 보여요." : "광고 숫자를 불러오는 중이에요…"}</p></section>`; return; }
-  main.innerHTML = v === "metrics" ? renderMetrics() : v === "control" ? renderControl() : v === "log" ? renderLog() : renderNow();
+  main.innerHTML = v === "metrics" ? renderMetrics() : v === "control" ? renderControl() : v === "log" ? renderLog() : v === "now" ? renderNow() : renderMy();
 }
 document.addEventListener("focusout", e => { if (e.target.classList && e.target.classList.contains("bidin")) setTimeout(() => { if (render.later) render(); }, 200); });
-function setBrand(id){ S.bid = id; lsPut("ah.bid", id); S.kwMore = false; S.grp = ""; S.ckOpen = false; render(); window.scrollTo(0, 0); }
+function setBrand(id){ S.bid = id; lsPut("ah.bid", id); S.kwMore = false; S.grp = ""; S.ckOpen = false; S.op = ""; if (view() === "ads" && location.hash.includes("/")) history.replaceState(history.state, "", "#ads"); render(); window.scrollTo(0, 0); }
 function goControl(bid, filt){ if (bid && S.bid !== "all" && S.bid !== bid) { S.bid = bid; lsPut("ah.bid", bid); } S.kf = filt || "act"; S.kfPicked = !!filt; S.grp = ""; S.kwMore = false; if (view() === "control") { render(); window.scrollTo(0, 0); } else location.hash = "control"; }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-brand],[data-go],[data-ask],[data-rq],[data-cf],[data-kf],[data-grp],[data-goctl],[data-kwmore]");
+  const t = e.target.closest("[data-brand],[data-go],[data-ask],[data-rq],[data-cf],[data-kf],[data-grp],[data-goctl],[data-kwmore],[data-op],[data-lesson],[data-copy]");
   if (!t) return;
   const d = t.dataset;
   if (d.brand) return setBrand(d.brand);
+  if (d.op) return myToggle(d.op);
+  if (d.lesson) return goLesson(d.lesson);
+  if (d.copy) return copyId(d.copy);
   if (d.ask !== undefined) { const s = ASKS[+d.ask]; if (s) brainy(s); return; }
   if (d.rq !== undefined) {
     const q = Object.assign({}, RQ[+d.rq]); if (!q.kind) return;
@@ -3026,8 +3159,8 @@ document.addEventListener("click", e => {
   if (d.grp !== undefined) { S.grp = d.grp; S.kf = d.grp ? "all" : "act"; S.kwMore = false; render(); if (d.grp) { const c = document.querySelector('[data-kf="all"]'); if (c) c.closest(".card").scrollIntoView({ block: "start" }); } return; }
   if (d.kwmore !== undefined) { S.kwMore = true; render(); return; }
 });
-window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
-document.addEventListener("toggle", e => { const c = e.target.classList; if (!c) return; if (c.contains("ckmore")) S.ckOpen = e.target.open; else if (c.contains("bwhy")) S.bwOpen = e.target.open; }, true);   // 점검표 · 막힘 띠 이유 접기 — 숫자가 새로 와 다시 그려도 펼친 채로
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); myRoute(); render(); });
+document.addEventListener("toggle", e => { const c = e.target.classList; if (!c) return; if (e.target.matches("[data-todo]")) S.todoOpen = e.target.open; else if (c.contains("ckmore")) S.ckOpen = e.target.open; else if (c.contains("bwhy")) S.bwOpen = e.target.open; else if (c.contains("storelog")) S.storeOpen = e.target.open; }, true);   // 점검표 · 막힘 띠 이유 접기 — 숫자가 새로 와 다시 그려도 펼친 채로
 
 /* 다른 앱(Brainy 연결)이 쓰는 창구 */
 window.ADS_APP = { data: () => D, tasks: () => AD, view, selBrands, checksOf, rules, judgeKw, campsOf, kwsOf, brandOf, chState, totalsOf, storeOrders, maxCpc, setBrand, goControl, requests: () => REQ };
@@ -3039,8 +3172,9 @@ async function init(){
   if (!cl || !cl.use) { loaded = true; render(); return; }
   const db = await cl.use("db").catch(() => null);
   if (!db) { loaded = true; render(); return; }
-  db.doc("ah.data/main").onSnapshot(s => { loaded = true; const v = s.exists ? s.data() : null; if (v && v.hub) D = v; render(); }, () => { loaded = true; render(); });
+  db.doc("ah.data/main").onSnapshot(s => { loaded = true; const v = s.exists ? s.data() : null; const first = !D; if (v && v.hub) D = v; if (first) myRoute(); render(); }, () => { loaded = true; render(); });
   db.doc("ad.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.tasks)) { AD = v; render(); } }, () => {});
+  db.collection("ad.talk").onSnapshot(q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data() || {}; }); TALK = o; render(); }, () => {});   // 실습 대화 — 내 답을 기다리는 과만 알아본다(읽기만)
   reqListen(db);
 }
 init();
@@ -5269,13 +5403,13 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
     ctx: function () {
       var a = A(); if (!a || !a.data()) return "[지금 앱 상태 — 광고 한눈에] 데이터를 아직 못 받았어요.";
       var D = a.data(), B = a.selBrands(), R = a.rules(), T = a.checksOf(B), Q = a.requests();
-      var L = ["[지금 앱 상태 — 광고 한눈에]", "- 보고 있는 화면: " + a.view() + " (now 점검 · metrics 지표 · control 조율 · log 기록)",
+      var L = ["[지금 앱 상태 — 광고 한눈에]", "- 보고 있는 화면: " + a.view() + " (ads 광고와 로그인 아이디 · now 점검 · metrics 지표 · control 조율 · log 기록)",
         "- 고른 브랜드: " + B.map(function (b) { return b.name; }).join(", ") + " · 판정 기준 조정 " + R.adjust + " / 정지 " + R.stop + "클릭",
         "- 네이버 숫자 받은 때: " + (D.naver && D.naver.at || "못 받음") + " · 스토어: " + (D.store && D.store.ok ? "연결 " + D.store.period : "연결 안 됨 (" + (D.store && D.store.error || "") + ")")];
       B.forEach(function (b) {
         var t = a.totalsOf([b]);
         L.push("## " + b.name + " (" + (b.product || "") + ")" + (b.breakeven ? " · 손익분기 구매당 광고비 " + b.breakeven + "원" : "") + (a.maxCpc(b) ? " · 허용 CPC " + a.maxCpc(b) + "원 (전환율 " + b.cvr + "% 가정)" : ""));
-        ["naver", "meta", "google"].forEach(function (ch) { var s = a.chState(b, ch); L.push("- " + ch + ": " + s.t + (((b.channels || {})[ch] || {}).plan ? " — " + b.channels[ch].plan : "")); });
+        ["naver", "meta", "google"].forEach(function (ch) { var s = a.chState(b, ch); var cf = (b.channels || {})[ch] || {}, lg = (D.hub.logins || {})[cf.login]; L.push("- " + ch + ": " + s.t + (cf.plan ? " — " + cf.plan : "") + (lg ? " · 로그인 아이디 " + lg.id + " (" + lg.site + ")" : "")); });
         a.campsOf(b).forEach(function (c) { L.push("  · 캠페인 " + c.name + " [" + c.id + "] " + (c.on ? "켜짐" : "꺼짐") + (c.budget ? " · 일예산 " + c.budget : "") + " · 7일 노출 " + c.s7.imp + " 클릭 " + c.s7.clk + " 광고비 " + c.s7.cost + "원" + (c.all ? " · 누적(" + (c.from || c.start) + "~) 클릭 " + c.all.clk + " 광고비 " + c.all.cost + "원" : "")); });
         if (t.camps) L.push("  · 합계 7일 광고비 " + t.s7.cost + "원 · 클릭 " + t.s7.clk + " · 누적 " + t.all.cost + "원");
       });
@@ -5287,8 +5421,8 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
       return L.join("\n");
     },
     tools: [
-      { name: "ads_open", description: "광고 한눈에 앱에서 브랜드·탭을 연다. brand 는 브랜드 이름 일부 또는 「전체」, view 는 now(점검)·metrics(지표)·control(조율)·log(기록).",
-        inputSchema: { type: "object", properties: { brand: { type: "string" }, view: { type: "string", enum: ["now", "metrics", "control", "log"] } } },
+      { name: "ads_open", description: "광고 한눈에 앱에서 브랜드·탭을 연다. brand 는 브랜드 이름 일부 또는 「전체」, view 는 ads(광고 · 로그인 아이디)·now(점검)·metrics(지표)·control(조율)·log(기록).",
+        inputSchema: { type: "object", properties: { brand: { type: "string" }, view: { type: "string", enum: ["ads", "now", "metrics", "control", "log"] } } },
         execute: function (i) {
           var a = A(); if (!a || !a.data()) throw new Error("앱을 아직 못 읽었어요");
           if (i.brand) {

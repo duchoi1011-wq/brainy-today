@@ -85,14 +85,31 @@ a{color:var(--accent)}
 .kpis .k b{font-family:var(--f-mono);font-variant-numeric:tabular-nums;font-size:20px;line-height:1.3;overflow-wrap:anywhere}
 .kpis .k i{font-style:normal;font-size:12px;color:var(--muted)}
 .kpis .k.bad b{color:var(--s-bad)}
-/* 브랜드 표 */
-.tbl table.btbl{min-width:0;font-size:14px}
-.btbl th,.btbl td{white-space:normal;padding:8px 6px;vertical-align:top}
-.btbl th:first-child,.btbl td:first-child{padding-left:12px}
-.btbl td:not(:first-child)>.pill{margin-top:4px}
-.btbl .linkbtn{display:flex;min-height:44px;margin-block:-8px;font-size:14px}
-.btbl small{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-.btbl .pill{white-space:nowrap}
+/* 「광고」 탭 — 사업 카드 · 매체 줄 · 펼친 자리 (ads-my.js) */
+.mybrand{padding:0;overflow:hidden}
+.mybrand .mh{padding:16px 16px 8px}.mybrand h3{font-size:20px}
+.chan{border-top:1px solid var(--line)}
+.chan .row{padding:12px 16px}
+.chan.open>.row{background:var(--surface-2)}
+.row .ct .who,.who{font-family:var(--f-mono);font-size:14px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.opn{font-size:12px;font-weight:600;color:var(--accent);white-space:nowrap}
+.chbody{padding:4px 16px 16px 30px;background:var(--surface-2)}
+.chbody h4{font-size:12px;font-weight:600;color:var(--muted);margin:16px 0 4px}
+.chbody h4:first-child{margin-top:4px}
+.lid{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lid b{font-family:var(--f-mono);font-size:16px;overflow-wrap:anywhere;min-width:0;user-select:all}
+.lseen{font-size:12px;color:var(--muted);margin-top:8px}
+.warnline{color:var(--s-bad);font-weight:600;margin-top:4px}
+.camps,.lessons{list-style:none;margin:0;padding:0}
+.camps li{padding:6px 0;font-size:14px}.camps b{display:block;font-weight:600}.camps span{color:var(--muted)}
+.lessons li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.lessons li:first-child{border-top:0}
+.lessons li>div{min-width:0}.lessons b{display:block;font-weight:600}.lessons span{font-size:12px;color:var(--muted)}
+.lessons .btn{flex:none}
+.storelog{border-top:1px solid var(--line);padding:8px 16px}
+.nextdo{border-top:1px solid var(--line);padding:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.nextdo .btn{min-height:44px}
+.nextdo>div{flex:1 1 200px;min-width:0}.nextdo b{display:block;font-weight:600}
 /* 상태 알약 · 급함 띠 */
 .pill.run{color:var(--s-run);border-color:var(--s-run)}.pill.stop{color:var(--s-stop);border-color:var(--s-stop)}.pill.prep{color:var(--s-prep);border-color:var(--s-prep)}.pill.none{border-style:dashed}
 .pill.bad{color:var(--s-bad);border-color:var(--s-bad)}.pill.warn{color:var(--s-stop);border-color:var(--s-stop)}.pill.ok{color:var(--s-run);border-color:var(--s-run)}.pill.info{color:var(--s-prep);border-color:var(--s-prep)}
@@ -200,8 +217,9 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
   </header>
   <main id="view"></main>
 </div>
-<!-- 아래 탭: 점검 = 지표마다 값·기준·할 일 · 지표 = 브랜드별 숫자 한 장 · 조율 = 캠페인·그룹·키워드를 보며 바로 바꾸기 · 기록 = 요청·바꾼 것·기준·출처 -->
+<!-- 아래 탭: 광고 = 사업마다 어떤 광고를 어떤 아이디로 하는지(첫 화면) · 점검 = 지표마다 값·기준·할 일 · 지표 = 브랜드별 숫자 한 장 · 조율 = 캠페인·그룹·키워드를 보며 바로 바꾸기 · 기록 = 요청·바꾼 것·기준·출처 -->
 <nav id="tabbar" aria-label="화면">
+  <a href="#ads" data-v="ads"><span aria-hidden="true">☰</span>광고</a>
   <a href="#now" data-v="now"><span aria-hidden="true">✓</span>점검</a>
   <a href="#metrics" data-v="metrics"><span aria-hidden="true">▦</span>지표</a>
   <a href="#control" data-v="control"><span aria-hidden="true">⇅</span>조율</a>
@@ -222,7 +240,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-off
    이 앱이 쓰는 것은 ah.req(조율 요청)뿐 — 한 줄 확인 뒤 남기고, 맥이 limits 안에서 네이버에 적용한다 (ads-req.js). 「Brainy와 조율」은 대화창을 채울 뿐.
    숫자·목록을 코드에 넣지 않는다. 기준 숫자는 데이터의 hub.rules · hub.checks · hub.limits 에서 읽는다. */
 let D = null, AD = null, loaded = false;
-const S = { bid: lsGet("ah.bid", "all"), cf: "need", kf: "act", grp: "", kwMore: false, ckOpen: false, bwOpen: false };
+const S = { bid: lsGet("ah.bid", "all"), cf: "need", kf: "act", grp: "", kwMore: false, ckOpen: false, bwOpen: false, op: "", storeOpen: false, todoOpen: false };
 
 const won = n => n == null || !isFinite(n) ? "—" : Math.round(n).toLocaleString("ko-KR");
 const wonK = n => n == null || !isFinite(n) ? "—" : n >= 100000 ? (n / 10000).toFixed(n >= 1000000 ? 0 : 1).replace(/\.0$/, "") + "만" : Math.round(n).toLocaleString("ko-KR");
@@ -235,6 +253,7 @@ function toast(msg){
 
 /*@include ads-calc.js*/
 /*@include ads-req.js*/
+/*@include ads-my.js*/
 /*@include ads-now.js*/
 /*@include ads-metrics.js*/
 /*@include ads-control.js*/
@@ -274,7 +293,7 @@ function renderHead(){
 }
 
 /* ── 화면 고르기 ── */
-const view = () => { const v = (location.hash || "#now").slice(1); return ["now", "metrics", "control", "log"].includes(v) ? v : "now"; };
+const view = () => { const v = (location.hash || "#ads").slice(1).split("/")[0]; return ["ads", "now", "metrics", "control", "log"].includes(v) ? v : "ads"; };
 function render(){
   const ae = document.activeElement;
   if (ae && ae.classList && ae.classList.contains("bidin")) { render.later = true; return; }   // 입찰·예산 칸에 쓰는 중이면 다시 그리지 않는다
@@ -285,17 +304,20 @@ function render(){
   renderHead();
   const main = document.getElementById("view");
   if (!D) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "광고 데이터가 아직 없어요.<br>맥의 동기화가 볼트 「광고 한눈에.json」과 네이버 광고 숫자를 올리면 여기에 보여요." : "광고 숫자를 불러오는 중이에요…"}</p></section>`; return; }
-  main.innerHTML = v === "metrics" ? renderMetrics() : v === "control" ? renderControl() : v === "log" ? renderLog() : renderNow();
+  main.innerHTML = v === "metrics" ? renderMetrics() : v === "control" ? renderControl() : v === "log" ? renderLog() : v === "now" ? renderNow() : renderMy();
 }
 document.addEventListener("focusout", e => { if (e.target.classList && e.target.classList.contains("bidin")) setTimeout(() => { if (render.later) render(); }, 200); });
-function setBrand(id){ S.bid = id; lsPut("ah.bid", id); S.kwMore = false; S.grp = ""; S.ckOpen = false; render(); window.scrollTo(0, 0); }
+function setBrand(id){ S.bid = id; lsPut("ah.bid", id); S.kwMore = false; S.grp = ""; S.ckOpen = false; S.op = ""; if (view() === "ads" && location.hash.includes("/")) history.replaceState(history.state, "", "#ads"); render(); window.scrollTo(0, 0); }
 function goControl(bid, filt){ if (bid && S.bid !== "all" && S.bid !== bid) { S.bid = bid; lsPut("ah.bid", bid); } S.kf = filt || "act"; S.kfPicked = !!filt; S.grp = ""; S.kwMore = false; if (view() === "control") { render(); window.scrollTo(0, 0); } else location.hash = "control"; }
 
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-brand],[data-go],[data-ask],[data-rq],[data-cf],[data-kf],[data-grp],[data-goctl],[data-kwmore]");
+  const t = e.target.closest("[data-brand],[data-go],[data-ask],[data-rq],[data-cf],[data-kf],[data-grp],[data-goctl],[data-kwmore],[data-op],[data-lesson],[data-copy]");
   if (!t) return;
   const d = t.dataset;
   if (d.brand) return setBrand(d.brand);
+  if (d.op) return myToggle(d.op);
+  if (d.lesson) return goLesson(d.lesson);
+  if (d.copy) return copyId(d.copy);
   if (d.ask !== undefined) { const s = ASKS[+d.ask]; if (s) brainy(s); return; }
   if (d.rq !== undefined) {
     const q = Object.assign({}, RQ[+d.rq]); if (!q.kind) return;
@@ -314,8 +336,8 @@ document.addEventListener("click", e => {
   if (d.grp !== undefined) { S.grp = d.grp; S.kf = d.grp ? "all" : "act"; S.kwMore = false; render(); if (d.grp) { const c = document.querySelector('[data-kf="all"]'); if (c) c.closest(".card").scrollIntoView({ block: "start" }); } return; }
   if (d.kwmore !== undefined) { S.kwMore = true; render(); return; }
 });
-window.addEventListener("hashchange", () => { window.scrollTo(0, 0); render(); });
-document.addEventListener("toggle", e => { const c = e.target.classList; if (!c) return; if (c.contains("ckmore")) S.ckOpen = e.target.open; else if (c.contains("bwhy")) S.bwOpen = e.target.open; }, true);   // 점검표 · 막힘 띠 이유 접기 — 숫자가 새로 와 다시 그려도 펼친 채로
+window.addEventListener("hashchange", () => { window.scrollTo(0, 0); myRoute(); render(); });
+document.addEventListener("toggle", e => { const c = e.target.classList; if (!c) return; if (e.target.matches("[data-todo]")) S.todoOpen = e.target.open; else if (c.contains("ckmore")) S.ckOpen = e.target.open; else if (c.contains("bwhy")) S.bwOpen = e.target.open; else if (c.contains("storelog")) S.storeOpen = e.target.open; }, true);   // 점검표 · 막힘 띠 이유 접기 — 숫자가 새로 와 다시 그려도 펼친 채로
 
 /* 다른 앱(Brainy 연결)이 쓰는 창구 */
 window.ADS_APP = { data: () => D, tasks: () => AD, view, selBrands, checksOf, rules, judgeKw, campsOf, kwsOf, brandOf, chState, totalsOf, storeOrders, maxCpc, setBrand, goControl, requests: () => REQ };
@@ -327,8 +349,9 @@ async function init(){
   if (!cl || !cl.use) { loaded = true; render(); return; }
   const db = await cl.use("db").catch(() => null);
   if (!db) { loaded = true; render(); return; }
-  db.doc("ah.data/main").onSnapshot(s => { loaded = true; const v = s.exists ? s.data() : null; if (v && v.hub) D = v; render(); }, () => { loaded = true; render(); });
+  db.doc("ah.data/main").onSnapshot(s => { loaded = true; const v = s.exists ? s.data() : null; const first = !D; if (v && v.hub) D = v; if (first) myRoute(); render(); }, () => { loaded = true; render(); });
   db.doc("ad.data/main").onSnapshot(s => { const v = s.exists ? s.data() : null; if (v && Array.isArray(v.tasks)) { AD = v; render(); } }, () => {});
+  db.collection("ad.talk").onSnapshot(q => { const o = {}; q.docs.forEach(d => { o[d.id] = d.data() || {}; }); TALK = o; render(); }, () => {});   // 실습 대화 — 내 답을 기다리는 과만 알아본다(읽기만)
   reqListen(db);
 }
 init();

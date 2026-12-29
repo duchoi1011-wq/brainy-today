@@ -407,7 +407,7 @@ include()
 emit("ads", "광고 한눈에", "광고 한눈에", ("#F1F3F2", "#0F1413"),
      "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--s-stop);--g-ok:var(--s-run)",
      '<link rel="apple-touch-icon" href="ah-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ah-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ah-icon-64.png">',
-     app_js("ads", 'colls: ["ah.data", "ah.req", "ad.data", "bchat"]'),
+     app_js("ads", 'colls: ["ah.data", "ah.req", "ad.data", "ad.talk", "bchat"]'),
      '{"id":"/brainy-today/ads/","name":"광고 한눈에","short_name":"광고 한눈에","start_url":"./","scope":"./","display":"standalone","background_color":"#F1F3F2","theme_color":"#F1F3F2","icons":[{"src":"ah-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ah-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", ADS_BRAINY + BRAINY_CHAT)
 
