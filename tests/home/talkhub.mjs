@@ -793,7 +793,11 @@ await test(21, "내 일 — 셈 기준 · 지금 할 일 한 건(검수는 결�
   await ev(`location.hash = "#today/ops/d1"`); await waitFor(`document.querySelector('a.th-talkgo[data-from="#today/ops/d1"]')`, 6000, "맡긴 업무의 💬");
   await click('a.th-talkgo[data-from="#today/ops/d1"]'); await waitFor(`/^#work[/]talk[/]id[/]wk-/.test(location.hash) && /어디에도 없는 일/.test(document.querySelector("#th-room .th-tt").textContent) && /맡긴 업무로/.test((document.querySelector("#th-room .th-back") || {}).textContent || "")`, 6000, "맡긴 업무 → 같은 일");
   /* 윗줄 — 내 일에서 한눈에 · 제안 담기 · 말로 추가로 바로, 다시 내 일로 */
-  for (const h of ["#today", "#today/pick", "#today/day", "#today/ops", "#work/talk"]) { await click(`#sec-bar a[href="${h}"]`); await waitFor(`location.hash === "${h}" && document.querySelector('.tabs .tab[data-sec="run"][aria-selected="true"]')`, 5000, "윗줄 " + h); }
+  for (const h of ["#today", "#today/pick", "#today/day", "#today/ops", "#work/talk"]) {
+    if (h === "#today/pick") { await click("#sv-sug"); await waitFor('document.querySelector("#sb-pick")'); }
+    if (h === "#today/day") { await click("#sv-go"); await waitFor('document.querySelector("#sb-add")'); }
+    if (h === "#today/day" || h === "#today") await click(".sb-more summary");
+    await click(`#sec-bar a[href="${h}"]`); await waitFor(`location.hash === "${h}" && document.querySelector('.tabs .tab[data-sec="run"][aria-selected="true"]')`, 5000, "윗줄 " + h); }
   const after = await docs(); const extra = after.filter(k => !before.includes(k) && !/^(marks|ui|seen|use\.|day\/)/.test(k));
   ok(!extra.length, "담기 말고 생긴 문서: " + extra); ok(!(await ev(`${aiReqs}.length`)), "맥 · AI 로 보냄");
 });
@@ -865,7 +869,7 @@ await test(23, "내 일 확정안 — 컴퓨터 3단 · 고치기 세 갈래(이
     const typed = await ev(val);
     await click("#th-side .th-newb"); await waitFor(`document.getElementById("th-newp") && document.activeElement && document.activeElement.id === "th-nq"`, 3000, "새 일 칸");
     await ev(`(() => { const i = document.getElementById("th-nq"); i.value = "광고 세트 고치기"; i.dispatchEvent(new InputEvent("input", { bubbles: true })); return 1; })()`); await sleep(200);
-    ok(/광고 세트 만들기/.test(await text("#th-nsim")) && /합치지 않아요/.test(await text("#th-nsim")) && !/강의 실습/.test(await text("#th-nsim")), "비슷한 일 먼저: " + await text("#th-nsim"));
+    ok(/광고 세트 만들기/.test(await text("#th-nsim")) && /합치지 않아요/.test(await text("#th-nsim")) && !/강의 실습/.test(await text("#th-nsim .th-t")), "비슷한 일 먼저: " + await text("#th-nsim"));
     const nd = await ev(`document.getElementById("th-nd").value`);
     ok(/^\/log/.test(nd) && /광고 세트 고치기/.test(nd) && /독립 제안/.test(nd), "새 일 제안 글: " + nd);
     ok(await ev(val) === typed, "새 일이 대화 칸에 섞임");

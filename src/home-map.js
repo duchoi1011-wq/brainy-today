@@ -988,6 +988,25 @@
      o.full(오늘 탭 A·B · C·D · 안 정한 일): 예전처럼 다 펼친 채. 프로젝트 탭(모든 태스크 · 프로젝트 상세)은 한 줄(상태 점 · 이름 · 중요도 · 기한 · 프로젝트 · 기준)만 보이고,
      그 줄을 누르면 다음 걸음 · 기록 · A~D · 앱/T3 · 방법이 열리고 닫힌다. 연 줄은 S.tkOpen(이 창 ANAV.state) — 다시 그려도 · 뒤로 와도 그대로 (2026-12-18 동욱 「태스크가 길게 일렬이라 불편」) */
   function tkOpenOf(k) { return !!(S.tkOpen && S.tkOpen[k]); }
+  /* 접힌 줄 아래 「→ 열리는 곳」 — 업무 대화 목록과 같은 thDestHtml 글.
+     줄은 열쇠(t.key)로만 찾는다(제목이 같은 다른 프로젝트 일과 섞이지 않게). thRows 는 기억해 둔 것을 쓰고, 열쇠 지도는 그 기억이 바뀔 때만 한 번 만든다 — thBuild 는 부르지 않는다.
+     실제 대화(💬 이 일의 전용 대화 · 🎓 광고 실습 과 대화)가 확인된 일만 그 대화로 바로 가는 링크 — 접기 단추(tk-h) 밖 별도 줄이라 단추 안에 링크가 들어가지 않는다 */
+  var tkDestM = { rows: null, by: null };
+  function tkDestRow(t) {
+    if (typeof thRows !== "function" || typeof thDest !== "function") return null;
+    try {
+      var rows = thRows();
+      if (tkDestM.rows !== rows) { var by = Object.create(null); rows.forEach(function (x) { if (x.src === "task") by[x.key] = x.key in by ? null : x; }); tkDestM = { rows: rows, by: by }; }
+      var r = tkDestM.by[t.key]; if (!r || (r.proj || "") !== (t.proj || "")) return null;
+      var kd = TALKHUB.kindOf(r);
+      return Object.assign({}, r, { kindId: kd.id, also: kd.also, state: TALKHUB.stateOf(r) });
+    } catch (e) { return null; }
+  }
+  function tkDestLine(t) {
+    var r = tkDestRow(t), d = r && thDest(r); if (!d) return "";
+    var go = (d.c === "pw" || d.c === "ad") && TH_WK.test(r.wk || "") ? ' <a class="tk-dgo" href="' + esc(thIdHref(r.wk)) + '" title="' + esc("이 일의 대화 열기 — " + thDestText(d)) + '">💬 대화 열기</a>' : "";
+    return '<p class="tk-dest">' + thDestHtml(r, { lb: "→ 열리는 곳" }) + go + "</p>";
+  }
   function taskRow(t, o) {
     o = o || {}; var w = S.db && !S.readOnly, ta = taskApp(t), st = stLive(t), open = S.tkAppOpen === t.key, info = S.tkInfo === t.key, last = pwLast(t);
     var meta = [o.full && !o.noProj ? grpLabel(t.group) : "", t.est ? "예상 " + t.est : "", t.worker ? "담당 " + t.worker : ""].filter(Boolean).join(" · "), cc = critCount(t);   /* 완료 기준 수는 한눈에 칸에 */
@@ -1016,7 +1035,7 @@
     var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (o.noProj ? "" : '<span class="small muted">' + esc(t.group) + "</span>" + (t.proj && l3D() ? l3Tag(t.proj, "row") : "")) +
       (cc.N ? '<span class="small num tk-cr' + (st !== "done" && cc.left > 0 ? " left" : " muted") + '">기준 ' + cc.n + "/" + cc.N + (st === "done" ? "" : cc.left > 0 ? " · " + cc.left + "개 남음" : " · 다 채움 ✓ 마무리 확인") + (cc.pend ? " · 반영 대기" : "") + "</span>" : "") + (typeof learnTaskPill === "function" ? learnTaskPill(t) : "");   /* 접어도 몇 개 남았는지 · 📒 학습 자료 수 */
     var head = '<div class="tk-hr"><button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx"><b class="tk-t">' + esc(t.title) + "</b>" +
-      (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + (o.pq && st !== "done" ? pqMini(t) : "") + dayTkMsg(t);
+      (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + tkDestLine(t) + (o.pq && st !== "done" ? pqMini(t) : "") + dayTkMsg(t);
     var body = '<div class="fbody" id="' + t.id + '-d" role="region" aria-label="' + esc(t.title) + ' 자세히"><div class="fin">' + (meta ? '<p class="small muted tk-m">' + esc(meta) + "</p>" : "") + brief + '<div class="tk-ibr">' + ib + myBtn("t", t.key, "", noT(t.title), dayWhere(t)) + "</div>" + myMsgAt(myId("t", t.key)) + (info ? pwInfo(t) : "") + acts + "</div></div>";
     return '<div class="tk tk-c st-' + st + (on ? " open" : "") + '" id="' + t.id + '" data-k="' + esc(t.key) + '">' + head + body + "</div>";
   }
@@ -1103,7 +1122,7 @@
     return { v: "outline" };
   }
   function workSeg(v) {
-    return '<div class="seg wseg" role="tablist" aria-label="프로젝트 보기"><button type="button" data-act="wgo" data-v="#work" aria-pressed="' + (v === "outline") + '">🧭 단계별 보기</button><button type="button" data-act="wgo" data-v="#work/tasks" aria-pressed="' + (v === "tasks") + '">☰ 모든 태스크</button><button type="button" data-act="wgo" data-v="#work/pw" aria-pressed="' + (v === "pw") + '">🛠 작업실</button><button type="button" data-act="wgo" data-v="#work/talk" aria-pressed="' + (v === "talk") + '">💬 업무 대화</button></div>';
+    return '<div class="seg wseg" role="tablist" aria-label="프로젝트 보기"><button type="button" data-act="wgo" data-v="#work" aria-pressed="' + (v === "outline") + '">🧭 단계별 보기</button><button type="button" data-act="wgo" data-v="#work/tasks" aria-pressed="' + (v === "tasks") + '">☰ 모든 태스크</button><button type="button" data-act="wgo" data-v="#work/pw" aria-pressed="' + (v === "pw") + '">🛠 작업실</button></div>';
   }
   /* 모든 태스크 맨 위 흐름 — 다음(할 일) → 진행 → 끝 (+ 보류). 누르면 그 상태만 */
   function statusFlow(list) {
@@ -1737,10 +1756,11 @@
     if (r.v === "pw") return pwDockHead();   /* 탭 안 작업실 — 본문은 #app 뒤 틀(home-pwdock.js) */
     if (m && S.taskOpen) return viewTask(S.taskOpen);
     if (r.v === "talk") { if (!m) return headView("업무 대화", "") + emptyMain(); pwLoad(); return viewTalkHub(); }   /* 💬 업무 대화 — 홈 첫 화면 · 아래 탭 맨 앞 칸(home-nav.js). 여러 일 T3 넘기기(viewT3)는 프로젝트 화면(#work)에 그대로 */
-    var h = headView("프로젝트·제안", "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크를 한 줄로 펼쳐 보고, 오늘이나 내 앱에 바로 담아요. 일은 태스크마다 정한 앱에서 해요") + statusNotice() + secBar({ sec: "work", sub: "proj" });   /* 윗줄 — 프로젝트 · 아침 · 저녁 · 주간 · 월간 · 확인 · 훅·예약 (2026-12-27 · home-nav.js) */
+    var h = secBar({ sec: "work", sub: "proj" }) + statusNotice();   /* 윗줄 — 프로젝트 · 아침 · 저녁 · 주간 · 월간 · 확인 · 훅·예약 (2026-12-27 · home-nav.js) */
     if (!m) return h + emptyMain();
     pwLoad();
-    if (r.v === "proj") return viewProj2(r.name);
+    if (r.v === "proj") return h + viewProj2(r.name);
+    h += headView("프로젝트", "태스크 아래에서 연결된 대화를 바로 열 수 있어요.");
     h += workSeg(r.v);
     /* 단계별 보기가 먼저, 멈춘 허브 점검은 그 뒤(2026-12-20 동욱 — 첫 화면을 멈춘 목록이 다 차지하던 것). 옛 #work/tree(오늘 탭 알림)는 그 칸을 펴고 한 번 그 자리로 */
     h += r.v === "tasks" ? viewAllTasks(r.focus) : olView(r) + stCard() + stallCard(!!r.tree);

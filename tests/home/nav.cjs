@@ -9,7 +9,7 @@ function t(name, fn) { try { fn(); pass++; console.log("✓", name); } catch (e)
 
 t("1 다섯 구역 · 순서(「업무」 맨 앞 — 대화 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가 · 제안·점검은 프로젝트 탭 안)", () => {
   eq(N.SECS.map(s => s.id), ["run", "rec", "work", "body", "wiki"]);
-  eq(N.HOME.run, "#work/talk"); eq(N.byId("run").label, "내 일");
+  eq(N.HOME.run, "#work/talk"); eq(N.byId("run").label, "업무");
   eq(N.byId("run").subs.map(x => x.id), ["talk", "first", "ops", "run", "pick", "add"]);
   ok(!N.byId("talk"), "따로 있던 업무 대화 칸이 남음");
   eq(N.byId("work").subs.map(x => x.id), ["proj", "morning", "daily", "weekly", "monthly", "confirm", "auto"]);
@@ -44,7 +44,12 @@ t("4 아래 탭 → 마지막 칸 또는 첫 주소", () => {
 t("5 정적 — 아래 탭 5개 · 주소 없이 열면 업무 대화 · 옛 탭 처리 없음 · include", () => {
   const home = fs.readFileSync(path.join(ROOT, "src", "brainy-home.html"), "utf8");
   const tabs = home.match(/class="tab"[^>]*data-sec="([a-z]+)"/g) || [];
-  eq(tabs.map(x => /data-sec="([a-z]+)"/.exec(x)[1]), ["run", "rec", "work", "body", "wiki"]);
+  eq(tabs.map(x => /data-sec="([a-z]+)"/.exec(x)[1]), ["run", "rec", "body", "wiki"]);
+  ok(/id="tab-org"/.test(home) && !/id="tab-work"/.test(home), "하단 조직도와 통합 업무");
+  eq(N.VIEWS.map(v=>v.id),["go","proj","sug"]);
+  for(const [url,view] of [["#work","proj"],["#work/talk","go"],["#today/ops","go"],["#today/pick","sug"],["#today/auto","sug"]]){
+    const sc=N.secOf(url); eq(N.tabOf(sc.sec),"run"); eq(N.viewOf(sc),view);
+  }
   ok(!/id="tab-talk"/.test(home), "옛 업무 대화 아래 탭이 남음");
   ok(/repeat\(5, minmax\(0, 1fr\)\)/.test(home), "아래 탭 줄 5칸");
   ok(/\/\*@include talk-guide\.js\*\//.test(home), "talk-guide include");

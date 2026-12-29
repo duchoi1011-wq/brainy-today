@@ -127,7 +127,7 @@ await test(1, "「🛠 작업실」 칸 — 보기 줄에서 바로 · 홈 탭 �
   await waitF(`document.readyState === "complete" && !document.getElementById("view-today").hidden`, 12000, "작업실 오늘 화면");
   ok((await ev(`location.hash`)) === "#work/pw", "홈 주소: " + (await ev(`location.hash`)));
   ok((await ev(`history.length`)) === h0 + 1, "기록이 한 칸이 아님: " + h0 + " → " + (await ev(`history.length`)));
-  ok(await ev(`document.getElementById("tab-work").getAttribute("aria-selected") === "true"`), "아래 탭 「프로젝트」가 선택되지 않음");
+  ok(await ev(`document.getElementById("tab-run").getAttribute("aria-selected") === "true"`), "아래 탭 「업무」가 선택되지 않음");
   ok(await ev(`document.querySelector('.wseg [data-v="#work/pw"]').getAttribute("aria-pressed") === "true"`), "보기 줄 🛠 작업실이 눌린 표시 아님");
   ok(await ev(`!document.getElementById("my-apps")`), "작업실 칸에 앱 모음이 같이 그려짐");
   ok(await F(`document.documentElement.classList.contains("embed")`), "틀 안 작업실이 embed 모양이 아님");
@@ -304,7 +304,22 @@ await test(7, "폰 390×844 · 320 · 1280 — 틀이 보기 줄 아래 ~ 아래
 
 /* 실제 마우스 누름 — 화면에서 보이고 맨 위에 있는 그 단추 가운데를 누른다(가려졌으면 실패) */
 async function clickAt(x, y) { for (const type of ["mousePressed", "mouseReleased"]) await P.send("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }); }
+/* 자료가 오면서 단추가 교체되는 동안 마우스를 누르면 누른 곳과 뗀 곳이 달라진다.
+   그리는 일을 잠깐 마친 뒤 새 위치를 재서 실제로 누른다. */
+async function stableButton(sel, frame) {
+  const start = Date.now();
+  const scope = frame ? 'document.querySelector("#pw-dock iframe")?.contentDocument' : 'document';
+  while (Date.now() - start < 2000) {
+    if (await ev(`(() => { const e = (${scope})?.querySelector(${JSON.stringify(sel)}); if (!e) return false;
+      const r = e.getBoundingClientRect(); window.__pwTestPos = {e, x:r.x, y:r.y}; return true; })()`)) {
+      await sleep(150);
+      if (await ev(`(() => { const a=window.__pwTestPos; if(!a || !a.e.isConnected) return false;
+        const r=a.e.getBoundingClientRect(); return a.x===r.x && a.y===r.y; })()`)) return;
+    } else await sleep(50);
+  }
+}
 async function press(sel, what = sel) {
+  await stableButton(sel, false);
   const r = await ev(`(() => { const e = [...document.querySelectorAll(${JSON.stringify(sel)})].find(e => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"); if (!e) return null;
     const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, hit = document.elementFromPoint(x, y);
     return { x, y, ok: !!hit && (hit === e || e.contains(hit)), dis: e.getAttribute("aria-disabled") }; })()`);
@@ -321,6 +336,7 @@ async function pressNav(go) {
 }
 /* 틀 안 요소 — 부모 화면 좌표로 바꿔 누른다 */
 async function pressF(sel, what = sel) {
+  await stableButton(sel, true);
   const r = await ev(`(() => { const f = document.querySelector("#pw-dock iframe"), d = f.contentWindow.document;
     const e = [...d.querySelectorAll(${JSON.stringify(sel)})].find(e => e.getClientRects().length); if (!e) return null;
     e.scrollIntoView({ block: "nearest" }); const fr = f.getBoundingClientRect(), r = e.getBoundingClientRect();

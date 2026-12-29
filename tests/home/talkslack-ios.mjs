@@ -310,6 +310,56 @@ await test(7, "대화와 내 일에서 세부 조직도 · 같은 대화·초안
     ok(await snap()===before,"조직도에서 왕복할 때 문서 변경");
   }
 });
+await test(8, "업무에서 프로젝트·제안 전환, 하단 조직도, 열기 전 도착 대화와 실제 문서 일치", async () => {
+  const {wk,wkA,patch}=await seed();
+  const orgBtn = '[data-act=thorg]';
+  const footer = label => ev(`(()=>{const b=[...document.querySelectorAll('.tabs button')].find(b=>b.innerText.includes(${JSON.stringify(label)}));if(!b)return false;b.click();return true})()`);
+  const tap = label => ev(`(()=>{const b=[...document.querySelectorAll('#sec-bar a,#sec-bar button')].find(b=>b.innerText.includes(${JSON.stringify(label)})&&b.getClientRects().length);if(!b)return false;b.click();return true})()`);
+  const org = async w => {
+    ok(await footer('조직도'),w+" 하단 조직도");
+    await waitFor('document.querySelector(".tho-dlg[open] .tho-room")',3500,"하단 조직도");
+    ok(await ev('document.querySelectorAll(".tho-room").length')===15,"조직도 전문방");
+  };
+  for(const [w,h] of [[390,844],[320,640],[430,932],[1280,880]]){
+    PATCH=patch;await device(w<700?"iphone":"desk",w);
+    await P.send("Emulation.setDeviceMetricsOverride",{width:w,height:h,deviceScaleFactor:1,mobile:w<700});
+    await hub();
+    const tab=await ev(`[...document.querySelectorAll(".tabs button")].map(b=>{const r=b.getBoundingClientRect();return {txt:b.innerText,h:r.height,hit:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}})`);
+    await shot("flow-list-"+w);
+    ok(await ev(`(()=>{const b=document.querySelector("#sb-ops .sb-b");if(!b)return false;const before=b.outerHTML;b.hidden=false;b.textContent="⏸ 99+";const box=b.getBoundingClientRect(),a=b.parentElement.getBoundingClientRect();b.outerHTML=before;return box.width>0&&box.height>0&&box.left>=a.left&&box.right<=a.right+1})()`),w+" 맡긴 업무 멈춤·확인 수 표시");
+    ok(tab.length===5 && tab.every(b=>b.h>=44&&b.hit)&&tab[0].txt.includes("업무")&&tab[1].txt.includes("조직도")&&!tab.some(x=>x.txt.includes("프로젝트")),JSON.stringify(tab));
+    const origin=await ev(`document.querySelector('#th-next [data-wk="${wkA}"]')?.innerText||document.querySelector('#th-side .th-row[data-wk="${wkA}"]')?.textContent`);
+    ok(origin?.includes(PG)&&origin.includes("C1")&&origin.includes("대화"),"누르기 전 실습 목적지 "+origin);
+    ok(await tap("프로젝트"),"프로젝트 바로가기");await waitFor('location.hash==="#work"',4000,"프로젝트 열림");await sleep(350);await shot('flow-proj-'+w);
+    ok(await ev('document.documentElement.scrollWidth<=innerWidth+1'),"프로젝트 가로 넘침");
+    await org(w);
+    ok(!await ev('document.querySelector(".tho-row.on")'),"프로젝트 목록에 다른 화면에서 고른 일이 남음");
+    await click('.tho-x');
+    await click('.wseg [data-v="#work/tasks"]');
+    await waitFor(`document.querySelector('.tk-dest a[href="#work/talk/id/${wkA}"]')`,5000,"프로젝트의 태스크 목록에서 대화 열기");
+    const dest = '.tk-dest a[href="#work/talk/id/'+wkA+'"]';
+    ok(await ev(`document.querySelector('${dest}').parentElement.textContent.includes("광고 실습 C1 대화")`),"프로젝트 줄의 목적지");
+    await click(dest);
+    await waitFor('WT.cur()==="ad.talk/C1" && location.hash==="#work/talk/id/'+wkA+'"',5000,"프로젝트에서도 같은 대화");
+    await click("#tab-run"); await waitFor('location.hash==="#work/talk" && document.getElementById("sv-sug")');
+
+    ok(await tap("제안"),"제안 바로가기");await waitFor('location.hash!=="#work"',4000,"제안 열림");await sleep(300);
+    ok(await tap("진행"),"업무 진행 복귀");await waitFor('location.hash==="#work/talk" && document.getElementById("th-side")',4000,"통합 첫 화면");
+    await org(w);
+    const a=await ev(`document.querySelector('.tho-row[data-wk="${wkA}"]').textContent`);
+    ok(a.includes("C1"),"조직도 실습 대화 표시 "+a);
+    await ev(`document.querySelector('.tho-row[data-wk="${wkA}"]').click()`);
+    await waitFor('WT.cur()==="ad.talk/C1" && document.querySelector("#th-room #wt-in")',5000,"실습 대화가 맞음");
+    await sleep(250);await shot("flow-room-"+w); await org(w);
+    ok(await ev(`document.querySelector('.tho-row.on').dataset.wk==="${wkA}"`),"대화와 조직도 일치");
+    await ev(`document.querySelector('.tho-row[data-wk="${wk}"]').click()`);
+    await waitFor('WT.cur()==="pw.talk/k10"',5000,"개별 태스크 대화");
+    await sleep(300);await shot("flow-own-"+w);
+    ok(await ev('document.documentElement.scrollWidth<=innerWidth+1'),"업무 대화 가로 넘침");
+    ok(await footer("업무"),"업무 입구");
+    await waitFor('location.hash==="#work/talk"',4000,"업무 입구 복귀");
+  }
+});
 await device("desk", 1280);
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과")); console.log(`\n${results.length - bad.length}/${results.length} 통과`); process.exit(bad.length ? 1 : 0);

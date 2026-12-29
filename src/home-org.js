@@ -10,7 +10,13 @@
   function thOrgTask(r) { try { return r && r.src === "task" && typeof taskByKey === "function" ? taskByKey(r.key) : null; } catch (e) { return null; } }
   function thOrgCur(wk) {
     var B = thBuild(), idx = thIdx(B), R = thRoute() || {};
-    if (!wk && !R.proj && !R.skill) wk = S.thSel || "";
+    if (!wk && !R.proj && !R.skill && thRoute()) wk = S.thSel || "";
+    if (!wk && !thRoute()) {
+      var pm = /^#work\/p\/([^/]+)$/.exec(location.hash), tt = document.querySelector("#app .tt.on[data-ttn]");
+      if (pm) try { R.proj = decodeURIComponent(pm[1]); } catch (e) {}
+      var row = tt && thDestOfName(tt.getAttribute("data-ttn"));
+      if (row && (!R.proj || R.proj === row.group)) wk = row.wk;
+    }
     var r = wk ? idx[wk] || null : null;
     return { B: B, r: r, wk: r ? r.wk : "", R: R };
   }
@@ -22,10 +28,10 @@
       return '<section class="tho-here" aria-label="지금 여기"><h3 class="tho-h">지금 여기</h3><p class="tho-path"><b>' + esc(where) + '</b></p><p class="small">아래 목록에서 업무 대화를 고르면 그 일의 원래 방으로 가요.</p></section>';
     }
     var orig = TALKHUB.kindInfo(r.kindId), t = thOrgTask(r), pn = r.group || r.proj || "단독 태스크";
-    var lesson = thChatId(r), active = thRelayWork(r), K = active ? TALKHUB.kindInfo(active.kindTo) : orig;
+    var active = thRelayWork(r), K = active ? TALKHUB.kindInfo(active.kindTo) : orig;
     var rv = t ? thReview(r, t) : null, check = active && active.check !== (rv && rv.label) && active.check || K.gate;
     h.push('<section class="tho-here" aria-label="현재 대화"><h3 class="tho-h">현재 대화</h3>');
-    h.push('<p class="tho-path"><span class="tho-crumb">' + esc(thOrgProject(pn)) + '</span> › <span class="tho-crumb">' + esc(orig.label) + '</span>' + (lesson ? ' › 광고 실습 ' + esc(lesson) : '') + '</p><strong class="tho-title">' + esc(noT(r.title)) + '</strong>');
+    h.push('<p class="tho-path"><span class="tho-crumb">' + esc(thOrgProject(pn)) + '</span> › <span class="tho-crumb">' + esc(orig.label) + '</span>' + ' › <b>' + esc(thOrgConvo(r)) + '</b>' + '</p><strong class="tho-title">' + esc(noT(r.title)) + '</strong>');
     h.push('<dl class="tho-dl"><dt>현재 담당</dt><dd>' + esc(thOrgRoomName(K)) + (K.id !== orig.id ? " (전환)" : "") + '</dd>');
     if (rv && rv.href) h.push('<dt>검수</dt><dd><a href="' + esc(rv.href) + '" data-tho="nav">' + esc(rv.label) + ' ↗</a></dd>');
     h.push('</dl><details class="tho-extra"><summary>스킬·검수 기준과 일 번호</summary>');
@@ -37,6 +43,11 @@
     h.push('</details></section>');
     return h.join("");
   }
+  /* 이 줄을 누르면 열리는 실제 대화 이름 — home-talkhub.js thDest(광고 실습 과 · 이 일의 전용 대화 · 업무판)와 같은 판정. 담당 전환이면 「지금 담당」도 */
+  function thOrgConvo(r) {
+    var d = typeof thDest === "function" ? thDest(r) : null; if (!d) return "";
+    return (d.now ? "지금 담당 " + d.now.label + " · " : "") + d.tx;
+  }
   function thOrgProject(g) { return thIsSolo(g) && typeof grpLabel === "function" ? grpLabel(g) : g; }
   function thOrgRoomName(K) {
     var tm = thTeam(K);
@@ -44,7 +55,7 @@
   }
   function thOrgMatch(r, q) {
     if (!q) return true;
-    var k = TALKHUB.kindInfo(r.kindId), names = [thChatId(r), noT(r.title), r.wk, r.proj, thOrgProject(r.group || r.proj || "단독 태스크"), thOrgRoomName(k), k.skills.join(" ")];
+    var k = TALKHUB.kindInfo(r.kindId), names = [thOrgConvo(r), noT(r.title), r.wk, r.proj, thOrgProject(r.group || r.proj || "단독 태스크"), thOrgRoomName(k), k.skills.join(" ")];
     (r.ops || []).forEach(function (o) { names.push(o.id); });
     if (r.src === "task" && dpGet(DP_LS + r.wk, null)) {
       var active = thRelayWork(r);
@@ -67,7 +78,7 @@
         h.push('<details class="tho-k"' + (kCur || q || (isCur && !C.r) ? " open" : "") + '><summary><span>' + esc(thOrgRoomName(K)) + '</span><b class="num">' + x.rows.length + "</b>" + (K.skills.length ? '<span class="tho-sk">' + esc(K.skills.join(" · ")) + "</span>" : "") + "</summary><ul>");
         x.rows.forEach(function (r) {
           var me = C.r && r.wk === C.r.wk;
-          h.push('<li><button type="button" class="tho-row' + (me ? " on" : "") + '" data-tho="go" data-wk="' + esc(r.wk) + '"' + (me ? ' aria-current="true"' : "") + '><span class="tho-t">' + (me ? "👉 " : "") + esc(noT(r.title)) + "</span>" + thPill(r) + '<code class="tho-wk">' + esc(r.wk) + "</code></button></li>");
+          h.push('<li><button type="button" class="tho-row' + (me ? " on" : "") + '" data-tho="go" data-wk="' + esc(r.wk) + '"' + (me ? ' aria-current="true"' : "") + '><span class="tho-t">' + (me ? "👉 " : "") + esc(noT(r.title)) + "</span>" + thPill(r) + '<code class="tho-wk">' + esc(r.wk) + "</code>" + '<span class="tho-to">→ ' + esc(thOrgConvo(r)) + "</span></button></li>");
         });
         h.push("</ul></details>");
       });

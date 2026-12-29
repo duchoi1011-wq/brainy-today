@@ -125,7 +125,7 @@
     var esc = h.esc, noT = h.noT || function (x) { return x; }, L = G.lead, lt = noT(L.r.title), op = L.ev.mine > 0 && h.decideOf ? h.decideOf(L.r) : "";
     var head = '<p class="th-lph"><b>' + esc(G.group) + "</b> · " + G.icon + " " + esc(G.kindLabel) + ' <span class="small muted">· 검수 ' + esc(G.review) + "</span>" +
       (G.now ? ' <span class="pill warn">지금 검수 ' + G.now + "</span>" : "") + ' <span class="pill">' + G.members.length + "개</span></p>";
-    var why = '<p class="small th-lpw">근거 · ' + esc(G.why.join(" · ")) + "</p>";
+    var why = (h.destination ? h.destination(L.r, {short:true, lb:"→"}) : "") + '<p class="small th-lpw">근거 · ' + esc(G.why.join(" · ")) + "</p>";
     var go = '<button type="button" class="btn primary th-lpgo" data-act="thsel" data-wk="' + esc(L.r.wk) + '" title="이 일의 원래 대화로 — 새 대화를 만들지 않아요">' +
       (G.now ? "▶ 지금 검수부터 — 「" : "▶ 이어서 — 「") + esc(lt) + "」</button>" +
       (op ? '<a class="btn quiet th-lpok" href="' + esc(h.opsHref(op)) + '" title="승인은 결재 한 장에서만">✋ 결재 한 장 열기</a>' : "");

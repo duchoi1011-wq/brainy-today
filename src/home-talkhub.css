@@ -356,3 +356,29 @@ a.th-crumb.th-wp .th-wv { text-decoration: underline; text-decoration-color: var
   .th-sh { column-gap: 4px; }
   .th-sh .btn { padding-inline: 6px; font-size: 13px; }
 }
+
+/* 🧭 누르기 전 목적지 — 「프로젝트 › 전문방 › 실제 열릴 대화」 (home-talkhub.js thDestHtml · 2026-12-29)
+   상태 알약 · 제목 · 검수 단추와 섞이지 않게 줄을 따로, 작은 회색 글 + 「→」 머리. 대화 이름만 굵게 */
+.th-row, .th-rc { flex-wrap: wrap; row-gap: 2px; }
+.th-row > .th-t, .th-rc > .th-t { flex: 1 1 0; }
+.th-dest { display: block; flex: 1 0 100%; min-width: 0; font-size: 12px; line-height: 1.35; color: var(--muted); font-style: normal; font-weight: 400; overflow-wrap: anywhere; word-break: keep-all; }
+.th-row > .th-dest, .th-rc > .th-dest { padding-left: 16px; }
+.th-dlb { color: var(--muted); }
+.th-dc { font-weight: 600; color: var(--ink, inherit); }
+.th-dest-ad .th-dc { color: var(--accent); }
+.th-dest-wait .th-dc, .th-dest-none .th-dc { font-weight: 400; color: var(--muted); }
+.th-dnow { font-weight: 600; }
+.th-dorig { color: var(--muted); }
+.th-row.on .th-dest, .th-row.on .th-dlb, .th-row.on .th-dc, .th-row.on .th-dorig { color: inherit; opacity: .92; }
+p.th-dest { margin: 2px 0 6px; }
+/* 오늘 할 일 · 맡긴 업무의 💬 단추 안 — 단추 글 아래 작은 줄 */
+.th-talkgo { flex-wrap: wrap; height: auto; }
+.th-talkgo .th-to { flex-basis: 100%; font-size: 11px; text-align: left; }
+.th-same-ops, .th-same-wait, .th-same-none { color: var(--muted); font-weight: 400; }
+.tt-dest { margin: 0; padding: 0 12px 6px; }
+.tt-hw { font-weight: 400; }
+
+.dq-rb:has(.th-talkgo) { grid-column: 2 / -1; flex-wrap: wrap; min-width: 0; }
+.dq-rb .btn.th-talkgo, .dq-acts .btn.th-talkgo, .th-talkgo { white-space: normal; min-width: 0; max-width: 100%; padding-block: 6px; }
+.dq-rb .btn.th-talkgo { flex: 1 1 130px; }
+.th-talkgo .th-to { font-size: 12px; }

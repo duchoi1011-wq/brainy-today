@@ -37,7 +37,7 @@ t("3 see — 그 실행 건만 확인 · 원래 문서 그대로 · 다음 실�
 t("4 seeAll — 새 결과 전부 확인 → 새 결과 0", () => { const r = A.seeAll({}, DOC); eq(A.split(DOC, r.doc).fresh.length, 0, "남은 새 결과"); });
 t("5 확인 탭(정적) — 오늘 상단 탭 · 주소 · 옛 주소 · 읽은 뒤 쓰기 · 되돌림 · 요청 새 문서 · include", () => {
   const cf = src("home-confirm.js"), td = src("home-today.js"), bh = src("brainy-home.html");
-  ok(/id="tab-confirm"/.test(td) && /id="tab-work-n"/.test(bh) && /cfLegacyHash\(\)/.test(bh), "프로젝트·제안 칸 줄 확인 · 하단 배지 · 옛 주소 처리");
+  ok(/id="tab-confirm"/.test(td) && /id="tab-run-n"/.test(bh) && /cfLegacyHash\(\)/.test(bh), "프로젝트·제안 칸 줄 확인 · 하단 배지 · 옛 주소 처리");
   ok(/#today\/alerts/.test(cf) && /#today\/confirm/.test(cf) && /#confirm/.test(cf), "옛 주소 → #today/confirm");
   ok(/!S\.alReady/.test(cf) && /S\.alMarks = prev/.test(cf), "서버 읽기 전 쓰기 막음 · 실패 되돌림");
   ok(/marks\/alerts/.test(cf) && /sync\/alerts"/.test(bh) && /sync\/alerts-info/.test(bh) && /collection\("al\.req"\)/.test(bh), "저장 · 받기");

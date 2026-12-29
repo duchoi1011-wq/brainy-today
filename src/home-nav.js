@@ -1,4 +1,7 @@
-/* 홈 아래 탭 다섯 칸 (2026-12-29 업무 대화와 업무진행을 「업무」 한 칸으로 합침 — 대화 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가가 한 탭 안 윗줄.
+/* 홈 아래 탭 다섯 칸 — [업무] [조직도] [루틴·기록] [몸] [학습] (2026-12-29:
+   옛 아래 「프로젝트·제안」 칸을 「업무」에 합침. 업무 안 화면 어디서나 같은 윗줄 「진행 · 프로젝트 · 제안」 세 보기로 한 번에 오가고, 보기 안 칸은 몇 개만 + 더보기.
+   「조직도」는 페이지 이동 없이 지금 화면 위에 기존 조직도 창(home-org.js thOrgOpen)을 연다. 안쪽 칸 id(run · work)와 주소는 그대로 — 화면 묶음만 VIEWS 에서 정한다.)
+   (2026-12-29 업무 대화와 업무진행을 「업무」 한 칸으로 합침 — 대화 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가가 한 탭 안 윗줄.
    같은 날 앞서 💬 업무 대화를 맨 앞 칸으로 더했던 것을 합친 것 · 2026-12-27 정정 — 반복되는 화면을 줄이고 루틴·기록 / 제안 점검 / 프로젝트 / 업무진행 / 몸 / 학습으로 직관적으로 나눔).
    전에는 「오늘」 안에 탭이 두 겹(실행 · 업무 · 브리핑·결산 · 확인 → 진행 · 루틴 · 기록 · 추천)이고 아래 「기록」 탭에 제안 · 결산이 또 있었다.
    같은 날 추가 지시로 제안·점검을 프로젝트 탭에 묶고 ⏰ 훅·예약 칸을 더해 아래 탭은 다섯(루틴·기록 · 프로젝트·제안 · 업무진행 · 몸 · 학습).
@@ -9,7 +12,7 @@
   var SECS = [
     /* 2026-12-29 「업무」 한 칸 — 업무 대화(첫 화면 · 왼쪽 목록 맨 위 「지금 할 일」 · 오른쪽 고른 일의 원래 대화와 진행 카드)와 옛 업무진행 칸 전부.
        칸 id 는 옛 업무진행(run) 그대로 — 아래 탭 단추 #tab-run · 주소 · 기억(brainy-seclast-run)이 그대로 이어진다 */
-    { id: "run", icon: "💬", label: "내 일", full: "내 일 — 지금 할 일 · 원래 대화로 이어 가기 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가", subs: [
+    { id: "run", icon: "💬", label: "업무", full: "업무 — 지금 할 일 · 원래 대화로 이어 가기 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가", subs: [
       { id: "talk", hash: "#work/talk", icon: "💬", label: "내 일", full: "내 일 — 지금 할 일 한 건 · 내 확인 · 진행 중 · 원래 대화 · 검수" },
       { id: "first", hash: "#today", icon: "🏠", label: "한눈에", full: "한눈에 — 지금 정할 것 · 내 프로젝트" },
       { id: "ops", hash: "#today/ops", icon: "🛰", label: "맡긴 업무", full: "맡긴 업무 — 자동 진행 · 결재 · 준비된 자료" },
@@ -22,7 +25,7 @@
       { id: "cal", hash: "#notes/cal", icon: "📅", label: "지난 기록", full: "지난 기록 — 날짜별로 보고 고치기 · 이번 주 흐름" }
     ] },
     /* 2026-12-27 동욱 추가 「제안 점검을 프로젝트랑 묶어서 만들어 … 내가 만든 훅과 예약들을 정리해서 볼수 있는 칸도」 — 제안·점검은 프로젝트 탭 안 칸으로 */
-    { id: "work", icon: "📁", label: "프로젝트·제안", full: "프로젝트 · 제안 — 프로젝트 목록 · 아침 · 저녁 · 주간 · 월간 점검 · 확인 · 훅·예약", subs: [
+    { id: "work", icon: "📁", label: "업무", full: "업무 · 프로젝트 · 제안 — 프로젝트 목록 · 아침 · 저녁 · 주간 · 월간 점검 · 확인 · 훅·예약", subs: [
       { id: "proj", hash: "#work", icon: "📁", label: "프로젝트", full: "프로젝트 — L3 · 미션 · 태스크 · 할 일 추가" },
       { id: "morning", hash: "#today/morning", icon: "☀️", label: "아침", full: "아침 제안" },
       { id: "daily", hash: "#today/daily", icon: "🌙", label: "저녁", full: "저녁 점검 — 하루 결산" },
@@ -34,6 +37,31 @@
     { id: "body", icon: "", label: "몸", full: "몸 — 가민 · 체중 · 운동 기록 한눈에", subs: [] },
     { id: "wiki", icon: "", label: "학습", full: "학습 — 단어 복습 · 학습장 자료 · 위키", subs: [] }
   ];
+  /* 2026-12-29 「업무」 안 세 보기 — 아래 탭은 하나(run), 안쪽 칸(run · work)은 그대로 두고 보는 묶음만 여기서.
+     subs: [칸, 윗줄 칸 id, 더보기면 1]. 진행 = 내 일 진행화면(#work/talk)부터 · 프로젝트 = 목록(#work) · 제안 = 제안 담기 · 아침 · 확인(+ 저녁 · 주간 · 월간 · 훅·예약은 더보기) */
+  var VIEWS = [
+    { id: "go", icon: "▶", label: "진행", full: "진행 — 내 일 · 오늘 할 일 · 맡긴 업무", hash: "#work/talk",
+      subs: [["run", "talk"], ["run", "run"], ["run", "ops"], ["run", "first", 1], ["run", "add", 1]] },
+    { id: "proj", icon: "📁", label: "프로젝트", full: "프로젝트 — L3 · 미션 · 태스크 · 할 일 추가", hash: "#work", subs: [["work", "proj"]] },
+    { id: "sug", icon: "☀️", label: "제안", full: "제안 — 제안 담기 · 아침 제안 · 확인 · 점검 · 훅·예약", hash: "#today/morning",
+      subs: [["run", "pick"], ["work", "morning"], ["work", "confirm"], ["work", "daily", 1], ["work", "weekly", 1], ["work", "monthly", 1], ["work", "auto", 1]] }
+  ];
+  /* 아래 탭 단추 — 안쪽 칸 work(프로젝트 · 제안)도 「업무」(run) 단추가 켜진다 */
+  function tabOf(sec) { return sec === "work" ? "run" : sec; }
+  function isWork(sec) { return sec === "run" || sec === "work"; }
+  /* 지금 칸 → 업무 안 보기 id(go · proj · sug). 업무가 아니면 "" */
+  function viewOf(sc) {
+    if (!sc || !isWork(sc.sec)) return "";
+    if (sc.sec === "work") return sc.sub === "proj" ? "proj" : "sug";   /* 맨 #notes · #notes/sug(옛 제안·점검 모아보기)도 제안 */
+    return sc.sub === "pick" ? "sug" : "go";
+  }
+  function viewById(id) { for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i].id === id) return VIEWS[i]; return null; }
+  /* 보기 단추가 갈 주소 — 제안은 그 보기에서 마지막에 본 칸(있으면), 진행 · 프로젝트는 늘 첫 자리 */
+  function viewHome(id, last) {
+    var v = viewById(id); if (!v) return "#work/talk";
+    if (last && v.subs.some(function (x) { return subHash(x[0], x[1]) === last; })) return last;
+    return v.hash;
+  }
   var IDS = SECS.map(function (x) { return x.id; });
   var HOME = { run: "#work/talk", rec: "#today/routine", work: "#work", body: "#body", wiki: "#wiki" };
   var SETTLE = ["morning", "daily", "weekly", "monthly"];
@@ -91,7 +119,7 @@
     return "";
   }
 
-  var api = { SECS: SECS, IDS: IDS, HOME: HOME, byId: byId, secOf: secOf, secOfState: secOfState, homeOf: homeOf, subHash: subHash };
+  var api = { SECS: SECS, IDS: IDS, HOME: HOME, VIEWS: VIEWS, byId: byId, secOf: secOf, secOfState: secOfState, homeOf: homeOf, subHash: subHash, tabOf: tabOf, isWork: isWork, viewOf: viewOf, viewById: viewById, viewHome: viewHome };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.HNAV = api;
 })(typeof window !== "undefined" ? window : globalThis);

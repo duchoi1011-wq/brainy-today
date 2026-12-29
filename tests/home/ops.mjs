@@ -282,7 +282,7 @@ await test(8, "폰 390 · 320(터치) · 컴퓨터 1280 두 칸", async () => {
       })()`);
       ok(m.over <= 1 && !m.wide.length, `${w} ${h} 가로 넘침 ${m.over} · ${JSON.stringify(m.wide)}`);
       ok(!m.small.length, `${w} ${h} 44px 안 되는 것: ${JSON.stringify(m.small)}`);
-      ok(m.tabs.length === 11 && !m.tabs.some(t => t.cut) && m.tabs.every(t => t.r <= w + 1), `${w} 위 탭 잘림 ${JSON.stringify(m.tabs)}`);
+      ok(m.tabs.length === 8 && !m.tabs.some(t => t.cut) && m.tabs.every(t => t.r <= w + 1), `${w} 위 탭 잘림 ${JSON.stringify(m.tabs)}`);
       if (h === "#today/run") { const sh = await ev(`Math.round(document.querySelector('#ops-strip').getBoundingClientRect().height)`); ok(sh <= 80, `${w} 첫 화면 한 줄 높이 ${sh} > 80`); }
       if (h === "#today/ops/b-rev") {
         ok(await ev(`(() => { const b = document.querySelector('#ops-d-b-rev [data-a="accept"]'), t = document.querySelector('#ops-d-b-rev .ops-text'), a = document.querySelector('#ops-d-b-rev .ops-app'); return !!b && !!t && !!a && t.getBoundingClientRect().height === 0 && a.getBoundingClientRect().top < b.getBoundingClientRect().top; })()`), `${w} 결재 칸 — 앱 열기 · 확정 단추가 보이고 긴 원문은 접힘`);

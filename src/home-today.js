@@ -8,7 +8,7 @@
     var canCmd = S.db && !S.readOnly && S.mcp && cmdTriggerId();
     if (sc.sec === "work") {   /* 📁 프로젝트·제안 안의 점검 칸(아침 · 저녁 · 주간 · 월간 · 확인 · 훅·예약) — 프로젝트 목록 칸은 viewWork */
       var bAct = (m && canSpeak) ? '<div class="row dq-topacts"><button class="btn" data-act="brief">' + (S.speaking === "brief" ? "멈추기" : "▶ 브리핑 듣기") + "</button></div>" : "";
-      var h0 = headView("프로젝트·제안", date + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : ""), bAct) + statusNotice() + secBar(sc);
+      var h0 = headView("제안", date + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : ""), bAct) + statusNotice() + secBar(sc);
       if (tv === "confirm") return h0 + viewConfirm();
       if (tv === "auto") return h0 + viewAuto();
       return h0 + tdSettlePanel(tv, canCmd, m);
@@ -87,6 +87,7 @@
     return o;
   }
   function secBar(sc) {
+    if (HNAV.isWork(sc.sec)) return secBarWork(sc);   /* 업무(진행 · 프로젝트 · 제안) — 세 보기 윗줄 + 보기 안 칸 */
     var x = HNAV.byId(sc.sec); if (!x || !x.subs.length) return "";
     var I = secInfo(sc.sec);
     return '<nav class="td-jump sec-bar" id="sec-bar" role="tablist" data-sec="' + x.id + '" style="--n:' + x.subs.length + '" aria-label="' + esc(x.full) + '">' + x.subs.map(function (s) {
@@ -95,6 +96,35 @@
       var tail = i.n != null && i.n !== "" ? '<span class="tj-n num" aria-hidden="true">' + esc(i.n) + "</span>" : tdBadge({ badge: i.badge, tone: i.tone }, i.id ? ' id="' + i.id + '"' : "", "tj-b");
       return '<a class="tj"' + idA + ' role="tab" href="' + s.hash + '" data-act="secsub" data-h="' + s.hash + '" aria-selected="' + on + '"' + (on ? ' aria-current="page"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + s.icon + '</span><span class="tj-l">' + esc(s.label).replace("할 일", "할&nbsp;일") + "</span></span>" + tail + "</a>";
     }).join("") + "</nav>";
+  }
+  /* 「업무」 윗줄 — 진행 · 프로젝트 · 제안 세 단추가 업무 안 어느 화면에서나 같은 자리.
+     겉은 예전 그대로 nav#sec-bar.sec-bar(세 칸 그리드 — 대화 화면 왼쪽 목록 위 · 폰 대화 칸에선 숨김이 home-talkhub.css 그대로 맞는다).
+     고른 보기 안 칸은 아래 한 줄(.sb-subs)에 몇 개만, 나머지는 「더보기」. 칸 id(sb-<칸>)는 예전 그대로 — 칸 내용의 aria-labelledby 가 이어진다 */
+  function secBarWork(sc) {
+    var vid = HNAV.viewOf(sc), I = {}, a = secInfo("run"), b = secInfo("work"), k;
+    for (k in a) I[k] = a[k]; for (k in b) I[k] = b[k];
+    var last = ""; try { last = localStorage.getItem("brainy-viewlast-sug") || ""; } catch (e) {}
+    var vBadge = { go: I.talk || {}, proj: {}, sug: I.confirm && I.confirm.badge ? I.confirm : {} };
+    var views = HNAV.VIEWS.map(function (v) {
+      var on = v.id === vid, i = vBadge[v.id] || {}, to = v.id === "sug" ? HNAV.viewHome("sug", on ? HNAV.subHash(sc.sec, sc.sub) : last) : v.hash;
+      var lab = v.full + (i.aria ? " — " + i.aria : "");
+      return '<a class="tj sb-v" role="tab" id="sv-' + v.id + '" href="' + to + '" data-act="secsub" data-h="' + to + '" aria-selected="' + on + '"' + (on ? ' aria-current="true"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + v.icon + '</span><span class="tj-l">' + esc(v.label) + "</span></span>" + tdBadge({ badge: i.badge, tone: i.tone }, "", "tj-b") + "</a>";
+    }).join("");
+    var V = HNAV.viewById(vid), subs = "";
+    if (V && V.subs.length > 1) {
+      var chip = function (x) {
+        var s = (HNAV.byId(x[0]).subs.filter(function (y) { return y.id === x[1]; })[0]) || null; if (!s) return "";
+        var on = sc.sec === x[0] && sc.sub === s.id, i = I[s.id] || {}, idA = s.id === "confirm" ? ' id="tab-confirm"' : ' id="sb-' + s.id + '"';
+        var tail = i.badge || i.id ? tdBadge({ badge: i.badge, tone: i.tone }, i.id ? ' id="' + i.id + '"' : "", "sb-b") : i.n ? '<span class="sb-n num" aria-hidden="true">' + esc(i.n) + "</span>" : "";
+        return '<a class="sb-s" role="tab"' + idA + ' href="' + s.hash + '" data-act="secsub" data-h="' + s.hash + '" aria-selected="' + on + '"' + (on ? ' aria-current="page"' : "") + ' aria-label="' + esc(s.full + (i.n ? " " + i.n : "") + (i.aria ? " — " + i.aria : "")) + '"><span aria-hidden="true">' + s.icon + "</span> " + esc(s.label) + tail + "</a>";
+      };
+      var main = V.subs.filter(function (x) { return !x[2]; }), more = V.subs.filter(function (x) { return x[2]; });
+      var swap = more.findIndex(function (x) { return sc.sec === x[0] && sc.sub === x[1]; });
+      if (swap >= 0) { var slot = vid === "go" ? 0 : 1, drop = main[slot]; main[slot] = more[swap]; more[swap] = drop; }
+      subs = '<div class="sb-subs" role="tablist" aria-label="' + esc(V.label) + ' 안 칸">' + main.map(chip).join("") +
+        (more.length ? '<details class="sb-more"><summary aria-label="' + esc(V.label) + ' 칸 더보기">더보기 ▾</summary><div class="sb-more-in">' + more.map(chip).join("") + "</div></details>" : "") + "</div>";
+    }
+    return '<nav class="td-jump sec-bar sb-work" role="tablist" id="sec-bar" data-sec="' + sc.sec + '" data-view="' + vid + '" style="--n:3" aria-label="업무 — 진행 · 프로젝트 · 제안">' + views + subs + "</nav>";
   }
   /* 윗줄 칸 누름 — 같은 탭 안이면 제자리에서 내용만, 다른 탭이면 맨 위로 */
   function secGo(hash, ev) {
@@ -110,6 +140,10 @@
      같은 탭을 다시 누르면 그 칸의 첫 자리(깊이 들어간 태스크 · 날짜에서 나옴) · 이미 거기면 맨 위로 */
   function secNav(sec) {
     var cur = secCur(), last = "";
+    if (sec === "run" || sec === "work") {   /* 「업무」 — 늘 내 일 진행화면(#work/talk)으로 돌아온다(이미 거기면 맨 위로) · 2026-12-29 */
+      if (location.hash === HNAV.HOME.run) { if (S.thPane === "room") { S.thPane = "list"; render(); } window.scrollTo(0, 0); return; }
+      secGo(HNAV.HOME.run, null); return;
+    }
     try { last = localStorage.getItem("brainy-seclast-" + sec) || ""; } catch (e) {}
     var to;
     if (cur.sec === sec) to = HNAV.subHash(sec, cur.sub) || HNAV.HOME[sec];
@@ -118,16 +152,17 @@
     secGo(to, null);   /* 맨 위로는 secGo 쪽(tdPaneGo · 주소 바뀜 처리)이 — 여기서 먼저 올리면 뒤로 갈 때 돌아올 스크롤 자리가 0으로 저장된다 */
   }
   /* 칸마다 마지막에 본 윗줄 칸 — 다음에 그 아래 탭을 누르면 거기로(이 기기에서만) */
-  function secRemember(sc) { var h = HNAV.subHash(sc.sec, sc.sub); if (!h) return; try { localStorage.setItem("brainy-seclast-" + sc.sec, h); } catch (e) {} }
+  function secRemember(sc) { var h = HNAV.subHash(sc.sec, sc.sub); if (!h) return; try { localStorage.setItem("brainy-seclast-" + sc.sec, h); if (HNAV.viewOf(sc) === "sug") localStorage.setItem("brainy-viewlast-sug", h); } catch (e) {} }
   /* 아래 탭 표시 — 고른 칸 · 프로젝트·제안 배지(확인할 것 › 새로 올라온 결산) */
   function secTabs(sc) {
-    document.querySelectorAll(".tabs .tab[data-sec]").forEach(function (b) { var on = b.getAttribute("data-sec") === sc.sec; b.setAttribute("aria-selected", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    var ts = HNAV.tabOf(sc.sec);   /* 프로젝트 · 제안(안쪽 칸 work)도 「업무」 단추 */
+    document.querySelectorAll(".tabs .tab[data-sec]").forEach(function (b) { var on = b.getAttribute("data-sec") === ts; b.setAttribute("aria-selected", String(on)); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     document.body.setAttribute("data-sec", sc.sec);
-    var bn = document.getElementById("tab-work-n"), bt = document.getElementById("tab-work"); if (!bn || !bt) return;
+    var bn = document.getElementById("tab-run-n"), bt = document.getElementById("tab-run"); if (!bn || !bt) return;
     var gl = typeof cfGlance === "function" ? cfGlance().badge : 0, bs = BRIEF.briefState(BRIEF.tabState(S.reports, S.morning, TODAY, gl));
     var n = gl || +(bs.badge || 0), txt = n > 99 ? "99+" : String(n);
     bn.textContent = txt; bn.hidden = !n; bn.className = "tb-n" + (gl ? "" : " soft");
-    bt.setAttribute("aria-label", "프로젝트·제안" + (gl ? " — 확인할 것 " + gl + "개" : bs.badge ? " — " + bs.aria : ""));
+    bt.setAttribute("aria-label", "업무 — 진행 · 프로젝트 · 제안" + (gl ? " — 확인할 것 " + gl + "개" : bs.badge ? " — " + bs.aria : ""));
   }
   /* 오늘 칸 — 첫 화면(#today) · 진행(#today/run) · 루틴 · 말로 추가(#today/day) · 제안 담기(#today/pick). 칸은 주소가 정한다(다시 그려도 · 뒤로 · 새로 열어도 같은 칸) */
   var TD_PANE_OF = { "#today/run": "run", "#today/routine": "routine", "#today/day": "day", "#today/pick": "pick" };
