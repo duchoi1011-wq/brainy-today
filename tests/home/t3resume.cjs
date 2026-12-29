@@ -9,11 +9,13 @@ function t(name, f) { n++; try { f(); console.log("✓ " + name); } catch (e) { 
 const ENV = "f00df00d-0000-4000-8000-000000000001", TH = "thread-aaaa1111";   /* 꾸민 T3 환경 번호 — 실제 맥 번호를 넣지 않는다 */
 const NOW = Date.parse("2026-12-29T03:00:00Z");
 const row = { title: "꾸민 일 하나", proj: "꾸민 프로젝트" }, WK = H.handKey(row);
-const L = (o) => Object.assign({ env: ENV, th: TH, wk: WK, st: "end", sent: "2026-12-29T02:00:00.000Z", last: "2026-12-29T02:30:00.000Z", at: "2026-12-29T11:55:00+09:00", more: 0 }, o);
+const RUN = "rn-0000000000000000fa1e";   /* 꾸민 실행 번호(rn- + 16진수 20자리) — 맥이 확인한 실행에만 붙는 값 */
+const L = (o) => Object.assign({ env: ENV, th: TH, wk: WK, st: "end", sent: "2026-12-29T02:00:00.000Z", last: "2026-12-29T02:30:00.000Z", at: "2026-12-29T11:55:00+09:00", more: 0, runVerified: true, run: RUN }, o);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
-t("맞는 이음 — 원래 대화 주소 · 끝남은 승인 · 완료가 아니라고", () => {
+t("맞는 이음 — 원래 대화 주소 · 보낸 초안 기준 · 끝남은 승인 · 완료가 아니라고", () => {
   const v = R.view(L(), { wk: WK, now: NOW });
+  assert.match(v.label, /^보낸 초안 기준 /); assert.equal(v.run, RUN);
   assert.equal(v.href, "t3code://threads/" + ENV + "/" + TH);
   assert.match(v.label, /승인 · 태스크 완료가 아니에요/);
   assert.deepEqual(v.notes, []);
@@ -48,9 +50,19 @@ t("홈에서 그 뒤에 초안 열기를 또 눌렀으면 — 지난 결과를 �
 });
 t("다른 원래 대화가 더 있으면 수를 알림 · 상태 모름", () => {
   assert.ok(R.view(L({ more: 2 }), { wk: WK, now: NOW }).notes.some(x => /다른 원래 대화 2개/.test(x)));
-  assert.match(R.view(L({ st: "zzz" }), { wk: WK, now: NOW }).label, /상태 모름/);
+  assert.match(R.view(L({ st: "zzz" }), { wk: WK, now: NOW }).label, /실행 상태 미확인/);
   assert.match(R.view(L({ st: "stop" }), { wk: WK, now: NOW }).label, /멈췄어요/);
   assert.match(R.view(L({ st: "idle" }), { wk: WK, now: NOW }).label, /실행 기록이 없어요/);
+});
+t("실행 확인 표시가 없으면 상태를 말하지 않음 — 미확인 · 원래 대화 이어 열기는 그대로", () => {
+  for (const o of [{ runVerified: undefined }, { runVerified: false }, { runVerified: "true" }, { run: undefined }, { run: "" }, { run: "a b<c" }, { run: 12345678 }, { run: "run-fake-0000-0001" }, { run: "rn-0000000000000000FA1E" }, { run: "rn-0000000000000000fa1" }, { run: "rn-0000000000000000fa1e0" }, { st: "unknown" }, { st: "" }, { at: "" }]) {
+    const v = R.view(L(Object.assign({ st: "run", at: "2026-12-29T11:59:00+09:00" }, o)), { wk: WK, now: NOW });
+    assert.ok(v, JSON.stringify(o)); assert.equal(v.st, "unk", JSON.stringify(o)); assert.equal(v.verified, false);
+    assert.match(v.label, /실행 상태 미확인/); assert.doesNotMatch(v.label, /실행 중|끝났|멈췄/);
+    assert.equal(v.href, "t3code://threads/" + ENV + "/" + TH);
+  }
+  assert.equal(R.view(L({ runVerified: undefined }), { wk: H.handKey({ title: row.title, proj: "다른 프로젝트" }), now: NOW }), null, "다른 일이면 미확인 줄도 없음");
+  assert.equal(R.view(L(), { wk: WK, now: NOW }).verified, true);
 });
 t("터치 기기 — 단추 없이 맥 안내만 · 줄 붙이기는 새 초안 단추 앞에 하나", () => {
   const go = ["<a>방</a>"], bits = [];
@@ -58,7 +70,9 @@ t("터치 기기 — 단추 없이 맥 안내만 · 줄 붙이기는 새 초안 
   assert.equal(go.length, 1); assert.ok(bits.some(b => /맥 T3 앱에서 이어 열/.test(b)));
   const go2 = ["<a>방</a>"], bits2 = [];
   R.put(go2, bits2, R.view(L(), { wk: WK, now: NOW }), esc, s => "K" + s);
-  assert.equal(go2.length, 2); assert.match(go2[1], /data-t3resume href="t3code:\/\/threads\//); assert.match(bits2[0], /맥이 본 시각 K2026/);
+  assert.equal(go2.length, 2); assert.match(go2[1], /data-t3resume href="t3code:\/\/threads\//); assert.match(bits2[0], /보낸 초안 기준 실행이 끝났어요/); assert.match(bits2[0], /맥 확인 K2026/);
+  const go4 = [], bits4 = []; R.put(go4, bits4, R.view(L({ st: "unknown" }), { wk: WK, now: NOW }), esc, s => "K" + s);
+  assert.match(bits4[0], /실행 상태 미확인/); assert.match(bits4[0], /맥이 본 시각 K2026/); assert.doesNotMatch(bits4[0], /보낸 초안 기준|맥 확인 /); assert.equal(go4.length, 1, "미확인이어도 원래 대화 이어 열기는 그대로");
   const go3 = [], bits3 = []; R.put(go3, bits3, null, esc); assert.equal(go3.length + bits3.length, 0);
 });
 

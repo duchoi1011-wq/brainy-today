@@ -1,5 +1,11 @@
 #!/usr/bin/env node
 /* 💬 업무 대화(#work/talk) · 🧭 실습 → 일로(광고 실습 진행 칸) 화면 시험 (2026-12-29) — 꾸민 자료만, 서버는 가짜. 돌리기: python3 build.py && node tests/home/talkhub.mjs [번호]
+   (2026-12-29 개편 — Slack 처럼 왼쪽 목록(전문방 › 프로젝트 › 태스크) + 오른쪽 고른 일의 원래 대화. 줄을 누르면 오른쪽 방에 단추 · 대화가 뜬다)
+   13 첫 화면 = 대화(주소 없이 · 아래 탭) · 마지막에 고른 일 · 최근 대화가 있는 열린 일  14 전문방 — 빈 방도 열림 · 입력→스킬→결과→검수 · /log 제안만 · 보내는 맥락에 방 · 범위
+   15 ✋ 승인 · 막힘 — 보류 · 끝 빼고 결재 한 장으로만 · wk 번호 찾기  16 Slack — 꾸민 설정만 · 전문방 채널 · 업무 입구 · 틀린 값 버림 · 복사는 번호 · 주소만
+   17 폰 — 대화 먼저 · ☰ 방 목록 한 번 · 일 번호 주소 · 쓰던 글 새로고침에도 · 칸마다 따로
+   19 소속 방 · 지정 — 소속 방 링크 · 관련 방 바로가기만 · 프로젝트 방 소속 방 · 관련 일 같은 대화 · 새 일 소속 · 일 번호 제안 이어 가기
+   18 프로젝트가 맨 위 — 목록 묶음 · 고른 일 소속 · 프로젝트 방(지난 대화 · Slack 기본방) · 원글 대조 · 빈 · 밖 묶음 · 태스크 세부 Slack · 390 · 320
    1 모든 일이 보임(끝 · 보류 · 업무판에만) · 전체 수 · 칩 수 = 보이는 수  2 찾기 · 한글 조합 중엔 안 바뀜 · 빈 결과 풀기 · /log 제안은 만들지 않음
    3 줄 단추 — 원래 방 · 내 확인은 결재 한 장(여기서 승인 없음) · 👀 보기  4 T3 초안에 같은 일 번호 · 중복 실행 금지 줄 · 보내지 않음
    5 폭 1280 · 390 · 320 — 넘침 없음 · 누를 곳 44
@@ -78,7 +84,7 @@ let PATCH = null;   /* 다음 fresh() 뒤 첫 열기에 덧씌울 자료 — 시
 async function fresh() { await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(150); await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), ${PATCH ? `sessionStorage.setItem("__seedPatch", ${JSON.stringify(JSON.stringify(PATCH))}),` : ""} true`); await sleep(100); }
 async function hub(hash = "#work/talk") {
   await fresh(); await P.send("Page.navigate", { url: BASE + "/home/index.html" + hash }); await sleep(200);
-  await waitFor(`document.querySelector(".th-card") && /어디에도 없는 일/.test(document.getElementById("th-list").textContent) && /대화 이어가기/.test(document.getElementById("th-list").textContent)`, 12000, "업무 대화 화면");
+  await waitFor(`document.querySelector(".th-app") && document.getElementById("th-list") && /어디에도 없는 일/.test(document.getElementById("th-list").textContent) && document.getElementById("th-room") && !/찾는 중/.test(document.getElementById("th-room").textContent)`, 12000, "업무 대화 화면");
   await sleep(250);
 }
 async function adRoom(id = "1-1") {
@@ -101,17 +107,33 @@ async function test(no, name, fn) {
 const rowsShown = `[...document.querySelectorAll("#th-list .th-row")].filter(r => !r.classList.contains("th-also")).length`;
 const openAll = async () => { for (let i = 0; i < 40; i++) { const n = await ev(`(() => { const b = document.querySelector("#th-list .fold:not(.open) > .fhead"); if (!b) return 0; b.click(); return 1; })()`); if (!n) return; await sleep(60); } };
 
+const KDAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const withOps = (...more) => Object.assign({}, HOME["ops.board/main"], { items: HOME["ops.board/main"].items.concat(more) });
+const pwWith = (fn) => { const d = JSON.parse(JSON.stringify(HOME["pw.data/main"])); fn(d); return d; };
+const rowOf = n => `[...document.querySelectorAll("#th-list .th-row")].find(r => !r.classList.contains("th-also") && r.querySelector(".th-t").textContent.trim() === ${JSON.stringify(n)})`;
+/* 줄 고르기 → 오른쪽 방이 그 일로 · 대화가 열릴 때까지(작업실 방이 없는 일은 방 머리까지만) */
+async function pick(n, sel) {
+  const ok1 = await ev(`(() => { const r = ${sel || rowOf(n)}; if (!r) return false; r.scrollIntoView({ block: "center" }); r.click(); return true; })()`); ok(ok1, "줄 없음: " + n);
+  await waitFor(`document.querySelector("#th-room .th-tt") && document.querySelector("#th-room .th-tt").textContent.trim() === ${JSON.stringify(n)} && /^#work[/]talk[/]id[/]wk-[0-9a-f]{8}$/.test(location.hash)`, 6000, "고른 일 방: " + n);
+  await sleep(250);
+}
+const roomHrefs = () => ev(`[...document.querySelectorAll("#th-room .th-go a")].map(a => a.getAttribute("href"))`);
+
 await test(1, "모든 일 — 끝 · 보류 · 업무판에만까지, 전체 수와 칩 수가 보이는 수와 같다", async () => {
-  await size(1280); await hub(); await openAll();
+  await size(1280); await hub();
+  ok(await ev(`document.querySelector('.th-f[data-f="open"]').getAttribute("aria-pressed")`) === "true", "처음 거르기는 열린 일");
+  ok(!/하위 일 멈춤/.test(await text("#th-list")), "처음 목록에 보류 일");
+  await click('.th-f[data-f="all"]'); await sleep(250); await openAll();
   const L = await text("#th-list"), sum = await text(".th-sum");
   for (const w of ["강의 실습 마치기 Part 3", "광고 세트 만들기", "하위 일 멈춤", "따로 콘텐츠 대본 쓰기", "어디에도 없는 일", "이름 틀린 프로젝트 일", "업무판에만 있는 꾸민 일"]) ok(L.includes(w), "빠짐: " + w);
   ok(/업무판에만 1/.test(sum), sum);
   const m = /모두 (\d+)개/.exec(sum); ok(m, sum); ok(+m[1] === await ev(rowsShown), "전체 수 " + m[1] + " ≠ 줄 " + await ev(rowsShown));
-  for (const f of ["hold", "mine", "all"]) {
+  for (const f of ["hold", "mine", "open", "all"]) {
     await click(`.th-f[data-f="${f}"]`); await sleep(250); await openAll();
     const n = +(await text(`.th-f[data-f="${f}"] .num`)); ok(n === await ev(rowsShown), f + " 칩 " + n + " ≠ 보이는 " + await ev(rowsShown));
     if (f === "hold") ok(/하위 일 멈춤/.test(await text("#th-list")) && !/어디에도 없는 일/.test(await text("#th-list")), "보류만");
     if (f === "mine") ok(n === 1 && /어디에도 없는 일/.test(await text("#th-list")), "내 확인 = 업무판 보안 판단 1");
+    if (f === "open") ok(!/하위 일 멈춤/.test(await text("#th-list")) && /어디에도 없는 일/.test(await text("#th-list")), "열린 일 = 보류 · 끝 뺌");
   }
   ok(/대본 · 기획/.test(L) && /그 밖의 일/.test(L), "전문방 이름");
 });
@@ -130,37 +152,59 @@ await test(2, "찾기 — 한글 조합 중엔 그대로 · 끝나면 바뀜 · 
   const after = await docs(); ok(after.filter(k => !before.includes(k) && !/^(marks|ui|seen|use\.)/.test(k)).length === 0, "찾기 · 제안만으로 문서가 생김: " + after.filter(k => !before.includes(k)));
 });
 
-await test(3, "줄 단추 — 원래 방으로 · 내 확인은 결재 한 장(승인 단추 없음) · 👀 보기", async () => {
+await test(3, "줄 → 오른쪽 방 — 원래 방(작업실 화면) · 내 확인은 결재 한 장(승인 단추 없음) · 👀 보기 · 업무판에만은 업무 자세히 · 프로젝트 주소", async () => {
   await size(1280); await hub(); await openAll();
-  const row = n => `[...document.querySelectorAll("#th-list .th-row")].find(r => r.textContent.includes(${JSON.stringify(n)}))`;
-  const room = await ev(`${row("어디에도 없는 일")}.querySelector("a.btn.primary").getAttribute("href")`);
-  ok(room === "#work/pw/t/" + encodeURIComponent("어디에도 없는 일"), "원래 방: " + room);
-  const mine = await ev(`${row("어디에도 없는 일")}.querySelector("a.pill.warn").getAttribute("href")`); ok(mine === "#today/ops/d1", "결재 한 장: " + mine);
-  ok(!(await ev(`!!document.querySelector('#th-list [data-act^="opsok"], #th-list [data-act="ask"], #th-list [data-act*="accept"]')`)), "여기에 승인 단추가 있음");
-  const ad = await ev(`[...(${row("광고 세트 만들기")}).querySelectorAll("a.btn")].map(a => a.textContent + "→" + a.getAttribute("href")).join(" | ")`);
-  ok(/👀 .*보기→/.test(ad) || /대화 이어가기/.test(ad), "광고 줄 단추: " + ad);
-  const ops = await ev(`${row("업무판에만 있는 꾸민 일")}.querySelector("a.btn").getAttribute("href")`); ok(ops === "#today/ops/o9", "업무판에만 → 업무 자세히: " + ops);
-  await ev(`location.hash = "#work/talk/" + encodeURIComponent("다 프로젝트 따로")`); await sleep(500);
-  await waitFor(`[...document.querySelectorAll('#th-list [id^="th-p-"]')].some(p => /다 프로젝트 따로/.test(p.querySelector(".fhead").textContent) && p.querySelector(".fold.open"))`, 4000, "주소의 프로젝트가 펼쳐짐");
+  await pick("어디에도 없는 일");
+  const h = await roomHrefs();
+  ok(h.includes("#work/pw/t/" + encodeURIComponent("어디에도 없는 일")), "원래 방: " + h);
+  ok(h.includes("#today/ops/d1") && await ev(`document.querySelector("#th-room a.pill.warn").getAttribute("href")`) === "#today/ops/d1", "결재 한 장: " + h);
+  ok(await ev(`!!document.querySelector("#th-room .tt.on #wt-in")`) && await ev("WT.cur()") === "pw.talk/k9", "원래 대화가 이 자리에: " + await ev("WT.cur()"));
+  ok(!(await ev(`!!document.querySelector('.th-app [data-act^="opsok"], .th-app [data-act="ask"], .th-app [data-act*="accept"]')`)), "여기에 승인 단추가 있음");
+  await pick("광고 세트 만들기");
+  const ad = await ev(`[...document.querySelectorAll("#th-room .th-go a.btn")].map(a => a.textContent + "→" + a.getAttribute("href")).join(" | ")`);
+  ok(/👀 .*보기→/.test(ad), "광고 방 단추: " + ad); ok(await ev("WT.cur()") === "ad.talk/C1", "광고 과 대화: " + await ev("WT.cur()"));
+  await pick("업무판에만 있는 꾸민 일");
+  ok((await roomHrefs()).includes("#today/ops/o9"), "업무판에만 → 업무 자세히: " + await roomHrefs());
+  ok(!(await ev(`!!document.querySelector("#th-room .tt")`)) && /업무 자세히의 「묻기 · 정하기」/.test(await text("#th-room")), "업무판에만 일에 없는 대화 방을 만듦");
+  /* 프로젝트 주소 — 오른쪽은 프로젝트 방(태스크를 대신 고르지 않음) · 왼쪽은 그 프로젝트 묶음이 펼쳐짐(다른 프로젝트도 그대로 보임) */
+  await ev(`location.hash = "#work/talk/" + encodeURIComponent("다 프로젝트 따로")`);
+  await waitFor(`document.querySelector("#th-room.th-phome") && /다 프로젝트 따로/.test(document.querySelector("#th-room .th-tt").textContent) && [...document.querySelectorAll("#th-list .th-proj.open")].some(f => /다 프로젝트 따로/.test(f.querySelector(".th-k").textContent) && /따로 콘텐츠 대본 쓰기/.test(f.textContent))`, 4000, "프로젝트 방 · 묶음 펼침");
+  const pt = await text("#th-room"); ok(/프로젝트 대화 · 전략 · 새 일/.test(pt) && /따로 콘텐츠 대본 쓰기/.test(pt) && /열린 일 · 1/.test(pt), "프로젝트 방: " + pt.slice(0, 300));
+  ok(/어디에도 없는 일/.test(await text("#th-list")), "다른 프로젝트 · 프로젝트 밖 일도 목록에 그대로");
+  await ev(`location.hash = "#work/talk/" + encodeURIComponent("다 프로젝트 따로") + "/script"`);
+  await waitFor(`document.querySelector('#th-room.th-phome[data-kind="script"]')`, 4000, "프로젝트 › 방 주소");
+  ok(/대본 · 기획/.test(await text("#th-room .th-tt")) && /이 방의 열린 일 · 1/.test(await text("#th-room")) && /다 프로젝트 따로/.test(await text("#th-room .th-crumb")), "프로젝트 › 방: " + (await text("#th-room")).slice(0, 200));
 });
 
 await test(4, "T3 — 초안에 같은 일 번호 · 중복 실행 금지 · 요청/실행/결과 구분 · 보내지 않음", async () => {
   await size(1280); await hub(); await openAll(); const before = await docs();
-  await ev(`[...document.querySelectorAll("#th-list .th-row")].find(r => r.textContent.includes("어디에도 없는 일")).querySelector('[data-act="t3open"]').click()`);
-  await waitFor(`document.querySelector('#th-list a[href^="t3code://"]')`, 5000, "T3 초안 링크");
-  const pr = await ev(`decodeURIComponent(new URL(document.querySelector('#th-list a[href^="t3code://"]').href).searchParams.get("prompt") || "")`);
+  await pick("어디에도 없는 일"); await click('#th-room [data-act="t3open"]');
+  await waitFor(`document.querySelector('#th-room a[href^="t3code://"]')`, 5000, "T3 초안 링크");
+  const pr = await ev(`decodeURIComponent(new URL(document.querySelector('#th-room a[href^="t3code://"]').href).searchParams.get("prompt") || "")`);
   ok(/wk-[0-9a-z]{6,}/.test(pr), "열쇠 없음"); ok(/돌고 있으면|중복/.test(pr), "중복 실행 금지 줄"); ok(/요청/.test(pr) && /결과/.test(pr), "요청 · 결과 구분"); ok(/그 밖의 일|전문방|지금 상태/.test(pr), "분류 맥락");
   const after = await docs(); ok(!after.some(k => !before.includes(k) && /^ai\//.test(k)), "맥에 보냄");
 });
 
-await test(5, "폭 1280 · 390 · 320 — 넘침 없음 · 누를 곳 44", async () => {
+await test(5, "폭 1280 · 390 · 320 — 넘침 없음 · 누를 곳 44 · 쓰는 칸이 아래 탭 위에 보임 · 폰은 대화 먼저", async () => {
+  const smallOf = `[...document.querySelectorAll('.th-app button, .th-app a.btn, .th-app a.pill, .th-app input, .th-empties a, .th-rlink')].filter(b => !b.closest("#wt") && b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map(b => (b.textContent || b.id).trim().slice(0, 20) + ":" + Math.round(b.getBoundingClientRect().height))`;
   try {
     for (const w of [1280, 390, 320]) {
-      await size(w); await hub(); await openAll(); await sleep(200);
+      await size(w); await hub(); await sleep(200);
       ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), w + " 넘침 " + await ev(`document.documentElement.scrollWidth`));
-      const small = await ev(`[...document.querySelectorAll('.th-card button, .th-card a.btn, .th-card input')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map(b => (b.textContent || b.id).trim().slice(0, 20) + ":" + Math.round(b.getBoundingClientRect().height))`);
-      ok(!small.length, w + " 작은 단추 " + small.join(", "));
+      const inp = await ev(`JSON.stringify((() => { const r = document.getElementById("wt-in").getBoundingClientRect(), t = document.querySelector(".tabs").getBoundingClientRect(); return { top: r.top, bottom: r.bottom, tabs: t.top }; })())`);
+      const I = JSON.parse(inp); ok(I.top > 0 && I.bottom <= I.tabs + 1, w + " 쓰는 칸이 첫 화면에 안 보임: " + inp);
+      ok(await ev(`!!document.querySelector(".tabs .tab[data-sec=talk][aria-selected=true]")`), w + " 아래 탭 💬 업무 대화 표시");
+      let small = await ev(smallOf); ok(!small.length, w + " 작은 단추 " + small.join(", "));
       await shot("th-" + w);
+      if (w < 900) {
+        ok(!(await ev(`document.getElementById("th-side").getClientRects().length`)), w + " 폰 첫 화면에 목록이 대화를 가림");
+        await click('#th-room [data-act="thpane"][data-v="list"]'); await sleep(200);
+        ok(await ev(`document.getElementById("th-side").getClientRects().length > 0 && !document.getElementById("th-room").getClientRects().length`), w + " ☰ 방 목록 한 번");
+        await openAll(); await sleep(100);
+        ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), w + " 목록 넘침");
+        small = await ev(smallOf); ok(!small.length, w + " 목록 작은 단추 " + small.join(", "));
+        await shot("th-" + w + "-list");
+      } else ok(await ev(`document.getElementById("th-side").getBoundingClientRect().right <= document.getElementById("th-room").getBoundingClientRect().left`), "넓은 화면 옆 칸");
     }
   } finally { await size(1280); }
 });
@@ -220,10 +264,6 @@ await test(7, "광고 실습 폰 390 — 대화 아래 「확인하기」 → �
 });
 
 /* ---------- 보완 시험 (8 ~ 12) ---------- */
-const KDAY = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-const withOps = (...more) => Object.assign({}, HOME["ops.board/main"], { items: HOME["ops.board/main"].items.concat(more) });
-const pwWith = (fn) => { const d = JSON.parse(JSON.stringify(HOME["pw.data/main"])); fn(d); return d; };
-const rowOf = n => `[...document.querySelectorAll("#th-list .th-row")].find(r => !r.classList.contains("th-also") && r.querySelector(".th-t").textContent.trim() === ${JSON.stringify(n)})`;
 
 await test(8, "같은 이름 · 다른 프로젝트 — 줄 · 방 머리 · 방 규칙 · T3 어디에도 안 이어짐 · 보류 일 결재는 내 확인에 안 나옴", async () => {
   PATCH = { "ops.board/main": withOps(
@@ -233,26 +273,30 @@ await test(8, "같은 이름 · 다른 프로젝트 — 줄 · 방 머리 · 방
     "pw.data/main": pwWith(d => { d.tasks.push({ key: "k12", name: "하위 일 멈춤", project: "나하위", status: "보류", worker: "직접", next: "", log: [] }); }) };
   try {
     await size(1280); await hub(); await openAll();
-    /* 태스크 줄 — 내 확인은 같은 프로젝트(없음 = 없음)의 d1 하나만 */
-    const mine = await ev(`[...${rowOf("어디에도 없는 일")}.querySelectorAll("a")].map(a => a.getAttribute("href")).filter(h => h.indexOf("#today/ops/") >= 0)`);
-    ok(JSON.stringify(mine) === JSON.stringify(["#today/ops/d1"]), "태스크 줄 결재 링크: " + mine);
-    /* 다른 프로젝트 업무는 따로 「업무판에만」 줄 — 원래 방 단추 없이 업무 자세히로만 */
-    const other = await ev(`[...document.querySelectorAll("#th-list .th-row")].filter(r => r.querySelector(".th-t").textContent.trim() === "어디에도 없는 일").map(r => [...r.querySelectorAll("a")].map(a => a.getAttribute("href")).join(" "))`);
-    ok(other.length === 2 && other.some(h => /#today\/ops\/x7/.test(h) && !/#work\/pw\/t\//.test(h)), "다른 프로젝트 업무 줄: " + JSON.stringify(other));
+    /* 같은 제목 줄 둘 — 태스크(없음 프로젝트) · 다른 프로젝트 업무. 일 번호가 다르다 */
+    const wks = await ev(`[...document.querySelectorAll("#th-list .th-row")].filter(r => r.querySelector(".th-t").textContent.trim() === "어디에도 없는 일").map(r => r.getAttribute("data-wk"))`);
+    ok(wks.length === 2 && wks[0] !== wks[1], "같은 제목 줄: " + JSON.stringify(wks));
+    const other = [];
+    for (const w of wks) { await pick("어디에도 없는 일", `document.querySelector('#th-list .th-row[data-wk="${w}"]')`); other.push((await roomHrefs()).join(" ")); }
+    /* 태스크 방 — 내 확인은 같은 프로젝트(없음 = 없음)의 d1 하나만 · 다른 프로젝트 업무는 원래 방 단추 없이 업무 자세히로만 */
+    ok(other.some(h => /#today\/ops\/d1/.test(h) && !/x7/.test(h) && /#work\/pw\/t\//.test(h)), "태스크 방 결재 링크: " + JSON.stringify(other));
+    ok(other.some(h => /#today\/ops\/x7/.test(h) && !/#work\/pw\/t\//.test(h) && !/d1/.test(h)), "다른 프로젝트 업무 방: " + JSON.stringify(other));
     /* 방 머리 · 방 규칙(틀 안 작업실이 받는 값) — 실제 BR_ROOM */
     const hb = await ev(`JSON.stringify(window.BR_ROOM.hub("어디에도 없는 일"))`), cx = await ev(`window.BR_ROOM.ctx("어디에도 없는 일")`);
     ok(/"mine":1/.test(hb) && /#today\/ops\/d1/.test(hb) && !/x7/.test(hb), "방 머리: " + hb);
     ok(/꾸민 보안 판단/.test(cx) && !/다른 프로젝트의 꾸민|다른 꾸민 프로젝트/.test(cx), "방 규칙에 다른 프로젝트 업무: " + cx.slice(0, 300));
       /* T3 초안 */
-    await ev(`${rowOf("어디에도 없는 일")}.querySelector('[data-act="t3open"]').click()`);
-    await waitFor(`document.querySelector('#th-list a[href^="t3code://"]')`, 5000, "T3 초안 링크");
-    const pr = await ev(`decodeURIComponent(new URL(document.querySelector('#th-list a[href^="t3code://"]').href).searchParams.get("prompt") || "")`);
+    await pick("어디에도 없는 일", `document.querySelector('#th-list .th-row[data-k="어디에도 없는 일"]')`); await click('#th-room [data-act="t3open"]');
+    await waitFor(`document.querySelector('#th-room a[href^="t3code://"]')`, 5000, "T3 초안 링크");
+    const pr = await ev(`decodeURIComponent(new URL(document.querySelector('#th-room a[href^="t3code://"]').href).searchParams.get("prompt") || "")`);
     ok(!/다른 꾸민 프로젝트|다른 프로젝트의 꾸민/.test(pr), "T3 초안에 다른 프로젝트 업무");
     /* 보류 일 — 결재 칸이 붙어도(같은 프로젝트) 내 확인 · 직접에 안 나옴 */
     /* 보류 일의 결재 업무는 홈이 판에서 따로 빼 둔다(home-ops-view.js opsSync) — 방 규칙 · 방 머리에 안 붙음 */
     ok(!/홈 업무 판의 지금 값|멈춘 일의 꾸민 판단/.test(await ev(`window.BR_ROOM.ctx("하위 일 멈춤")`)), "보류 일 방 규칙에 결재 업무");
     ok(/"mine":0/.test(await ev(`JSON.stringify(window.BR_ROOM.hub("하위 일 멈춤"))`)), "보류 일 방 머리에 내 확인");
-    ok(!(await ev(`!!${rowOf("하위 일 멈춤")}.querySelector("a.pill.warn")`)), "보류 줄에 ✋ 내 확인");
+    await click(`.th-f[data-f="hold"]`); await sleep(250); await openAll();
+    ok(!(await ev(`!!${rowOf("하위 일 멈춤")}.querySelector(".th-b.warn")`)), "보류 줄에 ✋ 내 확인");
+    await pick("하위 일 멈춤"); ok(!(await ev(`!!document.querySelector("#th-room a.pill.warn")`)), "보류 방에 ✋ 결재");
     for (const f of ["mine", "direct"]) {
       await click(`.th-f[data-f="${f}"]`); await sleep(250); await openAll();
       const L = await text("#th-list"), n = +(await text(`.th-f[data-f="${f}"] .num`));
@@ -265,9 +309,9 @@ await test(8, "같은 이름 · 다른 프로젝트 — 줄 · 방 머리 · 방
 await test(9, "T3 기록 — 같은 일 번호가 적힌 로그만 · 날짜만 맞는 기록은 「최근 기록 · 결과 미확인」 · 초안은 /log 후보로만", async () => {
   /* 먼저 번호를 실제 초안에서 읽는다 */
   await size(1280); await hub(); await openAll();
-  await ev(`${rowOf("따로 콘텐츠 대본 쓰기")}.querySelector('[data-act="t3open"]').click()`);
-  await waitFor(`document.querySelector('#th-list a[href^="t3code://"]')`, 5000, "T3 초안 링크");
-  const pr = await ev(`decodeURIComponent(new URL(document.querySelector('#th-list a[href^="t3code://"]').href).searchParams.get("prompt") || "")`);
+  await pick("따로 콘텐츠 대본 쓰기"); await click('#th-room [data-act="t3open"]');
+  await waitFor(`document.querySelector('#th-room a[href^="t3code://"]')`, 5000, "T3 초안 링크");
+  const pr = await ev(`decodeURIComponent(new URL(document.querySelector('#th-room a[href^="t3code://"]').href).searchParams.get("prompt") || "")`);
   const wk = (/같은 일 번호: (wk-[0-9a-f]{8})/.exec(pr) || [])[1]; ok(wk, "초안에 번호 없음");
   ok(/\/log 후보/.test(pr) && /확인 전에는 태스크 노트 · 로그를 직접 고치지 않아요/.test(pr) && !/태스크 노트 로그에 「T3/.test(pr), "초안이 노트 · 로그를 직접 쓰라고 함");
   ok(/자동으로 완료 처리하지/.test(pr) && /막힌 이유/.test(pr), "마감 검증 안내");
@@ -279,7 +323,8 @@ await test(9, "T3 기록 — 같은 일 번호가 적힌 로그만 · 날짜만 
     }) };
   try {
     await hub(); await openAll();
-    const a = await ev(`${rowOf("어디에도 없는 일")}.textContent`), b = await ev(`${rowOf("따로 콘텐츠 대본 쓰기")}.textContent`);
+    await pick("어디에도 없는 일"); const a = await text("#th-room");
+    await pick("따로 콘텐츠 대본 쓰기"); const b = await text("#th-room");
     ok(/T3 초안 열기 요청 .* 결과 미확인/.test(a) && /최근 기록/.test(a) && !/T3 기록|요청 뒤/.test(a), "번호 없는 기록이 결과로: " + a.slice(0, 200));
     ok(new RegExp("🧵 T3 기록 · " + wk + ".*대본 초안 확인함").test(b) && !/결과 미확인|요청 뒤|그 뒤 다른 메모/.test(b), "번호 있는 기록: " + b.slice(0, 200));
   } finally { PATCH = null; }
@@ -382,12 +427,287 @@ await test(12, "강의 실습 칸 — 같은 🧭 · 붙이기 · 끝난 칸 다
     /* 홈 — 강의 자료(tasks[].name)에 이름이 그대로 있는 일은 낱말(대본)보다 먼저 실습방 · 👀 강의 실습 */
     PATCH = { "cr.data/main": cr };
     await hub(); await openAll();
-    await waitFor(`/강의 실습 · 강의가/.test(${rowOf("따로 콘텐츠 대본 쓰기")}.textContent)`, 6000, "강의 자료 연결");
-    const sec = await ev(`${rowOf("따로 콘텐츠 대본 쓰기")}.closest(".th-kind").querySelector(".th-k").textContent`);
+    await waitFor(`${rowOf("따로 콘텐츠 대본 쓰기")} && /광고 · 강의 실습/.test(${rowOf("따로 콘텐츠 대본 쓰기")}.closest(".th-pk").querySelector(".th-pkn").textContent)`, 6000, "강의 자료 연결");
+    const sec = await ev(`${rowOf("따로 콘텐츠 대본 쓰기")}.closest(".th-pk").querySelector(".th-pkn").textContent`);
     ok(/광고 · 강의 실습/.test(sec), "실습방이 아님: " + sec);
-    const eye = await ev(`[...${rowOf("따로 콘텐츠 대본 쓰기")}.querySelectorAll("a.btn")].map(a => a.getAttribute("href")).join(" ")`); ok(/course\/.*#task\//.test(eye), "강의 실습 보기 링크: " + eye);
-    const noMatch = await ev(`!!${rowOf("강의 실습 마치기 Part 3")}.querySelector('a[href*="course/"][href*="#task/"]')`);
+    await pick("따로 콘텐츠 대본 쓰기"); ok(/강의 실습 · 강의가/.test(await text("#th-room")), "방에 강의 실습 보기");
+    const eye = (await roomHrefs()).join(" "); ok(/course\/.*#task\//.test(eye), "강의 실습 보기 링크: " + eye);
+    await pick("강의 실습 마치기 Part 3");
+    const noMatch = await ev(`!!document.querySelector('#th-room a[href*="course/"][href*="#task/"]')`);
     ok(!noMatch, "연결된 강의가 없는 일에 제목만 보고 강의 링크를 붙임");
+  } finally { PATCH = null; await size(1280); }
+});
+
+const clipStub = `(Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: t => { window.__clip = t; return Promise.resolve(); } } }), 1)`;
+const aiReqs = `Object.entries(JSON.parse(localStorage.getItem("__fakedb") || "{}")).filter(([p, r]) => /^ai\\//.test(p) && r.data && Array.isArray(r.data.input)).map(([p, r]) => r.data)`;
+const wkOf = n => ev(`${rowOf(n)}.getAttribute("data-wk")`);
+
+await test(13, "첫 화면 = 업무 대화 — 주소 없이 열면 · 아래 탭 한 번 · 마지막에 고른 일 · 최근 대화가 있는 열린 일 · 옛 주소 그대로", async () => {
+  await size(1280); await fresh(); await P.send("Page.navigate", { url: BASE + "/home/index.html" });
+  await waitFor(`location.hash === "#work/talk" && document.querySelector("#th-room .tt.on #wt-in")`, 12000, "주소 없이 열면 대화");
+  ok(await ev(`!!document.querySelector('.tabs .tab[data-sec="talk"][aria-selected="true"]')`), "아래 탭 💬 표시");
+  ok(!(await ev(`!!document.querySelector("#app > .foot")`)), "대화 화면에 앱 모음 · 꼬리 글");
+  await pick("광고 세트 만들기");
+  await P.send("Page.navigate", { url: BASE + "/home/index.html#today" }); await waitFor(`document.querySelector(".tabs .tab[data-sec=run][aria-selected=true]")`, 12000, "#today 그대로 업무진행");
+  await click('.tabs .tab[data-sec="talk"]'); await waitFor(`location.hash === "#work/talk" && document.querySelector("#th-room .th-tt")`, 8000, "아래 탭 한 번");
+  ok((await text("#th-room .th-tt")).trim() === "광고 세트 만들기", "아래 탭으로 오면 고른 일");
+  await P.send("Page.navigate", { url: BASE + "/home/index.html" }); await waitFor(`document.querySelector("#th-room .th-tt")`, 12000, "다시 열기");
+  ok((await text("#th-room .th-tt")).trim() === "광고 세트 만들기" && /마지막에 고른 일/.test(await text("#th-room .th-why")), "다시 열면 마지막에 고른 일: " + await text("#th-room .th-th"));
+  for (const h of ["#work", "#work/pw", "#today/ops", "#wiki"]) { await ev(`location.hash = ${JSON.stringify(h)}`); await sleep(400); ok(!(await ev(`!!document.querySelector(".th-app")`)), h + " 가 업무 대화로 감"); }
+  /* 고른 적 없으면 — 실제 대화 문서의 마지막 말 시각으로(열린 일 중) */
+  PATCH = { "pw.talk/k10": { at: iso(-60e3), title: "", past: [], turns: [{ role: "user", content: "꾸민 말", at: iso(-120e3) }, { role: "assistant", content: "꾸민 답", at: iso(-60e3) }] },
+    "pw.talk/k8": { at: iso(-86400e3), title: "", past: [], turns: [{ role: "user", content: "오래된 꾸민 말", at: iso(-86400e3) }] } };
+  try {
+    await hub();
+    ok((await text("#th-room .th-tt")).trim() === "따로 콘텐츠 대본 쓰기" && /가장 최근 대화가 있는 열린 일/.test(await text("#th-room .th-why")), "최근 대화 일: " + await text("#th-room .th-th"));
+    ok(await ev("WT.cur()") === "pw.talk/k10" && /꾸민 답/.test(await text("#wt-msgs")), "그 일의 원래 대화가 보임");
+  } finally { PATCH = null; }
+});
+
+await test(14, "전문방 — 빈 방도 열림 · 입력 재료 → 스킬 → 결과 → 검수 · 새 일은 /log 제안만 · 방 바로가기 · 보내는 맥락에 방 흐름과 이번 일 범위", async () => {
+  await size(1280); await hub(); const before = await docs();
+  const em = await ev(`[...document.querySelectorAll(".th-empties a")].map(a => a.textContent.trim() + "→" + a.getAttribute("href"))`);
+  for (const [k, l] of [["subtitle", "자막"], ["voice", "음성 · 소리 검수"], ["shorts", "쇼츠 초안"]]) ok(em.some(x => x.includes(l) && x.endsWith("#work/talk/skill/" + k)), "빈 방 링크 " + l + ": " + em);
+  const room = async (k) => { await ev(`location.hash = "#work/talk/skill/${k}"`); await waitFor(`document.querySelector("#th-room.th-rhome")`, 5000, "전문방 " + k); await sleep(150); return text("#th-room"); };
+  let t = await room("subtitle");
+  ok(/입력 재료/.test(t) && /스킬/.test(t) && /결과/.test(t) && /사람이 검수/.test(t) && /subtitle-review/.test(t), "흐름: " + t.slice(0, 300));
+  ok(/아직 이 방에 열린 일이 없어요/.test(t), "빈 방 안내");
+  const lg = await ev(`document.getElementById("th-rlog").value`); ok(/^\/log/.test(lg) && /쓸 스킬: .*subtitle-review/.test(lg) && /자막/.test(lg), "/log 제안: " + lg.slice(0, 200));
+  await ev(clipStub); await click('[data-act="throomlog"]'); await sleep(150);
+  ok(await ev("window.__clip") === lg && /아직 아무것도 만들지 않았어요/.test(await text("#th-rlog-msg")), "복사만");
+  t = await room("voice"); ok(/음성 · 소리 검수/.test(t) && /mixer/.test(t) && /video-editing/.test(t) && /음성 복제 · 새 음성 자동 생성은 하지 않는다/.test(t), "음성 = 소리 검수만: " + t.slice(0, 300));
+  t = await room("shorts"); ok(/shorts-draft/.test(t) && /content-check/.test(t), "쇼츠 스킬");
+  t = await room("script"); ok(/따로 콘텐츠 대본 쓰기/.test(t) && /이 방의 열린 일 · 1/.test(t), "방 안 열린 일");
+  await pick("따로 콘텐츠 대본 쓰기", `document.querySelector("#th-room .th-big")`);
+  const crumb = await ev(`[...document.querySelectorAll("#th-room .th-crumb")].map(a => a.textContent + "→" + (a.getAttribute("href") || "")).join(" ")`);
+  ok(/다 프로젝트 따로→#work\/talk\/%EB/.test(crumb) && /대본 · 기획→#work\/talk\/.*\/script/.test(crumb), "프로젝트 › 방 › 일 길: " + crumb);
+  await ev(`location.hash = "#work/talk/skill/zzz"`); await sleep(400); ok(/찾지 못했어요/.test(await text("#th-room")), "모르는 방");
+  const after = await docs(); ok(after.filter(k => !before.includes(k) && !/^(marks|ui|seen|use\.)/.test(k)).length === 0, "방 보기 · 제안만으로 문서가 생김");
+  /* 실제로 보내는 맥락 — 이 방 흐름 · 스킬 · 이번 일 범위(한 건으로 전체 규칙을 바꾸지 않음) */
+  await ev(`location.hash = "#work/talk/id/" + ${JSON.stringify(await wkOf("따로 콘텐츠 대본 쓰기"))}`); await waitFor(`WT.cur() === "pw.talk/k10"`, 6000, "그 일 대화");
+  await ev(`(() => { const ta = document.getElementById("wt-in"); ta.focus(); ta.value = "이어서 해 줘"; ta.dispatchEvent(new Event("input", { bubbles: true })); document.getElementById("wt-go").click(); return 1; })()`);
+  await waitFor(`${aiReqs}.length === 1`, 8000, "요청 하나");
+  const q = JSON.stringify((await ev(aiReqs))[0].input);
+  ok(/전문방 흐름: 입력 재료/.test(q) && /스킬/.test(q) && /이번 일 범위: 이 태스크 「따로 콘텐츠 대본 쓰기」 하나/.test(q) && /한 건으로 전체 규칙을 바꾸지 않음/.test(q), "보낸 맥락: " + q.slice(0, 600));
+});
+
+await test(15, "✋ 승인 · 막힘 — 보류 · 끝 뺌 · 결재 한 장으로만 · 실습에서 온 일은 /log 제안 · 일 번호(wk-)로 찾기", async () => {
+  PATCH = { "ops.board/main": withOps(
+    op("b1", "하위 일 하나", { t: "하위 일 하나", kind: "work", why: "", next: "" }, { project: "나 프로젝트 하위", state: "blocked" }),
+    op("p1", "광고 세트 만들기", { t: "광고 세트 만들기", kind: "security", why: "꾸민 실습 판단", next: "" }, { project: "가 프로젝트 큰 방향" }),
+    op("h2", "하위 일 멈춤", { t: "하위 일 멈춤", kind: "security", why: "멈춘 일 판단", next: "" }, { project: "나 프로젝트 하위" })),
+    "pw.data/main": pwWith(d => { d.tasks.push({ key: "k12", name: "하위 일 멈춤", project: "나하위", status: "보류", next: "", log: [] }); }) };
+  try {
+    await size(1280); await hub(); const before = await docs();
+    await click(".th-boxb"); await waitFor(`!document.getElementById("th-box").hidden && document.querySelector("#th-box .th-bi")`, 4000, "승인 · 막힘");
+    const B = await text("#th-box");
+    ok(/어디에도 없는 일/.test(B) && /광고 세트 만들기/.test(B) && !/하위 일 멈춤/.test(B), "보류 뺌 · 열린 일: " + B.slice(0, 300));
+    const go = await ev(`[...document.querySelectorAll("#th-box a.btn")].map(a => a.getAttribute("href"))`);
+    ok(go.includes("#today/ops/d1") && go.includes("#today/ops/p1") && !go.some(h => /h2/.test(h)), "결재 한 장 링크: " + go);
+    ok(!(await ev(`!!document.querySelector('#th-box [data-act^="opsok"], #th-box [data-act*="accept"], #th-box [data-act="ask"]')`)), "승인 단추");
+    const blk = await ev(`[...document.querySelectorAll("#th-box .th-bi")].map(x => x.textContent).find(x => /하위 일 하나/.test(x)) || ""`);
+    ok(/⛔ 막힘 1/.test(blk), "막힘: " + blk.slice(0, 200));
+    ok(await ev(`[...document.querySelectorAll("#th-box .th-bi")].filter(x => /광고 세트 만들기/.test(x.textContent)).every(x => x.querySelector('[data-act="thboxlog"]'))`), "실습 일에 /log 제안 단추");
+    ok(!(await ev(`[...document.querySelectorAll("#th-box .th-bi")].some(x => /어디에도 없는 일/.test(x.textContent) && x.querySelector('[data-act="thboxlog"]'))`)), "실습 아닌 일에 /log 단추");
+    await ev(clipStub); await click('#th-box [data-act="thboxlog"]'); await sleep(150);
+    const lg = await ev("window.__clip"); ok(/^\/log/.test(lg) && /광고 세트 만들기/.test(lg) && /만들거나 완료로 적지 말아/.test(lg), "/log 제안: " + String(lg).slice(0, 200));
+    await click('.th-boxb'); await sleep(200);
+    const wk = await wkOf("하위 일 하나");
+    await ev(`(() => { const i = document.getElementById("th-q"); i.focus(); i.value = ${JSON.stringify(wk)}; i.dispatchEvent(new InputEvent("input", { bubbles: true })); })()`); await sleep(250);
+    const L = await ev(`[...document.querySelectorAll("#th-list .th-row")].map(r => r.querySelector(".th-t").textContent.trim())`);
+    ok(L.length === 1 && L[0] === "하위 일 하나", "번호로 찾기: " + L); ok(!(await ev(`!!document.getElementById("th-log")`)), "번호 찾기에 새 일 제안");
+    const after = await docs(); ok(after.filter(k => !before.includes(k) && !/^(marks|ui|seen|use\.)/.test(k)).length === 0, "보기만으로 문서가 생김");
+  } finally { PATCH = null; }
+});
+
+await test(16, "Slack — 꾸민 설정만 · 전문방 채널 · 스레드 · 업무 입구 · 틀린 값 버림 · 없으면 그대로 · 복사는 번호와 이 일 주소만", async () => {
+  await size(1280); await hub();
+  ok(!(await ev(`!!document.querySelector(".th-slack")`)), "설정 없는데 Slack 단추");
+  const wk = await wkOf("따로 콘텐츠 대본 쓰기");
+  PATCH = { "marks/talkSlack": { team: "TFAKE00001", channel: "CFAKE00001", domain: "fake-co.slack.com", threads: { [wk]: "1234567890.123456", "wk-zz": "1" }, rooms: { script: "CFAKE00002", practice: "GFAKE00003", subtitle: "not-a-channel", zzz: "CFAKE00009" } } };
+  try {
+    await hub(); await openAll();
+    await pick("따로 콘텐츠 대본 쓰기"); await waitFor(`document.querySelector("#th-room a.th-slack")`, 5000, "Slack 단추");
+    const a = await ev(`JSON.stringify([...document.querySelectorAll("#th-room a.th-slack")].map(a => [a.getAttribute("href"), a.target, a.rel, a.textContent]))`);
+    ok(a === JSON.stringify([["https://fake-co.slack.com/archives/CFAKE00002/p1234567890123456", "_blank", "noopener", "💬 Slack 스레드 열기"]]), "스레드: " + a);
+    await pick("광고 세트 만들기");
+    ok(await ev(`document.querySelector("#th-room a.th-slack").getAttribute("href")`) === "https://app.slack.com/client/TFAKE00001/GFAKE00003" && /광고 · 강의 실습/.test(await text("#th-room a.th-slack")), "실습 방 채널");
+    await pick("어디에도 없는 일");
+    ok(await ev(`document.querySelector("#th-room a.th-slack").getAttribute("href")`) === "https://app.slack.com/client/TFAKE00001/CFAKE00001" && /업무 입구/.test(await text("#th-room a.th-slack")), "다른 일은 업무 입구");
+    await ev(`location.hash = "#work/talk/skill/subtitle"`); await waitFor(`document.querySelector("#th-room.th-rhome a.th-slack")`, 4000, "방 Slack");
+    ok(/업무 입구/.test(await text("#th-room a.th-slack")) && await ev(`document.querySelector("#th-room a.th-slack").getAttribute("href")`) === "https://app.slack.com/client/TFAKE00001/CFAKE00001", "틀린 방 채널 값은 버리고 업무 입구");
+    /* 번호 · 주소 복사 — 제목 · 대화 없이 */
+    await ev(`location.hash = "#work/talk/id/${wk}"`); await waitFor(`document.querySelector('#th-room [data-act="thcopy"]')`, 4000);
+    await ev(clipStub); await click('#th-room [data-act="thcopy"]'); await sleep(150);
+    const c = await ev("window.__clip"); ok(c === wk + " " + BASE + "/home/index.html#work/talk/id/" + wk, "복사 글: " + c);
+    ok(!/대본|콘텐츠|따로/.test(c), "복사 글에 제목");
+    ok(JSON.stringify((await ev(`window.__fakeDocs()["marks/talkSlack"]`)).data) === JSON.stringify(PATCH["marks/talkSlack"]), "설정 문서를 고침");
+    ok((await ev(`Object.keys(window.__fakeDocs())`)).every(k => !/slack/i.test(k) || k === "marks/talkSlack"), "Slack 쪽 문서가 생김");
+    /* 복사한 주소로 다시 열면 그 일 */
+    await fresh(); await P.send("Page.navigate", { url: c.split(" ")[1] }); await waitFor(`document.querySelector("#th-room .th-tt")`, 12000, "주소로 열기");
+    ok((await text("#th-room .th-tt")).trim() === "따로 콘텐츠 대본 쓰기", "주소로 그 일");
+    /* 틀린 설정 — 팀 · 채널이 틀리면 Slack 없이 그대로 */
+    PATCH = { "marks/talkSlack": { team: "nope", channel: "CFAKE00001", threads: {}, rooms: { script: "CFAKE00002" } } };
+    await hub(); await pick("따로 콘텐츠 대본 쓰기"); await sleep(300);
+    ok(!(await ev(`!!document.querySelector(".th-slack")`)), "틀린 설정인데 Slack 단추");
+    PATCH = { "marks/talkSlack": { team: "TFAKE00001", channel: "CFAKE00001", threads: { [wk]: "1234567890.123456" }, rooms: {} } };
+    await hub(); await pick("따로 콘텐츠 대본 쓰기"); await waitFor(`document.querySelector("#th-room a.th-slack")`, 5000);
+    ok(await ev(`document.querySelector("#th-room a.th-slack").getAttribute("href")`) === "https://app.slack.com/client/TFAKE00001/CFAKE00001", "회사 주소 없으면 채널로(스레드 주소 안 만듦)");
+  } finally { PATCH = null; }
+});
+
+await test(17, "폰 390 — 대화 먼저 · ☰ 방 목록 한 번 · 일 번호 주소 · 쓰던 글이 새로고침 · 다른 일 다녀와도 칸마다 · 보내면 지움 · 틀린 번호", async () => {
+  try {
+    await size(390); await hub();
+    const wk = await ev(`document.querySelector('#th-list .th-row[data-k="광고 세트 만들기"]').getAttribute("data-wk")`);
+    await P.send("Page.navigate", { url: BASE + "/home/index.html#work/talk/id/" + wk }); await waitFor(`document.querySelector("#th-room .th-tt") && WT.cur() === "ad.talk/C1"`, 12000, "일 번호 주소");
+    ok(await ev(`document.getElementById("th-room").getClientRects().length > 0 && !document.getElementById("th-side").getClientRects().length`), "폰은 대화 먼저");
+    await ev(`document.getElementById("wt-in").focus()`); await P.send("Input.insertText", { text: "쓰던 꾸민 말 한글" }); await sleep(200);
+    ok(/쓰던 꾸민 말 한글/.test(await ev(`localStorage.getItem("brainy-th-draft")`)), "이 기기에 저장");
+    await P.send("Page.reload"); await waitFor(`document.querySelector("#th-room .th-tt") && WT.cur() === "ad.talk/C1"`, 12000, "새로고침"); await sleep(300);
+    ok(await ev(`document.getElementById("wt-in").value`) === "쓰던 꾸민 말 한글", "새로고침 뒤 쓰던 글: " + await ev(`document.getElementById("wt-in").value`));
+    await click('#th-room [data-act="thpane"][data-v="list"]'); await sleep(150); await openAll();
+    ok(await ev(`document.getElementById("th-side").getClientRects().length > 0`), "☰ 방 목록");
+    await pick("어디에도 없는 일"); await waitFor(`WT.cur() === "pw.talk/k9"`, 5000);
+    ok(await ev(`document.getElementById("th-room").getClientRects().length > 0 && !document.getElementById("th-side").getClientRects().length`), "고르면 바로 대화");
+    ok(await ev(`document.getElementById("wt-in").value`) === "", "다른 일 칸에 쓰던 글이 섞임");
+    await ev(`history.back()`); await waitFor(`WT.cur() === "ad.talk/C1"`, 6000, "뒤로"); await sleep(300);
+    ok(await ev(`document.getElementById("wt-in").value`) === "쓰던 꾸민 말 한글", "돌아오면 쓰던 글");
+    await ev(`(() => { document.getElementById("wt-go").click(); return 1; })()`); await waitFor(`${aiReqs}.length === 1`, 8000, "보냄"); await sleep(400);
+    ok(!/쓰던 꾸민 말 한글/.test(await ev(`localStorage.getItem("brainy-th-draft") || ""`)), "보낸 뒤에도 쓰던 글이 남음: " + await ev(`JSON.stringify([document.getElementById("wt-in").value, (WT.turns() || []).slice(-2).map(x => [x.role, x.at, (x.content || "").slice(0, 20)])])`));
+    ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), "넘침");
+    await ev(`location.hash = "#work/talk/id/wk-zzzz"`); await sleep(400); ok(/찾지 못했어요/.test(await text("#th-room")), "틀린 번호");
+    await shot("th-390-id");
+  } finally { await size(1280); }
+});
+
+await test(18, "프로젝트가 맨 위 — 목록 묶음(프로젝트 방 › 방 › 일 · 고른 일 소속) · 프로젝트 방(지난 대화 이어 열기 · 없으면 Slack 프로젝트 방) · 원글은 번호 · 프로젝트 · 제목이 맞을 때만 · 빈 · 끝 · 밖 묶음 길 · 다른 길(태스크 세부) · 1280 · 390 · 320", async () => {
+  const PJ = "다 프로젝트 따로", PG = "가 프로젝트 큰 방향", EMPTY = "라 빈 꾸민 프로젝트", enc = encodeURIComponent;
+  await size(1280); await hub();
+  const wk = await wkOf("따로 콘텐츠 대본 쓰기"), wk2 = await wkOf("강의 실습 마치기 Part 3");
+  const snap = HOME["snapshot/main"];
+  PATCH = {
+    "snapshot/main": Object.assign({}, snap, { projects: snap.projects.concat([{ name: EMPTY, short: "", parent: "", deliverable: "", note: "", metrics: [], milestones: [] }]) }),
+    "marks/talkSlack": { team: "TFAKE00001", channel: "CFAKE00001", domain: "fake-co.slack.com", rooms: { script: "CFAKE00002" },
+      projects: { [PJ]: { channel: "CFAKE00010", rooms: { script: "CFAKE00011" } }, [PG]: { channel: "CFAKE00020" } },
+      bindings: { [wk]: { channel: "CFAKE00011", ts: "1234567890.000001", project: PJ, title: "T-따로 콘텐츠 대본 쓰기" },
+        [wk2]: { channel: "CFAKE00020", ts: "1234567890.000002", project: PG, title: "다른 제목으로 적힌 꾸민 일" } } },
+    "chat/p1": { at: iso(-7200e3), updatedAt: iso(-3600e3), project: PG, title: "꾸민 프로젝트 대화", turns: [{ role: "user", content: "꾸민 전략 질문" }, { role: "assistant", content: "꾸민 전략 답" }] }
+  };
+  try {
+    await hub(); const before = await docs();
+    /* 목록 — 「프로젝트」가 맨 위 묶음 · 프로젝트마다 프로젝트 방 링크 › 방 이름 › 일 */
+    const secs = await ev(`[...document.querySelectorAll("#th-list .th-sec")].map(x => x.textContent.trim())`);
+    ok(secs[0] === "프로젝트" || (secs[0] === "🕘 최근 이은 일" && secs[1] === "프로젝트"), "첫 묶음: " + secs);
+    ok(secs.some(x => /전문방 바로가기/.test(x)) && secs.some(x => x === "아직 일이 없는 프로젝트 · 1"), "바로가기 · 빈 프로젝트: " + secs);
+    const order = await ev(`[...document.querySelectorAll("#th-list .th-proj > .fhead .th-k")].map(x => x.textContent.trim())`);
+    ok(order.indexOf("📁 " + PG) >= 0 && order.indexOf("📁 " + PG) < order.indexOf("📁 " + PJ) && order.findIndex(x => /^(📎|❓)/.test(x)) > order.indexOf("📁 " + PJ) && order.slice(order.findIndex(x => /^(📎|❓)/.test(x))).every(x => /^(📎|❓)/.test(x)), "정본 차례 · 밖 묶음 뒤: " + order);
+    const fold = `[...document.querySelectorAll("#th-list .th-pg")].find(g => g.querySelector(".th-k").textContent.trim() === "📁 ${PJ}")`;
+    ok(await ev(`${fold}.querySelector(".th-plink").getAttribute("href")`) === "#work/talk/" + enc(PJ) && await ev(`${fold}.querySelector(".th-pkn").getAttribute("href")`) === "#work/talk/" + enc(PJ) + "/script"
+      && await ev(`!!${fold}.querySelector('.th-row[data-wk="${wk}"]')`), "묶음 안 프로젝트 방 › 방 › 일");
+    ok(await ev(`[...document.querySelectorAll("#th-list .th-empties a")].some(a => a.getAttribute("href") === "#work/talk/" + ${JSON.stringify(enc(EMPTY))})`), "빈 프로젝트 길");
+    /* 고른 일 — 소속 프로젝트 묶음이 펼쳐지고 「고른 일」 표시 · 방 머리에 프로젝트 › 방 · 원글은 이 일 링크 */
+    await pick("따로 콘텐츠 대본 쓰기");
+    ok(await ev(`${fold}.classList.contains("th-pg-on") && ${fold}.querySelector(".fold").classList.contains("open") && /고른 일/.test(${fold}.querySelector(".th-here").textContent)`), "고른 일 소속 보임");
+    let sl = await ev(`JSON.stringify([...document.querySelectorAll("#th-room a.th-slack")].map(a => [a.getAttribute("href"), a.getAttribute("data-level"), a.textContent]))`);
+    ok(sl === JSON.stringify([["https://fake-co.slack.com/archives/CFAKE00011/p1234567890000001", "post", "💬 Slack 원글(이 일)"]]), "원글: " + sl);
+    /* 제목이 다르게 적힌 원글 — 원글 안 열고 프로젝트 기본방(공통 방이 앞서지 않음) */
+    await pick("강의 실습 마치기 Part 3");
+    sl = await ev(`JSON.stringify([...document.querySelectorAll("#th-room a.th-slack")].map(a => [a.getAttribute("href"), a.getAttribute("data-level"), a.textContent, /원글은 열지 않아요/.test(a.title)]))`);
+    ok(sl === JSON.stringify([["https://app.slack.com/client/TFAKE00001/CFAKE00020", "proj", "💬 Slack 프로젝트 방", true]]), "제목 다른 원글: " + sl);
+    await pick("어디에도 없는 일");
+    ok(await ev(`document.querySelector("#th-room a.th-slack").getAttribute("data-level")`) === "entry", "프로젝트 밖 일은 업무 입구");
+    /* 프로젝트 방 — 지난 프로젝트 대화가 있으면 이어 열기(새 문서 없음) */
+    await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PG))}`); await waitFor(`document.querySelector("#th-room.th-phome .th-pchat")`, 5000, "가 프로젝트 방");
+    ok(/프로젝트 대화 이어 가기/.test(await text("#th-room .th-pchat.primary")) && await ev(`document.querySelector("#th-room .th-pchat").getAttribute("data-name")`) === PG, "이어 가기: " + await text("#th-room .th-pc"));
+    ok(await ev(`document.querySelector("#th-room .th-pc a.th-slack").getAttribute("data-level")`) === "proj", "프로젝트 Slack 방도 옆에");
+    ok(/광고 세트 만들기|강의 실습 마치기/.test(await text("#th-room .th-rlist")), "프로젝트 안 일");
+    await click("#th-room .th-pchat"); await waitFor(`!document.getElementById("sheet").hidden && /꾸민 전략 답/.test(document.getElementById("sheet").textContent)`, 5000, "지난 프로젝트 대화가 열림");
+    await ev(`(() => { const b = document.querySelector('#sheet [data-act="chatclose"]'); if (b) b.click(); return 1; })()`); await sleep(200);
+    /* Brainy 프로젝트 대화가 없는 프로젝트 — Slack 프로젝트 기본방이 입구 · Brainy 쪽은 보조 */
+    await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PJ))}`); await waitFor(`document.querySelector('#th-room.th-phome[data-proj="${PJ}"]:not([data-kind])')`, 5000, "다 프로젝트 방");
+    ok(await ev(`document.querySelector("#th-room .th-pc a.th-slack.primary").getAttribute("href")`) === "https://app.slack.com/client/TFAKE00001/CFAKE00010" && /Brainy 에서 새 프로젝트 대화/.test(await text("#th-room .th-pchat")), "Slack 기본방이 입구: " + await text("#th-room .th-pc"));
+    ok(await ev(`[...document.querySelectorAll("#th-room .th-empties a")].some(a => a.getAttribute("href") === "#work/talk/" + ${JSON.stringify(enc(PJ))} + "/subtitle")`), "아직 없는 방에서 시작");
+    await shot("pf-1280-proj");
+    /* 프로젝트 안 빈 방 — 프로젝트 기본방(공통 방 아님) · /log 제안에 프로젝트 · 방 */
+    await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PJ))} + "/subtitle"`); await waitFor(`document.querySelector('#th-room.th-phome[data-kind="subtitle"]')`, 5000, "프로젝트 › 자막 방");
+    ok(await ev(`document.querySelector("#th-room a.th-slack").getAttribute("data-level")`) === "proj" && /열린 일이 없어요/.test(await text("#th-room")), "빈 방");
+    const lg = await ev(`document.getElementById("th-plog").value`); ok(/프로젝트: 다 프로젝트 따로/.test(lg) && /전문방: 자막/.test(lg) && /subtitle-review/.test(lg), "/log 제안: " + lg.slice(0, 200));
+    await ev(clipStub); await click('[data-act="thplog"]'); await sleep(150); ok(await ev("window.__clip") === lg, "복사만");
+    /* 빈 프로젝트 · 끝 · 밖 묶음 · 모르는 프로젝트 */
+    await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(EMPTY))}`); await waitFor(`document.querySelector("#th-room.th-phome")`, 5000, "빈 프로젝트 방");
+    ok(/일 없음/.test(await text("#th-room .th-th")) && /열린 일이 없어요/.test(await text("#th-room")), "빈 프로젝트");
+    await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc("다 프로젝트 따로 "))}`); await sleep(400);
+    ok(/찾지 못했어요/.test(await text("#th-room")), "비슷한 이름은 다른 프로젝트(고르지 않음)");
+    const outs = await ev(`[...document.querySelectorAll("#th-list .th-proj .th-plink")].filter(a => /이 묶음/.test(a.textContent)).map(a => a.getAttribute("href"))`);
+    ok(outs.length >= 1, "밖 묶음 길: " + outs);
+    await ev(`location.hash = ${JSON.stringify("#")} + ${JSON.stringify("")} + ${JSON.stringify(outs[0].slice(1))}`); await waitFor(`document.querySelector("#th-room.th-phome")`, 5000, "밖 묶음 방");
+    ok(/프로젝트 밖 묶음/.test(await text("#th-room")) && !(await ev(`!!document.querySelector("#th-room .th-pchat")`)), "밖 묶음엔 프로젝트 대화 없음");
+    /* 다른 길 — 태스크 세부 대화 칸에도 같은 Slack 링크 · 번호 복사 */
+    await ev(`location.hash = "#work/tasks"`);
+    await waitFor(`[...document.querySelectorAll('.tk.tk-c')].some(t => /따로 콘텐츠 대본 쓰기/.test(t.textContent))`, 6000, "태스크 목록");
+    await ev(`(() => { const t = [...document.querySelectorAll('.tk.tk-c')].find(t => /따로 콘텐츠 대본 쓰기/.test(t.textContent)); if (!t.classList.contains("open")) t.querySelector(".tk-h").click(); return 1; })()`);
+    await waitFor(`document.querySelector('.tk.tk-c.open .tt-sl a.th-slack')`, 6000, "태스크 세부 Slack");
+    ok(await ev(`document.querySelector('.tk.tk-c.open .tt-sl a.th-slack').getAttribute("href")`) === "https://fake-co.slack.com/archives/CFAKE00011/p1234567890000001", "세부에도 같은 원글");
+    await ev(clipStub); await click('.tk.tk-c.open .tt-sl [data-act="thcopy"]'); await sleep(150);
+    ok(await ev("window.__clip") === wk + " " + BASE + "/home/index.html#work/talk/id/" + wk, "세부 복사 글: " + await ev("window.__clip"));
+    const after = await docs(); ok(after.filter(k => !before.includes(k) && !/^(marks|ui|seen|use\.)/.test(k)).length === 0, "보기 · 열기만으로 문서가 생김: " + after.filter(k => !before.includes(k)));
+    ok(JSON.stringify((await ev(`window.__fakeDocs()["marks/talkSlack"]`)).data) === JSON.stringify(PATCH["marks/talkSlack"]), "설정 문서를 고침");
+    /* 폭 — 390 · 320 프로젝트 방 · 목록 넘침 없음 · 누를 곳 44 */
+    for (const w of [390, 320]) {
+      await size(w); await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PJ))}`); await waitFor(`document.querySelector('#th-room.th-phome[data-proj="${PJ}"]:not([data-kind])')`, 5000); await sleep(250);
+      if (await ev(`document.querySelector(".th-app").getAttribute("data-pane") === "list"`)) { await click(".th-toroom"); await sleep(200); }
+      ok(await ev(`!!document.querySelector("#th-room .th-pc").getClientRects().length`), w + " 프로젝트 방이 보임");
+      ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), w + " 넘침");
+      const small = await ev(`[...document.querySelectorAll('#th-room button, #th-room a.btn, #th-room .th-empties a, #th-room .th-pkn, #th-room .th-crumb[href]')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16) + ":" + Math.round(b.getBoundingClientRect().height))`);
+      ok(!small.length, w + " 작은 누를 곳: " + small);
+      await shot("pf-" + w + "-proj");
+      await click('.th-tolist'); await sleep(250);
+      ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), w + " 목록 넘침");
+      const small2 = await ev(`[...document.querySelectorAll('#th-list .th-plink, #th-list .th-pkn, #th-list .th-empties a, #th-list .fhead')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16) + ":" + Math.round(b.getBoundingClientRect().height))`);
+      ok(!small2.length, w + " 목록 작은 누를 곳: " + small2);
+      await shot("pf-" + w + "-list");
+    }
+  } finally { PATCH = null; await size(1280); }
+});
+
+await test(19, "소속 방(spaces) · 지정(routes) — 한 일은 한 건 · 소속 방 링크 · 관련 방은 바로가기만 · 프로젝트 방에서 소속 방 · 관련 일로 같은 대화 · 새 일 소속 고르기 · 일 번호 있는 제안은 이어 가기 · 390", async () => {
+  const PJ = "다 프로젝트 따로", PG = "가 프로젝트 큰 방향", enc = encodeURIComponent;
+  await size(1280); await hub();
+  const wkA = await wkOf("광고 세트 만들기"), wkB = await wkOf("강의 실습 마치기 Part 3");
+  PATCH = { "marks/talkSlack": { team: "TFAKE00001", channel: "CFAKE00001", domain: "fake-co.slack.com",
+    projects: { [PG]: { channel: "CFAKE00020", spaces: { brand: { label: "꾸민 브랜드 방", channel: "CFAKE00021" } } }, [PJ]: { channel: "CFAKE00010", spaces: { video: { label: "꾸민 영상 채널", channel: "CFAKE00012" } } } },
+    routes: { [wkA]: { project: PG, title: "T-광고 세트 만들기", space: "brand", related: [{ project: PJ, space: "video" }] },
+      [wkB]: { project: PG, title: "다르게 적힌 꾸민 제목", space: "brand" } } } };
+  try {
+    await hub(); const before = await docs();
+    await pick("광고 세트 만들기");
+    const a = await ev(`JSON.stringify([...document.querySelectorAll("#th-room a.th-slack")].map(a => [a.getAttribute("href"), a.getAttribute("data-level"), a.textContent]))`);
+    ok(a === JSON.stringify([["https://app.slack.com/client/TFAKE00001/CFAKE00021", "space", "💬 Slack 소속 방 「꾸민 브랜드 방」"], ["https://app.slack.com/client/TFAKE00001/CFAKE00012", "related", "↗ 관련 · " + PJ + " · 꾸민 영상 채널"]]), "소속 · 관련: " + a);
+    ok(/📍 소속 · 가 프로젝트 큰 방향 › 꾸민 브랜드 방/.test(await text("#th-room .th-bits")), "소속 표시");
+    await pick("강의 실습 마치기 Part 3");
+    ok(await ev(`document.querySelector("#th-room a.th-slack").getAttribute("data-level")`) === "proj" && /소속 방은 열지 않아요/.test(await ev(`document.querySelector("#th-room a.th-slack").title`)), "제목 다른 지정은 소속 방 안 염");
+    /* 프로젝트 방 — 소속 방과 그 방 일 */
+    await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PG))}`); await waitFor(`document.querySelector("#th-room .th-sps")`, 5000, "소속 방");
+    ok(await ev(`!!document.querySelector('#th-room .th-sp1[data-space="brand"] .th-row[data-wk="${wkA}"]')`) && !(await ev(`!!document.querySelector('#th-room .th-sps .th-row[data-wk="${wkB}"]')`)), "소속 방 일 · 맞지 않는 일은 안 넣음");
+    ok(await ev(`document.querySelector('#th-room .th-sp1[data-space="brand"] a.th-slack').getAttribute("href")`) === "https://app.slack.com/client/TFAKE00001/CFAKE00021", "소속 방 열기");
+    await ev(`(() => { const s = document.getElementById("th-pspace"); s.value = "brand"; s.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()`);
+    ok(/^- 소속 방: 꾸민 브랜드 방 \(brand\)/m.test(await ev(`document.getElementById("th-plog").value`)), "새 일 소속 고르기: " + await ev(`document.getElementById("th-plog").value`));
+    /* 관련 프로젝트 방 — 같은 일 한 건으로(새 대화 없음) */
+    await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PJ))}`); await waitFor(`document.querySelector('#th-room .th-rel1 .th-row[data-wk="${wkA}"]')`, 5000, "관련 일");
+    ok(/↗ 관련 일 · 1/.test(await text("#th-room .th-sps")) && /가 프로젝트 큰 방향 소속 · 여기 꾸민 영상 채널/.test(await text("#th-room .th-rel1")), "관련 일 안내");
+    await click(`#th-room .th-rel1 .th-row[data-wk="${wkA}"]`); await waitFor(`location.hash === "#work/talk/id/${wkA}" && WT.cur() === "ad.talk/C1"`, 6000, "같은 일 · 같은 대화");
+    /* 일 번호가 있는 제안 — 새 일 대신 그 일로 */
+    await ev(`(() => { const q = document.getElementById("th-q"); q.value = "${wkA} 관련 꾸민 제안"; q.dispatchEvent(new Event("input", { bubbles: true })); return 1; })()`); await sleep(200);
+    ok(await ev(`document.querySelector('#th-new .th-cont [data-act="thsel"]').getAttribute("data-wk")`) === wkA, "이어 가기 단추");
+    const after = await docs(); ok(after.filter(k => !before.includes(k) && !/^(marks|ui|seen|use\.)/.test(k)).length === 0, "문서가 생김");
+    ok(JSON.stringify((await ev(`window.__fakeDocs()["marks/talkSlack"]`)).data) === JSON.stringify(PATCH["marks/talkSlack"]), "설정 문서를 고침");
+    await size(390); await ev(`location.hash = "#work/talk/" + ${JSON.stringify(enc(PG))}`); await waitFor(`document.querySelector("#th-room .th-sps")`, 5000); await sleep(200);
+    if (await ev(`document.querySelector(".th-app").getAttribute("data-pane") === "list"`)) { await click(".th-toroom"); await sleep(200); }
+    ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), "390 넘침");
+    const small = await ev(`[...document.querySelectorAll('#th-room .th-sps a.btn, #th-room .th-sps button, #th-room select')].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim().slice(0, 16) + ":" + Math.round(b.getBoundingClientRect().height))`);
+    ok(!small.length, "390 작은 누를 곳: " + small);
+    await shot("sp-390-proj");
   } finally { PATCH = null; await size(1280); }
 });
 

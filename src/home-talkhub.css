@@ -1,36 +1,138 @@
-/* 💬 업무 대화 (home-talkhub.js) — 프로젝트 › 전문방 › 태스크 대화. 홈 공통 틀(.card · .fold · .pill · .chip · .btn)을 그대로 쓰고 이 칸만의 배치만 */
-.th-card { display: grid; gap: 10px; min-width: 0; }
-.th-search input { width: 100%; min-height: 44px; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); box-sizing: border-box; }
-.th-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.th-chips .chip { min-height: 44px; }
+/* 💬 업무 대화 (home-talkhub.js) — Slack 처럼 왼쪽 좁은 목록(전문방 › 프로젝트 › 태스크) + 오른쪽 넓은 대화. 홈 공통 틀(.fold · .pill · .chip · .btn)을 그대로 쓰고 이 칸만의 배치만 */
+body[data-wv="talk"] .app { max-width: 1240px; }
+.th-app { display: grid; gap: 14px; min-width: 0; align-items: start; }
+.th-side { display: grid; gap: 8px; min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 10px; box-sizing: border-box; }
+.th-sh { display: flex; align-items: center; gap: 8px; }
+.th-h { font-size: 16px; }
+.th-toroom { margin-left: auto; min-height: 44px; }
+.th-search input { width: 100%; min-height: 44px; font-size: 16px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg, var(--surface)); color: var(--ink); box-sizing: border-box; }
+.th-tools { display: flex; gap: 6px; }
+.th-boxb { min-height: 44px; }
+.th-boxb[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: var(--accent-ink, #fff); }
+.th-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.th-chips .chip { min-height: 44px; padding-inline: 10px; }
 .th-chips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .th-f-mine .num { color: var(--warn); } .th-chips .th-f-mine[aria-pressed="true"] .num { color: inherit; }
-.th-sum { margin: 0; }
-.th-proj .th-p { font-weight: 700; overflow-wrap: anywhere; }
-.th-proj .stc { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
-.th-kinds { display: grid; gap: 6px; }
-.th-kind .th-k { font-weight: 600; }
-.th-km { margin: 0 0 6px; overflow-wrap: anywhere; }
-.th-rows { display: grid; gap: 8px; }
-.th-row { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--surface); display: grid; gap: 6px; min-width: 0; }
-.th-row.th-also { border-style: dashed; }
-.th-row.th-done { opacity: .75; }
-.th-top { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; min-width: 0; }
-.th-t { overflow-wrap: anywhere; min-width: 0; }
+.th-sum { margin: 0; font-size: 12px; }
+.th-sec { margin: 8px 0 2px; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .02em; }
+.th-pf { margin: 0; }
+/* 전문방 묶음 — 머리 44 · 안은 촘촘한 줄 */
+.th-rg .fold > .fhead { min-height: 44px; }
+.th-kind .th-k { font-weight: 700; }
+.th-kind .fhead .pill { margin-left: 4px; }
+.th-rlink { display: flex; align-items: center; min-height: 44px; font-size: 13px; }
+.th-pj { display: grid; gap: 2px; margin-top: 4px; }
+.th-pn { margin: 6px 0 2px; font-size: 12px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
+/* 태스크 한 줄 — Slack 채널 줄처럼 */
+.th-row, .th-rc { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; cursor: pointer; box-sizing: border-box; min-width: 0; }
+.th-row:hover, .th-rc:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.th-row:focus-visible, .th-rc:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.th-row.on { background: var(--accent); color: var(--accent-ink); }
+.th-row.on .th-sl, .th-row.on .th-b { color: inherit; }
+.th-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.th-mine .th-dot, .th-direct .th-dot { background: var(--warn); }
+.th-doing .th-dot { background: var(--accent); }
+.th-hold .th-dot { background: none; border: 1px dashed var(--muted); }
+.th-row.th-done, .th-rc.th-done { opacity: .7; }
+.th-row.th-also { font-style: italic; }
+.th-al { flex: none; color: var(--muted); }
+.th-t { flex: 1 1 auto; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.th-rs { flex: none; display: inline-flex; gap: 4px; align-items: center; }
+.th-sl { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.th-b { font-size: 12px; } .th-b.warn { color: var(--warn); font-weight: 700; }
+.th-big { border: 1px solid var(--line); background: var(--surface); }
+.th-recent { display: grid; gap: 2px; }
+/* ✋ 승인 · 막힘 */
+.th-boxh { margin: 4px 0; }
+.th-bl { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.th-bi { border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid; gap: 6px; min-width: 0; }
+.th-bt { overflow-wrap: anywhere; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; }
+.th-bi .pill.warn { border-color: var(--warn); color: var(--warn); }
+/* 오른쪽 — 대화 */
+.th-main { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.th-mh { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.th-tolist { min-height: 44px; }
+.th-crumb { font-size: 13px; overflow-wrap: anywhere; }
+a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
+.th-th { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.th-tt { margin: 0; color: var(--ink); font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; min-width: 0; }
+.th-h3 { margin: 6px 0 0; font-size: 15px; }
+.th-wk { font-size: 12px; padding: 1px 6px; border-radius: 6px; background: color-mix(in srgb, var(--line) 50%, transparent); }
+.th-why { font-size: 12px; }
+.th-flow { border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; font-size: 13px; background: var(--surface); }
+.th-flow summary { min-height: 40px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; cursor: pointer; }
+.th-fi { font-weight: 700; }
+.th-fl { margin: 4px 0 8px; padding-left: 20px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.th-fl a { min-height: 32px; display: inline-flex; align-items: center; }
+.th-rhome .th-flow { font-size: 14px; }
 .th-st { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
 .th-st-mine { border-color: var(--warn); color: var(--warn); font-weight: 700; }
 .th-st-direct { border-color: var(--warn); color: var(--ink); }
 .th-st-doing { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .th-st-hold { border-style: dashed; }
 .th-st-done { background: var(--line); }
-.th-nx { margin: 0; overflow-wrap: anywhere; }
+.th-nx { overflow-wrap: anywhere; }
 .th-bits { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .th-bits .pill { overflow-wrap: anywhere; white-space: normal; }
-.th-bits a.pill { text-decoration: none; min-height: 32px; display: inline-flex; align-items: center; }
-.th-bits .pill.warn { border-color: var(--warn); color: var(--warn); }
-.th-last { overflow-wrap: anywhere; }
-.th-go { flex-wrap: wrap; gap: 6px; justify-content: flex-start; }
-.th-go .btn { min-height: 44px; }
+.th-last, .th-run, .th-t3r { overflow-wrap: anywhere; }
+.th-go { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-start; }
+.th-go .btn, .th-go .pill { min-height: 44px; display: inline-flex; align-items: center; white-space: normal; }
+.th-go a.pill.warn { border-color: var(--warn); color: var(--warn); font-weight: 700; text-decoration: none; padding-inline: 12px; }
+.th-msg { margin: 0; min-height: 0; }
+.th-msg:empty { display: none; }
+.th-conv { min-width: 0; }
+.th-conv .tt { margin: 0; border-color: var(--accent); }
+.th-conv .tt-h { display: none; }   /* 이 화면은 대화가 주인 — 접는 머리 없이 늘 펼침 */
+.th-conv #wt.tt-wt { border-top: 0; --wt-fit: max(340px, calc(100dvh - 400px - env(safe-area-inset-bottom, 0px))); }   /* 처음 화면에서 쓰는 칸까지 보이게(아래 탭 위) */
 .th-new summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
-.th-new textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
-.th-card .fold > .fhead { min-height: 44px; }   /* 접는 머리도 누를 곳 44 (홈 .fold.flat 은 31) */
+.th-new textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+.th-new .btn { min-height: 44px; }   /* 폰에서 복사 단추도 44 (2026-12-29 프로젝트 방 390 시험) */
+.th-rlist { display: grid; gap: 4px; }
+.th-empties { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.th-empties a { min-height: 44px; display: inline-flex; align-items: center; gap: 4px; padding: 0 10px; border: 1px dashed var(--line); border-radius: 999px; font-size: 13px; color: inherit; text-decoration: none; }
+.th-empties a:hover { border-color: var(--accent); }
+/* 넓은 화면은 옆 칸 · 폰은 한 칸씩(대화 먼저) — 맨 끝에 둬야 위 기본값을 이긴다 */
+/* 프로젝트가 맨 위 (2026-12-29 정정) — 프로젝트 묶음 머리 44 · 안은 프로젝트 방 링크 › 방 이름 › 일 */
+.th-pg .fold > .fhead { min-height: 44px; }
+.th-proj .th-k { font-weight: 700; overflow-wrap: anywhere; }
+.th-proj .fhead .pill { margin-left: 4px; }
+.th-plink, .th-pkn { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 13px; overflow-wrap: anywhere; border-radius: 8px; padding: 0 6px; }
+.th-pkn { font-size: 12px; font-weight: 700; color: var(--muted); text-decoration: none; }
+.th-plink { text-decoration: none; font-weight: 600; color: var(--accent); }
+.th-pkn:hover, .th-plink:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.th-plink.on, .th-pkn.on, .th-ek.on { outline: 2px solid var(--accent); outline-offset: -2px; }
+.th-pk { display: grid; gap: 2px; margin-top: 2px; }
+.th-pg-on > .fold > .fhead { box-shadow: inset 3px 0 0 var(--accent); }
+.th-pe .small { font-size: 11px; }
+.th-pc { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.th-pc .th-h3 { margin: 0; }
+.th-pc p { margin: 0; }
+.th-pkind { display: grid; gap: 2px; }
+.th-pnote { margin: 0; }
+.th-prest2 > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; }
+.th-pn a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; }
+/* 📍 소속 방 · ↗ 관련 일 (같은 날 확정) */
+.th-sps { display: grid; gap: 6px; }
+.th-sp1, .th-rel1 { display: grid; gap: 2px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.th-psl { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; }
+.th-psl select { min-height: 44px; font: inherit; font-size: 16px; }
+.th-cont .btn { min-height: 44px; white-space: normal; }
+/* 다른 길의 대화 칸(태스크 세부 · 결재 카드 …)의 Slack 줄 */
+.tt-sl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 14px 8px; }
+.tt-sl .btn { min-height: 44px; white-space: normal; }
+@media (min-width: 900px) {
+  .th-app { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); }
+  .th-side { position: sticky; top: 8px; max-height: calc(100dvh - 120px - env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+  .th-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .th-tolist, .th-toroom { display: none !important; }
+  .th-side { overflow: hidden; }
+}
+@media (max-width: 899.98px) {
+  .th-app[data-pane="room"] > .th-side { display: none; }
+  .th-app[data-pane="list"] > .th-main { display: none; }
+  /* 폰 — 대화 먼저: 단추는 한 줄(옆으로 밀기) · 고른 까닭 글은 숨김 · 쓰는 칸이 아래 탭 위에 보이게 */
+  .th-main:not(.th-rhome):not(.th-phome) .th-go { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .th-main:not(.th-rhome):not(.th-phome) .th-go > * { flex: none; white-space: nowrap; }
+  .th-why { display: none; }
+  .th-conv #wt.tt-wt { --wt-fit: max(260px, calc(100dvh - 520px - env(safe-area-inset-bottom, 0px))); }
+}

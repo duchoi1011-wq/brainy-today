@@ -1,5 +1,4 @@
-/* 홈 아래 탭 다섯 칸 (2026-12-27 동욱 「브레이닝 홈을 판을 좀 바꾸자 반복되는 것들이 좀 있어서 비효율적이야. 루틴, 기록 / 아침 저녁 주간 제안 점검 /
-   기존 프로젝트 탭 / 업무진행 / 몸 체크 … / 학습 … 가장 직관적인 uxui 로」).
+/* 홈 아래 탭 여섯 칸 (2026-12-29 💬 업무 대화 더함 · 2026-12-27 정정 — 반복되는 화면을 줄이고 루틴·기록 / 제안 점검 / 프로젝트 / 업무진행 / 몸 / 학습으로 직관적으로 나눔).
    전에는 「오늘」 안에 탭이 두 겹(실행 · 업무 · 브리핑·결산 · 확인 → 진행 · 루틴 · 기록 · 추천)이고 아래 「기록」 탭에 제안 · 결산이 또 있었다.
    같은 날 추가 지시로 제안·점검을 프로젝트 탭에 묶고 ⏰ 훅·예약 칸을 더해 아래 탭은 다섯(루틴·기록 · 프로젝트·제안 · 업무진행 · 몸 · 학습).
    이제 아래 탭 하나 = 한 가지 일, 그 안 윗줄 하나(#sec-bar)에서 칸을 고른다. 주소는 예전 그대로 — 어느 주소가 어느 칸인지만 여기 한 곳에서 정한다.
@@ -7,6 +6,8 @@
 (function (root) {
   "use strict";
   var SECS = [
+    /* 2026-12-29 업무 대화 중심 — 💬 업무 대화(전문방 › 태스크의 원래 대화)가 홈 첫 화면 · 아래 탭 맨 앞 한 번. 칸 없이 그 화면 하나(home-talkhub.js) */
+    { id: "talk", icon: "💬", label: "업무 대화", full: "업무 대화 — 전문방 › 프로젝트 › 태스크의 원래 대화 · 승인 · 막힘", subs: [] },
     { id: "rec", icon: "🔁", label: "루틴·기록", full: "루틴 · 기록 — 오늘 루틴 체크 · 기록 칸 · 지난 기록", subs: [
       { id: "routine", hash: "#today/routine", icon: "🔁", label: "오늘 루틴", full: "오늘 루틴 — 체크 · 기록 칸 쓰기" },
       { id: "cal", hash: "#notes/cal", icon: "📅", label: "지난 기록", full: "지난 기록 — 날짜별로 보고 고치기 · 이번 주 흐름" }
@@ -32,7 +33,7 @@
     { id: "wiki", icon: "", label: "학습", full: "학습 — 단어 복습 · 학습장 자료 · 위키", subs: [] }
   ];
   var IDS = SECS.map(function (x) { return x.id; });
-  var HOME = { rec: "#today/routine", work: "#work", run: "#today", body: "#body", wiki: "#wiki" };
+  var HOME = { talk: "#work/talk", rec: "#today/routine", work: "#work", run: "#today", body: "#body", wiki: "#wiki" };
   var SETTLE = ["morning", "daily", "weekly", "monthly"];
 
   function byId(id) { for (var i = 0; i < SECS.length; i++) if (SECS[i].id === id) return SECS[i]; return null; }
@@ -40,6 +41,7 @@
   /* 주소 → { sec, sub }. 모르는 주소면 null(지난번 탭을 그대로 쓴다) */
   function secOf(hash) {
     var s = String(hash || "");
+    if (/^#work\/talk(\/|$)/.test(s)) return { sec: "talk", sub: "" };   /* #work/talk · /id/<번호> · /skill/<방> · /<프로젝트>(/<방>) */
     if (/^#work(\/|$)/.test(s)) return { sec: "work", sub: "proj" };
     if (/^#body(\/|$)/.test(s)) return { sec: "body", sub: "" };
     if (/^#wiki(\/|$)/.test(s)) return { sec: "wiki", sub: "" };

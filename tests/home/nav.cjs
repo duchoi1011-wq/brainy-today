@@ -7,8 +7,9 @@ function eq(a, b, m) { const x = JSON.stringify(a), y = JSON.stringify(b); if (x
 function ok(c, m) { if (!c) throw new Error(m); }
 function t(name, fn) { try { fn(); pass++; console.log("✓", name); } catch (e) { fail++; console.error("✗", name, "—", e.message); } }
 
-t("1 다섯 구역 · 순서(제안·점검은 프로젝트 탭 안 · 2026-12-27 추가 지시)", () => {
-  eq(N.SECS.map(s => s.id), ["rec", "work", "run", "body", "wiki"]);
+t("1 여섯 구역 · 순서(💬 업무 대화 맨 앞 · 2026-12-29 · 제안·점검은 프로젝트 탭 안 · 2026-12-27 추가 지시)", () => {
+  eq(N.SECS.map(s => s.id), ["talk", "rec", "work", "run", "body", "wiki"]);
+  eq(N.HOME.talk, "#work/talk"); eq(N.byId("talk").subs, []);
   eq(N.byId("work").subs.map(x => x.id), ["proj", "morning", "daily", "weekly", "monthly", "confirm", "auto"]);
   ok(N.SECS.every(s => N.HOME[s.id] && /^#/.test(N.HOME[s.id])), "구역마다 첫 주소");
 });
@@ -21,7 +22,8 @@ t("2 옛 주소 전부가 구역으로 간다(링크 보존)", () => {
     "#today/confirm": ["work", "confirm"], "#confirm": ["work", "confirm"], "#today/alerts": ["work", "confirm"], "#today/confirm/launchd%3Ax": ["work", "confirm"],
     "#today/auto": ["work", "auto"], "#today/auto/hook%3Ay": ["work", "auto"],
     "#notes/led": ["work", "confirm"], "#notes/sug": ["work", ""], "#notes": ["work", ""],
-    "#work": ["work", "proj"], "#work/pw": ["work", "proj"], "#work/p/x": ["work", "proj"], "#body": ["body", ""], "#wiki": ["wiki", ""], "#wiki/flow": ["wiki", ""]
+    "#work": ["work", "proj"], "#work/pw": ["work", "proj"],
+    "#work/talk": ["talk", ""], "#work/talk/id/wk-0000abcd": ["talk", ""], "#work/talk/skill/subtitle": ["talk", ""], "#work/talk/%EA%B0%80/ads": ["talk", ""], "#work/talking": ["work", "proj"], "#work/p/x": ["work", "proj"], "#body": ["body", ""], "#wiki": ["wiki", ""], "#wiki/flow": ["wiki", ""]
   };
   Object.keys(M).forEach(h => { const r = N.secOf(h); ok(r, "구역 없음: " + h); eq([r.sec, r.sub], M[h], h); });
 });
@@ -35,11 +37,15 @@ t("4 아래 탭 → 마지막 칸 또는 첫 주소", () => {
   eq(N.homeOf("work", ""), "#work");
   eq(N.homeOf("work", "#today/routine"), "#work", "다른 구역 주소는 무시");
   eq(N.homeOf("rec", "#notes/cal"), "#notes/cal");
+  eq(N.homeOf("talk", ""), "#work/talk"); eq(N.homeOf("talk", "#work"), "#work/talk", "칸 없는 구역은 늘 첫 주소");
 });
-t("5 정적 — 아래 탭 5개 · 옛 탭 처리 없음 · include", () => {
+t("5 정적 — 아래 탭 6개 · 주소 없이 열면 업무 대화 · 옛 탭 처리 없음 · include", () => {
   const home = fs.readFileSync(path.join(ROOT, "src", "brainy-home.html"), "utf8");
   const tabs = home.match(/class="tab"[^>]*data-sec="([a-z]+)"/g) || [];
-  eq(tabs.map(x => /data-sec="([a-z]+)"/.exec(x)[1]), ["rec", "work", "run", "body", "wiki"]);
+  eq(tabs.map(x => /data-sec="([a-z]+)"/.exec(x)[1]), ["talk", "rec", "work", "run", "body", "wiki"]);
+  ok(/repeat\(6, minmax\(0, 1fr\)\)/.test(home), "아래 탭 줄 6칸");
+  ok(/if \(!location\.hash \|\| location\.hash === "#"\) \{ try \{ history\.replaceState\(null, "", location\.pathname \+ location\.search \+ "#work\/talk"\)/.test(home), "주소 없이 열면 #work/talk");
+  ok(/\/\*@include talk-slack\.js\*\//.test(home), "talk-slack include");
   ok(/\/\*@include home-nav\.js\*\//.test(home), "include");
   ok(!/act === "tab"\)/.test(home) && !/act === "tdtab"/.test(home), "옛 탭 처리 남음");
 });

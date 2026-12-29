@@ -40,6 +40,7 @@
   function secCur() {
     var p = HNAV.secOf(location.hash);
     var st = HNAV.secOfState(S.tab, tdCur(), tdPane(), S.tab === "notes" ? nvCur() : "");
+    if (p && p.sec === "talk" && S.tab === "work") return p;   /* 💬 업무 대화는 작업 탭(#work/talk) 안 화면이지만 아래 탭은 따로 한 칸 */
     return p && p.sec === st.sec ? p : st;   /* 주소가 아직 따라오기 전(첫 그리기 · 지난번 탭)엔 화면 상태가 먼저 */
   }
   function tdCur() { return BRIEF.KEYS.indexOf(S.todayView) >= 0 ? S.todayView : "today"; }

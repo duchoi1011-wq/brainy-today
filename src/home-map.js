@@ -1736,7 +1736,7 @@
     S.projOpen = r.v === "proj" ? r.name : null;   /* Brainy 대화창이 이 프로젝트를 보고 답한다 */
     if (r.v === "pw") return pwDockHead();   /* 탭 안 작업실 — 본문은 #app 뒤 틀(home-pwdock.js) */
     if (m && S.taskOpen) return viewTask(S.taskOpen);
-    if (r.v === "talk") { if (!m) return headView("업무 대화", "") + emptyMain(); pwLoad(); return viewTalkHub() + viewT3(); }   /* 💬 업무 대화 — 프로젝트·제안 안 보기 줄(workSeg)의 한 칸. 아래 탭 윗줄 칸 수는 그대로(업무진행 다섯 · 2026-12-27 고정) */
+    if (r.v === "talk") { if (!m) return headView("업무 대화", "") + emptyMain(); pwLoad(); return viewTalkHub(); }   /* 💬 업무 대화 — 홈 첫 화면 · 아래 탭 맨 앞 칸(home-nav.js). 여러 일 T3 넘기기(viewT3)는 프로젝트 화면(#work)에 그대로 */
     var h = headView("프로젝트·제안", "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크를 한 줄로 펼쳐 보고, 오늘이나 내 앱에 바로 담아요. 일은 태스크마다 정한 앱에서 해요") + statusNotice() + secBar({ sec: "work", sub: "proj" });   /* 윗줄 — 프로젝트 · 아침 · 저녁 · 주간 · 월간 · 확인 · 훅·예약 (2026-12-27 · home-nav.js) */
     if (!m) return h + emptyMain();
     pwLoad();

@@ -20,7 +20,7 @@
   function ttBox(name, pl, auto) {
     var p = name && window.TTR && typeof WT !== "undefined" ? pwByName(name) : null; if (!p || !p.key) return "";
     var a = TTR.adId(p.ad), k = pl + "|" + tkey(name);
-    return '<section class="tt" data-tt="' + esc(k) + '" data-ttn="' + esc(name) + '"' + (auto ? " data-auto" : "") + ' aria-label="이 일 대화"><button type="button" class="tt-h" data-act="ttopen" data-k="' + esc(k) + '" aria-expanded="false"><b>💬 여기서 대화하며 진행</b><span class="small muted">' + esc(a ? "광고 실습 " + a + "과 같은 대화" : "작업실과 같은 대화") + '</span><span class="fx">펼치기 ▾</span></button><div class="tt-b"></div></section>';
+    return '<section class="tt" data-tt="' + esc(k) + '" data-ttn="' + esc(name) + '"' + (auto ? " data-auto" : "") + ' aria-label="이 일 대화"><button type="button" class="tt-h" data-act="ttopen" data-k="' + esc(k) + '" aria-expanded="false"><b>💬 여기서 대화하며 진행</b><span class="small muted">' + esc(a ? "광고 실습 " + a + "과 같은 대화" : "작업실과 같은 대화") + '</span><span class="fx">펼치기 ▾</span></button>' + (pl !== "th" && typeof thSlackHtml === "function" ? thSlackHtml(name) : "") + '<div class="tt-b"></div></section>';   /* 다른 길(태스크 세부 · 결재 카드 …)에도 이 일의 Slack 링크 · 번호 복사(home-talkhub.js — 업무 대화 방은 자기 단추를 씀) */
   }
   /* 📒 노트 · 🧠 단어장 후보 — AI 는 뽑기만 하고, 넣는 것은 공통 창(learn-note.js)에서 동욱이 고르고 누른 것만(2026-12-28 「저절로 넣지는 마」) */
   var TT_KEEP = { chip: "📒 노트·단어장 후보", say: "지금까지 나눈 말에서 내가 배워 둘 것만 골라 줘. 파일이나 노트에는 쓰지 말고 후보만, 아래 모양 그대로.\n[학습 노트 후보]\n- 한 줄에 하나씩, 3개까지\n[단어장 후보]\n- 말: 쉬운 뜻 (5개까지)\n남길 것이 없으면 「없음」이라고만 적어 줘." };

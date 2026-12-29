@@ -123,5 +123,74 @@ t("분류표 — 사람 이름 없음 · 듀엣은 손으로 적용(자동 연�
   assert.equal(T.duet.rooms.reduce((n, r) => n + (/두 브랜드/.test(r.per) ? 2 : 1), 0), 15);
   T.duet.rooms.forEach(r => assert.ok(T.kinds[r.kind], r.room));
 });
+/* 2026-12-29 정정(스킬을 갖춘 전문방 단위 먼저) — 전문방 먼저 · 승인 · 막힘 · 열린 일 · 범위 줄 */
+const wkRows = rows.map(r => Object.assign({}, r, { wk: H.handKey(r) }));
+t("전문방 묶음 — 분류표 순서 전부(빈 방 포함) · 방 안은 프로젝트 › 태스크 · 수는 거른 뒤 / 전체", () => {
+  const B = H.build(wkRows), V = H.view(B, "open", ""), R = H.rooms(V, B), T = H.table();
+  assert.deepEqual(R.map(k => k.id), T.order);
+  const sc = R.find(k => k.id === "script"); assert.equal(sc.n, 1); assert.equal(sc.projects[0].name, "콘텐츠 채널 운영");
+  for (const id of ["subtitle", "voice", "shorts"]) { const k = R.find(x => x.id === id); assert.equal(k.n, 0, id); assert.ok(k.skills.length && k.in && k.out && k.how, id + " 흐름"); }
+  const sales = R.find(k => k.id === "sales"); assert.equal(sales.n, 0, "보류는 열린 일에서 빠짐"); assert.equal(sales.all, 1, "전체 수엔 있음");
+});
+t("열린 일(open) 거르기 · 일 번호(wk-)로 찾기", () => {
+  const B = H.build(wkRows), c = H.counts(B, "");
+  assert.equal(c.open, wkRows.filter(r => r.st !== "hold" && r.st !== "done").length);
+  const V = H.view(B, "open", ""), titles = []; V.projects.forEach(P => P.kinds.forEach(K => K.rows.forEach(r => titles.push(r.title))));
+  assert.ok(!titles.some(x => /끝난 일|견적 조건/.test(x)), "보류 · 끝이 열린 일에");
+  const w = H.handKey(rows[3]), F = H.view(B, "all", w), got = []; F.projects.forEach(P => P.kinds.forEach(K => K.rows.forEach(r => got.push(r.title))));
+  assert.deepEqual([...new Set(got)], ["광고 소재 영상 편집"]);
+});
+t("✋ 승인 · 막힘 — 보류 · 끝 뺌 · 결재(decide)는 승인 · error/blocked 는 막힘 · 승인 있는 줄 먼저 · 찾기", () => {
+  const more = wkRows.concat([
+    { key: "i", title: "막힌 일", proj: "", group: "단독 태스크", st: "todo", ops: [{ id: "o4", lane: "do", state: "blocked" }] },
+    { key: "j", title: "보류인데 막힘", proj: "", group: "단독 태스크", st: "hold", ops: [{ id: "o5", lane: "decide", state: "error" }] }]).map(r => Object.assign({}, r, { wk: H.handKey(r) }));
+  const L = H.inbox(H.build(more), "");
+  assert.deepEqual(L.map(x => x.r.title), [BR + " 문의·계약 기록표 만들기", "막힌 일"]);
+  assert.equal(L[0].ok.length, 1); assert.equal(L[1].block.length, 1); assert.equal(L[1].ok.length, 0);
+  assert.deepEqual(H.inbox(H.build(more), "막힌").map(x => x.r.title), ["막힌 일"]);
+});
+t("보내는 맥락 — 전문방 흐름(입력 → 스킬 → 결과 → 검수) · 이번 일 범위(한 건으로 전체 규칙 안 바꿈)", () => {
+  const L = H.ctxLines(Object.assign({}, rows[0], { state: H.stateOf(rows[0]) })).join("\n");
+  assert.match(L, /전문방 흐름: 입력 재료 .+ → 스킬 .+ → 결과 .+ → 사람이 검수: /);
+  assert.match(L, /이번 일 범위: 이 태스크 「가브랜드 3편 대본 쓰기」 하나 — 같은 방의 다른 일 · 전문방 규칙 전체 · 스킬 자체는 이 대화로 바꾸지 않는다/);
+  assert.match(L, /한 건으로 전체 규칙을 바꾸지 않음/);
+  assert.match(H.logDraft({ text: "자막 하나", kindLabel: "자막", skills: ["subtitle-review"] }), /쓸 스킬: subtitle-review \(이 방의 스킬 — 같은 일을 하는 스킬이 이미 있으면 새로 만들지 않아요\)/);
+});
+t("쇼츠 · 촬영 · 음성 — 쇼츠는 따로 방 · 촬영은 쇼츠 말을 안 가져감 · 음성은 소리 검수만(복제 · 자동 생성 없음)", () => {
+  const T = H.table();
+  assert.deepEqual(T.kinds.shorts.skills, ["shorts-draft", "content-check"]);
+  assert.equal(H.kindOf({ title: "신제품 쇼츠 세로 영상 초안" }).id, "shorts");
+  assert.equal(H.kindOf({ title: "릴스 9:16 초안 뽑기" }).id, "shorts");
+  assert.equal(H.kindOf({ title: "현장 촬영 원본 편집" }).id, "shoot");
+  assert.ok(!T.kinds.shoot.match.some(w => /쇼츠|릴스/.test(w)), "촬영 낱말에 쇼츠");
+  assert.deepEqual(T.kinds.voice.skills, ["video-editing", "mixer"]);
+  assert.match(T.kinds.voice.gate, /음성 복제 · 새 음성 자동 생성은 하지 않는다/);
+  assert.ok(!T.kinds.voice.match.some(w => /TTS|복제|클론/i.test(w)), "음성 낱말에 생성");
+  assert.ok(H.isKind("subtitle") && H.isKind("shorts") && !H.isKind("zzz") && !H.isKind("__proto__"));
+});
+/* ---------- 프로젝트가 맨 위 (2026-12-29 정정) ---------- */
+t("프로젝트 묶음 — 정본 차례 그대로 · 일이 없는 프로젝트도 · 단독 · 미분류는 뒤 · 상태(열림 · 보류 · 끝 · 빈)", () => {
+  const B = H.build(rows), V = H.view(B, "open", "");
+  const names = [{ name: "고객 응대 체계" }, { name: "광고 3채널 실습" }, { name: "빈 꾸민 프로젝트" }, { name: "콘텐츠 채널 운영" }, { name: "옛 허브", arch: true }];
+  const L = H.projects(V, B, names, n => n === "단독 태스크");
+  assert.deepEqual(L.map(x => x.name), ["고객 응대 체계", "광고 3채널 실습", "빈 꾸민 프로젝트", "콘텐츠 채널 운영", "옛 허브", "단독 태스크", "업무판에만 있는 일"]);
+  const by = Object.fromEntries(L.map(x => [x.name, x]));
+  assert.equal(by["고객 응대 체계"].state, "hold"); assert.equal(by["고객 응대 체계"].kinds.length, 0, "열린 일만 거르면 보류 프로젝트는 보일 줄 없음(목록 아래 링크로)");
+  assert.equal(by["빈 꾸민 프로젝트"].state, "empty"); assert.equal(by["광고 3채널 실습"].state, "open"); assert.equal(by["광고 3채널 실습"].open, 2);
+  assert.ok(by["옛 허브"].arch); assert.ok(by["단독 태스크"].solo && !by["단독 태스크"].misc); assert.ok(by["업무판에만 있는 일"].misc);
+  const ks = by["광고 3채널 실습"].kinds;
+  assert.deepEqual(ks.filter(k => k.rows.length).map(k => k.id).sort(), [H.kindOf(rows[1]).id, H.kindOf(rows[3]).id].sort(), "주 방");
+  assert.ok(ks.filter(k => !k.rows.length).every(k => k.also.length), "겹친 방은 ↪ 줄만");
+});
+t("프로젝트 묶음 — NFC 같은 이름만 한 프로젝트 · 비슷한 이름 · 같은 제목 다른 프로젝트는 안 섞임", () => {
+  const R2 = rows.concat([{ key: "x", title: BR + " 3편 대본 쓰기", proj: "콘텐츠 채널 운영 2", group: "콘텐츠 채널 운영 2", st: "todo", ops: [] }]);
+  const B = H.build(R2), V = H.view(B, "all", "");
+  const L = H.projects(V, B, [{ name: "콘텐츠 채널 운영".normalize("NFD") }, { name: "콘텐츠 채널 운영 2" }]);
+  const a = L.find(x => H.nfc(x.name) === "콘텐츠 채널 운영"), b = L.find(x => x.name === "콘텐츠 채널 운영 2");
+  assert.equal(L.filter(x => H.nfc(x.name) === "콘텐츠 채널 운영").length, 1, "NFD 이름은 같은 프로젝트 하나");
+  const keys = P => P.kinds.flatMap(k => k.rows.map(r => r.key));
+  assert.deepEqual(keys(a), ["a"]); assert.deepEqual(keys(b), ["x"]);
+  assert.notEqual(H.handKey(rows[0]), H.handKey(R2[R2.length - 1]), "같은 제목 · 다른 프로젝트는 다른 일 번호");
+});
 console.log((bad ? "✗ " : "✓ ") + (n - bad) + "/" + n);
 process.exit(bad ? 1 : 0);

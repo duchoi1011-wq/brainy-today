@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* 홈 아래 탭 다섯 칸 개편(2026-12-27) 화면 시험 — 조립한 home/index.html 을 머리 없는 Chrome 으로, 서버만 가짜(tests/px/fake-supabase.js). 바깥 연결 없음.
+/* 홈 아래 탭 개편(2026-12-27 다섯 칸 · 2026-12-29 💬 업무 대화 더해 여섯) 화면 시험 — 조립한 home/index.html 을 머리 없는 Chrome 으로, 서버만 가짜(tests/px/fake-supabase.js). 바깥 연결 없음.
    돌리기: python3 build.py && node tests/home/nav.mjs      (한 가지만: node tests/home/nav.mjs 3 · 화면 사진: SHOTS=폴더)
-   1 아래 탭 다섯 · 기본 #today = ▶ 업무진행 오늘 할 일 · 윗줄 칸 넷 · 옛 2단 탭 없음
+   1 아래 탭 여섯(2026-12-29 💬 업무 대화 맨 앞 · 주소 없이 열면 업무 대화) · #today = ▶ 업무진행 오늘 할 일 · 윗줄 칸 넷 · 옛 2단 탭 없음
    2 업무진행 ＋ 할 일 추가 — 중요도 고르고 담기 · 중요도 순 정렬(A 위) · 「내가 정한 순」 · 같은 일 막기 · 되돌리기
    3 루틴·기록 — 오늘 루틴 · 지난 기록 칸 · 다시 누르면 마지막 칸
    4 프로젝트·제안 — 프로젝트 목록 · 아침 · 저녁 · 확인 · 훅·예약(전체 · 거르기 · 줄 펼침 주소 · 뒤로)
@@ -93,9 +93,12 @@ const dayItems = () => ev(`((window.__fakeDocs()["day/${TODAY}"] || {}).data || 
 const type = (sel, v) => ev(`(() => { const t = document.querySelector(${JSON.stringify(sel)}); if (!t) return false; t.focus(); t.value = ${JSON.stringify(v)}; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
 const HUB = "가 프로젝트 큰 방향";
 
-await test(1, "아래 탭 다섯 · 기본 업무진행", async () => {
+await test(1, "아래 탭 여섯(💬 업무 대화 맨 앞) · 주소 없이 열면 업무 대화 · #today/run 은 업무진행", async () => {
+  await go("/home/index.html", { fresh: true }); await waitFor(`!!document.querySelector(".th-app #th-room")`, 12000, "주소 없이 연 첫 화면"); await sleep(300);
+  ok(await ev(`location.hash === "#work/talk" && !!document.querySelector(".th-app")`) && await tabSel() === "talk", "주소 없이 열면 업무 대화: " + await ev("location.hash") + " " + await tabSel());
+  await click('#tab-run'); await waitFor(`location.hash.startsWith("#today")`, 4000, "업무진행 탭"); await click('#tab-talk'); await waitFor(`location.hash === "#work/talk" && !!document.querySelector(".th-app")`, 4000, "💬 탭 한 번");
   await home("#today/run");
-  ok(await ev(`[...document.querySelectorAll('.tabs .tab')].map(b => b.getAttribute('data-sec')).join() === "rec,work,run,body,wiki"`), "아래 탭 다섯 순서");
+  ok(await ev(`[...document.querySelectorAll('.tabs .tab')].map(b => b.getAttribute('data-sec')).join() === "talk,rec,work,run,body,wiki"`), "아래 탭 여섯 순서");
   ok(await tabSel() === "run" && await subSel() === "sb-run", "기본 업무진행 · 오늘 할 일: " + await tabSel() + " " + await subSel());
   ok(await ev(`[...document.querySelectorAll('#sec-bar .tj')].map(a => a.getAttribute('href')).join() === "#today,#today/ops,#today/run,#today/pick,#today/day"`), "윗줄 칸 다섯 주소");
   ok(await ev(`!document.getElementById('today-tabs') && !document.getElementById('today-sub') && !document.getElementById('today-panes') && document.querySelectorAll('#sec-bar').length === 1`), "옛 2단 탭이 남음");
