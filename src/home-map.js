@@ -715,7 +715,9 @@
     window.BRAINY.fetch("cw.data/main").then(function (d) {
       var bs = (d && Array.isArray(d.brands)) ? d.brands : null;
       S.cw = bs ? bs.map(function (b) { return { id: String(b.id || ""), name: String(b.name || ""), alias: String(b.alias || ""),
-        works: (b.works || []).map(function (w) { return { key: String(w.key || ""), title: String(w.title || ""), next: String(w.next || ""), finished: !!w.finished }; }),
+        works: (b.works || []).map(function (w) { return { key: String(w.key || ""), title: String(w.title || ""), next: String(w.next || ""), finished: !!w.finished,
+          /* 관문 상태 — 조직도(org-flow.js)가 채널별 검수 단계 줄에 쓴다. 관제가 정한 값만(new · gates[].s) · blocked 게시가 막힌 곳 수(관제 blockedOf 와 같은 셈) */
+          new: !!w.new, paused: !!w.paused, blocked: (Array.isArray(w.matrix) ? w.matrix : []).filter(function (r) { return r && !r.url && /막힘/.test(String(r.result || "")); }).length, gates: (Array.isArray(w.gates) ? w.gates : []).map(function (g) { return { n: +(g && g.n) || 0, s: String((g && g.s) || "") }; }) }; }),
         scripts: ((b.plan && b.plan.scripts) || []).length, inactive: HFIRST.slim(b).inactive, scr: HFIRST.slim(b).scripts }; }).filter(function (b) { return b.id; }) : null;
       S.cwErr = "";
     }, function () { S.cwErr = "관제 채널을 못 읽었어요 (연결)"; }).then(function () { S.cwBusy = false; S.cwAt = Date.now(); softRender(); });

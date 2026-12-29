@@ -67,3 +67,62 @@
 /* 조직도 줄 — 누르면 열리는 실제 대화(home-org.js thOrgConvo) */
 .tho-to { flex: 1 0 100%; font-size: 12px; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
 .tho-row.on .tho-to { color: inherit; }
+
+/* 📺 채널 · 사업별 (2026-12-29) — 프로젝트 › 채널 · 사업 › 검수 단계 › 업무 대화. 계산 org-flow.js, 그리기 home-org.js thOrgSpaceHtml */
+.tho-jump { display: grid; gap: 6px; margin: 0 0 10px; }
+.tho-jg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tho-jh { flex-basis: 100%; font-size: .82rem; color: var(--muted); font-weight: 600; }
+.tho-chip { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: none; font: inherit; color: inherit; cursor: pointer; max-width: 100%; text-align: left; }
+.tho-chip span:first-child { overflow-wrap: anywhere; }
+.tho-chip .num { color: var(--muted); font-weight: 500; }
+.tho-chip:hover { border-color: var(--accent); }
+.tho-chip:focus-visible, .tho-lk:focus-visible, .tho-act:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tho-intro { margin: 4px 0 6px 14px; font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.tho-sp { margin-left: 14px; border-top: 1px solid var(--line); }
+.tho-sp > summary { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; cursor: pointer; padding: 6px 2px; }
+.tho-sp > summary .num, .tho-closed > summary .num, .tho-ln .num { color: var(--muted); font-weight: 500; }
+.tho-cur.tho-sp > summary .tho-pn { color: var(--accent); }
+.tho-sk0 { font-size: .78rem; color: var(--muted); }
+.tho-bd { font-size: .75rem; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.tho-bd-me { border-color: var(--warn, #b26b00); color: var(--warn, #b26b00); font-weight: 600; }
+.tho-bd-fix { border-color: var(--bad, #c0392b); color: var(--bad, #c0392b); }
+.tho-lane { margin: 6px 0 8px 6px; padding-left: 10px; border-left: 3px solid var(--line); }
+.tho-lane-g1, .tho-lane-g2, .tho-lane-g3, .tho-lane-g4 { border-left-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.tho-lane-unknown { border-left-style: dashed; }
+.tho-ln { margin: 6px 0 2px; font-size: .9rem; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; overflow-wrap: anywhere; }
+.tho-ln .muted { font-weight: 400; font-size: .8rem; }
+.tho-flow { margin: 0 0 4px; font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+.tho-empty { margin: 0 0 4px; font-size: .8rem; color: var(--muted); }
+.tho-lane ul, .tho-sp > ul, .tho-closed ul { list-style: none; margin: 0; padding: 0; }
+.tho-it { border-radius: 10px; margin: 2px 0 6px; }
+.tho-it.on { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.tho-meta { margin: 0 10px 2px; font-size: .8rem; overflow-wrap: anywhere; }
+.tho-acts { margin: 2px 8px 4px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.tho-act, .tho-lk { min-height: 44px; display: inline-flex; align-items: center; padding: 4px 10px; border: 1px solid var(--line); border-radius: 10px; font-size: .85rem; text-decoration: none; color: inherit; background: none; font-family: inherit; cursor: pointer; overflow-wrap: anywhere; text-align: left; }
+.tho-g { font-size: .75rem; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 10%, transparent); overflow-wrap: anywhere; }
+.tho-g-me { background: color-mix(in srgb, var(--warn, #b26b00) 16%, transparent); font-weight: 600; }
+.tho-g-fix { background: color-mix(in srgb, var(--bad, #c0392b) 14%, transparent); }
+.tho-g-unk { background: none; border: 1px dashed var(--line); color: var(--muted); }
+.tho-ep { color: inherit; }
+.tho-closed, .tho-bykind { margin: 4px 0 6px 6px; }
+.tho-closed > summary, .tho-bykind > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .88rem; }
+.tho-bykind { margin-left: 14px; border-top: 1px solid var(--line); }
+/* 📝 대본 확인 대기 · 📮 게시 차례 · 🗄 보관 기록 (같은 날 더함) — 건 · 편 · 관문 수와 따로 보이게 */
+.tho-bd-turn { border-color: var(--accent); color: var(--accent); }
+.tho-bd-scr { border-style: dashed; border-color: var(--warn, #b26b00); color: var(--warn, #b26b00); }
+.tho-bd-wait, .tho-bd-off { color: var(--muted); border-style: dotted; }
+.tho-bd-err { border-color: var(--bad, #c0392b); color: var(--bad, #c0392b); border-style: dotted; }
+.tho-scr { margin: 6px 0 8px 6px; padding-left: 10px; border-left: 3px dashed color-mix(in srgb, var(--warn, #b26b00) 55%, var(--line)); }
+.tho-scr ul { list-style: none; margin: 0; padding: 0; }
+.tho-scrl > summary { min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; cursor: pointer; font-size: .88rem; overflow-wrap: anywhere; }
+.tho-warn { color: var(--bad, #c0392b); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.tho-hubsum, .tho-note2 { margin: 2px 8px 4px; overflow-wrap: anywhere; }
+.tho-rec { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 6px 10px; border: 1px dashed var(--line); color: var(--muted); cursor: default; overflow-wrap: anywhere; }
+.tho-rec .tho-t { color: var(--ink); }
+.tho-st { font-size: .78rem; }
+.tho-bykind .tho-k { margin-left: 8px; }
+@media (max-width: 360px) {
+  .tho-sp, .tho-bykind { margin-left: 4px; }
+  .tho-lane { margin-left: 2px; padding-left: 6px; }
+  .tho-intro { margin-left: 4px; }
+}

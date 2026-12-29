@@ -105,7 +105,7 @@
     var prep = L.map(function (raw) { var m = box ? /^\s*-\s*\[ \]\s*(.+)$/.exec(raw) : /^\s*(?:[-•]\s*)?★\s*(.+)$/.exec(raw) || /^\s*[-•]\s*(.+)$/.exec(raw); return m ? plain(m[1]) : ""; }).filter(function (l) { return l && !/^영어 제목/.test(l); });
     return { one: b.one || b.steps.slice(0, 3).join(" → "), steps: b.steps, prep: prep, why: why, get: get };
   }
-  var api = { slim: slim, scripts: scripts, chans: chans, cand: cand, planRef: planRef, merge: merge, groups: groups, at: at, brief: brief };
+  var api = { slim: slim, off: off, scripts: scripts, chans: chans, cand: cand, planRef: planRef, merge: merge, groups: groups, at: at, brief: brief };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.HFIRST = api;
 })(typeof window !== "undefined" ? window : globalThis);
