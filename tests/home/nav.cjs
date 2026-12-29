@@ -45,7 +45,7 @@ t("5 정적 — 아래 탭 4개 · 주소 없이 열면 업무 대화 · 옛 탭
   const home = fs.readFileSync(path.join(ROOT, "src", "brainy-home.html"), "utf8");
   const tabs = home.match(/class="tab"[^>]*data-sec="([a-z]+)"/g) || [];
   eq(tabs.map(x => /data-sec="([a-z]+)"/.exec(x)[1]), ["run", "rec", "body", "wiki"]);
-  ok(!/tab-org/.test(home) && !/id="tab-work"/.test(home) && /id="sv-org" data-act="thorg"/.test(fs.readFileSync(path.join(ROOT, "src", "home-today.js"), "utf8")), "조직도는 하단이 아니라 업무 윗줄");
+  ok(!/tab-org/.test(home) && !/id="tab-work"/.test(home) && /id="hm-org" type="button" data-act="thorg"/.test(home) && !/thorg/.test(fs.readFileSync(path.join(ROOT, "src", "home-today.js"), "utf8")), "조직도는 하단 · 업무 윗줄이 아니라 화면 맨 위 줄");
   eq(N.VIEWS.map(v=>v.id),["go","proj","sug"]);
   for(const [url,view] of [["#work","proj"],["#work/talk","go"],["#today/ops","go"],["#today/pick","sug"],["#today/auto","sug"]]){
     const sc=N.secOf(url); eq(N.tabOf(sc.sec),"run"); eq(N.viewOf(sc),view);

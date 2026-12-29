@@ -11,7 +11,9 @@
    8 폰 390 · 320 — 가로 넘침 없음 · 아래 탭 · 윗줄 칸 44px · 글자 안 잘림
    9 업무진행 차례 — ☀️ 아침 확정(src 아침) 먼저 · 그 안에서 A~D · 직접 추가 A 는 뒤 · 하는 중은 맨 위 · 담은 순서
    10 아침 전체 승인(올림 · final) → 업무진행 「아침에 확정한 일」 — 대기 · 어제 문서는 안 보임 · 읽기만으론 안 바뀜 · 미룸 · 끝 · 보류 · 목록 밖 뺌 ·
-      ＋ 담기 · ▶ 시작 · 안 함(day.out) · 모두 담기 · 오늘에서 빼면 다시 안 권함 · 되돌리기 · 폰 390/320 */
+      ＋ 담기 · ▶ 시작 · 안 함(day.out) · 모두 담기 · 오늘에서 빼면 다시 안 권함 · 되돌리기 · 폰 390/320
+   11 「업무」 안 칸을 바꿔도 틀이 그대로 — 제안 일곱 칸은 제목 · 날짜 줄 · 오른쪽 단추 · 폭 · 윗줄 자리가 같고, 진행 · 프로젝트도 윗줄 폭이 같다(업무 대화만 두 칸이라 따로) (2026-12-29)
+   12 화면 맨 위 줄의 🗂 조직도 — 모든 탭 · 대화 · 여섯 폭에서 보이고 눌리고(44px 터치) 한 개뿐, 줄이 안 겹치고 안 잘림 (2026-12-29) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -314,6 +316,52 @@ await test(10, "아침 전체 승인(올림) 최종 줄 → 업무진행 — 미
     if (w === 390) { await ev(`document.getElementById('day-final').scrollIntoView({ block: "start" }), true`); await shot("nav-10-final-390"); }
   }
   await size(1280, 900);
+});
+
+await test(11, "업무 칸을 바꿔도 틀이 그대로 — 제목 · 폭 · 윗줄 자리", async () => {
+  const frame = () => ev(`(() => { const b = document.getElementById("sec-bar").getBoundingClientRect(), v = document.getElementById("sv-go").getBoundingClientRect(), h = document.querySelector("#app .head"); return { t: h ? h.querySelector("h1").textContent : "", sub: h ? h.querySelector(".sub").textContent : "", act: h ? [...h.querySelectorAll("button")].map(x => x.textContent).join() : "", x: Math.round(b.left), w: Math.round(b.width), y: Math.round(v.top + scrollY), over: document.documentElement.scrollWidth - innerWidth }; })()`);
+  const SUG = ["#today/pick", "#today/morning", "#today/confirm", "#today/daily", "#today/weekly", "#today/monthly", "#today/auto"], REST = ["#work", "#today/run", "#today/ops", "#today", "#today/day", "#work/talk"];
+  const errs = [];
+  const WS = (process.env.WIDTHS || "1600,1280,1050,820,390,320").split(",").map(Number);   /* WIDTHS=1600,1280 처럼 나눠 동시에 돌릴 수 있다 */
+  for (const w of WS) {
+    const mob = w < 600;
+    await size(w, 900, mob); let base = null;
+    for (const h of [...SUG, ...REST]) {
+      await go("/home/index.html" + h, { fresh: !base }); await waitFor(`location.hash === "${h}" && !!document.getElementById("sv-go")`, 12000, h); if (h !== "#work/talk") await waitFor(homeReady, 12000, h); await sleep(300);
+      const f = await frame(); if (process.env.FRAME) console.log(w, h, JSON.stringify(f));
+      if (w !== 390 || h === "#today/pick" || h === "#today/morning") await shot("nav-11-" + w + h.replace(/[#/]/g, "_"));
+      if (!base) base = f;
+      if (f.over > 0) errs.push(`${w} ${h} 가로 넘침 ${f.over}`);
+      if (h !== "#work/talk" && (f.x !== base.x || f.w !== base.w)) errs.push(`${w} ${h} 윗줄 ${f.x}+${f.w} ≠ ${base.x}+${base.w}`);
+      if (SUG.includes(h) && (f.t !== "제안" || f.sub !== base.sub || f.act !== base.act || f.y !== base.y)) errs.push(`${w} ${h} 머리 ${JSON.stringify([f.t, f.sub, f.act, f.y])}`);
+    }
+  }
+  await size(1280, 900);
+  ok(!errs.length, errs.length + "곳 다름:\n   " + errs.join("\n   "));
+});
+
+await test(12, "맨 위 줄 🗂 조직도 — 모든 탭에서 한 개 · 눌림 · 안 잘림", async () => {
+  const errs = [], WS = (process.env.WIDTHS || "1280,1050,820,430,390,375,360,320").split(",").map(Number);
+  for (const w of WS) {
+    await size(w, 900, w < 600); let first = true;
+    for (const h of ["#work/talk", "#today/pick", "#today/morning", "#work", "#today/routine", "#body", "#wiki"]) {
+      await go("/home/index.html" + h, { fresh: first }); first = false;
+      await waitFor(`location.hash === "${h}" && !!document.querySelector("#app .head, #app .th-app") && !!document.querySelector("#hm-top #hm-org") && !document.getElementById("bsync").hidden`, 12000, w + h); await sleep(250);
+      const m = await ev(`(() => { const o = document.getElementById("hm-org"), r = o.getBoundingClientRect(), ks = [...document.querySelectorAll("#hm-top > *")].filter(k => k.getClientRects().length).map(k => ({ k: k.id || k.className, a: k.getBoundingClientRect() })).sort((p, q) => p.a.left - q.a.left); return { n: [...document.querySelectorAll('[data-act="thorg"]')].length, hit: o.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)), h: r.height, w: r.width, lap: ks.some((k, i) => i && k.a.left < ks[i - 1].a.right - .5), cut: ks.some(k => k.a.left < -.5 || k.a.right > innerWidth + .5), clip: ks.some(k => { const e = document.getElementById(k.k); return e && e.scrollWidth > e.clientWidth + 1; }), row: ks.map(k => k.k + ":" + Math.round(k.a.width) + "x" + Math.round(k.a.height)).join(" ") }; })()`);
+      if (process.env.FRAME && h === "#today/pick") console.log(w, h, JSON.stringify(m));
+      if (h === "#today/pick") for (const t of ["맥 꺼짐 17:05", "반영 12/34", "연결 안 됨", "반영 멈춤"]) {
+        const b = await ev(`(() => { const b = document.getElementById("bsync"), x = b.querySelector(".bs-tx"), keep = x.innerHTML; x.innerHTML = '<span class="bs-l">${t}</span><span class="bs-s">${t}</span>'; const v = [...x.children].find(e => e.getClientRects().length), r = b.getBoundingClientRect(), q = v && v.getBoundingClientRect(); const o = { see: !!q && q.width > 0 && q.left >= r.left && q.right <= r.right + .5 && q.top >= r.top - .5 && q.bottom <= r.bottom + .5, h: Math.round(r.height), left: Math.round(r.left), right: Math.round(document.getElementById("hm-top").getBoundingClientRect().right) }; x.innerHTML = keep; return o; })()`);
+        if (!b.see || b.h > 48 || b.left < 0 || b.right > w) errs.push(w + " 동기화 「" + t + "」 " + JSON.stringify(b));
+      }
+      if (m.n !== 1 || !m.hit || m.lap || m.cut || m.clip || (w < 600 && (m.h < 44 || m.w < 44))) errs.push(w + h + " " + JSON.stringify(m));
+      await click("#hm-org"); await waitFor(`!!document.querySelector(".tho-dlg[open] .tho-room")`, 5000, w + h + " 조직도 열림");
+      if (h === "#body" || h === "#today/pick") await shot("nav-12-" + w + h.replace(/[#/]/g, "_"));
+      await click(".tho-x"); await waitFor(`!document.querySelector(".tho-dlg[open]") && location.hash === "${h}"`, 3000, w + h + " 닫힘");
+      if (h === "#today/pick") await shot("nav-12-top-" + w);
+    }
+  }
+  await size(1280, 900);
+  ok(!errs.length, errs.length + "곳:\n   " + errs.join("\n   "));
 });
 
 P.close(); chrome.close(); server.close();

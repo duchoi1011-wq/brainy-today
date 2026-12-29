@@ -1642,9 +1642,9 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
   await click('#tab-run'); await waitFor(`document.querySelector('#sb-add')`); await click('.sb-more summary'); await click('#sb-add');
   await waitFor(`document.getElementById('day-input')?.value === "가상 쓰던 계획 글"`, 3000, "쓰던 글이 탭을 오간 뒤에도 남음");
   await ev(`(() => { const t = document.getElementById('day-input'); t.value = ""; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
-  /* 🎤 위 말하기 단추 — 다른 칸에서 눌러도 ✍ 기록 칸으로 */
+  /* 🎤 제안 담기 카드 안 말하기 단추 → ✍ 기록 칸(머리는 제안 칸끼리 같아 말하기 단추 없음 · 2026-12-29) */
   await click('#sv-sug'); await waitFor(`document.querySelector('#sb-pick')`); await click('#sb-pick'); await waitFor(`location.hash === "#today/pick"`, 3000, "추천 탭");
-  await click('.dq-topmic');
+  await click('#today-pick .dq-topmic');
   await waitFor(`location.hash === "#today/day" && !!document.getElementById('day-input')`, 3000, "말하기 → 기록 칸");
   { const L = await ev(`(() => { const r = document.getElementById('today-write').getBoundingClientRect(); return { app: Math.round(document.getElementById('app').getBoundingClientRect().width), w: Math.round(r.width) }; })()`);
     ok(L.app > 900 && L.w > L.app - 40, "1280 넓은 화면 — 고른 칸 하나를 넓게: " + JSON.stringify(L)); }
@@ -1701,7 +1701,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
     await ev(`document.fonts.ready.then(() => true)`);
     const pm = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, small: [...document.querySelectorAll('#sec-bar .tj, .tabs .tab')].filter(b => b.getBoundingClientRect().height < 44).map(b => b.textContent.trim()), cut: [...document.querySelectorAll('#sec-bar .tj-l, .tabs .tb-lb')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.textContent) })`);
     ok(pm.over <= 0 && !pm.small.length && !pm.cut.length, w + "px 폰 브리핑: " + JSON.stringify(pm));
-    ok(await ev(`(() => { const a = Array.from(document.querySelectorAll('#sec-bar .tj')), tops = [...new Set(a.map(b => b.offsetTop))]; return a.length === 4 && tops.length === 1 && a.every(b => b.scrollWidth <= b.clientWidth + 1); })()`), w + "px 진행·프로젝트·제안·조직도 네 칸 한 줄 · 안 잘림");
+    ok(await ev(`(() => { const a = Array.from(document.querySelectorAll('#sec-bar .tj')), tops = [...new Set(a.map(b => b.offsetTop))]; return a.length === 3 && tops.length === 1 && a.every(b => b.scrollWidth <= b.clientWidth + 1); })()`), w + "px 진행·프로젝트·제안 세 칸 한 줄 · 안 잘림");
     await shot("33-today-morning-" + w);
     await home("#today/run", false);
     await waitFor(`!!document.getElementById("today-run")`, 4000, "폰 오늘 실행 " + w);

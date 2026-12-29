@@ -177,7 +177,7 @@ await test(2, "바로 찾기 · 찾기 · 채널 줄에서 대화로 → 다시 
   await waitFor('document.querySelector("#th-room #wt-in")', 6000, "대화 칸");
   const before = await ev('JSON.stringify(Object.keys(__fakeDocs()).sort())');
   await ev(`(() => { const a = document.getElementById("wt-in"); a.value = "쓰던 초안"; a.dispatchEvent(new Event("input", { bubbles: true })); })()`);
-  await openOrg("#th-room [data-act=thorg]");
+  await openOrg("#hm-org");
   const here = await ev(`document.querySelector(".tho-here").innerText`);
   ok(/채널\s*📺 꾸민 이벤트 · 관제 편과 이어짐/.test(here) && /③ 완성 · 🛠 고칠 곳/.test(here) && /꾸민 둘째 편 영상/.test(here), "지금 채널 · 단계 " + here);
   const opn = await ev(`[...document.querySelectorAll(".tho-dlg details.tho-sp")].filter(d => d.open).map(d => d.dataset.oid)`);

@@ -1211,7 +1211,7 @@
       var recs = R.list, nTop = pend.length ? 3 : DAY_REC_N, top = recs.slice(0, nTop), rest = recs.slice(nTop), MO = dayMoRows(), moN = recs.filter(function (r) { return r.mo; }).length;
       h += '<div class="card dz dz-pick" id="today-pick" role="region" aria-labelledby="dzp-h"><div class="dz-h"><div class="progress-row"><h2 id="dzp-h"><span aria-hidden="true">☀️</span> 아침 추천 · 우선순위</h2>' + (recs.length ? '<span class="pill accent dz-n">' + recs.length + "</span>" : "") + "</div>" +
         '<p class="small muted dz-src">' + (MO.mo ? "아침 제안 " + esc(MO.up ? "올림 ✓" : "내 답 기다림") + (moN ? " · 아직 안 담은 " + moN + "개 맨 위" : " · 더 담을 제안 없음") + " · " : "아침 제안 아직 없음 · ") + "중요도·진행 상태·기한을 반영했어요. " + '<a href="#today/morning">아침 제안 전체에 말 적기 →</a></p>' +
-        (MO.mo && MO.mo.coach ? '<p class="small dz-coach">' + esc(MO.mo.coach) + "</p>" : "") + "</div>";
+        (MO.mo && MO.mo.coach ? '<p class="small dz-coach">' + esc(MO.mo.coach) + "</p>" : "") + '<div class="row dq-topacts">' + dayTopMic() + "</div></div>";
       h += dayMsgHtml(pane);
       if (recs.length) {
         h += '<ol class="dq dq-recs">' + top.map(function (r) { return dayRecRow(r, w); }).join("") + "</ol>";

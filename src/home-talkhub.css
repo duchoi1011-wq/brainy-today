@@ -307,13 +307,10 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
 
 /* ---------- 어디서 진행되나 ----------
    대화 머리 세 줄 — 프로젝트(링크) · 대화(태스크 이름) · 담당(전문방 · 소속팀, 바꿨으면 원래 방 링크 따로). 이름표(.th-lb)를 붙이고 말줄임 없이 줄바꿈.
-   🗂 조직도는 맨 윗줄(#sv-org)과 대화 머리에 하나씩(본체 · 이벤트는 다른 파일 · data-act="thorg") */
+   🗂 조직도는 화면 맨 위 고정 줄(#hm-org · brainy-home.html) 하나 */
 .th-lb { flex: none; font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: .02em; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; line-height: 1.4; }
 a.th-crumb.th-wp { gap: 6px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
 a.th-crumb.th-wp .th-wv { text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; overflow-wrap: anywhere; word-break: keep-all; }
-.th-orgb { min-height: 44px; font-weight: 700; border-color: var(--accent); color: var(--accent); white-space: nowrap; }
-.th-mh > .th-orgb { margin-left: auto; }
-.th-sh > .th-orgb { margin-left: auto; }
 .th-ttw { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 0 1 auto; }
 .th-main .th-th > .th-ttw > .th-tt { flex: 1 1 auto; min-width: 0; }
 .th-who { order: 1; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; min-width: 0; font-size: 13px; }
@@ -330,7 +327,7 @@ a.th-crumb.th-wp .th-wv { text-decoration: underline; text-decoration-color: var
 }
 @media (max-width: 360px) {
   .th-main > .th-mh { gap: 4px; }
-  .th-main > .th-mh > .th-tolist, .th-main > .th-mh > .th-orgb { padding-inline: 8px; }
+  .th-main > .th-mh > .th-tolist { padding-inline: 8px; }
   a.th-crumb.th-wp { font-size: 13px; gap: 4px; }
   .th-lb { font-size: 10.5px; padding-inline: 4px; }
 }

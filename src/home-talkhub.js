@@ -516,7 +516,7 @@
   function thRoomHome(kind) {
     var B = thBuild(), K = TALKHUB.kindInfo(kind), V = TALKHUB.view(B, "open", ""), RM = TALKHUB.rooms(V, B).filter(function (x) { return x.id === kind; })[0] || { projects: [], n: 0, all: 0 };
     var sl = S.thSlack && TSLACK.place(S.thSlack, "", kind), h = '<section class="th-main th-rhome" id="th-room" aria-label="' + esc(K.label) + ' 전문방">';
-    h += '<div class="th-mh"><button type="button" class="btn quiet th-tolist" data-act="thpane" data-v="list">← 내 일</button><span class="th-crumb">전문방 바로가기 · 모든 프로젝트</span>' + thOrgBtn("") + "</div>";
+    h += '<div class="th-mh"><button type="button" class="btn quiet th-tolist" data-act="thpane" data-v="list">← 내 일</button><span class="th-crumb">전문방 바로가기 · 모든 프로젝트</span>' + "</div>";
     h += '<h2 class="th-tt">' + K.icon + " " + esc(K.label) + "</h2>" + thFlowHtml(K, true);
     if (sl) h += '<div class="row th-go">' + thSlackBtn(sl.href, sl.level === "room" ? "💬 Slack 「" + K.label + "」 전문방 열기" : "💬 Slack 업무 입구 열기", sl.note, "", sl.level) + "</div>";
     h += '<h3 class="th-h3">이 방의 열린 일 · ' + RM.n + (RM.all > RM.n ? ' <span class="small muted">(보류 · 끝 ' + (RM.all - RM.n) + "개는 왼쪽 칩에서)</span>" : "") + "</h3>";
@@ -553,7 +553,7 @@
     var name = Pn ? Pn.name : proj, label = Pn ? thPLabel(Pn) : proj, icon = Pn ? thPIcon(Pn) : "📁 ", outside = !!(Pn && (Pn.solo || Pn.misc)), K = kind ? TALKHUB.kindInfo(kind) : null, st = Pn ? thPState(Pn) : "";
     var h = '<section class="th-main th-phome" id="th-room" data-proj="' + esc(name) + '"' + (K ? ' data-kind="' + esc(K.id) + '"' : "") + ' aria-label="' + esc(label + (K ? " · " + K.label : "")) + '">';
     h += '<div class="th-mh"><button type="button" class="btn quiet th-tolist" data-act="thpane" data-v="list">← 내 일</button>' +
-      (K ? '<a class="th-crumb" href="' + esc(thHref(name)) + '">' + icon + esc(label) + '</a><span class="th-crumb muted">› 전문방</span>' : '<span class="th-crumb">' + (outside ? "프로젝트 밖 묶음" : "프로젝트") + "</span>") + thOrgBtn("") + "</div>";
+      (K ? '<a class="th-crumb" href="' + esc(thHref(name)) + '">' + icon + esc(label) + '</a><span class="th-crumb muted">› 전문방</span>' : '<span class="th-crumb">' + (outside ? "프로젝트 밖 묶음" : "프로젝트") + "</span>") + "</div>";
     h += '<div class="th-th"><h2 class="th-tt">' + (K ? K.icon + " " + esc(K.label) : icon + esc(label)) + "</h2>" + (st ? '<span class="th-st">' + esc(st) + "</span>" : "") + "</div>";
     var sl = S.thSlack ? TSLACK.place(S.thSlack, outside ? "" : name, kind || "") : null;
     if (K) {
@@ -624,8 +624,6 @@
   RELAY.bind(document, function () {
     return { work: thRelayWork(thIdx(thBuild())[S.thSel]), cfg: S.thDuet };
   });
-  /* 🗂 조직도 — 본체 · 이벤트는 다른 파일(data-act="thorg"). wk: 지금 대화의 일 번호(전문방 · 프로젝트 방 머리는 "") */
-  function thOrgBtn(wk) { return '<button type="button" class="btn th-orgb" aria-haspopup="dialog" data-act="thorg" data-wk="' + esc(wk || "") + '" title="부서 · 전문방 조직도 열기' + (wk ? " — 이 일의 자리 표시" : "") + '">🗂 조직도</button>'; }
   /* 소속팀 — 분류표 team 경로가 「부서/<팀>/…」일 때만 그 폴더 이름. 없으면 빈 칸(짐작하지 않음) */
   function thTeam(K) { var m = /(?:^|\/)부서\/([^/]+)\//.exec(String((K && K.team) || "")); return m ? m[1] : ""; }
   function thChatId(r) {
@@ -752,7 +750,7 @@
     var relay = thRelayWork(r);
     /* 어디서 진행되나 — 프로젝트 · 대화(태스크 이름) · 담당(전문방 · 소속팀)을 이름표와 함께 한 번씩만.
        담당은 지금 담당(home-department 의 고른 값)이 먼저, 바꿨으면 원래 방은 링크로 따로. 팀은 분류표 team 경로(부서/<팀>/…)에 있을 때만 */
-    h += bar + '<a class="th-crumb th-wp" href="' + esc(thHref(g)) + '" title="프로젝트 방 열기"><span class="th-lb">프로젝트</span><span class="th-wv">' + (thIsSolo(g) ? "📎 " : "📁 ") + esc(gl) + "</span></a>" + thOrgBtn(r.wk) + "</div>";
+    h += bar + '<a class="th-crumb th-wp" href="' + esc(thHref(g)) + '" title="프로젝트 방 열기"><span class="th-lb">프로젝트</span><span class="th-wv">' + (thIsSolo(g) ? "📎 " : "📁 ") + esc(gl) + "</span></a>" + "</div>";
     var from = S.thFrom && S.thFrom.wk === r.wk ? S.thFrom.h : "";
     if (from) h = h.replace(/<\/div>$/, '<a class="btn quiet th-back" href="' + esc(from) + '">↩ ' + esc(/^#today\/ops/.test(from) ? "맡긴 업무로" : "오늘 할 일로") + "</a></div>");   /* 다른 칸에서 💬 로 왔으면 한 번에 돌아가기 */
     if (!t) h += thFlowHtml(K, false);

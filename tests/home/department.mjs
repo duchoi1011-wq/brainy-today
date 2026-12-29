@@ -161,7 +161,7 @@ await test(3, "같은 일 전환 → 실제 요청 규칙 · 같은 대화 · �
   await allOpen(); await chip("dev"); await sleep(300);
   ok(/🛠 앱 · 자동화 개발/.test(await sum()) && /원래 ✍️/.test(await sum()), "전환 한 줄: " + await sum());
   ok(await ev(`document.querySelector("#th-room .th-who").innerText.includes("앱 · 자동화 개발")`),"담당 줄 전환");
-  await click("#th-room [data-act=thorg]");
+  await click("#hm-org");
   ok(await ev(`/대본 · 기획[\\s\\S]*현재 담당[\\s\\S]*앱 · 자동화 개발/.test(document.querySelector(".tho-here").innerText)`),"조직도에서 원래 방과 현재 담당");
   await click('[data-tho="close"]');
   ok(await ev(`WT.cur()`) === "pw.talk/k10" && await ev(`document.getElementById("wt-in").value`) === "쓰던 초안 그대로", "같은 대화 · 쓰던 글");

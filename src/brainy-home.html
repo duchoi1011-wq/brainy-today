@@ -302,7 +302,7 @@ textarea { min-height: 44px; resize: vertical; }
 /* bottom tabs */
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--surface); border-top: 1px solid var(--line); padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.tabs .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* 네 칸 [업무] [루틴·기록] [몸] [학습] (2026-12-29 — 조직도는 「업무」 맨 윗줄로 · home-nav.js) */
+.tabs .in { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }   /* 네 칸 [업무] [루틴·기록] [몸] [학습] (2026-12-29 — 조직도는 화면 맨 위 고정 줄로 · home-nav.js) */
 .tab { font: inherit; font-size: 12px; font-weight: 600; background: none; border: 0; color: var(--muted); padding: 10px 4px 12px; display: grid; justify-items: center; gap: 3px; cursor: pointer; }
 .tab svg { width: 22px; height: 22px; }
 .tab { min-width: 0; min-height: 56px; align-content: start; }
@@ -440,14 +440,17 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* ✦ Brainy 단추 — 오른쪽 위, 맥 동기화 표시 옆 (2026-12-09 동욱 「밑에 … 차지하는데 그게 아니라 … 오른쪽 위에 동기화 버튼 옆에」). 묶음 #hm-top 은 아래 스크립트가 만든다 */
 #hm-top { position: fixed; z-index: 11; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 8px; }   /* 누를 곳 사이 8px (2026-12-19, 전엔 6px) */
 #hm-top #bsync { position: static; }
-@media (max-width: 360px) { #fab .fb-tx { display: none; } #fab { min-width: 44px; justify-content: center; padding: 0 10px; } }   /* 320 대: 말풍선 그림만(이름은 aria-label) — 동기화 글이 한 글자씩 줄바꿈되던 것 (2026-12-19) */
+/* 🗂 조직도도 이 줄에 (2026-12-29 동욱 「조직도는 위에 브레이니와 절약 등 그 위에서 볼 수 있게」) — 폰은 한 줄에 다 들어가게 Brainy · AI 이름을 줄이고, 더 좁으면 조직도도 그림만(이름은 aria-label) */
+@media (max-width: 430px) { #hm-top { gap: 6px; } #hm-top .be-pre, #fab .fb-tx { display: none; } #fab { min-width: 44px; justify-content: center; padding: 0 10px; } #hm-top #bsync .bs-tx { word-break: keep-all; } }
+@media (max-width: 385px) { #hm-org .og-tx { display: none; } #hm-org { min-width: 44px; justify-content: center; padding: 0 10px; } }
+@media (max-width: 345px) { #hm-top #bsync { padding: 0 6px; gap: 4px; } #hm-top #bsync .bs-ic { display: none; } #hm-top #bsync .bs-tx { font-size: 11px; line-height: 1.15; } }   /* 320 — ↻ 를 빼고 상태 글은 남긴다(멈춤 · 꺼짐 · 연결 안 됨이 보이게) */
 /* 📶 데이터 절약 스위치 — 동기화 표시 바로 뒤 (2026-12-14 동욱 「핫스팟 … 데이터가 너무 터지지 않게 … 브레이니에서 버튼」) */
 .fab.saver { color: var(--muted); padding: 0 11px 0 9px; }
 .fab.saver[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
 .fab.saver.wait .sv-tx::after { content: "…"; }
 .fab.saver.fail { color: var(--warn); border-color: var(--warn); border-style: dashed; }
 .fab.saver[aria-disabled="true"] { opacity: .55; cursor: default; }
-@media (max-width: 420px) { .fab.saver .sv-tx { display: none; } .fab.saver { padding: 0 10px; min-width: 44px; justify-content: center; } .fab.saver.wait::after { content: "…"; } .fab.saver.fail::after { content: "!"; font-weight: 800; } }   /* 폰은 글자를 숨겨도 기다림 · 실패는 보이게 (Codex 검수 4) */
+@media (max-width: 430px) { .fab.saver .sv-tx { display: none; } .fab.saver { padding: 0 10px; min-width: 44px; justify-content: center; } .fab.saver.wait::after { content: "…"; } .fab.saver.fail::after { content: "!"; font-weight: 800; } }   /* 폰은 글자를 숨겨도 기다림 · 실패는 보이게 (Codex 검수 4) */
 .fab { position: relative; font: inherit; font-weight: 700; font-size: 13px; height: 32px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px 0 10px; background: var(--bg); color: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .fab:hover, .fab:focus-visible { border-color: var(--accent); }
 @media (pointer: coarse) { .fab { height: auto; min-height: 44px; } }
@@ -579,6 +582,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 </nav>
 
 <button class="fab saver" id="hm-saver" type="button" aria-pressed="false" aria-disabled="true" hidden><span aria-hidden="true">📶</span><span class="sv-tx">데이터 절약</span></button>
+<button class="fab" id="hm-org" type="button" data-act="thorg" aria-haspopup="dialog" aria-label="조직도 — 지금 화면 위에 열기"><span aria-hidden="true">🗂</span><span class="og-tx">조직도</span></button>
 <button class="fab" id="fab" data-act="chat" aria-label="Brainy에게 묻기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="fb-tx">Brainy</span></button>
 <section class="sheet" id="sheet" hidden aria-label="Brainy 대화">
   <div class="bar"><div><h2>브레이니</h2><p class="ctxchip" id="chat-ctx">내 볼트 전체를 보고 답하고, 부탁하면 앱에 적고 체크해요</p></div><div class="row"><button class="btn quiet" data-act="chatnew">새 대화</button><button class="btn" data-act="chatclose">닫기</button></div></div>
@@ -4036,7 +4040,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
 (function () {   // ✦ Brainy 단추를 동기화 표시 옆 오른쪽 위 묶음으로 (2026-12-09)
   var w = document.createElement("div"); w.id = "hm-top"; document.body.appendChild(w);
   var sv = document.getElementById("hm-saver");   // 📶 데이터 절약 — 동기화 표시 바로 뒤 (2026-12-14)
-  function put() { var b = document.getElementById("bsync"), f = document.getElementById("fab"); if (b && b.parentNode !== w) w.insertBefore(b, w.firstChild); if (sv && sv.parentNode !== w) w.insertBefore(sv, b && b.parentNode === w ? b.nextSibling : w.firstChild); if (f && f.parentNode !== w) w.appendChild(f); }
+  function put() { var b = document.getElementById("bsync"), f = document.getElementById("fab"), og = document.getElementById("hm-org"); if (b && b.parentNode !== w) w.insertBefore(b, w.firstChild); if (sv && sv.parentNode !== w) w.insertBefore(sv, b && b.parentNode === w ? b.nextSibling : w.firstChild); if (og && og.parentNode !== w) w.appendChild(og); if (f && f.parentNode !== w) w.appendChild(f); }
   var globalEngine = document.createElement("span");
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(globalEngine, "global");
   put(); if (globalEngine.firstChild) w.appendChild(globalEngine);

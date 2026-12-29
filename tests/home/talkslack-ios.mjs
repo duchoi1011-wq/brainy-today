@@ -272,19 +272,19 @@ await test(7, "대화와 내 일에서 세부 조직도 · 같은 대화·초안
     await device(w<700?"iphone":"desk",w);
     await P.send("Emulation.setDeviceMetricsOverride",{width:w,height:h,deviceScaleFactor:1,mobile:w<700});
     await hub("#work/talk/id/"+wkA);
-    await waitFor('document.querySelector("#th-room #wt-in") && document.querySelector("#th-room [data-act=thorg]")');
+    await waitFor('document.querySelector("#th-room #wt-in") && document.querySelector("#hm-org")');
     const snap = () => ev('Object.keys(__fakeDocs()).filter(k=>k.includes(".talk/")||k.startsWith("ai/")).sort().join("|")');
     const before = await snap();
     await shot("where-"+w);
-    const action = '#th-room [data-act=thorg]';
+    const action = '#hm-org';
     ok(await ev(`document.querySelector(".th-who").innerText.includes("광고 실습 C1 대화") && WT.cur()==="ad.talk/C1"`),"실제 과 대화");
     ok(await ev(`[...document.querySelectorAll("#th-room .th-wv,#th-room .th-who a,#th-room .th-tt")].every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1)`),"잘리지 않는 대화 이름과 담당");
-    const check=await ev(`(()=>{const org=document.querySelector('#th-room [data-act=thorg]'),go=document.getElementById('wt-go');
+    const check=await ev(`(()=>{const org=document.querySelector('#hm-org'),go=document.getElementById('wt-go');
       const hit=e=>{const b=e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))};
       return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,org:hit(org),go:hit(go),orgH:org.getBoundingClientRect().height,goY:go.getBoundingClientRect().bottom}
     })()`);
-    ok(!check.overflow && check.org && check.orgH>=44 && check.go, "대화 첫 화면 "+JSON.stringify(check));
-    await ev(`(()=>{const a=document.getElementById("wt-in");a.value="검수하던 초안";a.dispatchEvent(new Event("input",{bubbles:true}));document.querySelector("#th-room [data-act=thorg]").click()})()`);
+    ok(!check.overflow && check.org && check.orgH>=(w<700?44:32) && check.go, "대화 첫 화면 "+JSON.stringify(check));
+    await ev(`(()=>{const a=document.getElementById("wt-in");a.value="검수하던 초안";a.dispatchEvent(new Event("input",{bubbles:true}));document.querySelector("#hm-org").click()})()`);
     await waitFor('document.querySelector(".tho-dlg[open] .tho-row.on")',3000,"현재 위치");
     await sleep(260); await shot("org-"+w);
     const status=await ev(`(()=>{const d=document.querySelector(".tho-dlg"),s=d.querySelector(".tho-scroll");
@@ -298,7 +298,7 @@ await test(7, "대화와 내 일에서 세부 조직도 · 같은 대화·초안
     await waitFor('!document.querySelector(".tho-dlg[open]")');
     ok(await ev('document.getElementById("wt-in").value')==="검수하던 초안" && await snap()===before,"같은 일 대화·초안");
     await toList();
-    await click("#sv-org");
+    await click("#hm-org");
     await waitFor('document.querySelector(".tho-dlg[open] #tho-q")');
     await ev(`(()=>{const a=document.getElementById("tho-q");a.value="따로 콘텐츠 대본";a.dispatchEvent(new Event("input",{bubbles:true}))})()`);
     ok(await ev('document.querySelectorAll(".tho-row").length')===1,"검색");
@@ -319,7 +319,7 @@ await test(8, "업무에서 프로젝트·제안 전환, 윗줄 조직도, 열�
   const footer = label => ev(`(()=>{const b=[...document.querySelectorAll('.tabs button')].find(b=>b.innerText.includes(${JSON.stringify(label)}));if(!b)return false;b.click();return true})()`);
   const tap = label => ev(`(()=>{const b=[...document.querySelectorAll('#sec-bar a,#sec-bar button')].find(b=>b.innerText.includes(${JSON.stringify(label)})&&b.getClientRects().length);if(!b)return false;b.click();return true})()`);
   const org = async w => {
-    ok(await tap('조직도'),w+" 윗줄 조직도");
+    await click('#hm-org');
     await waitFor('document.querySelector(".tho-dlg[open] .tho-room")',3500,"윗줄 조직도");
     ok(await ev('document.querySelectorAll(".tho-room").length')===15,"조직도 전문방");
   };
@@ -338,8 +338,8 @@ await test(8, "업무에서 프로젝트·제안 전환, 윗줄 조직도, 열�
     await org(w);
     ok(!await ev('document.querySelector(".tho-row.on")'),"프로젝트 목록에 다른 화면에서 고른 일이 남음");
     await click('.tho-x');
-    await ev('location.hash="#work/pw"',true);await waitFor('document.body.classList.contains("pwdock") && document.querySelector(".pw-head #sv-org")',5000,"작업실 목록에도 윗줄 조직도");await sleep(300);await shot("flow-pw-"+w);
-    ok(await ev('(()=>{const b=document.getElementById("sv-org"),r=b.getBoundingClientRect();return r.height>=44&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&document.documentElement.scrollWidth<=innerWidth+1})()'),w+" 작업실 조직도 단추");
+    await ev('location.hash="#work/pw"',true);await waitFor('document.body.classList.contains("pwdock") && document.querySelector(".pw-head #sv-go")',5000,"작업실 목록에도 윗줄 조직도");await sleep(300);await shot("flow-pw-"+w);
+    ok(await ev('(()=>{const b=document.getElementById("hm-org"),r=b.getBoundingClientRect();return r.height>=(innerWidth<700?44:32)&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&document.documentElement.scrollWidth<=innerWidth+1})()'),w+" 작업실 조직도 단추");
     await org(w);await click('.tho-x');
     await click('.wseg [data-v="#work/tasks"]');
     await waitFor(`document.querySelector('.tk-dest a[href="#work/talk/id/${wkA}"]')`,5000,"프로젝트의 태스크 목록에서 대화 열기");
@@ -356,7 +356,7 @@ await test(8, "업무에서 프로젝트·제안 전환, 윗줄 조직도, 열�
     ok(a.includes("C1"),"조직도 실습 대화 표시 "+a);
     await ev(`document.querySelector('.tho-row[data-wk="${wkA}"]').click()`);
     await waitFor('WT.cur()==="ad.talk/C1" && document.querySelector("#th-room #wt-in")',5000,"실습 대화가 맞음");
-    await sleep(250);await shot("flow-room-"+w); if(w<700)await click("#th-room [data-act=thorg]");else await org(w); /* 폰 대화 칸은 윗줄을 숨김 — 대화 머리 단추 */ await waitFor('document.querySelector(".tho-dlg[open] .tho-row.on")');
+    await sleep(250);await shot("flow-room-"+w); await org(w); await waitFor('document.querySelector(".tho-dlg[open] .tho-row.on")');
     ok(await ev(`document.querySelector('.tho-row.on').dataset.wk==="${wkA}"`),"대화와 조직도 일치");
     await ev(`document.querySelector('.tho-row[data-wk="${wk}"]').click()`);
     await waitFor('WT.cur()==="pw.talk/k10"',5000,"개별 태스크 대화");
