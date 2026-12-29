@@ -84,6 +84,25 @@
       foot: "대화만으로 확정되지 않아요 · 밖으로 나가는 일은 승인을 눌러야 해요."
     });
   }
+  /* 🗑 태스크 정리(task-tidy.js) — 홈이 주는 것: 쓰기 · 이름 찾기 · 합칠 후보(같은 프로젝트 먼저) · 다시 그리기.
+     상태는 작업실 사본(노트에서 올린 값)을 보낸다 — 맥이 지금 노트와 다르면 멈추고 까닭을 보인다 */
+  S.tidyGone = "";
+  function tidySync() {   /* 지운 이름 묶음이 바뀔 때만 태스크 목록(tasksAll)을 다시 셈하게 */
+    S.tidyGone = Object.keys(S.tw || {}).filter(function (k) { var d = S.tw[k]; return d && d.kind === "tidy" && TIDY.gone(d.task, "", false); }).map(function (k) { return k + S.tw[k].updatedAt; }).sort().join(",");
+    pwTidy();
+  }
+  TIDY.setup({
+    from: "Brainy 홈", can: function () { return !!(S.db && !S.readOnly); },
+    write: function (id, doc) { return S.db.collection("taskwork").doc(id).set(doc); },
+    find: function (n) { var x = pwByName(n); return x && !x.archived ? { name: x.name, status: x.status || "", ad: x.ad } : null; },
+    names: function (n) {
+      var me = pwByName(n), P = me && me.project;
+      return Object.keys((S.pw && S.pw.by) || {}).map(function (k) { return S.pw.by[k]; }).filter(function (x) { return x !== me && !x.archived && x.status !== "완료"; })
+        .sort(function (a, b) { return (b.project === P) - (a.project === P) || a.name.localeCompare(b.name, "ko"); }).map(function (x) { return x.name; });
+    },
+    paint: function () { render(); if (typeof WT !== "undefined" && WT.cur()) WT.paint(); },
+    refresh: function () { setTimeout(function () { pwLoad(true); }, 1500); }
+  });
   function ttToast(m) {
     var e = document.getElementById("tt-toast");
     if (!e) { e = document.createElement("div"); e.id = "tt-toast"; e.setAttribute("role", "status"); document.body.appendChild(e); }

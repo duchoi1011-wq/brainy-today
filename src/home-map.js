@@ -33,7 +33,7 @@
   /* 기억은 재료 자체로 — 개수만 보면 같은 수에서 이름이 바뀐 프로젝트 · 태스크를 놓친다(2026-12-20 재검수). 스냅숏이 오면 S.main · S.proj 가 새 것으로 바뀐다 */
   var tasksMemo = { refs: null, list: [] };
   function tasksAll() {
-    var refs = [S.main, S.proj, projMain(), l3D(), soloKey(), S.pw];
+    var refs = [S.main, S.proj, projMain(), l3D(), soloKey(), S.pw, S.tidyGone];
     if (tasksMemo.refs && refs.every(function (x, i) { return x === tasksMemo.refs[i]; })) return tasksMemo.list;
     var by = {}, order = [];
     function put(o) {
@@ -61,7 +61,7 @@
       put({ title: x.name, st: st, status: x.status || "", at: pwAt, timed: true, due: x.due || "", done: C.filter(function (c) { return c.done; }).length, total: C.length,
         raw: x.project || "", est: x.estimate || "", worker: x.worker || "", doneAt: st === "done" ? x.done || "" : "" });
     });
-    var list = order.map(function (k) {
+    var list = order.filter(function (k) { return !TIDY.gone(k, S.pw && S.pw.at, !!(S.pw && (S.pw.all || S.pw.by)[k])); }).map(function (k) {   /* 🗑 지운 태스크는 아침 목록 사본에 남아 있어도 뺀다 */
       var t = by[k], p = projOf(t.raw);
       t.proj = p ? p.name : ""; t.group = p ? p.name : t.raw ? "미분류 · " + t.raw : soloKey(); t.solo = !p && !t.raw;
       t.id = tid(k); return t;
@@ -219,6 +219,12 @@
      홈이 늘 받는 묶음엔 넣지 않고 태스크 화면을 그릴 때 BRAINY.fetch 로 이것 하나만 읽는다(5분에 한 번까지). 이름(tkey)으로 맞춘다. */
   S.pw = null; S.pwAt = 0; S.pwBusy = false; S.pwErr = ""; S.pwSince = 0;
   /* 돌려주는 것: 읽는 중이면 그 약속(처리함이 정본을 다시 읽은 뒤 보내려고 기다림) · 안 읽으면 null */
+  /* 🗑 지운 태스크는 작업실 사본에서도 뺀다 — 사본을 읽는 모든 화면(한눈에 · 후보 · 목록)이 한꺼번에 맞게. 온 그대로는 all 에 두어 되돌리면 다시 보인다 */
+  function pwTidy() {
+    if (!S.pw) return;
+    var all = S.pw.all || S.pw.by, by = {}; Object.keys(all).forEach(function (k) { if (!TIDY.gone(all[k].name, S.pw.at, true)) by[k] = all[k]; });
+    if (Object.keys(by).join() !== Object.keys(S.pw.by).join()) S.pw = { by: by, all: all, proj: S.pw.proj, at: S.pw.at };
+  }
   function pwLoad(force) {
     if (S.pwBusy) return S.pwP || null;
     if (!(window.BRAINY && window.BRAINY.fetch) || !S.db) return null;
@@ -227,7 +233,7 @@
     return (S.pwP = window.BRAINY.fetch("pw.data/main").then(function (d) {
       var by = {}, pj = {}; ((d && d.tasks) || []).forEach(function (x) { var k = tkey(x && x.name); if (k) by[k] = x; });
       ((d && d.projects) || []).forEach(function (p) { if (p && p.name) pj[p.name] = { about: p.about || "", deliverable: p.deliverable || "" }; });
-      S.pw = { by: by, proj: pj, at: (d && d.updatedAt) || "" }; S.pwErr = ""; S.pwOk = true;
+      S.pw = { by: by, proj: pj, at: (d && d.updatedAt) || "" }; S.pwErr = ""; S.pwOk = true; pwTidy();
     }, function () { S.pwErr = "작업실 기록을 못 읽었어요 (연결)"; S.pwOk = false; }).then(function () { S.pwBusy = false; S.pwAt = Date.now(); softRender(); if (typeof roomPing === "function") roomPing(); }));
   }
   /* 🔄 처리함 전용 — 누른 뒤 시작한 읽기가 성공했을 때만 참(옛 사본이 남아 있어도 이번 읽기가 실패면 거짓). 누르기 전에 시작된 읽기는 기다린 뒤 한 번 더 */
@@ -259,7 +265,7 @@
       var by = {};
       /* 홈에서 저장에 실패한 체크(hcBad — 그 시각의 값)는 화면 사본에 남아 있어도 들이지 않는다 */
       /* 🔄 처리함 문서(kind settle)는 맥이 노트와 대조해 답하기 전엔 들이지 않는다 — 서버가 거절할 「완료」로 업무판에서 빼거나 오늘 줄을 끝내지 않게(2026-12-28 검수) */
-      Object.keys(S.tw || {}).forEach(function (id) { var d = S.tw[id], k = d && d.synced === false && d.kind !== "settle" && !(S.hcBad[id] && S.hcBad[id] === d.updatedAt) && tkey(d.task); if (k) (by[k] = by[k] || []).push(d); });
+      Object.keys(S.tw || {}).forEach(function (id) { var d = S.tw[id], k = d && d.synced === false && d.kind !== "settle" && d.kind !== "tidy" && !(S.hcBad[id] && S.hcBad[id] === d.updatedAt) && tkey(d.task); if (k) (by[k] = by[k] || []).push(d); });
       Object.keys(by).forEach(function (k) {
         var ds = by[k].sort(function (a, b) { return String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")); }), o = { steps: {}, stepAt: {}, st: "", next: "", log: [], from: [], at: "" };
         ds.forEach(function (d) {
@@ -414,7 +420,7 @@
   /* 다른 앱이 쓴 반영 대기 문서 중 가장 오래된 것이 늦었으면 그 이유 */
   function stLagOf(key) {
     var tw = S.tw || {}, old = null;
-    Object.keys(tw).forEach(function (id) { var d = tw[id]; if (d && d.synced === false && d.kind !== "settle" && tkey(d.task) === key && (!old || String(d.updatedAt || "") < String(old.updatedAt || ""))) old = d; });
+    Object.keys(tw).forEach(function (id) { var d = tw[id]; if (d && d.synced === false && d.kind !== "settle" && d.kind !== "tidy" && tkey(d.task) === key && (!old || String(d.updatedAt || "") < String(old.updatedAt || ""))) old = d; });
     return old ? TSET.lag(old, Date.now(), stBeat()) : "";
   }
   function stLag(t) { return stLagOf(t.key); }
@@ -492,7 +498,7 @@
   function stOrphans() {
     var tw = S.tw || {}, seen = {}, out = [];
     Object.keys(tw).forEach(function (id) {
-      var d = tw[id], k = d && d.synced === false && tkey(d.task);
+      var d = tw[id], k = d && d.synced === false && d.kind !== "tidy" && tkey(d.task);
       if (!k || seen[k] || taskByKey(k)) return;
       var tx = d.kind === "settle" ? (function () { var v = TSET.state(d, null, Date.now(), stBeat()); return v.k === "late" || v.k === "stop" ? v.tx : ""; })() : stLagOf(k);
       if (!tx) return;
@@ -652,6 +658,7 @@
       if (body) h += tbRow("남은 기준", body, "tb-crit");
     }
     if (ta && st !== "done") h += '<p class="small muted tb-go">열 곳: ' + esc(goWhy(t, ta)) + "</p>";
+    if (st !== "done") h += TIDY.box(t.key);   /* 🗑 지우기 · 합치기 (task-tidy.js) */
     return h + "</div>";
   }
 
@@ -1265,7 +1272,7 @@
     var crOk = function (t, k) { k = k || cr; return k === "all" || crOf(t) === k; };
     var l3Ok = function (t, k) { k = k == null ? l3Cur() : k; return !k || l3SlotG(t.group) === k; };   /* L3 — 빼기만, 차례는 그대로 */
     var shown = list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t) && l3Ok(t); });
-    var h = (focus ? dayOneCard(focus, ft) : "") + statusFlow(list) + stCard() + prioLegend() + prioNotice();
+    var h = (focus ? dayOneCard(focus, ft) : "") + statusFlow(list) + stCard() + TIDY.trash() + prioLegend() + prioNotice();
     var stc = function (k) { return list.filter(function (t) { var s2 = stLive(t); return (k === "all" || (k === "open" ? s2 !== "done" : s2 === k)) && prOk(t) && crOk(t) && l3Ok(t); }).length; };
     var prc = function (k) { return list.filter(function (t) { return stOk(t) && crOk(t) && l3Ok(t) && (k === "all" || (prioOf(t) || "none") === k); }).length; };
     var crc = function (k) { return list.filter(function (t) { return stOk(t) && prOk(t) && l3Ok(t) && crOk(t, k); }).length; };

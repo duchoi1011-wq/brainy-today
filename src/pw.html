@@ -355,6 +355,7 @@ html.pwx-on, html.pwx-on body { overflow: hidden; }
 body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .pgroup > summary .chev { transition: none; } }
 /*@include work.css*/
+/*@include task-tidy.css*/
 /*@include tb-photo.css*/
 /*@include textbook.css*/
 /*@include explain-rich.css*/
@@ -463,6 +464,7 @@ html.embed body { padding-bottom: 0; }
 /*@include work-media.js*/
 /*@include work-talk.js*/
 /*@include wrap-ask.js*/
+/*@include task-tidy.js*/
 /*@include task-talk-rules.js*/
 window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include talk-hub.js*/
@@ -641,16 +643,17 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function put(id, h) { var e = $(id); if (e && e._h !== h) { e.innerHTML = h; e._h = h; } }
   function renderTask() {
     var t = curTask(), el = $("tbox");
-    if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; return; }
+    if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; el.innerHTML += TIDY.box(parse().arg); return; }
     if (t.key !== tSig || !el.querySelector("#wt, .wt-slot")) {
       tSig = t.key;   // 다른 태스크 — 쓰던 글은 WT 가 칸마다 따로 둔다(DRAFT). 앞 태스크 칸은 떼고 이 태스크 칸으로
-      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(pwTalkId(t), pwCfg(t)) + '<div id="t-bk"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
+      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(pwTalkId(t), pwCfg(t)) + '<div id="t-bk"></div><div id="t-tidy"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
       WT.mount();
     }
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));
     var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = i >= 0 ? L[i + 1] : L[0];
     put("t-nav", '<a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx && nx !== t ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>"));
     put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t) + '<a class="hl" href="../home/#today/run">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
+    put("t-tidy", t.archived ? "" : TIDY.box(t.name));   // 🗑 지우기 · 합치기 (task-tidy.js)
     if (!bkTyping()) put("t-bk", bkPanel(t));   // 📘 교과서 한 장 — 쓰는 중이면 떠난 뒤 반영(pw-book.js)
     backTo(t);
     WT.paint();
@@ -679,6 +682,13 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     cur.synced = false; cur.updatedAt = new Date().toISOString();
     TW[id] = cur; save(id); render();
   }
+  /* 🗑 태스크 정리(task-tidy.js) — 홈과 같은 문서 · 같은 카드 */
+  TIDY.setup({
+    from: "프로젝트 작업실", can: function () { return !!DB; }, write: function (id, doc) { return DB.collection("taskwork").doc(id).set(doc); },
+    find: function (n) { var t = tByName1(n); return t && !t.archived ? { name: t.name, status: t.status || "", ad: t.ad } : null; },
+    names: function (n) { var me = tByName1(n), P = me && me.project; return TASKS.filter(function (x) { return x !== me && isOpen(x); }).sort(function (a, b) { return (b.project === P) - (a.project === P) || a.name.localeCompare(b.name, "ko"); }).map(function (x) { return x.name; }); },
+    paint: function () { render(); }
+  });
   function save(id) {
     var q = queue[id] || (queue[id] = {});
     if (q.busy) { q.again = true; return; }
@@ -781,10 +791,11 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
   })();
   route();
+  function tidyList() { if (D) TASKS = D.tasks.filter(function (t) { return !TIDY.gone(t.name, D.updatedAt, true); }); }   // 🗑 지운 태스크는 새 목록이 오기 전에도 모든 화면에서 뺀다
   function apply(v) {
     if (!v || !Array.isArray(v.tasks) || !Array.isArray(v.projects)) return false;
     var first = !D;
-    D = v; TASKS = v.tasks; PROJ = v.projects; DATA_AT = v.updatedAt || "";
+    D = v; tidyList(); PROJ = v.projects; DATA_AT = v.updatedAt || "";
     if (first && view() === "t") route();   // 첫 자료가 오면 광고 실습 과 주소를 그쪽으로 넘긴다
     render(); return true;
   }
@@ -809,8 +820,9 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         else if (!D) { $("view-today").hidden = false; $("todays").innerHTML = '<p class="panel empty">볼트에서 프로젝트·태스크를 아직 못 받았어요. 맥 동기화가 켜지면 몇 초 안에 채워져요.</p>'; }
       }, function (err) { clearTimeout(timer); syncSay("볼트 태스크를 읽지 못했어요 (" + ((err && err.code) || "오류") + ")"); });
       db.collection("taskwork").onSnapshot(function (q) {
-        var o = {};
-        q.docs.forEach(function (d) { if (d.id.indexOf("pw-") === 0) o[d.id] = d.data(); });
+        var o = {}, td = {};
+        q.docs.forEach(function (d) { if (d.id.indexOf("pw-") === 0) o[d.id] = d.data(); else if (d.id.indexOf("td") === 0) td[d.id] = d.data(); });
+        TIDY.docs(td); tidyList();
         Object.keys(TW).forEach(function (k) { var qq = queue[k]; if ((qq && qq.busy) || (o[k] && (o[k].updatedAt || "") < (TW[k].updatedAt || "")) || !o[k]) o[k] = TW[k]; });
         TW = o; render();
       }, function () {});

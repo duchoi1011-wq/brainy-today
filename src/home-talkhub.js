@@ -741,7 +741,7 @@
   function thRoomHtml(P) {
     var h = '<section class="th-main" id="th-room" aria-label="대화">';
     var bar = '<div class="th-mh"><button type="button" class="btn quiet th-tolist" data-act="thpane" data-v="list">← 내 일</button>';
-    if (P.miss) return h + bar + "</div>" + '<p class="notice" role="status">이 번호의 일을 찾지 못했어요 — 끝나서 목록에서 빠졌거나 주소가 틀렸어요. 왼쪽 목록에서 골라 주세요.</p></section>';
+    if (P.miss) return h + bar + "</div>" + '<p class="notice" role="status">이 번호의 일을 찾지 못했어요 — 끝났거나 지워서 목록에서 빠졌을 수 있어요(지운 태스크는 프로젝트 탭 「모든 태스크」의 「🗑 지운 태스크」에서 되돌려요). 왼쪽 목록에서 골라 주세요.</p></section>';
     if (P.pending) return h + bar + "</div>" + '<p class="notice" role="status">가장 최근 대화가 있는 일을 찾는 중이에요…</p></section>';
     if (P.none) return h + bar + "</div>" + '<p class="notice" role="status">열린 일이 없어요. 왼쪽 프로젝트 방이나 전문방에서 새 일을 /log 제안으로 시작해요.</p></section>';
     if (P.pmiss) return h + bar + "</div>" + '<p class="notice" role="status">「' + esc(P.pmiss) + '」 프로젝트를 찾지 못했어요 — 이름이 바뀌었거나 주소가 틀렸어요. 비슷한 이름으로 고르지 않아요. 왼쪽 목록에서 골라 주세요.</p></section>';
@@ -804,7 +804,7 @@
     var slk = '<div class="th-linkreq"><p class="th-hsub">🔗 Slack 글 연결 <span class="pill">연결 검증 전</span></p><p class="small muted">설정한 팀 · 채널의 원글이나 댓글 주소를 붙이면 검증 요청 초안만 만들어요 — 홈은 Slack 글을 자동으로 읽거나, 연결을 저장하거나, 보내지 않아요. 지금 원글 연결은 그대로예요.</p>' +
       '<div class="row"><input id="th-slu" type="url" inputmode="url" autocomplete="off" placeholder="https://…slack.com/…" aria-label="Slack 원글 · 댓글 주소"><button type="button" class="btn quiet" data-act="thslk" data-wk="' + esc(r.wk) + '">검증 요청 초안</button></div><div id="th-slo"></div></div>';
     var moreH = '<details class="th-more"' + (S.thMore === r.wk ? " open" : "") + ' data-wk="' + esc(r.wk) + '"><summary>⋯ 더보기<span class="th-ln"> · 협업</span> <span class="small muted th-lw">· 음성 · Slack · 듀엣 · 닷 · T3</span></summary><div class="row th-go th-go2">' + more.join("") + "</div>" +
-      (t ? '<p class="small muted">보류 · 완료 · 다시 열기는 작업실 그 태스크에서 · 검수는 결재 한 장에서 — 여기서는 열기만 해요.</p>' : "") + (relay ? RELAY.html(relay, { skills: chosen }) : "") + slk + "</details>";
+      (t && r.state.main !== "done" ? TIDY.box(t.key) : "") + (t ? '<p class="small muted">보류 · 완료 · 다시 열기는 작업실 그 태스크에서 · 검수는 결재 한 장에서 — 여기서는 열기만 해요.</p>' : "") + (relay ? RELAY.html(relay, { skills: chosen }) : "") + slk + "</details>";
     h = h.replace("<!--th-go-->", (go.length ? '<div class="row th-go">' + go.join("") + "</div>" : "") + moreH);
     h += guide + '<div class="th-col">' + brief + stb + (bits.length ? '<div class="th-bits">' + bits.join("") + "</div>" : "") + panel + '<p class="small th-msg" id="th-msg" role="status"></p>';
     return h + '<div class="th-conv">' + conv + "</div>" + fb + "</div></section>";

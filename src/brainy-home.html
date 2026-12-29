@@ -29,6 +29,7 @@
 /*@include home-relay.css*/
 /*@include home-first.css*/
 /*@include work.css*/
+/*@include task-tidy.css*/
 /*@include explain-rich.css*/
 /*@include practice-talk.css*/
 /* Layout: 폰 한 손 앱 — 위에 오늘 날짜와 브리핑, 가운데 카드 흐름, 아래 고정 탭. 이해도 ①~⑤를 초록 농도 램프로. */
@@ -604,6 +605,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /*@include home-l3.js*/
 /*@include home-stall.js*/
 /*@include task-settle.js*/
+/*@include task-tidy.js*/
 /*@include home-routine.js*/
 /*@include br-daily.js*/
 /*@include home-brief.js*/
@@ -4012,7 +4014,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       roomPing(); }, fail);
     db.collection("icchat").onSnapshot(function (q) { if (icReceive(q.docs.map(function (d) { return d.data(); }))) softRender(); }, fail);
     db.collection("twchat").onSnapshot(function (q) { q.docs.forEach(function (d) { var x = d.data(), r = S.twRun[x.task]; if (!x.task || (r && (r.busy || (r.at || "") >= (x.updatedAt || "")))) return; S.twRun[x.task] = { turns: x.turns || [], at: x.updatedAt }; }); softRender(); }, fail);
-    db.collection("taskwork").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); Object.keys(S.tw).forEach(function (k) { if (o[k] && (o[k].updatedAt || "") < (S.tw[k].updatedAt || "")) o[k] = S.tw[k]; }); S.tw = o; softRender(); }, fail);
+    db.collection("taskwork").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); Object.keys(S.tw).forEach(function (k) { if (o[k] && (o[k].updatedAt || "") < (S.tw[k].updatedAt || "")) o[k] = S.tw[k]; }); S.tw = o; TIDY.docs(o); tidySync(); softRender(); if (typeof WT !== "undefined" && WT.cur()) WT.paint(); }, fail);
     db.collection("tasklog").orderBy("createdAt", "desc").limit(60).onSnapshot(function (q) { S.tasklog = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); softRender(); }, fail);
     db.collection("reports").orderBy("createdAt", "desc").onSnapshot(function (q) { S.reports = liveReports(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.repRead = true; softRender(); }, fail);
     // 답할 Claude 모델 — 대화창 위 버튼 줄은 공통 부품(brainy-parts.js)이 config/ai 의 model 을 읽고 쓴다 (모든 앱이 공유)

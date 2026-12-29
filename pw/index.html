@@ -222,8 +222,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "9399d89005"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=9399d89005"></script>
+<script>window.BRAINY_VERSION = "6dc1e3758c"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=6dc1e3758c"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2011,6 +2011,28 @@ body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bot
 .tv-box a.btn{text-decoration:none}
 @media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}
 
+/* 🗑 태스크 정리 — 확인 카드 · 지우기 칸 · 지운 직후 한 줄 (task-tidy.js) */
+.td-card, .td-box.td-on { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; white-space: normal; justify-items: start; }
+.td-card p, .td-box p, .td-trash p, #td-bar p { margin: 0; overflow-wrap: anywhere; }
+.td-card .btn, .td-box .btn, .td-trash .btn, #td-bar .btn, .td-box select { min-height: 44px; }
+.td-h { font-weight: 700; }
+.td-r { display: grid; gap: 6px; justify-items: start; width: 100%; padding-top: 10px; border-top: 1px solid var(--line); }
+.td-y { font-size: 12px; color: var(--muted); }
+.td-s { font-size: 13px; overflow-wrap: anywhere; }
+.td-stop, .td-fail, .td-late { color: var(--warn, #b45309); }
+.td-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.td-b { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 8px; max-width: 100%; }
+.td-m { width: 100%; padding-top: 10px; border-top: 1px solid var(--line); }
+.td-m select { flex: 1 1 200px; min-width: 0; max-width: 100%; font: inherit; font-size: 16px; }
+.td-box .btn.danger { border-color: #b3261e; background: #b3261e; color: #fff; }
+.td-trash { margin: 10px 0; font-size: 14px; }
+.td-trash summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); }
+.td-trash .td-r { padding-bottom: 10px; }
+#td-bar { position: fixed; z-index: 90; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top)); width: min(560px, calc(100vw - 24px)); box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 28px rgba(0,0,0,.18); font-size: 14px; }
+#td-bar[hidden] { display: none; }
+#td-bar p { flex: 1; min-width: 0; }
+#td-bar .btn { flex: none; }
+
 /* 📷 교과서 사진 자료 (tb-photo.js) — 고른 글 교과서 · 작업실 한 장 · 강의 · 광고 참고서 만들기와 ✏ 챗으로 고치기 칸. 앱 색 이름(--g-* · theme.css)을 받침으로 쓴다. */
 .tbph { display: grid; gap: 8px; padding: 10px 12px; border: 1px dashed var(--g-line, var(--line, #d8d8d4)); border-radius: 12px; min-width: 0; }
 .tbph-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -3694,6 +3716,183 @@ var TALK_WAYS = {
   FIND: "지금 걸린 곳을 기다리지 않고 바로 뚫을 길을 찾아 줘. 네가 바로 할 수 있는 길이면 그 길로 진행까지 해 줘."
 };
 
+/* 🗑 태스크 정리 — 지우기 · 합치기 · 보류 · 다시 열기 · 되돌리기 (2026-12-29 동욱 「계속 이렇게 되는데 대화로 자체 태스크 정리하게 해주고 태스크 지우는 버튼도 만들어」).
+   왜: 앱에도 맥에도 태스크를 지우는 길이 없어 대화가 「옵시디언에서 지워 주세요」로만 끝났다.
+   두 길이 같은 문서를 쓴다 — ① 태스크 화면의 「🗑 지우기 · 합치기」 ② 대화 답 속 ```tidy 블록을 그린 확인 카드. 둘 다 사람이 누를 때만 보낸다(AI 답만으로는 아무것도 바뀌지 않음).
+   계약(맥 task_tidy.py 와 같이 — 바꾸면 양쪽 같이):
+     taskwork/td<번호> = { task, kind: "tidy", op: 지우기|합치기|보류|다시 열기|되돌리기, into(합치기만), why, expect: { status: 화면에서 본 상태 }, from, synced: false, updatedAt }
+     맥이 돌려주는 것: res = { at(=보낸 updatedAt), ok, op, now, why?, half?(일부만 옮김), note?, into?, crit?, same?, doneAt }
+   지우기는 노트를 _to_delete 로 옮기기만 — 되돌리기는 같은 문서에 op 「되돌리기」.
+   앱마다 다른 것은 setup 으로 받는다: { from, write(id, doc) → Promise, find(이름) → { name, status, ad } | null, names(이름) → 합칠 후보 이름들, can() → 쓸 수 있나, paint(), refresh() } */
+(function (root) {
+  "use strict";
+  var OPS = ["지우기", "합치기", "보류", "다시 열기"], LATE = 3 * 60 * 1000, KEEP = 30 * 864e5, FRESH = 10 * 60 * 1000;
+  var DONE = { "지우기": "지웠어요", "합치기": "합쳤어요", "보류": "보류했어요", "다시 열기": "다시 열었어요", "되돌리기": "되돌렸어요" };
+  var C = null, HIDE = 0, DOCS = {}, L = {}, OPEN = "", SEL = {}, BAR = "", SEEN = {}, T0 = Date.now();
+
+  function str(v) { return v == null ? "" : String(v); }
+  function esc(s) { return str(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function nm(s) { s = str(s).replace(/^\s*\[\[|\]\]\s*$/g, "").replace(/^\s*T-/, "").replace(/\.md\s*$/, "").replace(/\s+/g, " ").trim(); return s.normalize ? s.normalize("NFC") : s; }
+  function idOf(name) { var h = 5381, k = nm(name); for (var i = 0; i < k.length; i++) h = ((h << 5) + h + k.charCodeAt(i)) >>> 0; return "td" + h.toString(36); }
+  function ms(v) { var n = Date.parse(str(v)); return isFinite(n) ? n : 0; }
+
+  /* ---------- 답 속 블록 — 한 줄에 하나 「동작 | 태스크 이름 | 합칠 태스크 이름 | 이유」 ---------- */
+  var RE = /```tidy[ \t]*\n([\s\S]*?)\n?```/;
+  function parse(text) {
+    var m = RE.exec(str(text)); if (!m) return null;
+    var rows = [], seen = {};
+    m[1].split("\n").forEach(function (l) {
+      var p = l.replace(/^\s*[•\-*]\s*/, "").split("|").map(function (x) { return x.trim(); }), op = p[0] === "삭제" ? "지우기" : p[0] === "통합" ? "합치기" : p[0];
+      if (OPS.indexOf(op) < 0 || !nm(p[1]) || seen[nm(p[1])]) return;
+      seen[nm(p[1])] = 1;   /* 한 태스크에 한 동작만 — 앞줄이 이긴다 */
+      rows.push({ op: op, task: nm(p[1]), into: op === "합치기" ? nm(p[2]) : "", why: (p.length > 3 ? p.slice(3).join(" ") : op === "합치기" ? "" : p[2] || "").trim() });
+    });
+    return { rows: rows.slice(0, 10), before: text.slice(0, m.index).trim(), after: text.slice(m.index + m[0].length).trim() };
+  }
+
+  /* ---------- 상태 — { k: ""|send|wait|late|ok|stop|fail, tx, undo } ---------- */
+  function state(d, l, now) {
+    now = now || Date.now();
+    if (l && l.k === "fail") return { k: "fail", tx: "보내지 못했어요 — 인터넷을 확인하고 다시 눌러 주세요", op: l.op };
+    if (l && l.k === "send" && !(d && d.updatedAt === l.at)) return { k: "send", tx: "보내는 중…", op: l.op };
+    if (!d || d.kind !== "tidy") return { k: "", tx: "" };
+    var r = d.res;
+    if (r && r.at === d.updatedAt) {
+      if (!r.ok) return { k: "stop", tx: str(r.why) || "맥이 멈췄어요", op: d.op, now: r.now, at: r.doneAt, undo: !!r.half || d.op === "되돌리기", out: d.op === "되돌리기" };   /* 되돌리기가 멈춰도 되돌릴 길은 남긴다 */
+      var gone = d.op === "지우기" || d.op === "합치기";
+      return { k: "ok", op: d.op, into: r.into, at: r.doneAt, now: r.now, undo: gone, out: gone,
+        tx: (d.op === "합치기" ? "「" + str(r.into) + "」에 합쳤어요" + (r.crit ? " · 완료 기준 " + r.crit + "칸 옮김" : "") : DONE[d.op] || "됐어요") + (r.note ? " · " + r.note : "") };
+    }
+    var age = now - ms(d.updatedAt);
+    return age < LATE ? { k: "wait", tx: d.op === "되돌리기" ? "되돌리는 중…" : "맥이 옮기는 중…", op: d.op } : { k: "late", tx: "3분 넘게 답이 없어요 — 맥이 꺼져 있거나 잠들었을 수 있어요. 맥이 켜지면 이어서 해요", op: d.op };
+  }
+  function view(name) { var id = idOf(name); return state(DOCS[id], L[id]); }
+  /* 목록에서 감출 이름인가 — 지웠고, 그 뒤에 새로 올라온 목록(listAt)에 같은 이름이 다시 없을 때 */
+  function gone(name, listAt, inList) {
+    var v = view(name);
+    return !!(v.out && !(inList && ms(listAt) > ms(v.at) + 60000));
+  }
+
+  /* ---------- 그리기 ---------- */
+  function btn(op, r, cls, tx) { return '<button type="button" class="btn ' + (cls || "") + '" data-tidy="' + esc(op) + '" data-t="' + esc(r.task) + '"' + (r.into ? ' data-into="' + esc(r.into) + '"' : "") + (r.why ? ' data-why="' + esc(r.why) + '"' : "") + (C && C.can() ? "" : " disabled") + ">" + esc(tx) + "</button>"; }
+  function say(v) { return v.tx ? '<span class="td-s td-' + v.k + '" role="status">' + (v.k === "ok" ? "✓ " : v.k === "stop" || v.k === "fail" || v.k === "late" ? "⚠ " : "⏳ ") + esc(v.tx) + "</span>" : ""; }
+  function busy(v) { return v.k === "send" || v.k === "wait" || v.k === "late"; }
+  /* 카드 한 줄이 지금 할 수 있는 일인가 → { v, go, no } */
+  function rowOf(r) {
+    var v = view(r.task), t = C && C.find(r.task), same = v.op === r.op;
+    if (v.undo && (v.k === "ok" || same)) return { v: v, undo: true };
+    if (busy(v)) return { v: v };
+    if (v.k === "ok" && !(same && Date.now() - ms(v.at) < FRESH)) v = { k: "", tx: "" };   /* 예전 정리의 결과는 이번 제안의 답이 아니다 */
+    if (v.k === "ok") return { v: v };
+    if (!same) v = { k: "", tx: "" };
+    if (!t) return { v: v, no: "태스크 목록에서 이 이름을 못 찾았어요" };
+    if (t.ad && (r.op === "지우기" || r.op === "합치기")) return { v: v, no: "광고 실습 과와 이어진 태스크라 지우지 않아요 — 보류로 해 주세요" };
+    if (r.op === "합치기" && (!r.into || !C.find(r.into))) return { v: v, no: "합칠 태스크 「" + (r.into || "이름 없음") + "」을 목록에서 못 찾았어요" };
+    if (r.op === "합치기" && r.into === r.task) return { v: v, no: "같은 태스크끼리는 합칠 수 없어요" };
+    return { v: v, go: true };
+  }
+  function deco(text, last, rich) {
+    var P = parse(text); if (!P || !C) return null;
+    rich = rich || function (s) { return '<div class="tx">' + esc(s) + "</div>"; };
+    var able = 0, body = P.rows.map(function (r) {
+      var x = rowOf(r); if (x.go) able++;
+      return '<div class="td-r"><p class="td-t"><b>' + esc(r.op) + "</b> 「" + esc(r.task) + "」" + (r.into ? " → <b>「" + esc(r.into) + "」</b>" : "") + "</p>" + (r.why ? '<p class="td-y">' + esc(r.why) + "</p>" : "") +
+        (x.no ? '<p class="td-s td-stop">⚠ ' + esc(x.no) + "</p>" : say(x.v)) +
+        (x.undo ? btn("되돌리기", r, "", "↩ 되돌리기") : x.go && last ? btn(r.op, r, "primary", r.op === "합치기" ? "합치기" : r.op) : "") + "</div>";
+    }).join("");
+    var card = P.rows.length ? '<div class="td-card" role="group" aria-label="태스크 정리"><p class="td-h">🗂 태스크 정리 — 누르면 맥이 바로 해요</p>' + body +
+      (last && able > 1 ? '<button type="button" class="btn" data-tidy="__all">' + able + "개 모두 하기</button>" : "") +
+      '<p class="td-y">지운 노트는 없애지 않고 _to_delete 폴더로 옮겨요. 언제든 되돌릴 수 있어요.</p></div>' : '<p class="td-s td-stop">⚠ 정리할 태스크를 읽지 못했어요 — 태스크 이름을 넣어 다시 말해 주세요</p>';
+    return (P.before ? rich(P.before) : "") + card + (P.after ? rich(P.after) : "");
+  }
+  /* 태스크 화면의 단추 — 닫혀 있으면 단추 하나, 누르면 그 자리에서 한 번 더 묻는다 */
+  function box(name) {
+    name = nm(name); if (!C || !name) return "";
+    var v = view(name), t = C.find(name), r = { task: name };
+    if (busy(v) || (v.k === "ok" && v.undo)) return '<div class="td-box">' + say(v) + (v.undo ? btn("되돌리기", r, "", "↩ 되돌리기") : "") + "</div>";
+    if (!t) return v.undo ? '<div class="td-box">' + say(v) + btn("되돌리기", r, "", "↩ 되돌리기") + "</div>" : "";
+    var err = v.k === "stop" || v.k === "fail" ? say(v) + (v.undo ? btn("되돌리기", r, "", "↩ 되돌리기") : "") : "";
+    if (t.ad) return OPEN !== name ? '<div class="td-box">' + err + '<button type="button" class="btn quiet" data-tidy="__open" data-t="' + esc(name) + '" aria-expanded="false">🗑 지우기</button></div>'
+      : '<div class="td-box td-on"><p>광고 실습 과와 이어진 태스크라 지우면 과 순서가 끊겨요. 멈추려면 보류로 해 주세요.</p><div class="td-b">' + (t.status === "보류" ? "" : btn("보류", r, "", "⏸ 보류")) + '<button type="button" class="btn quiet" data-tidy="__close">닫기</button></div></div>';
+    if (OPEN !== name) return '<div class="td-box">' + err + '<button type="button" class="btn quiet" data-tidy="__open" data-t="' + esc(name) + '" aria-expanded="false">🗑 지우기 · 합치기</button></div>';
+    var N = C.names(name), sel = SEL[name] || "";
+    return '<div class="td-box td-on" role="group" aria-label="이 태스크 정리"><p><b>「' + esc(name) + "」을 지울까요?</b><br>목록에서 빠지고 노트는 _to_delete 폴더로 옮겨요. 되돌릴 수 있어요.</p>" + err +
+      '<div class="td-b">' + btn("지우기", r, "danger", "🗑 지우기") + '<button type="button" class="btn quiet" data-tidy="__close">취소</button></div>' +
+      (N.length ? '<div class="td-b td-m"><label for="td-sel">다른 태스크에 합치기</label><select id="td-sel" data-tidysel="' + esc(name) + '"><option value="">합칠 태스크 고르기</option>' + N.map(function (x) { return '<option value="' + esc(x) + '"' + (x === sel ? " selected" : "") + ">" + esc(x) + "</option>"; }).join("") + "</select>" +
+        (sel ? btn("합치기", { task: name, into: sel }, "", "합치기") : "") + '</div><p class="td-y">합치면 안 끝난 완료 기준과 「왜」를 고른 태스크로 옮긴 뒤 이 노트를 지워요.</p>' : "") + "</div>";
+  }
+  /* 최근 30일에 지운 것 — 되돌리는 자리 */
+  function trash() {
+    if (!C) return "";
+    var X = Object.keys(DOCS).map(function (k) { return DOCS[k]; }).filter(function (d) { var v = d && d.kind === "tidy" && d.task ? view(d.task) : {}; return v.out && Date.now() - ms(v.at) < KEEP; })
+      .sort(function (a, b) { return str(b.updatedAt).localeCompare(str(a.updatedAt)); });
+    if (!X.length) return "";
+    return '<details class="td-trash"><summary>🗑 지운 태스크 ' + X.length + "개 — 되돌리기</summary>" + X.slice(0, 30).map(function (d) { return '<div class="td-r"><p class="td-t">' + esc(d.task) + "</p>" + say(view(d.task)) + btn("되돌리기", { task: d.task }, "", "↩ 되돌리기") + "</div>"; }).join("") + "</details>";
+  }
+  /* 지운 직후 — 그 태스크 화면이 사라져도 되돌릴 수 있게 화면 위에 한 줄(아래는 대화 입력줄이 있어 가린다) */
+  function bar() {
+    if (typeof document === "undefined") return;
+    var e = document.getElementById("td-bar"), v = BAR ? view(BAR) : {};
+    if (!BAR || !v.tx) { if (e) e.hidden = true; return; }
+    if (!e) { e = document.createElement("div"); e.id = "td-bar"; document.body.appendChild(e); }
+    var h = '<p><b>' + esc(BAR) + "</b><br>" + say(v) + "</p>" + (v.undo ? btn("되돌리기", { task: BAR }, "", "↩ 되돌리기") : "") + '<button type="button" class="btn quiet" data-tidy="__bar">닫기</button>';
+    if (e._h !== h) {
+      e.innerHTML = h; e._h = h; clearTimeout(HIDE);
+      if (!busy(v)) HIDE = setTimeout(function () { BAR = ""; bar(); }, 12000);   /* 결과가 나오면 12초 뒤 저절로 사라진다 — 그 뒤에는 「지운 태스크」에서 되돌린다 */
+    }
+    e.hidden = false;
+  }
+  function paint() { bar(); if (C) C.paint(); }
+
+  /* ---------- 보내기 ---------- */
+  function send(op, r) {
+    if (!C || !C.can()) return;
+    var name = nm(r.task), id = idOf(name), t = C.find(name), v = view(name);
+    if (v.k === "send" || v.k === "wait" || (op !== "되돌리기" && !t)) return;
+    var at = new Date().toISOString(), doc = { task: t ? t.name : (DOCS[id] || {}).task || name, kind: "tidy", op: op, why: str(r.why).slice(0, 200), expect: { status: t ? t.status : "" }, from: C.from, synced: false, updatedAt: at };
+    if (op === "합치기") { var g = C.find(r.into); if (!g) return; doc.into = g.name; }
+    L[id] = { k: "send", at: at, op: op }; OPEN = ""; BAR = name; paint();
+    C.write(id, doc).then(function () { if (L[id] && L[id].at === at) { DOCS[id] = DOCS[id] && DOCS[id].updatedAt >= at ? DOCS[id] : doc; delete L[id]; paint(); setTimeout(paint, LATE + 1000); } },
+      function () { if (L[id] && L[id].at === at) { L[id].k = "fail"; paint(); } });
+  }
+  function docs(all) {
+    var o = {}, fresh = false;
+    Object.keys(all || {}).forEach(function (k) {
+      var d = all[k]; if (!/^td/.test(k) || !d || d.kind !== "tidy") return;
+      o[k] = DOCS[k] && str(DOCS[k].updatedAt) > str(d.updatedAt) ? DOCS[k] : d;
+      var r = o[k].res; if (r && r.at === o[k].updatedAt && SEEN[k] !== r.at) { SEEN[k] = r.at; if (ms(r.doneAt) > T0 - 60000) fresh = true; }
+    });
+    Object.keys(DOCS).forEach(function (k) { if (!o[k]) o[k] = DOCS[k]; });
+    DOCS = o; bar();
+    if (fresh && C && C.refresh) C.refresh();   /* 맥이 답한 뒤 목록을 새로 읽는다 */
+  }
+  function click(e) {
+    var b = e.target.closest && e.target.closest("[data-tidy]"); if (!b || b.disabled) return;
+    var a = b.getAttribute("data-tidy");
+    if (a === "__open") { OPEN = nm(b.getAttribute("data-t")); return paint(); }
+    if (a === "__close") { OPEN = ""; return paint(); }
+    if (a === "__bar") { BAR = ""; return bar(); }
+    if (a === "__all") { [].slice.call(b.parentNode.querySelectorAll(".td-r .btn.primary[data-tidy]")).map(get).forEach(function (x) { send(x.op, x); }); return; }
+    var g = get(b); send(g.op, g);
+  }
+  function get(b) { return { op: b.getAttribute("data-tidy"), task: b.getAttribute("data-t"), into: b.getAttribute("data-into") || "", why: b.getAttribute("data-why") || "" }; }
+  function setup(c) {
+    C = c;
+    document.addEventListener("click", click);
+    document.addEventListener("change", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-tidysel"); if (k) { SEL[k] = e.target.value; paint(); } });
+  }
+  /* 대화 AI 에게 — 태스크 정리 부탁을 받았을 때(TTR.pw 가 붙인다) */
+  var RULE = ["- [태스크 정리] 동욱이 태스크를 지우기 · 합치기(통합) · 보류 · 다시 열기 해 달라고 하면 「권한이 없다」 · 「옵시디언에서 지워 달라」고 하지 않는다. 이 앱이 할 수 있다: 노트 파일은 직접 지우거나 옮기지 말고, 답 맨 끝에 정리 블록을 넣는다(보고 블록 앞). 앱이 확인 단추가 있는 카드로 그리고, 동욱이 누르면 맥이 바로 한다(되돌리기 있음). 이 네 가지는 approve 승인 블록을 쓰지 않는다.",
+    "  · 모양: 첫 줄 ```tidy · 한 줄에 하나 「동작 | 태스크 이름 | 합칠 태스크 이름 | 이유 한 줄」(합치기가 아니면 셋째 칸은 비움) · 끝 줄 ```. 동작은 지우기 · 합치기 · 보류 · 다시 열기 넷뿐.",
+    "  · 태스크 이름은 볼트 3_Action/32_태스크 의 실제 파일 이름에서 T- 와 .md 를 뺀 그대로 — 노트 안 제목이 아니라 파일 이름을 확인해 쓴다.",
+    "  · 「통합할 거니 지워」처럼 말하면 합칠 태스크를 폴더에서 찾는다. 하나로 분명하면 합치기, 내용이 이미 그쪽에 다 옮겨져 있으면 지우기로 낸다. 후보가 여럿이면 가장 맞는 것 하나를 이유와 함께 블록에 넣고 다른 후보는 글로 한 줄.",
+    "  · 겹치는 태스크를 정리해 달라고 하면 같은 프로젝트의 열린 태스크를 직접 읽어 보고 한 블록에 10줄까지 묶는다. 동욱이 시키지 않은 정리를 먼저 꺼내지 않는다.",
+    "  · 블록을 낸 답에서는 「지웠어요」라고 쓰지 않는다 — 누르기 전이다. 「아래 카드에서 누르면 돼요」로 짧게."];
+
+  var api = { RE: RE, parse: parse, state: state, idOf: idOf, nm: nm, setup: setup, docs: docs, deco: deco, box: box, trash: trash, gone: gone, view: view, RULE: RULE };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.TIDY = api;
+})(typeof window !== "undefined" ? window : this);
+
   /* ---------- 태스크 대화 규칙 — 한 곳 (2026-12-27 동욱 「여기서 대화창이 광고 실습 앱처럼 대화창을 펼치기 접기 해서 여기 자체에서 대화를 해서 진행하게 …
      이런 태스크를 직접 진행하는 거는 브레인이홈 프로젝에서 직접 진행할 수 있게 만들어」).
      같은 태스크의 대화를 두 곳이 연다 — 프로젝트 작업실 방(pw-talk.js · Brainy 홈 「💬 톡방」이 여는 그 방) · 광고 실습 과 작업실(ad-talk.js). 홈 업무 카드 안 접이식 대화는 2026-12-27에 없애고 톡방 하나로 모았다.
@@ -3720,6 +3919,7 @@ var TALK_WAYS = {
         "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
         "- 완료 기준 칸 하나를 실제로 끝냈으면 태스크 노트(볼트 3_Action/32_태스크/T-" + t.name + ".md)에서 그 칸만 [x] 로 바꾸고 「## 로그」에 한 줄 — 3_Action/CLAUDE.md 규칙. 태스크 상태를 「완료」로 바꾸는 건 하지 않는다: 다 찼으면 report decide 로 「완료로 할까요?」를 묻는다(동욱이 오른쪽 「진행」에서 누른다).",
         "- 1_MyBrain/0_Me · 2_LLMWiki/raw 는 고치지 않는다. 가치관·방향을 정하는 선택은 decide 로 묻는다.",
+        (typeof TIDY === "object" ? TIDY.RULE.join("\n") : ""),   /* 🗑 지우기 · 합치기 부탁 → 확인 카드(task-tidy.js) */
         "- 태스크를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 밖으로 나간 것(승인받은 줄만) · 동욱이 정한 것 · 배운 것 한 줄 · 다음 한 걸음.",
         "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(바로 갈 길 · 검토할 것 · 내가 정할 것, 한 일은 접음)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
         "```report", REPORT_PW, "```",
@@ -3761,7 +3961,9 @@ var TALK_WAYS = {
     function wait(text) { return APV.test(text || ""); }
     function approve(text, last, o) {
       o = o || BTN.pw; text = String(text || "");
-      var m = APV.exec(text); if (!m) return null;
+      var tdm = typeof TIDY === "object" && APV.test(text) && TIDY.RE.exec(text);   /* 승인 블록과 정리 블록이 한 답에 같이 오면 카드 둘 다 */
+      if (tdm) return approve(text.slice(0, tdm.index) + text.slice(tdm.index + tdm[0].length), last, o) + (TIDY.deco(tdm[0], last, o.rich) || "");
+      var m = APV.exec(text); if (!m) return typeof TIDY === "object" ? TIDY.deco(text, last, o.rich) : null;
       var title = "", rows = [], rich = o.rich || function (s) { return '<div class="tx">' + esc(s) + "</div>"; };
       m[1].split("\n").forEach(function (ln) {
         ln = ln.trim(); if (!ln) return;
@@ -5706,16 +5908,17 @@ var TB = (function () {
   function put(id, h) { var e = $(id); if (e && e._h !== h) { e.innerHTML = h; e._h = h; } }
   function renderTask() {
     var t = curTask(), el = $("tbox");
-    if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; return; }
+    if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; el.innerHTML += TIDY.box(parse().arg); return; }
     if (t.key !== tSig || !el.querySelector("#wt, .wt-slot")) {
       tSig = t.key;   // 다른 태스크 — 쓰던 글은 WT 가 칸마다 따로 둔다(DRAFT). 앞 태스크 칸은 떼고 이 태스크 칸으로
-      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(pwTalkId(t), pwCfg(t)) + '<div id="t-bk"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
+      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(pwTalkId(t), pwCfg(t)) + '<div id="t-bk"></div><div id="t-tidy"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
       WT.mount();
     }
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));
     var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = i >= 0 ? L[i + 1] : L[0];
     put("t-nav", '<a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx && nx !== t ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>"));
     put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t) + '<a class="hl" href="../home/#today/run">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
+    put("t-tidy", t.archived ? "" : TIDY.box(t.name));   // 🗑 지우기 · 합치기 (task-tidy.js)
     if (!bkTyping()) put("t-bk", bkPanel(t));   // 📘 교과서 한 장 — 쓰는 중이면 떠난 뒤 반영(pw-book.js)
     backTo(t);
     WT.paint();
@@ -6498,6 +6701,13 @@ var TB = (function () {
     cur.synced = false; cur.updatedAt = new Date().toISOString();
     TW[id] = cur; save(id); render();
   }
+  /* 🗑 태스크 정리(task-tidy.js) — 홈과 같은 문서 · 같은 카드 */
+  TIDY.setup({
+    from: "프로젝트 작업실", can: function () { return !!DB; }, write: function (id, doc) { return DB.collection("taskwork").doc(id).set(doc); },
+    find: function (n) { var t = tByName1(n); return t && !t.archived ? { name: t.name, status: t.status || "", ad: t.ad } : null; },
+    names: function (n) { var me = tByName1(n), P = me && me.project; return TASKS.filter(function (x) { return x !== me && isOpen(x); }).sort(function (a, b) { return (b.project === P) - (a.project === P) || a.name.localeCompare(b.name, "ko"); }).map(function (x) { return x.name; }); },
+    paint: function () { render(); }
+  });
   function save(id) {
     var q = queue[id] || (queue[id] = {});
     if (q.busy) { q.again = true; return; }
@@ -6600,10 +6810,11 @@ var TB = (function () {
     put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
   })();
   route();
+  function tidyList() { if (D) TASKS = D.tasks.filter(function (t) { return !TIDY.gone(t.name, D.updatedAt, true); }); }   // 🗑 지운 태스크는 새 목록이 오기 전에도 모든 화면에서 뺀다
   function apply(v) {
     if (!v || !Array.isArray(v.tasks) || !Array.isArray(v.projects)) return false;
     var first = !D;
-    D = v; TASKS = v.tasks; PROJ = v.projects; DATA_AT = v.updatedAt || "";
+    D = v; tidyList(); PROJ = v.projects; DATA_AT = v.updatedAt || "";
     if (first && view() === "t") route();   // 첫 자료가 오면 광고 실습 과 주소를 그쪽으로 넘긴다
     render(); return true;
   }
@@ -6628,8 +6839,9 @@ var TB = (function () {
         else if (!D) { $("view-today").hidden = false; $("todays").innerHTML = '<p class="panel empty">볼트에서 프로젝트·태스크를 아직 못 받았어요. 맥 동기화가 켜지면 몇 초 안에 채워져요.</p>'; }
       }, function (err) { clearTimeout(timer); syncSay("볼트 태스크를 읽지 못했어요 (" + ((err && err.code) || "오류") + ")"); });
       db.collection("taskwork").onSnapshot(function (q) {
-        var o = {};
-        q.docs.forEach(function (d) { if (d.id.indexOf("pw-") === 0) o[d.id] = d.data(); });
+        var o = {}, td = {};
+        q.docs.forEach(function (d) { if (d.id.indexOf("pw-") === 0) o[d.id] = d.data(); else if (d.id.indexOf("td") === 0) td[d.id] = d.data(); });
+        TIDY.docs(td); tidyList();
         Object.keys(TW).forEach(function (k) { var qq = queue[k]; if ((qq && qq.busy) || (o[k] && (o[k].updatedAt || "") < (TW[k].updatedAt || "")) || !o[k]) o[k] = TW[k]; });
         TW = o; render();
       }, function () {});
