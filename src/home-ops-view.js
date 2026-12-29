@@ -837,6 +837,7 @@
     var room = opsRoom(x), isPw = function (h) { return /\/pw\/(?:\?[^#]*)?(?:#|$)|#work\/pw(?:\/|$)/.test(String(h || "")); };
     if (room) {
       out += '<a class="btn primary ops-btn ops-room" href="' + esc(room) + '"' + (typeof ttAttr === "function" ? ttAttr() : "") + ">작업실 전체 화면 새 탭에서 열기 ↗</a>";
+      if (typeof thTalkLink === "function" && typeof roomNameOfOps === "function") out += thTalkLink(thWkOfName(roomNameOfOps(x)), opsHref(x.id), "💬 업무 대화에서 이어 가기", "ops-btn");   /* 같은 원래 대화 — 업무 탭 안에서(돌아오기 단추가 붙음) */
       if (T && !isPw(T.href)) add(T.href, opsCtxGo(x));
       if (x.href && !isPw(x.href)) add(x.href, opsAppLink(x));
       return out;

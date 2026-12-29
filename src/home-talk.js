@@ -20,7 +20,7 @@
   function ttBox(name, pl, auto) {
     var p = name && window.TTR && typeof WT !== "undefined" ? pwByName(name) : null; if (!p || !p.key) return "";
     var a = TTR.adId(p.ad), k = pl + "|" + tkey(name);
-    return '<section class="tt" data-tt="' + esc(k) + '" data-ttn="' + esc(name) + '"' + (auto ? " data-auto" : "") + ' aria-label="이 일 대화"><button type="button" class="tt-h" data-act="ttopen" data-k="' + esc(k) + '" aria-expanded="false"><b>💬 여기서 대화하며 진행</b><span class="small muted">' + esc(a ? "광고 실습 " + a + "과 같은 대화" : "작업실과 같은 대화") + '</span><span class="fx">펼치기 ▾</span></button>' + (pl !== "th" && typeof thSlackHtml === "function" ? thSlackHtml(name) : "") + '<div class="tt-b"></div></section>';   /* 다른 길(태스크 세부 · 결재 카드 …)에도 이 일의 Slack 링크 · 번호 복사(home-talkhub.js — 업무 대화 방은 자기 단추를 씀) */
+    return '<section class="tt" data-tt="' + esc(k) + '" data-ttn="' + esc(name) + '"' + (auto ? " data-auto" : "") + ' aria-label="이 일 대화"><button type="button" class="tt-h" data-act="ttopen" data-k="' + esc(k) + '" aria-expanded="false"><b>💬 여기서 대화하며 진행</b><span class="small muted">' + esc(a ? "광고 실습 " + a + "과 같은 대화" : "작업실과 같은 대화") + '</span><span class="fx">펼치기 ▾</span></button>' + (typeof dpBar === "function" ? dpBar(name) : "") + (pl !== "th" && typeof thSlackHtml === "function" ? thSlackHtml(name) : "") + '<div class="tt-b"></div></section>';   /* 다른 길(태스크 세부 · 결재 카드 …)에도 이 일의 Slack 링크 · 번호 복사(home-talkhub.js — 업무 대화 방은 자기 단추를 씀) */
   }
   /* 📒 노트 · 🧠 단어장 후보 — AI 는 뽑기만 하고, 넣는 것은 공통 창(learn-note.js)에서 동욱이 고르고 누른 것만(2026-12-28 「저절로 넣지는 마」) */
   var TT_KEEP = { chip: "📒 노트·단어장 후보", say: "지금까지 나눈 말에서 내가 배워 둘 것만 골라 줘. 파일이나 노트에는 쓰지 말고 후보만, 아래 모양 그대로.\n[학습 노트 후보]\n- 한 줄에 하나씩, 3개까지\n[단어장 후보]\n- 말: 쉬운 뜻 (5개까지)\n남길 것이 없으면 「없음」이라고만 적어 줘." };
@@ -53,7 +53,7 @@
       folder: (a ? TTR.adPath(a, p0.name) : TTR.pwPath(p0.name)) + "/", reportHint: "태스크를 끝내면 여기 생겨요",
       rules: function () {
         var t = P(), where = "Brainy 홈의 태스크 「" + t.name + "」 세부 안 대화 칸(" + (a ? "광고 실습 " + a + " 과" : "프로젝트 작업실의 그 태스크 방") + "과 같은 대화)";
-        return (a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: where, media: ER.mediaNote(this.made()), rule: ER.RULE }) : TTR.pw(t, { where: where })).concat([HPR.STOP, TTR.homeLines(window.BR_ROOM ? BR_ROOM.ctx(name) : "", past())]).filter(Boolean).join("\n");
+        return (a ? TTR.ad({ id: a, name: t.name, crit: t.crit, where: where, media: ER.mediaNote(this.made()), rule: ER.RULE }) : TTR.pw(t, { where: where })).concat([HPR.STOP, TTR.homeLines(typeof dpCtx === "function" ? dpCtx(name, window.BR_ROOM ? BR_ROOM.ctx(name) : "") : window.BR_ROOM ? BR_ROOM.ctx(name) : "", past()), typeof dpRules === "function" ? dpRules(name) : ""]).filter(Boolean).join("\n");   /* 🎯 담당 · 개선 목표 전환(home-department.js) — 고른 담당 맥락으로 바꿔 끼우고 전환 규칙을 붙인다 */
       },
       deco: function (tx, last) { return a ? hprDeco(tx, last, TTR.BTN.ad, this.made()) : TTR.approve(tx, last, TTR.BTN.pw); }, wait: a ? hprWait : TTR.wait,
       head: function () { return '<b class="wt-t">Brainy와 같이 하기</b>'; },

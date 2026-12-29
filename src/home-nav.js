@@ -1,4 +1,5 @@
-/* 홈 아래 탭 여섯 칸 (2026-12-29 💬 업무 대화 더함 · 2026-12-27 정정 — 반복되는 화면을 줄이고 루틴·기록 / 제안 점검 / 프로젝트 / 업무진행 / 몸 / 학습으로 직관적으로 나눔).
+/* 홈 아래 탭 다섯 칸 (2026-12-29 업무 대화와 업무진행을 「업무」 한 칸으로 합침 — 대화 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가가 한 탭 안 윗줄.
+   같은 날 앞서 💬 업무 대화를 맨 앞 칸으로 더했던 것을 합친 것 · 2026-12-27 정정 — 반복되는 화면을 줄이고 루틴·기록 / 제안 점검 / 프로젝트 / 업무진행 / 몸 / 학습으로 직관적으로 나눔).
    전에는 「오늘」 안에 탭이 두 겹(실행 · 업무 · 브리핑·결산 · 확인 → 진행 · 루틴 · 기록 · 추천)이고 아래 「기록」 탭에 제안 · 결산이 또 있었다.
    같은 날 추가 지시로 제안·점검을 프로젝트 탭에 묶고 ⏰ 훅·예약 칸을 더해 아래 탭은 다섯(루틴·기록 · 프로젝트·제안 · 업무진행 · 몸 · 학습).
    이제 아래 탭 하나 = 한 가지 일, 그 안 윗줄 하나(#sec-bar)에서 칸을 고른다. 주소는 예전 그대로 — 어느 주소가 어느 칸인지만 여기 한 곳에서 정한다.
@@ -6,8 +7,16 @@
 (function (root) {
   "use strict";
   var SECS = [
-    /* 2026-12-29 업무 대화 중심 — 💬 업무 대화(전문방 › 태스크의 원래 대화)가 홈 첫 화면 · 아래 탭 맨 앞 한 번. 칸 없이 그 화면 하나(home-talkhub.js) */
-    { id: "talk", icon: "💬", label: "업무 대화", full: "업무 대화 — 전문방 › 프로젝트 › 태스크의 원래 대화 · 승인 · 막힘", subs: [] },
+    /* 2026-12-29 「업무」 한 칸 — 업무 대화(첫 화면 · 왼쪽 목록 맨 위 「지금 할 일」 · 오른쪽 고른 일의 원래 대화와 진행 카드)와 옛 업무진행 칸 전부.
+       칸 id 는 옛 업무진행(run) 그대로 — 아래 탭 단추 #tab-run · 주소 · 기억(brainy-seclast-run)이 그대로 이어진다 */
+    { id: "run", icon: "💬", label: "내 일", full: "내 일 — 지금 할 일 · 원래 대화로 이어 가기 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가", subs: [
+      { id: "talk", hash: "#work/talk", icon: "💬", label: "내 일", full: "내 일 — 지금 할 일 한 건 · 내 확인 · 진행 중 · 원래 대화 · 검수" },
+      { id: "first", hash: "#today", icon: "🏠", label: "한눈에", full: "한눈에 — 지금 정할 것 · 내 프로젝트" },
+      { id: "ops", hash: "#today/ops", icon: "🛰", label: "맡긴 업무", full: "맡긴 업무 — 자동 진행 · 결재 · 준비된 자료" },
+      { id: "run", hash: "#today/run", icon: "▶", label: "오늘 할 일", full: "오늘 할 일 — 확정한 일을 중요도 순으로" },
+      { id: "pick", hash: "#today/pick", icon: "☀️", label: "제안 담기", full: "제안 담기 — 아침 추천 · 우선순위에서 오늘에 담기" },
+      { id: "add", hash: "#today/day", icon: "🎤", label: "말로 추가", full: "말로 추가 — 할 일을 말하거나 적으면 정리해 담기" }
+    ] },
     { id: "rec", icon: "🔁", label: "루틴·기록", full: "루틴 · 기록 — 오늘 루틴 체크 · 기록 칸 · 지난 기록", subs: [
       { id: "routine", hash: "#today/routine", icon: "🔁", label: "오늘 루틴", full: "오늘 루틴 — 체크 · 기록 칸 쓰기" },
       { id: "cal", hash: "#notes/cal", icon: "📅", label: "지난 기록", full: "지난 기록 — 날짜별로 보고 고치기 · 이번 주 흐름" }
@@ -22,18 +31,11 @@
       { id: "confirm", hash: "#today/confirm", icon: "✅", label: "확인", full: "확인 — 결산 대기 · 새 점검 · 답하기" },
       { id: "auto", hash: "#today/auto", icon: "⏰", label: "훅·예약", full: "훅 · 예약 — 내가 만든 예약 작업과 후크 전체 · 종류 · 시점 · 상태" }
     ] },
-    { id: "run", icon: "▶", label: "업무진행", full: "업무진행 — 오늘 확정한 일을 중요도 순으로 · 추가 · 맡긴 업무", subs: [
-      { id: "first", hash: "#today", icon: "🏠", label: "한눈에", full: "한눈에 — 지금 정할 것 · 내 프로젝트" },
-      { id: "ops", hash: "#today/ops", icon: "🛰", label: "맡긴 업무", full: "맡긴 업무 — 자동 진행 · 결재 · 준비된 자료" },
-      { id: "run", hash: "#today/run", icon: "▶", label: "오늘 할 일", full: "오늘 할 일 — 확정한 일을 중요도 순으로" },
-      { id: "pick", hash: "#today/pick", icon: "☀️", label: "제안 담기", full: "제안 담기 — 아침 추천 · 우선순위에서 오늘에 담기" },
-      { id: "add", hash: "#today/day", icon: "🎤", label: "말로 추가", full: "말로 추가 — 할 일을 말하거나 적으면 정리해 담기" }
-    ] },
     { id: "body", icon: "", label: "몸", full: "몸 — 가민 · 체중 · 운동 기록 한눈에", subs: [] },
     { id: "wiki", icon: "", label: "학습", full: "학습 — 단어 복습 · 학습장 자료 · 위키", subs: [] }
   ];
   var IDS = SECS.map(function (x) { return x.id; });
-  var HOME = { talk: "#work/talk", rec: "#today/routine", work: "#work", run: "#today", body: "#body", wiki: "#wiki" };
+  var HOME = { run: "#work/talk", rec: "#today/routine", work: "#work", body: "#body", wiki: "#wiki" };
   var SETTLE = ["morning", "daily", "weekly", "monthly"];
 
   function byId(id) { for (var i = 0; i < SECS.length; i++) if (SECS[i].id === id) return SECS[i]; return null; }
@@ -41,7 +43,7 @@
   /* 주소 → { sec, sub }. 모르는 주소면 null(지난번 탭을 그대로 쓴다) */
   function secOf(hash) {
     var s = String(hash || "");
-    if (/^#work\/talk(\/|$)/.test(s)) return { sec: "talk", sub: "" };   /* #work/talk · /id/<번호> · /skill/<방> · /<프로젝트>(/<방>) */
+    if (/^#work\/talk(\/|$)/.test(s)) return { sec: "run", sub: "talk" };   /* #work/talk · /id/<번호> · /skill/<방> · /<프로젝트>(/<방>) */
     if (/^#work(\/|$)/.test(s)) return { sec: "work", sub: "proj" };
     if (/^#body(\/|$)/.test(s)) return { sec: "body", sub: "" };
     if (/^#wiki(\/|$)/.test(s)) return { sec: "wiki", sub: "" };

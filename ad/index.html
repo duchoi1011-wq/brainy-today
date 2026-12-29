@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "bb1a96797e"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=bb1a96797e"></script>
+<script>window.BRAINY_VERSION = "920fa02709"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=920fa02709"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -5983,6 +5983,8 @@ window.WORK_KINDS_DATA = {
     if (inf.team) L.push("- 팀 지침: 에이전트 볼트 " + inf.team + " (읽기만)");
     if (o.review && o.review.label) L.push("- 검수 · 시각자료 자리: " + o.review.label + (o.review.href ? " (" + o.review.href + ")" : "") + " — 보기는 승인이 아님");
     if (inf.gate) L.push("- 지킬 선: " + inf.gate);
+    /* 대화 진행 방식(2026-12-29 업무 탭 합침) — 광고 · 강의 질문 방식 · 맥 필수 형식(초안 일 번호 등)은 각 규칙 그대로, 여기는 짧은 공통 줄 하나 */
+    L.push("- 대화 진행: 첫 요청이면 필요한 자료와 다음 행동 하나만 말한다 · 결과가 있으면 먼저 볼 근거 · 아직 확인 안 된 것 · 사용자가 고를 점을 나눠 보인다 · 이번 건 수정과 다음에도 쓸 기준 제안을 구분한다 · 실행하거나 자료를 확인하지 않고 검수 완료라 하지 않는다");
     L.push("- 같은 일 번호: " + handKey(o) + " — 같은 번호의 대화 · 스레드가 이미 있으면 새로 시작하지 말고 그것을 이어 간다");
     return L;
   }

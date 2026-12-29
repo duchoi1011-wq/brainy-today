@@ -172,6 +172,7 @@ await test(3, "아이폰 390 · 320 — 방 링크 다섯 묶음도 가로 넘�
   for (const w of [390, 320]) {
     await device("iphone", w); await hub();
     await pick("광고 세트 만들기");
+    await ev('document.querySelector("#th-room .th-more").open = true'); await sleep(150);
     ok(await ev(`document.querySelectorAll("#th-room .th-slk").length`) === 5, w + " 묶음 수");
     ok(await ev(`document.documentElement.scrollWidth <= innerWidth + 1`), w + " 화면 넘침: " + await ev(`document.documentElement.scrollWidth`));
     const out = await ev(`[...document.querySelectorAll("#th-room .th-slk, #th-room .th-slk > *")].filter(x => x.getClientRects().length).map(x => x.getBoundingClientRect()).filter(r => r.left < -1 || r.right > innerWidth + 1).length`);
@@ -233,6 +234,35 @@ await test(5, "홈 화면 설치형 모의 환경 — 채널은 앱으로, 원�
   }
 });
 
+await test(6, "팀 후보 → 기존 일 검토 · 음성으로 적은 내용의 팀 / 개인 인계 구분", async () => {
+  const S0=await seed(), cfg=S0.patch["marks/talkSlack"], room="https://claude.ai/duet/chan_FAKEROOM1234";
+  cfg.duet={rooms:{script:room},byWork:{[S0.wk]:{title:"따로 콘텐츠 대본 쓰기",project:PJ,room:"script"}}};
+  cfg.intake={channel:"CFAKE00999",name:"업무-요청",items:[{ts:"1234567890.100000",title:"따로 콘텐츠 대본 쓰기"}]};
+  PATCH=S0.patch;
+  await device("iphone",320);await hub();
+  await waitFor('document.querySelector(".intake-go")');
+  await ev('document.querySelector(".intake").open=true');
+  ok(await ev('document.querySelector(".intake-ch").href')===APP("CFAKE00999") && !await ev('document.querySelector(".intake-ch").target'),"팀방 앱 주소");
+  await ev('document.querySelector(".intake-go").click()');
+  await waitFor('document.querySelector("#th-nsim .th-simr")');
+  ok(await ev('document.getElementById("th-nq").value')==="따로 콘텐츠 대본 쓰기","요청 제목만");
+  await ev('document.querySelector("#th-nsim .th-simr").click()');
+  await waitFor('document.querySelector("#th-room .relay") && document.querySelector("#wt-in")');
+  await ev(`(()=>{let d=document.querySelector(".relay");d.closest(".th-more").open=true;d.open=true;
+    window.__relayOpen=[]; window.open=u=>__relayOpen.push(u);
+    Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:t=>{window.__relayCopy=t;return Promise.resolve()}}});
+    let a=d.querySelector("textarea");a.value="내일 비교해 줘";a.dispatchEvent(new Event("input",{bubbles:true}));
+    d.querySelector('[data-relay-act="team"]').click()})()`);
+  await sleep(200);
+  ok(await ev("window.__relayCopy")==="[진행] 일 "+S0.wk+"\n내일 비교해 줘", "팀용 내용 최소화");
+  ok(await ev("document.documentElement.scrollWidth<=innerWidth+1"),"320에서 협업 칸 넘침");
+  for (let [action,url] of [["dot","https://chatgpt.com/"],["duet",room]]) {
+    await ev(`document.querySelector('[data-relay-act="${action}"]').click()`);await sleep(150);
+    ok((await ev("window.__relayOpen.at(-1)"))===url,action+" 목적지");
+    const tx=await ev("window.__relayCopy");ok(tx.includes(PJ)&&tx.includes(S0.wk)&&tx.includes("내일 비교해 줘")&&tx.includes("검수"),"개인용 기준");
+  }
+  ok(!await ev('document.querySelector("#wt-in").value'),"대화 입력칸을 건드림");
+});
 await device("desk", 1280);
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과")); console.log(`\n${results.length - bad.length}/${results.length} 통과`); process.exit(bad.length ? 1 : 0);

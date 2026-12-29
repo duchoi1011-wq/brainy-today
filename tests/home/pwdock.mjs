@@ -200,12 +200,12 @@ await test(4, "다른 탭 · 보기 다녀와도 틀을 다시 불러오지 않�
   await home("#work/pw/t/" + encN);
   await waitFor(dockOn, 6000); await waitF(taskOpen, 12000, "작업실 태스크");
   await F(`window.__mark = 7; const ta = document.getElementById("wt-in"); ta.focus(); ta.value = "쓰던 초안 한 줄"; ta.dispatchEvent(new Event("input", { bubbles: true })); 1`);
-  await ev(`document.getElementById("tab-run").click(), 1`); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");
+  await ev(`document.getElementById("tab-rec").click(), 1`); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");   /* 2026-12-29 — 「업무」 탭 첫 자리는 업무 대화(같은 작업 화면)라 다른 탭은 루틴·기록으로 */
   ok(!(await ev(dockOn)), "오늘 탭에서 틀이 보임");
   ok(await ev(`!!document.querySelector("#pw-dock iframe")`), "다른 탭으로 가며 틀을 지움(다시 불러오게 됨)");
   await ev(`location.hash = "#work/tasks", 1`); await waitFor(`location.hash === "#work/tasks" && document.querySelector(".wseg")`, 4000, "모든 태스크");
   ok(!(await ev(dockOn)), "모든 태스크에서 틀이 보임");
-  await ev(`history.back(), 1`); await waitFor(`location.hash === "#today"`, 5000, "뒤로 한 번 → 오늘 탭");   /* 한 번씩 — 같은 순간 두 번 부르면 브라우저가 하나로 합칠 때가 있다 */
+  await ev(`history.back(), 1`); await waitFor(`location.hash === "#today/routine"`, 5000, "뒤로 한 번 → 루틴·기록 탭");   /* 한 번씩 — 같은 순간 두 번 부르면 브라우저가 하나로 합칠 때가 있다 */
   await ev(`history.back(), 1`);
   await waitFor(`location.hash === "#work/pw/t/${encN}"`, 5000, "뒤로 두 번 → 작업실 태스크");
   ok(await ev(dockOn), "돌아와도 틀이 안 보임");
@@ -359,7 +359,7 @@ await test(8, "홈 위 ← → 단추로 왕복 — 첫 진입 · 앞으로 살�
   ok((await F(`document.getElementById("wt-in").value`)) === "왕복 초안", "두 번 왕복 뒤 초안이 사라짐");
   /* ② 다른 탭 다녀오기 — 아래 탭 「오늘」 → ← → → */
   await F(`document.getElementById("tab-today").click(), 1`); await waitFor(`location.hash === "#work/pw"`, 4000, "작업 모드 풀기");
-  await press("#tab-run", "아래 탭 오늘"); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");
+  await press("#tab-rec", "아래 탭 루틴·기록"); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");
   ok(!(await ev(dockOn)), "오늘 탭에서 틀이 보임");
   await pressNav("back"); await waitFor(`location.hash === "#work/pw" && ${dockOn}`, 5000, "뒤로 → 작업실");
   await pressNav("back"); await waitFor(`location.hash === "#work/pw/t/${encS}"`, 5000, "뒤로 → 태스크"); await waitF(taskOpen, 5000);

@@ -816,6 +816,7 @@
     /* ▶ 시작 · ✓ 완료를 먼저 나란히 — 앱 링크 이름이 길어도 두 단추는 첫 줄 (2026-12-23 320×640 검수) */
     if (cur.state !== "doing") h += '<button type="button" class="btn primary" data-act="daystart" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">▶ 시작</button>";
     h += '<button type="button" class="btn" data-act="daydone" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">✓ 완료</button>";
+    if (t && typeof thTalkLink === "function") h += thTalkLink(thWkOfKey(t.key), "#today/run", "💬 대화");   /* 같은 일의 원래 대화 — 업무 탭 대화 칸(home-talkhub.js) · 돌아오기 단추가 붙음 */
     if (t && !g) h += goBtn(taskApp(t), t, "", "에서 진행 →");
     if (g) h += '<a class="btn' + (cur.state === "doing" ? " primary" : "") + '" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>" + (t ? roomSide(taskApp(t), t) : "");
     h += '<button type="button" class="btn quiet" data-act="daylater" data-id="' + esc(cur.id) + '"' + (w ? "" : " disabled") + ">⏭ 미루기</button>";
@@ -832,7 +833,7 @@
       h += '<button type="button" class="dq-ck" data-act="daydone" data-id="' + esc(x.id) + '" aria-pressed="' + (st === "done") + '" aria-label="' + esc(x.text) + (st === "done" ? " 완료 취소" : " 완료") + '"' + (w ? "" : " disabled") + ">" + (st === "done" ? "✓" : '<span class="num">' + (i + 1) + "</span>") + "</button>";
       var old = S.dayRev && S.dayRev.targets.indexOf(x.id) >= 0;
       h += '<div class="dq-tx"><span class="dq-tl">' + dayPrPill(x) + "<b>" + esc(noT(x.text)) + "</b>" + (st === "doing" ? '<span class="pill accent">하는 중</span>' : "") + (old ? '<span class="pill">말 입력 · 정리 전</span>' : "") + '</span><span class="dq-meta">' + dayMeta(x) + "</span></div>";
-      h += '<div class="dq-rb">' + (st === "todo" ? '<button type="button" class="btn quiet" data-act="daystart" data-id="' + esc(x.id) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(x.text) + ' 시작">▶</button>' : "") +
+      h += '<div class="dq-rb">' + (t && typeof thTalkLink === "function" ? thTalkLink(thWkOfKey(t.key), "#today/run") : "") + (st === "todo" ? '<button type="button" class="btn quiet" data-act="daystart" data-id="' + esc(x.id) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(x.text) + ' 시작">▶</button>' : "") +
         '<button type="button" class="btn quiet" data-act="daymore" data-id="' + esc(x.id) + '" aria-expanded="' + on + '" aria-label="' + esc(x.text) + ' 더 보기">⋯</button></div>';
     }
     if (on) {

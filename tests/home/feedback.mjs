@@ -69,6 +69,10 @@ async function go(hash, clear = true) { if (clear) await fresh(); await P.send("
 async function hub(hash = "#work/talk", clear = true) {
   await go(hash, clear);
   await waitFor(`document.querySelector(".th-app") && document.getElementById("th-room") && !/찾는 중/.test(document.getElementById("th-room").textContent)`, 12000, "업무 대화 화면");
+  if (await ev(`innerWidth < 900 && !!document.querySelector('.th-app[data-pane="list"]')`)) {
+    await ev('document.querySelector(".th-toroom").click()');
+    await waitFor('document.querySelector("#th-room").offsetWidth > 0');
+  }
 }
 const roomReady = (doc, word) => waitFor(`typeof WT !== "undefined" && WT.cur() === ${JSON.stringify(doc)} && /${word}/.test((document.getElementById("wt-msgs") || {}).textContent || "") && document.querySelector("#fb-slot .fb-fold")`, 10000, doc + " 대화와 접힌 한 줄");
 const click = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.scrollIntoView({ block: "center" }); e.click(); return true; })()`);

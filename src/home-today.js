@@ -23,8 +23,8 @@
     /* ▶ 업무진행 — 🎤 말하기는 이 칸의 「말로 추가」로 */
     var gRec = !S.dayListen && window.BRAINY_DICT && BRAINY_DICT.pressed("day-input"), gOn = !S.dayListen && dayGptOn();
     var topActs = '<div class="row dq-topacts"><button type="button" class="btn primary dq-topmic" data-act="dayquickmic"' + (gOn ? ' data-gdict-for="day-input"' : "") + ' aria-pressed="' + !!(S.dayListen || gRec) + '">' + (S.dayListen ? "✓ 말 끝 · 정리하기" : gRec ? "■ 녹음 끝" : "🎤 오늘 할 일 말하기") + "</button></div>";
-    var h = headView("업무진행", date) + statusNotice();
-    if (sc.sub !== "ops") h = headView("업무진행", date, topActs) + statusNotice();
+    var h = headView("내 일", date) + statusNotice();
+    if (sc.sub !== "ops") h = headView("내 일", date, topActs) + statusNotice();
     if (tv !== "ops" && tdPane() === "first") return headView("한눈에", date) + statusNotice() + secBar(sc) + viewFirst();   /* 🏠 첫 화면(home-first-view.js) — 다른 칸과 같은 윗줄(2026-12-28 동욱 「위에다가도 … 볼 수 있게」) */
     h += secBar(sc);
     if (tv === "ops") return h + viewOpsBoard();
@@ -40,7 +40,7 @@
   function secCur() {
     var p = HNAV.secOf(location.hash);
     var st = HNAV.secOfState(S.tab, tdCur(), tdPane(), S.tab === "notes" ? nvCur() : "");
-    if (p && p.sec === "talk" && S.tab === "work") return p;   /* 💬 업무 대화는 작업 탭(#work/talk) 안 화면이지만 아래 탭은 따로 한 칸 */
+    if (p && p.sub === "talk" && S.tab === "work") return p;   /* 💬 업무 대화는 작업 탭(#work/talk) 안 화면이지만 아래 탭은 「업무」 칸의 첫 윗줄 칸(2026-12-29 합침) */
     return p && p.sec === st.sec ? p : st;   /* 주소가 아직 따라오기 전(첫 그리기 · 지난번 탭)엔 화면 상태가 먼저 */
   }
   function tdCur() { return BRIEF.KEYS.indexOf(S.todayView) >= 0 ? S.todayView : "today"; }
@@ -68,6 +68,8 @@
       var H = dayHeldMap(), items = dayItems().filter(function (x) { return !H[x.id] && x.state !== "later"; }), dn = items.filter(function (x) { return x.state === "done"; }).length;
       var doing = items.filter(function (x) { return x.state === "doing"; })[0], R = S.main ? dayRecs() : { list: [] }, oi = opsTabInfo();
       o.first = { n: "" };
+      var tb = typeof thNowCounts === "function" ? thNowCounts() : null;   /* 💬 대화 칸 — 검수할 일(내 확인) 수만 경고색으로(home-talkhub.js) */
+      o.talk = tb && tb.mine ? { badge: String(tb.mine > 99 ? "99+" : tb.mine), tone: "warn", aria: "검수할 일 " + tb.mine + "개" } : { n: "" };
       o.run = { n: doing ? "하는 중" : items.length ? dn + "/" + items.length : S.main ? "비었음" : "…" };
       o.add = { n: "말·글" };
       o.pick = { n: S.main ? (R.list.length ? R.list.length + "개" : "없음") : "…" };

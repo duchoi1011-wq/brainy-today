@@ -1,0 +1,11 @@
+/* 🎙 음성·협업으로 이어가기 (home-relay.js) */
+.relay .relay-t { width: 100%; box-sizing: border-box; }
+.relay .relay-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; min-width: 0; }
+.relay .relay-row select, .relay .relay-row input[type="text"] { flex: 1 1 160px; min-width: 0; }
+.relay .relay-k { display: inline-flex; gap: 4px; align-items: center; min-height: 44px; }
+.relay .relay-pv { white-space: pre-wrap; word-break: break-word; margin: 4px 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, transparent); font: inherit; }
+.relay .relay-msg:empty { display: none; }
+
+.relay { width: 100%; min-width: 0; }
+.relay input[type="text"], .relay select, .relay textarea { min-height: 44px; font: inherit; font-size: 16px; max-width: 100%; }
+.relay .relay-msg a { display: inline-flex; min-height: 44px; align-items: center; }

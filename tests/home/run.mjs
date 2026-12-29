@@ -184,7 +184,7 @@ await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대�
   await home("#work/tasks");
   await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
   await click(prioBtn(KEY_A, "A")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "A"`, 4000);
-  await click('#tab-run'); await waitFor(`location.hash === "#today" && !!document.getElementById('hf-now')`, 4000, "업무진행 탭 = 🏠 한눈에"); await ev(`location.hash = "#today/run", true`); await waitFor(`document.getElementById('today-pane')?.getAttribute('data-pane') === "run"`, 4000, "▶ 진행 칸");
+  await click('#tab-run'); await waitFor(`location.hash === "#work/talk" && !!document.querySelector('#sec-bar a[href="#today"]')`, 4000, "업무 탭 = 💬 대화(윗줄에 한눈에 · 오늘 할 일)"); await ev(`location.hash = "#today/run", true`); await waitFor(`document.getElementById('today-pane')?.getAttribute('data-pane') === "run"`, 4000, "▶ 진행 칸");
   await click('#sb-pick'); await waitFor(`location.hash === "#today/pick" && document.querySelector('#today-prio')`, 4000, "오늘 A·B 칸(☀️ 추천 탭 아래)");
   const t = await ev(`({ ab: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), cd: document.querySelector('#today-prio [data-k="tdCD"]') ? document.querySelector('#today-prio [data-k="tdCD"]').closest('.fold').classList.contains('open') : null, cdTx: (document.querySelector('#today-prio [data-k="tdCD"]') || {}).textContent || "" })`);
   /* 직접 A 가 맨 앞, 나머지는 자동 — 상위 두 갈래(가 · 그 하위 나, 다)의 열린 일이 B. 프로젝트 밖(단독 태스크 · 미분류)은 D, 보류는 A·B · C·D 어디에도 없음 */
@@ -1600,13 +1600,13 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
   await putDoc("reports/" + shift(20) + "-monthly", { kind: "monthly", date: shift(20), createdAt: shift(20) + "T01:00:00Z", title: "가상 월간 점검", status: "새로", lines: ["월간 핵심 요약입니다"], items: [] });
 
   /* 위 줄은 목적 4개(오늘 실행 · 업무 · 브리핑·결산 · 확인) — 아침 · 하루 · 주간 · 월간은 「브리핑·결산」 안 두 번째 줄 (2026-12-20 재정리 · 12-25 업무 더함) */
-  await waitFor(`document.querySelectorAll('.tabs .tab').length === 6 && !!document.querySelector('#tab-talk') && !!document.querySelector('#sb-ops') && !document.getElementById('today-tabs')`, 5000, "아래 탭 여섯(2026-12-29 💬 업무 대화 맨 앞) · 업무진행 칸 줄(2026-12-27 개편 — 위 2단 탭 없음)");
-  ok(await ev(`document.querySelectorAll('.tabs .tab').length === 6 && !document.getElementById('today-sub') && document.querySelector('#tab-run').getAttribute('aria-selected') === "true"`), "하단 탭 6개(💬 업무 대화 더함) · 오늘 실행에선 두 번째 줄 없음");
+  await waitFor(`document.querySelectorAll('.tabs .tab').length === 5 && !document.querySelector('#tab-talk') && !!document.querySelector('#sb-ops') && !!document.querySelector('#sb-talk') && !document.getElementById('today-tabs')`, 5000, "아래 탭 다섯(2026-12-29 업무 대화 + 업무진행 = 「업무」) · 업무 칸 줄(2026-12-27 개편 — 위 2단 탭 없음)");
+  ok(await ev(`document.querySelectorAll('.tabs .tab').length === 5 && !document.getElementById('today-sub') && document.querySelector('#tab-run').getAttribute('aria-selected') === "true"`), "하단 탭 5개(업무 대화 + 업무진행 합침) · 오늘 실행에선 두 번째 줄 없음");
   /* 오늘 실행 = 안쪽 탭 넷(2026-12-23 동욱 「탭을 누르면 바로 전환 · 스크롤해서 확인하는 UX/UI 지양」) — ▶ 진행(기본 #today) · 🔁 루틴 · ✍ 기록 · ☀️ 추천.
      고른 칸 하나만 그린다(고르지 않은 긴 목록은 화면에 없음) · 누르면 주소 한 칸 · 스크롤 그대로 · 뒤로로 이전 칸 */
   const pane = () => ev(`document.getElementById('today-pane')?.getAttribute('data-pane') || ""`);
   const only = (id) => ev(`["today-run", "today-checks", "today-write", "today-pick"].filter(x => document.getElementById(x)).join() === ${JSON.stringify(id)}`);
-  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#today,#today/ops,#today/run,#today/pick,#today/day"`), "업무진행 칸 다섯(한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가) 순서 · 주소");
+  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/talk,#today,#today/ops,#today/run,#today/pick,#today/day"`), "업무 칸 여섯(대화 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가) 순서 · 주소");
   ok(await pane() === "run" && await only("today-run") && await ev(`document.querySelector('#sb-run').getAttribute('aria-selected') === "true" && document.querySelector('#sec-bar').getAttribute('role') === "tablist" && document.getElementById('today-pane').getAttribute('role') === "tabpanel"`), "#today 기본 = ▶ 진행 칸 하나만(루틴 · 기록 · 추천 목록 없음)");
   ok(await ev(`!document.querySelector('#today-run .stepnow, #today-run .dq-now') && !/가상 아침 할 일 1|가상 오늘 아침 코치/.test(document.querySelector('#today-run').textContent) && !!document.querySelector('#today-run .dz-empty a[data-p="pick"]')`), "빈 진행 칸 — 추천은 안 섞고 ☀️ 추천 탭 링크");
   const y0 = await ev(`Math.round(scrollY)`);
@@ -2004,7 +2004,7 @@ await test(38, "검수 ② 다시 들어가기 — 접은 뒤 오늘 탭 다녀�
   await ev(`(window.__fakeRemoteSet("marks/myapps", ${JSON.stringify(myLinks(MYS.slice().reverse()))}), true)`); await sleep(500);
   ok(!(await olIsOpen("ol:l3:갑목표")), "평소 다시 그리기 뒤에도 L3 접힘 그대로: " + JSON.stringify(await olSt()));
   /* 오늘 탭으로 갔다가 같은 바로가기 */
-  await click('#tab-run'); await waitFor(`location.hash.startsWith("#today")`, 3000, "오늘 탭"); await sleep(250);
+  await click('#tab-rec'); await waitFor(`location.hash.startsWith("#today")`, 3000, "오늘 탭"); await sleep(250);
   await myClick(hrefM);
   await waitFor(`location.hash === ${JSON.stringify(hrefM)} && ${olN("ol:m:" + P_GA + ":첫 미션")}?.classList.contains('ol-hit')`, 4000, "오늘 탭 다녀온 뒤 다시");
   await sleep(150);
@@ -2034,7 +2034,7 @@ await test(38, "검수 ② 다시 들어가기 — 접은 뒤 오늘 탭 다녀�
   await myClick(hrefT); await sleep(150);
   ok(await ev(`!!document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}]')`), "태스크 같은 주소 재클릭 — 다시 열림");
   await ev(`(() => { const h = document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}] .tk-h'); if (h) h.click(); return !!h; })()`); await sleep(150);
-  await click('#tab-run'); await waitFor(`location.hash.startsWith("#today")`, 3000, "오늘 탭"); await sleep(200);
+  await click('#tab-rec'); await waitFor(`location.hash.startsWith("#today")`, 3000, "오늘 탭"); await sleep(200);
   await myClick(hrefT); await sleep(200);
   ok(await ev(`!!document.querySelector('.tk.tk-c.open[data-k=${JSON.stringify(KEY_A)}]')`), "태스크 오늘 탭 다녀온 뒤 — 다시 열림");
   await myTeardown();

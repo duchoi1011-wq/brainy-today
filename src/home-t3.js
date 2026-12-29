@@ -184,7 +184,11 @@
       if (t3Last(t)) L.push("최근 기록: " + t3Last(t));
       if (t3Next(t)) L.push("다음 걸음: " + t3Next(t));
       var hc = typeof thCtx === "function" ? thCtx(t.title) : "";   /* 💬 업무 대화 분류 — 전문방 · 스킬 · 팀 지침 · 검수 자리 · 같은 일 번호(home-talkhub.js) */
-      if (hc) L.push("", hc);
+      if (hc) {
+        L.push("", dpCtx(t.title, hc));
+        var direction = dpRules(t.title);
+        if (direction) L.push("", direction);
+      }
       V = t3CritItems(t);
       T.push("", "읽을 것", "1. 볼트 태스크 노트 `3_Action/32_태스크/T-" + t.title + ".md`", "2. 그 노트의 프로젝트 허브 `3_Action/31_프로젝트/" + (hub || "(태스크 노트 project 칸)") + ".md`");
     } else {

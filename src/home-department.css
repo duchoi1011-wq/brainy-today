@@ -1,0 +1,30 @@
+/* 🎯 담당 · 개선 목표 전환 (home-department.js) — 대화 칸(.tt) 머리 바로 밑 접힌 한 줄. 펼친 칸에서만 보이고, 입력칸 위를 덮지 않는다(흐름 속 · 겹침 없음) */
+.tt:not(.on) .dept { display: none; }
+.dept { display: grid; gap: 4px; margin: 0 12px 6px; min-width: 0; }
+.dept-d { border: 1px dashed var(--line); border-radius: 10px; min-width: 0; }
+.dept-d[open] { border-style: solid; }
+.dept-s { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 10px; cursor: pointer; list-style: none; font-size: 13px; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dept-s::-webkit-details-marker { display: none; }
+.dept-s:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dept-s > :not(.dept-fx) { overflow: hidden; text-overflow: ellipsis; }
+.dept-who { color: var(--muted); }
+.dept-fx { margin-left: auto; flex: none; font-weight: 600; color: var(--accent); }
+.dept-b { display: grid; gap: 8px; padding: 4px 10px 10px; min-width: 0; }
+.dept-b p { margin: 0; }
+.dept-lock { color: var(--warn); }
+.dept-goal { display: grid; gap: 6px; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; min-width: 0; }
+.dept-goal legend { font-size: 13px; font-weight: 700; padding: 0 4px; }
+.dept-seg { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.dept-b .chip { min-height: 44px; padding-inline: 10px; }
+.dept-b .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.dept-f { display: grid; gap: 2px; font-size: 12px; color: var(--muted); min-width: 0; }
+.dept-f input, .dept-f select { width: 100%; min-height: 44px; font-size: 16px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg, var(--surface)); color: var(--ink); box-sizing: border-box; min-width: 0; }
+.dept-who-b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.dept-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.dept-pick .btn, .dept-acts .btn, .dept-ret { min-height: 44px; white-space: normal; text-align: left; }
+.dept-cands, .dept-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.dept-d:not([open]) > .dept-b, .dept-all:not([open]) > .dept-list { display: none; }
+.dept-all summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-size: 13px; color: var(--accent); }
+.dept-ret { justify-self: start; }
+.dept-re { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+@media (max-width: 420px) { .dept { margin-inline: 8px; } .dept-b { padding-inline: 6px; } }

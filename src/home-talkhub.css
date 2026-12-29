@@ -154,3 +154,139 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
 .th-go:has(> .th-slk) { flex-wrap: wrap; overflow-x: visible; }
 .th-main:not(.th-rhome):not(.th-phome) .th-go:has(> .th-slk) { flex-wrap: wrap; overflow-x: visible; }
 .th-main:not(.th-rhome):not(.th-phome) .th-go > .th-slk { flex: 0 1 auto; white-space: normal; }
+/* 「업무」 탭 합침(2026-12-29) — 목록 맨 위 🎯 지금 할 일(한 줄 탭) · 태스크 방 안내(주 행동 하나 크게 · 넣기 칩 · 진행 상황 · 접힌 도움말) */
+.th-nowf { display: flex; align-items: center; min-height: 44px; padding-inline: 8px; }
+.th-guide { display: grid; gap: 6px; margin: 6px 0; padding: 8px 10px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); min-width: 0; }
+.th-gq { flex: 1 1 220px; min-width: 0; font-size: 14px; line-height: 1.4; }
+.th-grow, .th-grow2, .th-gfill, .th-gday { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.th-gbig { min-height: 48px; font-size: 16px; font-weight: 700; white-space: normal; }
+.th-gfill .chip, .th-gday .btn { min-height: 44px; }
+.th-gday .warn { color: var(--warn); }
+.th-grow2 > details { min-width: 0; }
+.th-grow2 > details[open] { flex-basis: 100%; }
+.th-prog > summary, .th-help > summary { min-height: 44px; display: flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600; padding-inline: 4px; }
+.th-steps { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.th-step.ok b { color: var(--good, var(--accent)); } .th-step.warn b { color: var(--warn); }
+.th-hnote { margin: 4px 0; }
+.th-chk { margin: 4px 0 0; padding-left: 18px; }
+.th-hsub { margin: 10px 0 2px; font-weight: 600; }
+.th-vids { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.th-vids a { display: inline-flex; align-items: center; min-height: 44px; }
+.th-help .btn { min-height: 44px; white-space: normal; }
+.th-back { min-height: 44px; margin-left: auto; }
+.th-talkgo { min-height: 44px; }
+@media (max-width: 899px) {
+  .th-gq .small { display: none; }   /* 폰은 이유 글을 줄이고 단추만 — 대화 칸이 첫 화면에 보이게 */
+  .th-gbig { flex: 1 1 100%; justify-content: center; }
+  .th-gfill { flex: 1 1 100%; flex-wrap: nowrap; }
+  .th-gfill .chip { flex: 1 1 0; min-width: 0; padding-inline: 4px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .th-prog .small, .th-help .small { display: none; }
+}
+/* 「업무」 탭 윗줄(#sec-bar)을 목록 칸 안 그리드에 — 컴퓨터는 왼쪽 목록 위 세 칸씩 두 줄(오른쪽 대화가 맨 위부터), 폰은 맨 위 한 줄 */
+.th-app > .sec-bar { min-width: 0; }
+@media (min-width: 900px) {
+  .th-app.th-hasbar { grid-template-areas: "bar main" "side main"; grid-template-rows: auto 1fr; row-gap: 8px; }
+  .th-app.th-hasbar > .sec-bar { grid-area: bar; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .th-app.th-hasbar > .sec-bar .tj { min-height: 44px; padding: 4px 2px; gap: 0; }
+  .th-app.th-hasbar > .sec-bar .tj-l { font-size: 12.5px; }
+  .th-app.th-hasbar > .th-side { grid-area: side; max-height: calc(100dvh - 230px - env(safe-area-inset-bottom, 0px)); }
+  .th-app.th-hasbar > .th-main { grid-area: main; }
+}
+@media (max-width: 899.98px) {
+  .th-gq { display: none; }   /* 폰 — 주 행동 단추만(이유 글은 단추 제목에) */
+}
+.th-th > .th-go { margin-left: auto; min-width: 0; }
+@media (max-width: 899.98px) { .th-th > .th-go { flex: 1 1 100%; margin-left: 0; } }
+.th-ln { display: none; }
+@media (max-width: 899.98px) {
+  .th-lw { display: none; } .th-ln { display: inline; }
+  .th-app[data-pane="room"] > .sec-bar { display: none; }   /* 폰 대화 칸은 대화 먼저 — 업무 윗줄은 「☰ 방 목록」 쪽 맨 위에 */
+  .th-guide { padding: 6px 8px; gap: 4px; }
+  .th-gday .btn, .th-prog > summary, .th-help > summary { padding-inline: 6px; }
+  .th-conv #wt.tt-wt { --wt-fit: max(260px, calc(100dvh - 590px - env(safe-area-inset-bottom, 0px))); }   /* 안내 카드만큼 대화 칸 높이를 줄여 쓰는 칸이 아래 탭 위에 */
+}
+@media (max-width: 899.98px) {   /* 폰 — 소속 줄(☰ · 프로젝트 › 방)은 한 줄로, 긴 이름은 말줄임(누르면 그 방) */
+  .th-main > .th-mh { flex-wrap: nowrap; }
+  .th-main > .th-mh > * { flex: none; }
+  .th-main > .th-mh > .th-crumb { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; line-height: 44px; }
+  .th-main > .th-mh > .th-back { margin-left: auto; }
+}
+@media (max-width: 360px) { .th-conv #wt.tt-wt { --wt-fit: max(200px, calc(100dvh - 650px - env(safe-area-inset-bottom, 0px))); } }   /* 아주 좁은 폰 — 안내 카드 · 소속 줄이 있어도 쓰는 칸 머리가 첫 화면에 */
+/* 「내 일」 첫 화면 (2026-12-29 확정안) — ＋ 새 일 · 셈(기준 적음) · 지금 할 일 한 건(큰 단추 하나) · 다음 급한 일 · 접힌 최근 · 보류 · 끝 · 찾기 · 프로젝트 */
+.th-sh .th-h { margin: 0; font-size: 18px; }
+.th-newb { min-height: 44px; }
+.th-home { display: grid; gap: 8px; margin-bottom: 6px; }
+.th-cnt { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.th-cnt .chip { min-height: 44px; font-weight: 600; }
+.th-cnt .chip.warn .num { color: var(--warn); }
+.th-rule { flex: 1 1 100%; line-height: 1.4; }
+.th-nowc { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 12px; background: var(--surface); }
+.th-nowc .th-sec { margin: 0; }
+.th-nowt { margin: 0; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; }
+.th-nowy { margin: 0; color: var(--muted); }
+.th-nowgo, .th-nowc2 { width: 100%; justify-content: center; }
+.th-nowc2 { min-height: 44px; }
+.th-next { display: grid; gap: 2px; }
+.th-next .th-sec { margin: 4px 0 0; }
+.th-newp { display: grid; gap: 6px; margin: 6px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.th-newp input { min-height: 44px; font: inherit; font-size: 16px; }
+.th-nl { font-weight: 600; }
+.th-ndd > summary, .th-more > summary, .th-crit > summary { min-height: 44px; display: flex; align-items: center; gap: 4px; cursor: pointer; font-weight: 600; padding-inline: 4px; }
+.th-ndd textarea, .th-linkreq textarea { width: 100%; font: inherit; font-size: 14px; }
+.th-find .th-search input { min-height: 44px; }
+.th-side .fold > .fhead { min-height: 44px; }
+/* ⋯ 더보기 — 제목 줄 오른쪽(폰은 아래 한 줄) */
+.th-th > .th-more { margin-left: auto; min-width: 0; }
+.th-more[open] { flex-basis: 100%; }
+.th-more .th-go2 { flex-wrap: wrap; gap: 6px; }
+.th-more .btn { min-height: 44px; }
+.th-linkreq { display: grid; gap: 4px; margin-top: 6px; }
+.th-linkreq input { flex: 1 1 200px; min-width: 0; min-height: 44px; font: inherit; font-size: 16px; }
+.th-stb { margin: 4px 0; line-height: 1.5; }
+.th-stb .btn { min-height: 44px; margin-top: 4px; }
+.th-crit .th-chk { margin-top: 0; }
+@media (max-width: 899.98px) {
+  .th-th > .th-more { margin-left: 0; }
+  .th-th > .th-go { flex: 0 1 auto; }   /* 폰 — 👀 보기와 ⋯ 더보기를 한 줄에(대화 칸이 첫 화면에) */
+  .th-th > .th-more:not([open]) { flex: 0 0 auto; }
+  .th-crit .small, .th-crit > summary .small { display: none; }
+  .th-fixp { flex-wrap: wrap; }
+  .th-fixp .chip { flex: 1 1 calc(50% - 6px); white-space: normal; }
+}
+/* 컴퓨터 3단 — 왼쪽 일 목록 · 가운데 원래 대화 · 오른쪽 다음 행동 / 검수 기준 / 결과 근거 / 앱 */
+@media (min-width: 1200px) {
+  .th-main:has(> .th-guide) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 300px); column-gap: 14px; align-items: start; }
+  .th-main:has(> .th-guide) > * { grid-column: 1 / -1; min-width: 0; }
+  .th-main:has(> .th-guide) > .th-col { grid-column: 1; grid-row: 3; }
+  .th-main:has(> .th-guide) > .th-guide { grid-column: 2; grid-row: 3; margin: 0; position: sticky; top: 8px; max-height: calc(100dvh - 120px); overflow-y: auto; }
+  .th-main:has(> .th-guide) .th-grow, .th-main:has(> .th-guide) .th-grow2 { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .th-main:has(> .th-guide) .th-grow2 > details[open] { flex-basis: auto; }
+  .th-main:has(> .th-guide) .th-guide { align-content: start; }
+  .th-main:has(> .th-guide) .th-gq, .th-main:has(> .th-guide) .th-gfill { flex: none; }
+  .th-main:has(> .th-guide) .th-grow2 summary { flex-wrap: wrap; }
+  .th-main:has(> .th-guide) .th-gbig { width: 100%; justify-content: center; }
+  .th-main:has(> .th-guide) .th-gday { flex-wrap: wrap; }
+}
+
+.intake { padding: 4px 8px; min-width: 0; overflow-wrap: anywhere; }
+.intake summary { cursor: pointer; line-height: 44px; font-weight: bold; }
+.intake a, .intake button, .th-ad-review { display: inline-flex; min-height: 44px; align-items: center; justify-content: center; padding-inline: 10px; }
+.intake-list { list-style: none; padding: 0; }
+.intake-title { display: block; font-weight: 600; }
+.intake-item { border-top: 1px solid var(--line); padding-block: 8px; }
+@media (max-width: 899.98px) {
+  .th-app[data-pane="room"] .th-main:has(> .th-guide) { display: flex; flex-direction: column; min-width: 0; }
+  .th-main > .th-guide { order: 2; }
+  .th-main > .th-col { display: flex; flex-direction: column; min-width: 0; }
+  .th-col > .th-conv { order: -1; }
+  .th-conv #wt.tt-wt { --wt-fit: clamp(220px, calc(100dvh - 470px - env(safe-area-inset-bottom, 0px)), 500px); }
+}
+@media (max-width: 899.98px) {
+  .th-th .th-wk { display: none; }
+  .th-conv #wt.tt-wt .wt-top:has([data-wt-new][hidden]) { display: none; }
+  .th-conv #wt.tt-wt { --wt-fit: clamp(202px, calc(100dvh - 472px - env(safe-area-inset-bottom, 0px)), 500px); }
+}
+@media (max-width: 899.98px) and (pointer: coarse) {
+  .th-conv #wt.tt-wt textarea.bg-on { flex-basis: calc(100% - 68px); margin-right: 68px; padding-right: 4px !important; }
+  .th-conv #wt.tt-wt .bg-take.on { transform: translateX(calc(100% + 9px)); }
+}
