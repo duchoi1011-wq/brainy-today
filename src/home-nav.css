@@ -2,8 +2,13 @@
    겉은 예전 .td-jump.sec-bar 그리드(--n:3) 그대로 — 대화 화면 배치 · 폰 대화 칸 숨김(home-talkhub.css)이 그대로 맞는다 */
 /* 업무(진행 · 프로젝트 · 제안) 폭은 여기 한 곳 — 칸을 바꿔도 윗줄이 안 움직이게. 업무 대화만 목록 + 대화 두 칸이라 따로(home-talkhub.css) */
 body:is([data-sec="run"], [data-sec="work"]):not([data-wv="talk"]) .app { max-width: 1120px; }
-.sec-bar.sb-work .sb-v { min-height: 44px; }
+.td-jump.sec-bar.sb-work { gap: 4px; }
+.sec-bar.sb-work .sb-v { display: flex; justify-content: center; align-items: center; min-height: 44px; padding: 4px 2px; gap: 4px; }   /* 1단 — 폰 · 컴퓨터 같은 44(전엔 컴퓨터 52 · 업무 대화만 44) · 2026-12-30 */
+/* 화면에 안 보이는 머리(읽기 프로그램용) — 프로젝트 보기는 윗줄 「📁 프로젝트」와 겹치는 큰 제목 · 설명을 없앴다(2026-12-30). 칸 흐름(.app 그리드)에서도 빠진다 */
+.head.hd-hid { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sec-bar.sb-work .sb-v .tj-l { font-size: 13px; }
+.sec-bar.sb-work .sb-v .tj-n { flex: none; min-width: 17px; padding: 0 4px; font-size: 11px; font-weight: 650; line-height: 17px; border-radius: 999px; color: var(--accent); background: var(--sunk); }
+.sec-bar.sb-work .sb-v[aria-selected="true"] .tj-n { background: rgba(255,255,255,.18); color: inherit; opacity: 1; }
 .sb-subs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .sb-s { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 4px 11px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .sb-s:hover { border-color: var(--accent); }
@@ -41,6 +46,9 @@ body:is([data-sec="run"], [data-sec="work"]):not([data-wv="talk"]) .app { max-wi
   .sb-subs > .sb-s .sb-b { padding-inline:3px; max-width:100%; white-space:normal; }
   .sb-subs > .sb-s .sb-n { font-size:11px; }
 }
+/* 낮은 폰 — 뒤로 · 앞으로 줄을 맨 위 묶음 바로 밑으로 당겨 업무 윗줄을 위로. 전엔 업무 대화 목록만이라 보기를 바꾸면 윗줄이 26px 오르내렸다 — 업무 세 보기 모두(2026-12-30) */
 @media (max-height:700px) and (max-width:899px) {
-  .app:has(.th-app[data-pane="list"]) .anav-line { margin-top:max(0px, calc(var(--nav-top, 8px) - 46px)); }
+  body:is([data-sec="run"], [data-sec="work"]):not(.pwwork) .app:has(#sec-bar.sb-work):not(:has(.th-app[data-pane="room"])) .anav-line { margin-top:max(0px, calc(var(--nav-top, 8px) - 46px)); }
 }
+/* 스크롤 막대 자리를 늘 비워 둔다 — 짧은 화면(작업실 틀)과 긴 화면을 오가도 윗줄이 옆으로 안 움직이게(막대가 자리를 차지하는 컴퓨터) */
+html:has(body:is([data-sec="run"], [data-sec="work"])):not(:has(dialog[open])) { scrollbar-gutter: stable; }   /* 창(조직도 등)이 열린 동안은 빼서 창이 가운데 */

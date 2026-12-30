@@ -17,7 +17,7 @@
       return headView("제안", date + (m ? " · 브리핑 " + md(m.date) + " " + m.generatedAt.slice(11, 16) + " 기준" : ""), bAct) + statusNotice();
     }
     if (sc.sec === "work") {   /* 📁 프로젝트·제안 안의 점검 칸(아침 · 저녁 · 주간 · 월간 · 확인 · 훅·예약) — 프로젝트 목록 칸은 viewWork */
-      var h0 = sugHead() + secBar(sc);
+      var h0 = secBar(sc) + sugHead();   /* 업무 윗줄(1단 · 2단)은 세 보기 모두 맨 위 같은 자리 — 머리는 그 아래(2026-12-30 동욱 「탭은 통일성있게 잡아」) */
       if (tv === "confirm") return h0 + viewConfirm();
       if (tv === "auto") return h0 + viewAuto();
       return h0 + tdSettlePanel(tv, canCmd, m);
@@ -30,11 +30,10 @@
       return h1 + '<div class="td-pane" id="today-pane" role="tabpanel" data-pane="routine" aria-labelledby="sb-routine">' + routineSection(m) + (function (w) { return w ? '<section class="card dz-wrc">' + w + "</section>" : ""; })(dayWriteRows()) + dayNoteFold() + "</div>";   /* 📝 기록 칸 바로 쓰기 · 📓 오늘 기록(데일리 노트) — 옛 「바로 기록」 칸에서 옮김 */
     }
     var topActs = '<div class="row dq-topacts">' + dayTopMic(true) + "</div>";   /* ▶ 업무진행 — 🎤 말하기는 이 칸의 「말로 추가」로 */
-    var h = headView("내 일", date) + statusNotice();
-    if (sc.sub !== "ops") h = headView("내 일", date, topActs) + statusNotice();
-    if (tv !== "ops" && tdPane() === "first") return headView("한눈에", date) + statusNotice() + secBar(sc) + viewFirst();   /* 🏠 첫 화면(home-first-view.js) — 다른 칸과 같은 윗줄(2026-12-28 동욱 「위에다가도 … 볼 수 있게」) */
-    if (HNAV.viewOf(sc) === "sug") h = sugHead();   /* ☀️ 제안 담기 */
-    h += secBar(sc);
+    var h = secBar(sc);   /* 업무 윗줄이 먼저 — 진행 · 프로젝트 · 제안 어느 보기든 같은 자리(2026-12-30) */
+    if (tv !== "ops" && tdPane() === "first") return h + headView("한눈에", date) + statusNotice() + viewFirst();   /* 🏠 첫 화면(home-first-view.js) — 다른 칸과 같은 윗줄(2026-12-28 동욱 「위에다가도 … 볼 수 있게」) */
+    if (HNAV.viewOf(sc) === "sug") h += sugHead();   /* ☀️ 제안 담기 */
+    else h += headView("내 일", date, sc.sub !== "ops" ? topActs : "") + statusNotice();
     if (tv === "ops") return h + viewOpsBoard();
     var pane = tdPane();
     h += '<div class="td-pane" id="today-pane" role="tabpanel" data-pane="' + pane + '" aria-labelledby="sb-' + sc.sub + '">';
@@ -48,7 +47,7 @@
   function secCur() {
     var p = HNAV.secOf(location.hash);
     var st = HNAV.secOfState(S.tab, tdCur(), tdPane(), S.tab === "notes" ? nvCur() : "");
-    if (p && p.sub === "talk" && S.tab === "work") return p;   /* 💬 업무 대화는 작업 탭(#work/talk) 안 화면이지만 아래 탭은 「업무」 칸의 첫 윗줄 칸(2026-12-29 합침) */
+    if (p && (p.sub === "talk" || p.sub === "sug" || p.sub === "now") && S.tab === "work") return p;   /* 제안 · 업무진행 첫 화면(#work/sug · #work/now)도 같은 길 */   /* 💬 업무 대화는 작업 탭(#work/talk) 안 화면이지만 아래 탭은 「업무」 칸의 첫 윗줄 칸(2026-12-29 합침) */
     return p && p.sec === st.sec ? p : st;   /* 주소가 아직 따라오기 전(첫 그리기 · 지난번 탭)엔 화면 상태가 먼저 */
   }
   function tdCur() { return BRIEF.KEYS.indexOf(S.todayView) >= 0 ? S.todayView : "today"; }
@@ -111,15 +110,16 @@
   function secBarWork(sc) {
     var vid = HNAV.viewOf(sc), I = {}, a = secInfo("run"), b = secInfo("work"), k;
     for (k in a) I[k] = a[k]; for (k in b) I[k] = b[k];
-    var last = ""; try { last = localStorage.getItem("brainy-viewlast-sug") || ""; } catch (e) {}
-    var vBadge = { go: I.talk || {}, proj: {}, sug: I.confirm && I.confirm.badge ? I.confirm : {} };
+    var nSug = typeof wtSugCount === "function" ? wtSugCount() : null, nNow = typeof wtNowCount === "function" ? wtNowCount() : null;
+    var vBadge = { sug: nSug ? { n: nSug, aria: "제안 " + nSug + "개" } : {}, go: nNow ? { n: nNow, aria: "업무진행 " + nNow + "개" } : {}, proj: {} };   /* 결산 · 훅 수치는 세부 「확인」에만 — 탭 숫자는 그 보기 목록 수 */
     var views = HNAV.VIEWS.map(function (v) {
-      var on = v.id === vid, i = vBadge[v.id] || {}, to = v.id === "sug" ? HNAV.viewHome("sug", on ? HNAV.subHash(sc.sec, sc.sub) : last) : v.hash;
+      var on = v.id === vid, i = vBadge[v.id] || {}, to = v.hash;
       var lab = v.full + (i.aria ? " — " + i.aria : "");
-      return '<a class="tj sb-v" role="tab" id="sv-' + v.id + '" href="' + to + '" data-act="secsub" data-h="' + to + '" aria-selected="' + on + '"' + (on ? ' aria-current="true"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-i" aria-hidden="true">' + v.icon + '</span><span class="tj-l">' + esc(v.label) + "</span></span>" + tdBadge({ badge: i.badge, tone: i.tone }, "", "tj-b") + "</a>";
+      return '<a class="tj sb-v" role="tab" id="sv-' + v.id + '" href="' + to + '" data-act="secsub" data-h="' + to + '" aria-selected="' + on + '"' + (on ? ' aria-current="true"' : "") + ' aria-label="' + esc(lab) + '"><span class="tj-t"><span class="tj-l">' + esc(v.label) + "</span></span>" + (i.n ? '<span class="tj-n num" aria-hidden="true">' + esc(String(i.n > 99 ? "99+" : i.n)) + "</span>" : "") + "</a>";
     }).join("");
     var V = HNAV.viewById(vid), subs = "";
-    if (V && V.subs.length > 1) {
+    var first = V && V.subs[0] && sc.sec === V.subs[0][0] && sc.sub === V.subs[0][1];
+    if (V && V.subs.length > 1 && (vid === "proj" || !first)) {   /* 제안 · 업무진행 첫 화면엔 2단 없음 — 세부 칸에 있을 때만 「← 첫 화면 · 지금 칸 · 더보기」 */
       var chip = function (x) {
         var s = (HNAV.byId(x[0]).subs.filter(function (y) { return y.id === x[1]; })[0]) || null; if (!s) return "";
         var on = sc.sec === x[0] && sc.sub === s.id, i = I[s.id] || {}, idA = s.id === "confirm" ? ' id="tab-confirm"' : ' id="sb-' + s.id + '"';
@@ -128,29 +128,84 @@
       };
       var main = V.subs.filter(function (x) { return !x[2]; }), more = V.subs.filter(function (x) { return x[2]; });
       var swap = more.findIndex(function (x) { return sc.sec === x[0] && sc.sub === x[1]; });
-      if (swap >= 0) { var slot = vid === "go" ? 0 : 1, drop = main[slot]; main[slot] = more[swap]; more[swap] = drop; }
+      if (swap >= 0) { main.push(more[swap]); more.splice(swap, 1); }   /* 지금 세부 칸은 첫 화면 칸 옆에 */
       subs = '<div class="sb-subs" role="tablist" aria-label="' + esc(V.label) + ' 안 칸">' + main.map(chip).join("") +
-        (more.length ? '<details class="sb-more"><summary aria-label="' + esc(V.label) + ' 칸 더보기">더보기 ▾</summary><div class="sb-more-in">' + more.map(chip).join("") + "</div></details>" : "") + "</div>";
+        (more.length ? '<details class="sb-more"><summary aria-label="' + esc(V.label) + ' 세부 칸">세부 ▾</summary><div class="sb-more-in">' + more.map(chip).join("") + "</div></details>" : "") + "</div>";
     }
-    return '<nav class="td-jump sec-bar sb-work" role="tablist" id="sec-bar" data-sec="' + sc.sec + '" data-view="' + vid + '" style="--n:3" aria-label="업무 — 진행 · 프로젝트 · 제안">' + views + subs + "</nav>";
+    return '<nav class="td-jump sec-bar sb-work" role="tablist" id="sec-bar" data-sec="' + sc.sec + '" data-view="' + vid + '" style="--n:3" aria-label="업무 — 제안 · 업무진행 · 업무파악">' + views + subs + "</nav>";
   }
-  /* 윗줄 칸 누름 — 같은 탭 안이면 제자리에서 내용만, 다른 탭이면 맨 위로 */
-  function secGo(hash, ev) {
+  /* 윗줄 칸 누름 — 같은 탭 안이면 제자리에서 내용만, 다른 탭이면 맨 위로.
+     직접 누름(ev)은 업무 윗줄(1단 · 2단)이 누르기 전 화면 자리 그대로 남는다 — 보기마다 윗줄이 맨 앞 같은 자리라 내용만 바뀐다.
+     keep === "top"(아래 「업무」 탭)은 맨 위. 어느 쪽이든 지난번 스크롤 되돌리기(app-nav.js ANAV — 주소마다 최대 4초 다시 맞춤)는 끈다:
+     누른 뒤 늦게 예전 자리로 튀던 것(2026-12-30 동욱 「업무 탭 누를 때마다 위치가 바뀐다」). 뒤로 · 앞으로는 그대로 예전 자리로 */
+  var secTap = null;
+  function secGo(hash, ev, keep) {
     if (ev) ev.preventDefault();
-    if (hash === "#today" || TD_PANE_OF[hash]) { tdPaneGo(TD_PANE_OF[hash] || "first", null); return true; }
-    if (/^#today\//.test(hash)) { tdGo(BRIEF.fromHash(hash), false); return true; }
+    keep = keep || (ev ? secBarAt() : null);
+    if (hash === "#today" || TD_PANE_OF[hash]) { tdPaneGo(TD_PANE_OF[hash] || "first", null); secKeep(keep); return true; }
+    if (/^#today\//.test(hash)) { tdGo(BRIEF.fromHash(hash), false); secKeep(keep); return true; }
     var nm = /^#notes\/([a-z]+)$/.exec(hash);
-    if (nm) { nvGo(nm[1], false); tdPaneTop(); return true; }
-    if (location.hash !== hash) location.hash = hash; else window.scrollTo(0, 0);
+    if (nm) { nvGo(nm[1], false); tdPaneTop(); secKeep(keep); return true; }
+    if (location.hash !== hash) { secTap = keep ? { hash: hash, keep: keep } : null; location.hash = hash; }   /* 주소 바뀜 처리(brainy-home.html)가 다 그린 뒤 secKeep */
+    else if (keep) secKeep(keep);   /* 이미 고른 칸을 윗줄에서 다시 누름 — 그 자리 그대로(전엔 맨 위로 튀었다 · 2026-12-30 검수) */
+    else window.scrollTo(0, 0);
     return true;
+  }
+  /* 누르기 전 윗줄 자리(화면 기준) — 윗줄이 없거나 숨었으면 null(예전처럼) */
+  function secBarAt() {
+    var bar = document.getElementById("sec-bar");
+    return bar && bar.getClientRects().length ? { vt: bar.getBoundingClientRect().top } : null;
+  }
+  /* 주소 바뀜이 윗줄 직접 누름에서 왔으면 그 자리 값(한 번만) */
+  function secTapTake() { var t = secTap; secTap = null; return t && t.hash === location.hash ? t.keep : null; }
+  /* 다 그린 뒤 — 윗줄이 보이던 자리면 그 화면 자리 그대로(누른 단추가 손가락 밑에 남는다). 윗줄 머리가 화면 위 고정 줄 밑으로 지나가 있었으면
+     윗줄을 고정 줄들 바로 아래로. "top"(아래 「업무」 탭)이면 맨 위.
+     2026-12-30 검수 — 전엔 html scroll-padding-top(108, 폰 맨 위 묶음 + 뒤로 줄 짐작)보다 위면 108 로 내려 390×844 에서 조금 내린 채 보이는 칸을 눌러도 64 → 108 로 튀었고,
+     내용이 짧은 칸(작업실)은 그만큼 내릴 수 없어 다시 튀었다. 이제 실제로 가리는 고정 줄을 재고(secCover), 짧은 화면은 아래 빈자리를 잠깐 더해(secRoom) 자리를 지킨다 */
+  function secKeep(k) {
+    secRoom(0);
+    if (!k) return;
+    dayStopRestore();
+    if (secAlign(k)) { var n = 0, again = function () { if (secAlign(k) && ++n < 3) requestAnimationFrame(again); }; requestAnimationFrame(again); }   /* 늦게 자리 잡는 머리(작업실 틀 · 낮은 폰 뒤로 줄)가 있어 몇 프레임 더 맞춤 */
+  }
+  function secAlign(k) {
+    var bar = document.getElementById("sec-bar");
+    if (k === "top" || !bar || !bar.getClientRects().length) { window.scrollTo(0, 0); return false; }
+    var c = secCover(bar), vt = k.vt >= c.band ? k.vt : c.clear;
+    var y = window.scrollY || 0, to = Math.max(0, Math.round(bar.getBoundingClientRect().top + y - vt));
+    secRoom(to);
+    if (Math.abs(to - y) > 0.5) window.scrollTo(0, to);
+    return true;
+  }
+  /* 화면 위 고정 줄(맨 위 묶음 #hm-top · 뒤로 · 앞으로 줄 · 폰 붙은 머리말)이 윗줄을 가리는 자리(화면 기준).
+     band — 화면 폭을 거의 다(80% 넘게) 덮는 고정 띠의 아래 끝(여기 위면 윗줄 머리 전체가 가려짐: 폰 #hm-top 52 · 컴퓨터는 오른쪽 묶음뿐이라 0).
+     왼쪽 뒤로 · 앞으로 줄처럼 일부만 덮는 것은 band 가 아니다 — 누른 칸은 보였으니 그 자리 그대로. clear — 윗줄과 겹치는 고정 줄을 모두 피하는 자리(+4) */
+  function secCover(bar) {
+    var b = bar.getBoundingClientRect(), band = 0, clear = 0;
+    [].forEach.call(document.querySelectorAll("#hm-top, .anav-line, .pf-hdr"), function (e) {
+      if (!e.getClientRects().length) return;
+      var p = getComputedStyle(e).position; if (p !== "fixed" && p !== "sticky") return;
+      var r = e.getBoundingClientRect(), ov = Math.min(r.right, b.right) - Math.max(r.left, b.left);
+      if (ov <= 0 || r.bottom <= 0 || r.top > window.innerHeight / 3) return;
+      clear = Math.max(clear, r.bottom + 4);
+      if (r.width >= window.innerWidth * 0.8) band = Math.max(band, r.bottom);
+    });
+    return { band: band, clear: Math.max(clear, band) };
+  }
+  /* 짧은 화면에서도 그 자리까지 내릴 수 있게 문서 아래에 빈자리(body 최소 높이) — 다음 윗줄 누름 · 다른 주소로 가면 지운다(brainy-home.html 주소 바뀜) */
+  function secRoom(to) {
+    var b = document.body; if (!b) return;
+    if (!to) { if (b.style.minHeight) b.style.minHeight = ""; return; }
+    var need = to + window.innerHeight;
+    if (document.documentElement.scrollHeight < need || parseFloat(b.style.minHeight) > need) b.style.minHeight = need + "px";   /* body 만으로 그 높이 — 문서는 그보다 크거나 같다 */
   }
   /* 아래 탭 누름 — 다른 탭이면 그 탭에서 마지막에 본 칸(없으면 첫 칸 — 프로젝트·제안은 프로젝트 목록).
      같은 탭을 다시 누르면 그 칸의 첫 자리(깊이 들어간 태스크 · 날짜에서 나옴) · 이미 거기면 맨 위로 */
   function secNav(sec) {
     var cur = secCur(), last = "";
-    if (sec === "run" || sec === "work") {   /* 「업무」 — 늘 내 일 진행화면(#work/talk)으로 돌아온다(이미 거기면 맨 위로) · 2026-12-29 */
-      if (location.hash === HNAV.HOME.run) { if (S.thPane === "room") { S.thPane = "list"; render(); } window.scrollTo(0, 0); return; }
-      secGo(HNAV.HOME.run, null); return;
+    if (sec === "run" || sec === "work") {   /* 「업무」 — 늘 업무진행 첫 화면(#work/now)으로 돌아온다(이미 거기면 맨 위로) · 2026-12-30 */
+      if (location.hash === HNAV.HOME.run) { window.scrollTo(0, 0); return; }
+      secGo(HNAV.HOME.run, null, "top"); return;
     }
     try { last = localStorage.getItem("brainy-seclast-" + sec) || ""; } catch (e) {}
     var to;
@@ -160,7 +215,7 @@
     secGo(to, null);   /* 맨 위로는 secGo 쪽(tdPaneGo · 주소 바뀜 처리)이 — 여기서 먼저 올리면 뒤로 갈 때 돌아올 스크롤 자리가 0으로 저장된다 */
   }
   /* 칸마다 마지막에 본 윗줄 칸 — 다음에 그 아래 탭을 누르면 거기로(이 기기에서만) */
-  function secRemember(sc) { var h = HNAV.subHash(sc.sec, sc.sub); if (!h) return; try { localStorage.setItem("brainy-seclast-" + sc.sec, h); if (HNAV.viewOf(sc) === "sug") localStorage.setItem("brainy-viewlast-sug", h); } catch (e) {} }
+  function secRemember(sc) { var h = HNAV.subHash(sc.sec, sc.sub); if (!h) return; try { localStorage.setItem("brainy-seclast-" + sc.sec, h); } catch (e) {} }
   /* 아래 탭 표시 — 고른 칸 · 프로젝트·제안 배지(확인할 것 › 새로 올라온 결산) */
   function secTabs(sc) {
     var ts = HNAV.tabOf(sc.sec);   /* 프로젝트 · 제안(안쪽 칸 work)도 「업무」 단추 */

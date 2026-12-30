@@ -39,7 +39,7 @@
   function frMade(m) { return m && m.text ? "기록: " + esc(clip(FR.say(m.text), 90)) + (m.date ? " (" + md(m.date) + ")" : "") + (FR.ok(m.text) ? " · 내가 좋다고 한 기록 있음" : "") : "만든 기록이 앱에 없어요"; }
   /* 태스크 이름으로 — 끝나면 · 어디서 */
   function frTask(name, proj, mis, logs, made) {
-    var x = pwByName(name), C = (x && x.crit) || [], last = C.length ? C[C.length - 1] : null, m = (made && made.text ? made : null) || FR.made(logs) || FR.made(x && x.log), load = !x && frWait();
+    var x = pwByName(name), C = (x && x.crit) || [], last = C.length ? C[C.length - 1] : null, m = (made && made.text ? made : null) || FR.made(logs) || (x && x.origin ? FR.made([x.origin]) : null) || FR.made(x && x.log), load = !x && frWait();
     return { res: last ? richTx(FR.one(last.t), 150) + (C.length > 1 ? '<span class="fr-n small muted">완료 기준 ' + C.length + "개 중 마지막 칸</span>" : "") : load ? muted("읽는 중…") : FR_NO,
       from: load && !m ? muted("읽는 중…") : frFrom(m ? FR.who(m.text) : "", proj || (x && x.project) || "", mis || "", frMade(m)) };
   }

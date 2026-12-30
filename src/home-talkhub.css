@@ -182,13 +182,12 @@ a.th-crumb { min-height: 44px; display: inline-flex; align-items: center; }
   .th-gfill .chip { flex: 1 1 0; min-width: 0; padding-inline: 4px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .th-prog .small, .th-help .small { display: none; }
 }
-/* 「업무」 탭 윗줄(#sec-bar)을 목록 칸 안 그리드에 — 컴퓨터는 왼쪽 목록 위(칸 수는 --n)(오른쪽 대화가 맨 위부터), 폰은 맨 위 한 줄 */
+/* 「업무」 탭 윗줄(#sec-bar) — 프로젝트 · 제안 보기와 같은 자리 · 같은 모양(2026-12-30 동욱 「탭은 통일성있게 잡아」). 목록 + 대화 두 칸 위에 한 줄을 다 쓰고,
+   이 화면만 앱 폭이 넓어(1240) 윗줄은 다른 업무 보기 폭(home-nav.css 1120 − 좌우 16)에 맞춰 가운데. 전엔 컴퓨터에서 왼쪽 목록 위 좁은 칸이라 보기를 바꾸면 윗줄 자리 · 모양이 달랐다 */
 .th-app > .sec-bar { min-width: 0; }
 @media (min-width: 900px) {
-  .th-app.th-hasbar { grid-template-areas: "bar main" "side main"; grid-template-rows: auto 1fr; row-gap: 8px; }
-  .th-app.th-hasbar > .sec-bar { grid-area: bar; gap: 4px; }
-  .th-app.th-hasbar > .sec-bar .tj { min-height: 44px; padding: 4px 2px; gap: 0; }
-  .th-app.th-hasbar > .sec-bar .tj-l { font-size: 12.5px; }
+  .th-app.th-hasbar { grid-template-areas: "bar bar" "side main"; grid-template-rows: auto 1fr; }
+  .th-app.th-hasbar > .sec-bar { grid-area: bar; width: 100%; max-width: 1088px; justify-self: center; }
   .th-app.th-hasbar > .th-side { grid-area: side; max-height: calc(100dvh - 230px - env(safe-area-inset-bottom, 0px)); }
   .th-app.th-hasbar > .th-main { grid-area: main; }
 }
@@ -483,3 +482,39 @@ p.th-dest { margin: 2px 0 6px; }
 .tc-pick { display: flex; flex-direction: column; gap: 6px; max-height: 34vh; overflow-y: auto; }
 .tc-pick .chips { flex-wrap: wrap; }
 @media (min-width: 560px) { .tc-bar .tc-now { flex: 1 1 auto; } }
+/* 컴퓨터 업무 대화방 — 업무 윗줄(1단 · 2단)이 대화 위 한 줄이 된 뒤(2026-12-30) 대화가 102px 내려가 1280×860 목적 카드 방에서 메시지 칸 30px ·
+   쓰는 칸 아래 끝이 아래 탭 밑(입력 · 보내기 아래를 누르면 다른 탭이 눌림 — 검수 회귀). 윗줄 자리 · 크기는 그대로 두고 대화 위를 줄인다:
+   ① 대화 칸 머리 「Brainy와 같이 하기 · 담당 대화」는 바로 위 제목 · 담당 줄과 같은 말 — 상태 표시와 새 대화 단추가 모두 없을 때만 숨김
+   ② 목적 카드의 ▶ 바로 할 일 · 📊 진척 두 줄도 폰처럼 「📖 맥락 보기」 펼친 칸에만(진척 상태는 제목 옆 알약과 같다)
+   ③ 🚪 이어갈 곳 · 🎯 목적 한 줄 둘은 나란히(어느 쪽이든 펼치면 한 줄을 다 쓴다)
+   ④ 대화 칸 높이는 짐작 수(100dvh − 690 …) 대신 실제 자리로 잰 값 --th-fit(home-talkhub.js thFit) — 쓰는 칸 · 보내기 아래 끝이 아래 탭 위 8px.
+      못 잰 때(스크립트 전)만 예전 짐작 수 */
+@media (min-width: 900px) {
+  .th-app.th-hasbar { row-gap: 8px; }
+  .th-app.th-hasbar .th-conv #wt.tt-wt .wt-top:has([data-wt-new][hidden]):not(:has(.wt-live, .wt-mine, .wt-stop)) { display: none; }
+  .th-app.th-hasbar .th-brief > .th-bq { display: none; }
+  .th-app.th-hasbar .th-col { display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 8px; }
+  .th-app.th-hasbar .th-col > * { flex: 1 1 100%; min-width: 0; }
+  .th-app.th-hasbar .th-col > .th-open:not([open]), .th-app.th-hasbar .th-col > .th-brief:not(:has(> .th-bmore[open])) { flex: 1 1 240px; }
+  .th-app.th-hasbar .th-col > .th-open, .th-app.th-hasbar .th-col > .th-brief { margin: 0 0 6px; }
+  .th-app.th-hasbar .th-col > .th-brief:not(:has(> .th-bmore[open])) { padding-block: 0; }   /* 한 줄(요약 단추 44)만 — 옆 🚪 이어갈 곳과 같은 높이 */
+  .th-app.th-hasbar .th-col > .th-brief .th-bsum > .th-bk { width: auto; }   /* 반 폭 칸 — 이름표 폭을 글에 맞춰 목적 글 자리를 넓게 */
+  .th-app.th-hasbar .th-main .th-col > .th-conv #wt.tt-wt { --wt-fit: var(--th-fit, max(210px, calc(100dvh - 590px - env(safe-area-inset-bottom, 0px)))); }
+}
+/* 오른쪽 칸이 없는 컴퓨터 폭(900 ~ 1199) — 안내 카드(재료 · 요청 쓰기 · 검수 기준)가 대화 위에 와 쓰는 칸이 화면 밖이었다(93d6505 부터). 폰처럼 대화 먼저 · 안내는 그 아래 */
+@media (min-width: 900px) and (max-width: 1199.98px) {
+  .th-app.th-hasbar .th-main:has(> .th-guide) > .th-guide { order: 2; }
+}
+
+/* 낮은 노트북 — 대화 한 줄을 온전히 읽을 수 있게 입력칸 주변을 줄인다. 터치 화면의 단추 높이는 유지. */
+@media (min-width: 900px) and (max-height: 800px) {
+  .th-conv #wt.tt-wt .wt-msgs, .th-conv #wt.tt-wt .wt-compose { padding-block: 4px; }
+  .th-conv #wt.tt-wt .wt-chips { margin-bottom: 4px; }
+  .th-conv #wt.tt-wt .wt-foot { margin-top: 2px; }
+}
+@media (min-width: 900px) and (max-height: 800px) and (pointer: fine) {
+  .th-app.th-hasbar .th-main:has(.th-conv) { row-gap: 2px; }
+  .th-main .th-th:has(.th-who) { row-gap: 0; }
+  .th-main:has(.th-conv) :is(a.th-crumb, .th-th > .th-go .btn, .th-more > summary),
+  .th-conv #wt.tt-wt .wt-chips button { min-height: 32px; padding-block: 2px; }
+}

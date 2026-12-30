@@ -12,7 +12,10 @@
   var SECS = [
     /* 2026-12-29 「업무」 한 칸 — 업무 대화(첫 화면 · 왼쪽 목록 맨 위 「지금 할 일」 · 오른쪽 고른 일의 원래 대화와 진행 카드)와 옛 업무진행 칸 전부.
        칸 id 는 옛 업무진행(run) 그대로 — 아래 탭 단추 #tab-run · 주소 · 기억(brainy-seclast-run)이 그대로 이어진다 */
-    { id: "run", icon: "💬", label: "업무", full: "업무 — 지금 할 일 · 원래 대화로 이어 가기 · 한눈에 · 맡긴 업무 · 오늘 할 일 · 제안 담기 · 말로 추가", subs: [
+    { id: "run", icon: "💬", label: "업무", full: "업무 — 제안 · 업무진행 · 업무파악", subs: [
+      /* 2026-12-30 업무 첫 화면 세 탭 — 제안 · 업무진행 첫 화면(home-worktabs.js). 아래 칸들은 그 보기의 「세부」에서만 연다 */
+      { id: "sug", hash: "#work/sug", icon: "☀️", label: "제안", full: "제안 — 내가 요청한 일 · 끝난 일 다음 후보를 담기" },
+      { id: "now", hash: "#work/now", icon: "▶", label: "업무진행", full: "업무진행 — 담은 일 · 진행 중인 일" },
       { id: "talk", hash: "#work/talk", icon: "💬", label: "내 일", full: "내 일 — 지금 할 일 한 건 · 내 확인 · 진행 중 · 원래 대화 · 검수" },
       { id: "first", hash: "#today", icon: "🏠", label: "한눈에", full: "한눈에 — 지금 정할 것 · 내 프로젝트" },
       { id: "ops", hash: "#today/ops", icon: "🛰", label: "맡긴 업무", full: "맡긴 업무 — 자동 진행 · 결재 · 준비된 자료" },
@@ -26,7 +29,10 @@
     ] },
     /* 2026-12-27 동욱 추가 「제안 점검을 프로젝트랑 묶어서 만들어 … 내가 만든 훅과 예약들을 정리해서 볼수 있는 칸도」 — 제안·점검은 프로젝트 탭 안 칸으로 */
     { id: "work", icon: "📁", label: "업무", full: "업무 · 프로젝트 · 제안 — 프로젝트 목록 · 아침 · 저녁 · 주간 · 월간 점검 · 확인 · 훅·예약", subs: [
-      { id: "proj", hash: "#work", icon: "📁", label: "프로젝트", full: "프로젝트 — L3 · 미션 · 태스크 · 할 일 추가" },
+      /* 2026-12-30 프로젝트 보기 2단 — 옛 본문 가운데 「단계별 보기 · 모든 태스크 · 작업실」 줄(home-map.js workSeg)을 진행 · 제안과 같은 2단 칩으로 (동욱 「그래 탭은 통일성있게 잡아」) */
+      { id: "proj", hash: "#work", icon: "🧭", label: "단계별 보기", full: "단계별 보기 — L3 · 미션 · 태스크 · 할 일 추가" },
+      { id: "tasks", hash: "#work/tasks", icon: "☰", label: "모든 태스크", full: "모든 태스크 — 상태 · 프로젝트별 태스크 전체" },
+      { id: "pw", hash: "#work/pw", icon: "🛠", label: "작업실", full: "작업실 — 태스크 대화 · 진행 · 노트" },
       { id: "morning", hash: "#today/morning", icon: "☀️", label: "아침", full: "아침 제안" },
       { id: "daily", hash: "#today/daily", icon: "🌙", label: "저녁", full: "저녁 점검 — 하루 결산" },
       { id: "weekly", hash: "#today/weekly", icon: "📅", label: "주간", full: "주간 결산" },
@@ -39,31 +45,30 @@
   ];
   /* 2026-12-29 「업무」 안 세 보기 — 아래 탭은 하나(run), 안쪽 칸(run · work)은 그대로 두고 보는 묶음만 여기서.
      subs: [칸, 윗줄 칸 id, 더보기면 1]. 진행 = 내 일 진행화면(#work/talk)부터 · 프로젝트 = 목록(#work) · 제안 = 제안 담기 · 아침 · 확인(+ 저녁 · 주간 · 월간 · 훅·예약은 더보기) */
+  /* 2026-12-30 동욱 — 순서 「제안 | 업무진행 | 업무파악」, 첫 화면은 단순하게. 제안 · 업무진행의 옛 칸은 첫 화면 2단에 늘어놓지 않고 「세부」(그 칸에 있을 때만 2단에 보임).
+     업무파악 2단은 단계별 보기 · 모든 태스크 둘(작업실 칸은 뺌 — #work/pw 주소는 그대로 열린다) */
   var VIEWS = [
-    { id: "go", icon: "▶", label: "진행", full: "진행 — 내 일 · 오늘 할 일 · 맡긴 업무", hash: "#work/talk",
-      subs: [["run", "talk"], ["run", "run"], ["run", "ops"], ["run", "first", 1], ["run", "add", 1]] },
-    { id: "proj", icon: "📁", label: "프로젝트", full: "프로젝트 — L3 · 미션 · 태스크 · 할 일 추가", hash: "#work", subs: [["work", "proj"]] },
-    { id: "sug", icon: "☀️", label: "제안", full: "제안 — 제안 담기 · 아침 제안 · 확인 · 점검 · 훅·예약", hash: "#today/morning",
-      subs: [["run", "pick"], ["work", "morning"], ["work", "confirm"], ["work", "daily", 1], ["work", "weekly", 1], ["work", "monthly", 1], ["work", "auto", 1]] }
+    { id: "sug", icon: "☀️", label: "제안", full: "제안 — 내가 요청한 일 · 끝난 일 다음 후보 · 담기", hash: "#work/sug",
+      subs: [["run", "sug"], ["run", "pick", 1], ["work", "morning", 1], ["work", "confirm", 1], ["work", "daily", 1], ["work", "weekly", 1], ["work", "monthly", 1], ["work", "auto", 1]] },
+    { id: "go", icon: "▶", label: "업무진행", full: "업무진행 — 담은 일 · 진행 중인 일 · 대화로 이어가기", hash: "#work/now",
+      subs: [["run", "now"], ["run", "talk", 1], ["run", "run", 1], ["run", "ops", 1], ["run", "first", 1], ["run", "add", 1]] },
+    { id: "proj", icon: "🧭", label: "업무파악", full: "업무파악 — 단계별 보기 · 모든 태스크", hash: "#work", subs: [["work", "proj"], ["work", "tasks"]] }
   ];
   /* 아래 탭 단추 — 안쪽 칸 work(프로젝트 · 제안)도 「업무」(run) 단추가 켜진다 */
+  var PROJ_SUBS = ["proj", "tasks", "pw"];   /* 프로젝트 보기 안 칸 — 단계별 보기(#work · 허브 자세히 · L3 · 미션 바로가기) · 모든 태스크 · 작업실 */
   function tabOf(sec) { return sec === "work" ? "run" : sec; }
   function isWork(sec) { return sec === "run" || sec === "work"; }
   /* 지금 칸 → 업무 안 보기 id(go · proj · sug). 업무가 아니면 "" */
   function viewOf(sc) {
     if (!sc || !isWork(sc.sec)) return "";
-    if (sc.sec === "work") return sc.sub === "proj" ? "proj" : "sug";   /* 맨 #notes · #notes/sug(옛 제안·점검 모아보기)도 제안 */
-    return sc.sub === "pick" ? "sug" : "go";
+    if (sc.sec === "work") return PROJ_SUBS.indexOf(sc.sub) >= 0 ? "proj" : "sug";   /* 맨 #notes · #notes/sug(옛 제안·점검 모아보기)도 제안 */
+    return sc.sub === "pick" || sc.sub === "sug" ? "sug" : "go";
   }
   function viewById(id) { for (var i = 0; i < VIEWS.length; i++) if (VIEWS[i].id === id) return VIEWS[i]; return null; }
   /* 보기 단추가 갈 주소 — 제안은 그 보기에서 마지막에 본 칸(있으면), 진행 · 프로젝트는 늘 첫 자리 */
-  function viewHome(id, last) {
-    var v = viewById(id); if (!v) return "#work/talk";
-    if (last && v.subs.some(function (x) { return subHash(x[0], x[1]) === last; })) return last;
-    return v.hash;
-  }
+  function viewHome(id) { var v = viewById(id); return v ? v.hash : "#work/now"; }   /* 세 탭은 늘 그 첫 화면으로 */
   var IDS = SECS.map(function (x) { return x.id; });
-  var HOME = { run: "#work/talk", rec: "#today/routine", work: "#work", body: "#body", wiki: "#wiki" };
+  var HOME = { run: "#work/now", rec: "#today/routine", work: "#work", body: "#body", wiki: "#wiki" };
   var SETTLE = ["morning", "daily", "weekly", "monthly"];
 
   function byId(id) { for (var i = 0; i < SECS.length; i++) if (SECS[i].id === id) return SECS[i]; return null; }
@@ -71,7 +76,11 @@
   /* 주소 → { sec, sub }. 모르는 주소면 null(지난번 탭을 그대로 쓴다) */
   function secOf(hash) {
     var s = String(hash || "");
+    if (/^#work\/sug\/?$/.test(s)) return { sec: "run", sub: "sug" };
+    if (/^#work\/now\/?$/.test(s)) return { sec: "run", sub: "now" };
     if (/^#work\/talk(\/|$)/.test(s)) return { sec: "run", sub: "talk" };   /* #work/talk · /id/<번호> · /skill/<방> · /<프로젝트>(/<방>) */
+    if (/^#work\/tasks(\/|$)/.test(s)) return { sec: "work", sub: "tasks" };   /* #work/tasks(/<태스크>) */
+    if (/^#work\/pw(\/|$)/.test(s)) return { sec: "work", sub: "pw" };   /* #work/pw(/<작업실 주소>) */
     if (/^#work(\/|$)/.test(s)) return { sec: "work", sub: "proj" };
     if (/^#body(\/|$)/.test(s)) return { sec: "body", sub: "" };
     if (/^#wiki(\/|$)/.test(s)) return { sec: "wiki", sub: "" };

@@ -8,6 +8,6 @@ body.pwdock .app { padding-bottom: 8px; }
   .pw-dock iframe { border-radius: 0; border-left: 0; border-right: 0; }
 }
 /* 작업 모드(태스크 · 교과서 한 장) — 아래 탭 줄을 숨기고 화면 끝(안전 영역 위)까지. 폰은 보기 고르기 줄도 숨긴다(작업실 안 「←」 · 위 ← 로 돌아감) */
-body.pwwork nav.tabs, body.pwwork .pw-head > .sec-bar { display: none; }
+body.pwwork nav.tabs, body.pwwork .pw-head > .sec-bar > .sb-v { display: none; }   /* 컴퓨터는 업무 윗줄 2단(단계별 보기 · 모든 태스크 · 작업실)만 남김 — 옛 보기 고르기 줄 자리(2026-12-30) */
 body.pwwork .pw-dock { padding-bottom: env(safe-area-inset-bottom, 0px); }
 @media (max-width: 760px) { body.pwwork .pw-head { display: none; } }

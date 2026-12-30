@@ -1663,7 +1663,7 @@
       : '<a class="tkday on" href="#today/run" aria-label="' + esc(nm) + " " + esc(DPK_IN[x.state] || "오늘에 있음") + ' · 오늘 보기">📅 오늘</a>';
     if (st === "done" || st === "hold") return "";   /* 안 열린 광고 과는 담을 수 있음 — 계획만, 「앞 과 먼저」 안내 */
     var w = S.db && !S.readOnly, busy = !!(S.dayAdding && S.dayAdding[t.key]), lk = adBlock(t);
-    return (o.big && lk ? '<p class="small muted tkday-lk"><span class="pill warn">앞 과 먼저</span> 담으면 오늘 계획에만 올라가요 — 과는 앞 과를 끝내야 열려요</p>' : "") + '<button type="button" class="' + (o.big ? "btn tkday-big" : "tkday") + '" data-act="daytk" data-k="' + esc(t.key) + '" aria-label="' + esc(nm) + ' 오늘에 담기"' + (w && !busy ? "" : " disabled") + ">" + (busy ? "담는 중…" : o.big ? "📅 오늘에 담기" : "＋ 오늘") + "</button>";
+    return (o.big && lk ? '<p class="small muted tkday-lk"><span class="pill warn">앞 과 먼저</span> 담으면 오늘 계획에만 올라가요 — 과는 앞 과를 끝내야 열려요</p>' : "") + '<button type="button" class="' + (o.big ? "btn tkday-big" : "tkday") + '" data-act="daytk" data-k="' + esc(t.key) + '" aria-label="' + esc(nm) + ' 오늘에 담기"' + (w && !busy ? "" : " disabled") + ">" + (busy ? "담는 중…" : o.big ? "📅 오늘에 담기" : "담기") + "</button>";
   }
   function dayTkMsg(t) {
     var M = S.tkDayMsg; if (!M || !t || M.k !== t.key) return "";

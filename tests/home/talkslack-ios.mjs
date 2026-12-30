@@ -341,13 +341,13 @@ await test(8, "업무에서 프로젝트·제안 전환, 윗줄 조직도, 열�
     await ev('location.hash="#work/pw"',true);await waitFor('document.body.classList.contains("pwdock") && document.querySelector(".pw-head #sv-go")',5000,"작업실 목록에도 윗줄 조직도");await sleep(300);await shot("flow-pw-"+w);
     ok(await ev('(()=>{const b=document.getElementById("hm-org"),r=b.getBoundingClientRect();return r.height>=(innerWidth<700?44:32)&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))&&document.documentElement.scrollWidth<=innerWidth+1})()'),w+" 작업실 조직도 단추");
     await org(w);await click('.tho-x');
-    await click('.wseg [data-v="#work/tasks"]');
+    await click('#sec-bar .sb-subs [data-h="#work/tasks"]');
     await waitFor(`document.querySelector('.tk-dest a[href="#work/talk/id/${wkA}"]')`,5000,"프로젝트의 태스크 목록에서 대화 열기");
     const dest = '.tk-dest a[href="#work/talk/id/'+wkA+'"]';
     ok(await ev(`document.querySelector('${dest}').parentElement.textContent.includes("광고 실습 C1 대화")`),"프로젝트 줄의 목적지");
     await click(dest);
     await waitFor('WT.cur()==="ad.talk/C1" && location.hash==="#work/talk/id/'+wkA+'"',5000,"프로젝트에서도 같은 대화");
-    await click("#tab-run"); await waitFor('location.hash==="#work/talk" && document.getElementById("sv-sug")');
+    await click("#tab-run"); await waitFor('location.hash==="#work/now" && document.getElementById("sv-sug")');
 
     ok(await tap("제안"),"제안 바로가기");await waitFor('location.hash!=="#work"',4000,"제안 열림");await sleep(300);
     ok(await tap("진행"),"업무 진행 복귀");await waitFor('location.hash==="#work/talk" && document.getElementById("th-side")',4000,"통합 첫 화면");

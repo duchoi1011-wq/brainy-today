@@ -454,15 +454,16 @@ const wkOf = n => ev(`${rowOf(n)}.getAttribute("data-wk")`);
 
 await test(13, "첫 화면 = 업무 대화 — 주소 없이 열면 · 아래 탭 한 번 · 마지막에 고른 일 · 최근 대화가 있는 열린 일 · 옛 주소 그대로", async () => {
   await size(1280); await fresh(); await P.send("Page.navigate", { url: BASE + "/home/index.html" });
-  await waitFor(`location.hash === "#work/talk" && document.querySelector("#th-room .tt.on #wt-in")`, 12000, "주소 없이 열면 대화");
+  await waitFor(`location.hash === "#work/now" && document.getElementById("wt-now")`, 12000, "주소 없이 열면 업무진행(2026-12-30 세 탭)");
+  await ev(`location.hash = "#work/talk", true`);   /* 업무 대화는 업무진행 「세부」 · 주소 그대로 */
+  await waitFor(`location.hash === "#work/talk" && document.querySelector("#th-room .tt.on #wt-in")`, 12000, "업무 대화");
   ok(await ev(`!!document.querySelector('.tabs .tab[data-sec="run"][aria-selected="true"]') && !!document.querySelector('#sb-talk[aria-selected="true"]')`), "아래 탭 「업무」 · 💬 대화 칸 표시");
   ok(!(await ev(`!!document.querySelector("#app > .foot")`)), "대화 화면에 앱 모음 · 꼬리 글");
   await pick("광고 세트 만들기");
   await P.send("Page.navigate", { url: BASE + "/home/index.html#today" }); await waitFor(`document.querySelector(".tabs .tab[data-sec=run][aria-selected=true]")`, 12000, "#today 그대로 업무진행");
-  await waitFor(`document.querySelector('#sec-bar a[href="#work/talk"]')`, 8000, "업무 탭 윗줄");
-  await click('#sec-bar a[href="#work/talk"]'); await waitFor(`location.hash === "#work/talk" && document.querySelector("#th-room .th-tt")`, 8000, "업무 탭 윗줄 💬 대화 한 번");   /* 2026-12-29 — 업무 대화는 「업무」 탭 윗줄 첫 칸 */
+  await ev(`location.hash = "#work/talk", true`); await waitFor(`location.hash === "#work/talk" && document.querySelector("#th-room .th-tt")`, 8000, "업무 탭 윗줄 💬 대화 한 번");   /* 2026-12-29 — 업무 대화는 「업무」 탭 윗줄 첫 칸 */
   ok((await text("#th-room .th-tt")).trim() === "광고 세트 만들기", "아래 탭으로 오면 고른 일");
-  await P.send("Page.navigate", { url: BASE + "/home/index.html" }); await waitFor(`document.querySelector("#th-room .th-tt")`, 12000, "다시 열기");
+  await P.send("Page.navigate", { url: BASE + "/home/index.html#work/talk" }); await waitFor(`document.querySelector("#th-room .th-tt")`, 12000, "다시 열기");
   ok((await text("#th-room .th-tt")).trim() === "광고 세트 만들기" && /마지막에 고른 일/.test(await text("#th-room .th-why")), "다시 열면 마지막에 고른 일: " + await text("#th-room .th-th"));
   for (const h of ["#work", "#work/pw", "#today/ops", "#wiki"]) { await ev(`location.hash = ${JSON.stringify(h)}`); await sleep(400); ok(!(await ev(`!!document.querySelector(".th-app")`)), h + " 가 업무 대화로 감"); }
   /* 고른 적 없으면 — 실제 대화 문서의 마지막 말 시각으로(열린 일 중) */
@@ -767,7 +768,7 @@ await test(21, "내 일 — 셈 기준 · 지금 할 일 한 건(검수는 결�
   ok(await ev(`document.querySelectorAll("#th-nowc .btn.primary").length`) === 1 && await ev(`document.querySelector("#th-nowc a.th-nowgo").getAttribute("href")`) === "#today/ops/d1" && /검수하기/.test(await text("#th-nowc a.th-nowgo")), "큰 단추 하나 = ✋ 검수하기 → 결재 한 장");
   ok(/강의 실습 마치기 Part 3/.test(await text("#th-next")), "다음 급한 일");
   ok(await ev(`[...document.querySelectorAll("#th-side .th-f1 > .fhead")].map(b => b.getAttribute("aria-expanded")).every(x => x === "false")`) && await ev(`document.querySelector(".th-find > .fhead").getAttribute("aria-expanded") === "false" && document.querySelector(".th-projf > .fhead").getAttribute("aria-expanded") === "false"`), "최근 · 보류 · 끝 · 찾기 · 프로젝트는 접힘");
-  ok(await ev(`document.querySelector(".th-app > #sec-bar") && document.querySelector(".th-app > #sec-bar").getBoundingClientRect().right <= document.getElementById("th-side").getBoundingClientRect().right + 1`), "컴퓨터 — 윗줄이 왼쪽 목록 위");
+  ok(await ev(`(() => { const b = document.querySelector(".th-app > #sec-bar"); if (!b) return false; const r = b.getBoundingClientRect(), sd = document.getElementById("th-side").getBoundingClientRect(), mn = document.querySelector(".th-app > .th-main").getBoundingClientRect(); return r.right > sd.right + 100 && r.bottom <= sd.top + 1 && r.bottom <= mn.top + 1; })()`), "컴퓨터 — 윗줄이 목록 · 대화 두 칸 위 한 줄(다른 업무 보기와 같은 자리 · 2026-12-30)");
   /* 대화 먼저 보기 → 같은 일 방 · 주 행동도 결재 한 장(승인 단추 없음) */
   await click("#th-nowc .th-nowc2"); await waitFor(`/^#work[/]talk[/]id[/]wk-/.test(location.hash) && document.querySelector("#th-room .th-guide a.th-gbig.th-ok")`, 6000, "검수할 일 방");
   ok(await ev(`document.querySelector("#th-room a.th-gbig.th-ok").getAttribute("href")`) === "#today/ops/d1", "주 행동 = 결재 한 장");
@@ -792,12 +793,10 @@ await test(21, "내 일 — 셈 기준 · 지금 할 일 한 건(검수는 결�
   /* 맡긴 업무 자세히 → 💬 업무 대화에서 이어 가기 → ↩ 맡긴 업무로 */
   await ev(`location.hash = "#today/ops/d1"`); await waitFor(`document.querySelector('a.th-talkgo[data-from="#today/ops/d1"]')`, 6000, "맡긴 업무의 💬");
   await click('a.th-talkgo[data-from="#today/ops/d1"]'); await waitFor(`/^#work[/]talk[/]id[/]wk-/.test(location.hash) && /어디에도 없는 일/.test(document.querySelector("#th-room .th-tt").textContent) && /맡긴 업무로/.test((document.querySelector("#th-room .th-back") || {}).textContent || "")`, 6000, "맡긴 업무 → 같은 일");
-  /* 윗줄 — 내 일에서 한눈에 · 제안 담기 · 말로 추가로 바로, 다시 내 일로 */
+  /* 세부 — 한눈에 · 제안 담기 · 말로 추가 · 맡긴 업무 · 업무 대화가 모두 「업무」 탭 안 */
   for (const h of ["#today", "#today/pick", "#today/day", "#today/ops", "#work/talk"]) {
-    if (h === "#today/pick") { await click("#sv-sug"); await waitFor('document.querySelector("#sb-pick")'); }
-    if (h === "#today/day") { await click("#sv-go"); await waitFor('document.querySelector("#sb-add")'); }
-    if (h === "#today/day" || h === "#today") await click(".sb-more summary");
-    await click(`#sec-bar a[href="${h}"]`); await waitFor(`location.hash === "${h}" && document.querySelector('.tabs .tab[data-sec="run"][aria-selected="true"]')`, 5000, "윗줄 " + h); }
+    /* 2026-12-30 세 탭 — 옛 칸은 업무진행 · 제안의 「세부」에서. 주소로 가도 아래 탭은 「업무」 */
+    await ev(`location.hash = ${JSON.stringify(h)}, true`); await waitFor(`location.hash === "${h}" && document.querySelector('.tabs .tab[data-sec="run"][aria-selected="true"]')`, 5000, "세부 " + h); }
   const after = await docs(); const extra = after.filter(k => !before.includes(k) && !/^(marks|ui|seen|use\.|day\/)/.test(k));
   ok(!extra.length, "담기 말고 생긴 문서: " + extra); ok(!(await ev(`${aiReqs}.length`)), "맥 · AI 로 보냄");
 });

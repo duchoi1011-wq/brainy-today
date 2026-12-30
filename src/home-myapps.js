@@ -63,7 +63,7 @@
     var L = myItems(), w = myOk();
     if (!S.myReady && !L.length) return "";
     var h = '<div class="my-apps"><h3 class="my-h">⭐ 내 바로가기' + (L.length ? ' <span class="pill">' + L.length + "</span>" : "") + "</h3>";
-    if (!L.length) h += '<p class="small muted">프로젝트 탭 단계별 보기에서 「☆ 내 앱에 추가」를 누르면 그 L3 프로젝트 · 미션 · 태스크(허브 자세히에서는 허브)로 바로 가는 줄이 여기 생겨요.</p>';
+    if (!L.length) h += '<p class="small muted">업무파악에서 ☆을 누르면 여기에 바로가기가 생겨요.</p>';
     else h += '<ul class="my-list">' + L.map(function (x) {
       var nm = x.name || x.label || x.a, ok = myAlive(x), ed = S.myEd && S.myEd.id === x.id, del = S.myDel === x.id;
       var line = ed ? '<span class="my-edw"><label class="sr" for="my-ed">바로가기 이름</label><input id="my-ed" class="my-in" type="text" maxlength="60" value="' + esc(S.myEd.v) + '" placeholder="' + esc(x.label || x.a) + '" data-my="' + esc(x.id) + '"></span>'

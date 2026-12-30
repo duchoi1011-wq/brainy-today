@@ -221,9 +221,7 @@
     var h = '<section class="ops-top"><div class="ops-th"><h2 class="ops-h">업무 현황 <span class="small muted ops-age" id="ops-age">' + esc(age) + "</span></h2>";
     h += '<span class="ops-th-acts"><button type="button" class="btn ops-btn" data-act="opsrefresh" aria-label="업무 판 지금 다시 받기"' + (S.opsRefreshing || !S.db ? " disabled" : "") + ">" + (S.opsRefreshing ? "받는 중…" : "🔄 다시 받기") + "</button>";
     if (ok) {
-      var act = B.paused ? "resume" : "pause", ck = opsCan(act, null), busy = S.opsBusy["*"];
-      h += '<button type="button" class="btn ops-btn' + (B.paused ? " primary" : "") + '" data-act="opscmd" data-a="' + act + '" data-id=""' + (can && ck.ok && !busy ? "" : " disabled") + (ck.ok ? "" : ' title="' + esc(ck.why) + '"') + ">" + (busy && busy !== "delegate" && busy !== "undelegate" ? "보내는 중…" : B.paused ? "▶ 전체 다시 진행" : "⏸ 전체 일시정지") + "</button>";
-      h += opsDelegateBtn(B, can);
+      h += opsPauseBtn(B, can) + opsDelegateBtn(B, can);
     }
     h += "</span></div>";
     if (typeof abilGoHtml === "function" && !(ok && B.items.length)) h += abilGoHtml(true);   /* 🧩 스킬·에이전트로 — 판이 없을 땐 여기 한 줄, 판이 있으면 찾기 줄 오른쪽(폰 첫 화면에 내 결정 줄이 남게) */
@@ -306,6 +304,11 @@
      한 번 누르면 맥이 할 수 있는 일을 끝까지 돌린다 — 초안 · 미리 준비 · 원본이 바뀐 낡은 초안 새 판 · 독립 다음 단계. 꺼 둔 미션 · 일은 건너뛴다.
      내가 정할 것 · 직접 할 일 · 바깥 일 · 확인 필요는 「넘긴 일」로 모으고 다른 일은 계속한다. 확정 · 완료 · 발송 · 유료 호출은 하지 않는다.
      옛 실행기(판에 caps 없음)면 단추를 끄고 까닭을 적는다. */
+  /* ⏸ 전체 일시정지 · ▶ 전체 다시 진행 — 위 머리 · 업무진행(home-worktabs.js)이 같이 쓴다 */
+  function opsPauseBtn(B, can) {
+    var act = B.paused ? "resume" : "pause", ck = opsCan(act, null), busy = S.opsBusy["*"];
+    return '<button type="button" class="btn ops-btn' + (B.paused ? " primary" : "") + '" data-act="opscmd" data-a="' + act + '" data-id=""' + (can && ck.ok && !busy ? "" : " disabled") + (ck.ok ? "" : ' title="' + esc(ck.why) + '"') + ">" + (busy && busy !== "delegate" && busy !== "undelegate" ? "보내는 중…" : B.paused ? "▶ 전체 다시 진행" : "⏸ 전체 일시정지") + "</button>";
+  }
   function opsDelegateBtn(B, can) {
     var on = !!(B.delegate && B.delegate.on), act = on ? "undelegate" : "delegate", ck = opsCan(act, null), busy = S.opsBusy["*"];
     return '<button type="button" class="btn ops-btn ops-dg-btn' + (on ? "" : " primary") + '" data-act="opscmd" data-a="' + act + '" data-id=""' + (can && ck.ok && !busy ? "" : " disabled") +

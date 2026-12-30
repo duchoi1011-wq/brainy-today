@@ -284,7 +284,12 @@ def include():
     """원본의 /*@include 파일*/ 자리에 src/ 의 그 파일을 끼운다 (화면 코드를 역할별 파일로 나눠 둔 것)."""
     global body
     def rep(m):
-        return (root / "src" / m.group(1)).read_text(encoding="utf-8")
+        text = (root / "src" / m.group(1)).read_text(encoding="utf-8")
+        if m.group(1) == "task-talk-rules.js":
+            # 태스크 정리 카드는 task-tidy.js를 함께 넣는 화면에서만 조립한다.
+            tidy = "/*@include task-tidy.js*/" in body
+            text = re.sub(r"/\*@tidy\*/(.*?)/\*@endtidy\*/", lambda part: part[1] if tidy else "", text, flags=re.S)
+        return text
     body = re.sub(r"/\*@include ([\w.-]+)\*/", rep, body)
 
 

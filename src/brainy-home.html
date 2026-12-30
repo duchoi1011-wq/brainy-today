@@ -22,6 +22,7 @@
 /*@include home-backlog.css*/
 /*@include home-pwdock.css*/
 /*@include home-talkhub.css*/
+/*@include home-worktabs.css*/
 /*@include home-feedback.css*/
 /*@include home-department.css*/
 /*@include home-org.css*/
@@ -628,6 +629,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include org-flow.js*/
 /*@include org-dept.js*/
 /*@include talk-open.js*/
+/*@include work-tabs.js*/
 /*@include t3-resume.js*/
 /*@include home-ops-mission.js*/
 /*@include home-abil.js*/
@@ -698,7 +700,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   function nvSet(v) { S.noteView = v; try { localStorage.setItem("brainy-nview", v); } catch (e) {} }
   cfLegacyHash();   /* 옛 #today/alerts · #confirm → #today/confirm */
   /* 2026-12-29 업무 대화 중심 — 주소 없이 열면(첫 화면 · 앱 아이콘) 💬 업무 대화. 다른 주소 · 옛 링크는 그대로 */
-  if (!location.hash || location.hash === "#") { try { history.replaceState(null, "", location.pathname + location.search + "#work/talk"); } catch (e) {} }
+  if (!location.hash || location.hash === "#") { try { history.replaceState(null, "", location.pathname + location.search + "#work/now"); } catch (e) {} }   /* 2026-12-30 업무진행 첫 화면 */
   if (hashTab()) S.tab = hashTab();
   if (hashNote()) S.noteView = hashNote();
   if (S.tab === "today" && location.hash) S.todayView = BRIEF.fromHash(location.hash);
@@ -822,8 +824,8 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   }
 
   /* ---------- views ---------- */
-  function headView(title, sub, extra) {
-    return '<header class="head"><div><h1>' + title + '</h1><p class="sub">' + sub + "</p></div>" + (extra || "") + "</header>";
+  function headView(title, sub, extra, hid) {   /* hid — 화면에는 안 보이고 읽기 프로그램만(제목이 윗줄과 겹칠 때 · home-nav.css .head.hd-hid) */
+    return '<header class="head' + (hid ? " hd-hid" : "") + '"><div><h1>' + title + '</h1><p class="sub">' + sub + "</p></div>" + (extra || "") + "</header>";
   }
   function statusNotice() {
     if (S.dbState === "none") return '<p class="notice warn">저장소에 연결하지 못했어요. 인터넷을 확인하고 새로고침해 주세요.</p>';
@@ -1533,6 +1535,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   /*@include home-org.js*/
   /*@include home-org-dept.js*/
   /*@include home-talkopen.js*/
+  /*@include home-worktabs.js*/
   /*@include home-feedback-view.js*/
 
   // 한 카드가 데이터 모양 때문에 깨져도 몸 탭 전체가 비지 않게 카드마다 따로 그린다
@@ -3078,7 +3081,8 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   function viewNotes() {
     /* 옛 「기록」 탭 — 2026-12-27 개편: 📅 지난 기록은 🔁 루틴·기록 칸, 🗳 결산 답하기 · 옛 제안·점검 모아보기는 「업무」 탭 제안 보기(home-nav.js VIEWS) */
     var nv = nvCur(), sc = secCur();
-    var h = (nv === "cal" ? headView("루틴·기록", "지난 기록 — 날짜를 골라 보고 고치기 · 이번 주 흐름") : headView("제안", nv === "led" ? "결산 답하기 — 결산 원장 · 명령 · 예약" : "제안 · 점검 모아보기 — 아침 제안과 올라온 결산 전부")) + statusNotice() + secBar(sc);
+    var h = nv === "cal" ? headView("루틴·기록", "지난 기록 — 날짜를 골라 보고 고치기 · 이번 주 흐름") + statusNotice() + secBar(sc)
+      : secBar(sc) + headView("제안", nv === "led" ? "결산 답하기 — 결산 원장 · 명령 · 예약" : "제안 · 점검 모아보기 — 아침 제안과 올라온 결산 전부") + statusNotice();   /* 업무(제안) 보기는 윗줄이 맨 앞 — 진행 · 프로젝트와 같은 자리(2026-12-30) */
     if (nv === "cal") h += notesMap();
     if (nv === "write") return h + viewWrite();
     if (nv === "cal") return h + viewCal();
@@ -3717,11 +3721,12 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   var lastHash = location.hash;
   window.addEventListener("hashchange", function () {
     cfLegacyHash();
+    var tap = secTapTake();   /* 업무 윗줄 · 아래 「업무」 탭을 직접 눌러 바뀐 주소면 그 자리 값(home-today.js) — 맨 위 · 예전 자리 되돌리기 대신 */
     var k = hashTab(); if (!k || location.hash === lastHash) return;
     lastHash = location.hash; S.tab = k; if (k === "notes" && hashNote()) nvSet(hashNote()); if (k === "today") S.todayView = BRIEF.fromHash(location.hash); S.tkAppOpen = null; S.taskOpen = null; S.t3Open = null; S.t3Seen = {}; S.t3Tried = {}; S.t3Full = {};   /* 다른 화면으로 가면 T3 확인도 처음부터 */
     try { localStorage.setItem("brainy-tab", k); } catch (e) {}
-    S.tkFoldMsg = ""; S.tkDayMsg = null; S.dpkMsg = null;   /* 「오늘에 담았어요」 알림은 그 화면에서만 — 다른 화면으로 가면 지움 */
-    render(); window.scrollTo(0, 0);
+    S.tkFoldMsg = ""; S.tkDayMsg = null; S.dpkMsg = null; S.wtMsg = null;   /* 「오늘에 담았어요」 알림은 그 화면에서만 — 다른 화면으로 가면 지움 */
+    render(); if (tap) secKeep(tap); else { secRoom(0); window.scrollTo(0, 0); }   /* secRoom(0) — 짧은 화면 자리 지키기로 더한 아래 빈자리는 다른 길로 오면 지움 */
   });
   document.addEventListener("click", function (ev) {
     var t = ev.target.closest("[data-act]"); if (!t) return;
@@ -3742,6 +3747,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (abilAct(act, t, ev)) return;   /* 🧩 스킬·에이전트 (home-abil-view.js) — 관리 기록만 · 실행 없음 */
     if (hfAct(act, t, ev)) return;
     if (hprAct(act, t)) return;   /* 🎓 실습에서 지금 할 단계 (home-practice-view.js) */
+    if (wtAct(act, t)) return;   /* 업무 세 탭 — 제안 담기 · 업무진행 펼치기 · 대화 방법 (home-worktabs.js) */
     if (ttAct(act, t)) return;   /* 💬 태스크 세부 안 대화 (home-talk.js) */
     if (/^th/.test(act) && thAct(act, t)) return;   /* 💬 업무 대화 거르기 · /log 제안 복사 (home-talkhub.js) */
     if (dcAct(act, t)) return;

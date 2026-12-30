@@ -120,15 +120,15 @@ await test(1, "「🛠 작업실」 칸 — 보기 줄에서 바로 · 홈 탭 �
   await home("#today/run");
   const tile = await ev(`(() => { const a = [...document.querySelectorAll("#my-apps a.appi")].find(a => /프로젝트 작업실/.test(a.textContent)); return a ? a.getAttribute("href") : ""; })()`);
   ok(tile === "#work/pw", "앱 모음 「프로젝트 작업실」 타일이 탭 안 작업실이 아님: " + tile);
-  await ev(`location.hash = "#work", 1`); await waitFor(`document.querySelector('.wseg [data-v="#work/pw"]')`, 8000, "보기 줄 🛠 작업실 단추");
+  await ev(`location.hash = "#work", 1`); await waitFor(`document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]')`, 8000, "보기 줄 🛠 작업실 단추");
   const h0 = await ev(`history.length`);
-  await ev(`document.querySelector('.wseg [data-v="#work/pw"]').click(), 1`);
+  await ev(`document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]').click(), 1`);
   await waitFor(dockOn, 6000, "작업실 틀 보임");
   await waitF(`document.readyState === "complete" && !document.getElementById("view-today").hidden`, 12000, "작업실 오늘 화면");
   ok((await ev(`location.hash`)) === "#work/pw", "홈 주소: " + (await ev(`location.hash`)));
   ok((await ev(`history.length`)) === h0 + 1, "기록이 한 칸이 아님: " + h0 + " → " + (await ev(`history.length`)));
   ok(await ev(`document.getElementById("tab-run").getAttribute("aria-selected") === "true"`), "아래 탭 「업무」가 선택되지 않음");
-  ok(await ev(`document.querySelector('.wseg [data-v="#work/pw"]').getAttribute("aria-pressed") === "true"`), "보기 줄 🛠 작업실이 눌린 표시 아님");
+  ok(await ev(`document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]').getAttribute("aria-selected") === "true"`), "보기 줄 🛠 작업실이 눌린 표시 아님");
   ok(await ev(`!document.getElementById("my-apps")`), "작업실 칸에 앱 모음이 같이 그려짐");
   ok(await F(`document.documentElement.classList.contains("embed")`), "틀 안 작업실이 embed 모양이 아님");
   for (const sel of ["#tabbar", ".top .links", "#bsync", "#bc-fab", "#bc-top", ".anav", "#anav-mini"]) ok(await F(hidden(sel)), "틀 안에 홈과 겹치는 " + sel + " 가 보임");
@@ -203,7 +203,7 @@ await test(4, "다른 탭 · 보기 다녀와도 틀을 다시 불러오지 않�
   await ev(`document.getElementById("tab-rec").click(), 1`); await waitFor(`document.body.getAttribute("data-tab") === "today"`, 4000, "오늘 탭");   /* 2026-12-29 — 「업무」 탭 첫 자리는 업무 대화(같은 작업 화면)라 다른 탭은 루틴·기록으로 */
   ok(!(await ev(dockOn)), "오늘 탭에서 틀이 보임");
   ok(await ev(`!!document.querySelector("#pw-dock iframe")`), "다른 탭으로 가며 틀을 지움(다시 불러오게 됨)");
-  await ev(`location.hash = "#work/tasks", 1`); await waitFor(`location.hash === "#work/tasks" && document.querySelector(".wseg")`, 4000, "모든 태스크");
+  await ev(`location.hash = "#work/tasks", 1`); await waitFor(`location.hash === "#work/tasks" && document.querySelector("#sec-bar .sb-subs")`, 4000, "모든 태스크");
   ok(!(await ev(dockOn)), "모든 태스크에서 틀이 보임");
   await ev(`history.back(), 1`); await waitFor(`location.hash === "#today/routine"`, 5000, "뒤로 한 번 → 루틴·기록 탭");   /* 한 번씩 — 같은 순간 두 번 부르면 브라우저가 하나로 합칠 때가 있다 */
   await ev(`history.back(), 1`);
@@ -278,7 +278,7 @@ await test(7, "폰 390×844 · 320 · 1280 — 틀이 보기 줄 아래 ~ 아래
   for (const w of [390, 320, 1280]) {
     await home("#work/pw/t/" + encN, w);
     await waitFor(dockOn, 6000); await waitF(taskOpen, 12000, w + " 작업실 태스크"); await sleep(500);
-    const m = await ev(`(() => { const d = document.getElementById("pw-dock").getBoundingClientRect(), s = document.querySelector(innerWidth > 760 ? ".pw-head .wseg" : "#app .anav-line").getBoundingClientRect(), tb = document.querySelector("nav.tabs"), t = tb.getClientRects().length ? tb.getBoundingClientRect() : { top: innerHeight };
+    const m = await ev(`(() => { const d = document.getElementById("pw-dock").getBoundingClientRect(), s = document.querySelector(innerWidth > 760 ? ".pw-head .sb-subs" : "#app .anav-line").getBoundingClientRect(), tb = document.querySelector("nav.tabs"), t = tb.getClientRects().length ? tb.getBoundingClientRect() : { top: innerHeight };
       const f = document.querySelector("#pw-dock iframe"), fr = f.getBoundingClientRect(), g = f.contentWindow.document.getElementById("wt-go").getBoundingClientRect();
       const cx = fr.left + g.left + g.width / 2, cy = fr.top + g.top + g.height / 2, hit = document.elementFromPoint(cx, cy);
       return { W: innerWidth, H: innerHeight, sw: document.documentElement.scrollWidth, fsw: f.contentWindow.document.documentElement.scrollWidth, fW: f.contentWindow.innerWidth,
@@ -298,7 +298,7 @@ await test(7, "폰 390×844 · 320 · 1280 — 틀이 보기 줄 아래 ~ 아래
   await F(`document.getElementById("tab-today").click(), 1`);
   await waitFor(`location.hash === "#work/pw" && !document.body.classList.contains("pwwork")`, 4000, "작업 모드 풀림");
   await sleep(150);
-  const n = await ev(`(() => { const t = document.querySelector("nav.tabs").getBoundingClientRect(), d = document.getElementById("pw-dock").getBoundingClientRect(); return { tab: Math.round(t.top), vis: getComputedStyle(document.querySelector("nav.tabs")).display !== "none", dBot: Math.round(d.bottom), seg: !!document.querySelector(".pw-head .wseg").getClientRects().length }; })()`);
+  const n = await ev(`(() => { const t = document.querySelector("nav.tabs").getBoundingClientRect(), d = document.getElementById("pw-dock").getBoundingClientRect(); return { tab: Math.round(t.top), vis: getComputedStyle(document.querySelector("nav.tabs")).display !== "none", dBot: Math.round(d.bottom), seg: !!document.querySelector(".pw-head .sb-subs").getClientRects().length }; })()`);
   ok(n.vis && n.seg && n.dBot <= n.tab + 1 && n.tab - n.dBot <= 16, "오늘 화면인데 탭 줄 · 보기 줄 · 틀 높이가 안 돌아옴 " + JSON.stringify(n));
 });
 
@@ -351,8 +351,8 @@ const frameOneEntry = async what => { const n = await F(`window.navigation ? nav
 await test(8, "홈 위 ← → 단추로 왕복 — 첫 진입 · 앞으로 살아 있음 · 다른 탭 · 직접 주소 · 초안 유지", async () => {
   /* ① 첫 진입: #work → 🛠 작업실 → ▶ 이어서 하기 */
   await home("#work");
-  await waitFor(`document.querySelector('.wseg [data-v="#work/pw"]')`, 8000, "보기 줄 🛠 작업실");
-  await press('.wseg [data-v="#work/pw"]', "🛠 작업실");
+  await waitFor(`document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]')`, 8000, "보기 줄 🛠 작업실");
+  await press('#sec-bar .sb-subs [data-h="#work/pw"]', "🛠 작업실");
   await waitFor(dockOn, 6000, "작업실 틀"); await waitF(`document.readyState === "complete" && !document.getElementById("view-today").hidden && [...document.querySelectorAll("a.btn")].some(a => /이어서 하기/.test(a.textContent))`, 12000, "작업실 오늘 ▶ 이어서 하기");
   const h0 = await ev(`history.length`);
   await pressF(`a.btn[href="#t/${encS}"]`, "▶ 이어서 하기");

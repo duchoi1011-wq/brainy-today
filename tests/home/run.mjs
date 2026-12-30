@@ -118,7 +118,7 @@ const olAct = (k, act) => ev(`(() => { const n = ${olN(k)}; const b = n && n.que
 await test(1, "단계별 보기 — 지도 · 한눈에 없음 · L3 자료 없으면 프로젝트부터 · 하위 들여쓰기 · 단독 태스크 · 미분류 · 지금 줄 · 상태 흐름(모든 태스크)", async () => {
   await home("#work");
   await waitFor(`document.querySelector('.ol-tree .ol-p')`, 4000, "단계별 보기");
-  const t = await ev(`({ old: document.querySelectorAll('.lanes, .lane, .pcard2, .l3cs, .l3c, .tree, .trt').length, seg: [...document.querySelectorAll('.wseg button')].map(b => b.textContent + ":" + b.getAttribute('aria-pressed')).join("|"),
+  const t = await ev(`({ old: document.querySelectorAll('.lanes, .lane, .pcard2, .l3cs, .l3c, .tree, .trt').length, seg: [...document.querySelectorAll('#sec-bar .sb-subs .sb-s')].map(b => b.textContent + ":" + b.getAttribute('aria-selected')).join("|"),
     ps: [...document.querySelectorAll('.ol-tree .ol-p > .fhead')].map(b => b.dataset.k.slice(5)), open: document.querySelectorAll('.ol-p.open').length, l3: document.querySelectorAll('.ol-l3').length, side: !!document.querySelector('.ol-side [data-g="pr"][data-v="A"]') })`);
   ok(t.old === 0 && !/지도|한눈에/.test(t.seg) && /단계별 보기:true/.test(t.seg) && /모든 태스크:false/.test(t.seg), "옛 지도 · 한눈에가 남음: " + JSON.stringify(t));
   ok(t.ps.join("|") === ["가 프로젝트 큰 방향", "나 프로젝트 하위", "다 프로젝트 따로", "미분류 · 없는프로젝트", "미소속"].join("|"), "프로젝트 차례: " + t.ps.join("|"));
@@ -132,7 +132,7 @@ await test(1, "단계별 보기 — 지도 · 한눈에 없음 · L3 자료 없�
   const so = await ev(`(() => { const s = ${olN("ol:p:미소속")}, m = ${olN("ol:p:미분류 · 없는프로젝트")}; return { sh: s.querySelector(':scope > .fhead').textContent, sn: (s.querySelector('.ol-note') || {}).textContent || "", sc: s.className, mh: m.querySelector(':scope > .fhead').textContent, mn: (m.querySelector('.ol-note') || {}).textContent || "", rows: s.querySelectorAll('.tk').length }; })()`);
   ok(/단독 태스크/.test(so.sh) && /따로 관리/.test(so.sn) && !/고치|오류|안 맞|정상|혼자|project|미소속/.test(so.sh + so.sn) && /ol-solo/.test(so.sc) && so.rows === 1, "단독 태스크 칸이 없거나 오류처럼 · 옛 이름으로 안내함: " + JSON.stringify(so));
   ok(/미분류/.test(so.mh) && /프로젝트 칸/.test(so.mn), "미분류 정정 안내 칸이 없음: " + JSON.stringify(so));
-  await click('.wseg [data-v="#work/tasks"]'); await waitFor(`location.hash === "#work/tasks" && document.querySelector('.sflow .fnode')`, 4000, "모든 태스크 흐름");
+  await click('#sec-bar .sb-subs [data-h="#work/tasks"]'); await waitFor(`location.hash === "#work/tasks" && document.querySelector('.sflow .fnode')`, 4000, "모든 태스크 흐름");
   const flow = await ev(`[...document.querySelectorAll('.sflow .fnode')].map(b => b.textContent).join("|")`);
   ok(flow === "5다음|1진행|2끝|1보류", "상태 흐름 숫자: " + flow);
   await home("#work", false); await olOpen("ol:p:가 프로젝트 큰 방향");
@@ -184,7 +184,7 @@ await test(4, "오늘 탭 — A·B 위, C·D 는 접어서 따로(상태 그대�
   await home("#work/tasks");
   await waitFor(`!/서버에서 읽는 중/.test(document.getElementById("app").textContent)`, 4000);
   await click(prioBtn(KEY_A, "A")); await waitFor(`window.__fakeDocs()["marks/prio"].data.p[${JSON.stringify(KEY_A)}] === "A"`, 4000);
-  await click('#tab-run'); await waitFor(`location.hash === "#work/talk" && !!document.querySelector('#sec-bar a[href="#today"]')`, 4000, "업무 탭 = 💬 대화(윗줄에 한눈에 · 오늘 할 일)"); await ev(`location.hash = "#today/run", true`); await waitFor(`document.getElementById('today-pane')?.getAttribute('data-pane') === "run"`, 4000, "▶ 진행 칸");
+  await click('#tab-run'); await waitFor(`location.hash === "#work/now"`, 4000, "업무 탭 = 업무진행 첫 화면(2026-12-30 세 탭)"); await ev(`location.hash = "#today/run", true`); await waitFor(`document.getElementById('today-pane')?.getAttribute('data-pane') === "run"`, 4000, "▶ 진행 칸");
   await click('#sb-pick'); await waitFor(`location.hash === "#today/pick" && document.querySelector('#today-prio')`, 4000, "오늘 A·B 칸(☀️ 추천 탭 아래)");
   const t = await ev(`({ ab: [...document.querySelectorAll('#today-prio > .tklist .tk-t')].map(x => x.textContent), cd: document.querySelector('#today-prio [data-k="tdCD"]') ? document.querySelector('#today-prio [data-k="tdCD"]').closest('.fold').classList.contains('open') : null, cdTx: (document.querySelector('#today-prio [data-k="tdCD"]') || {}).textContent || "" })`);
   /* 직접 A 가 맨 앞, 나머지는 자동 — 상위 두 갈래(가 · 그 하위 나, 다)의 열린 일이 B. 프로젝트 밖(단독 태스크 · 미분류)은 D, 보류는 A·B · C·D 어디에도 없음 */
@@ -383,7 +383,7 @@ await test(10, "공통 뒤로 · 앞으로 · 홈 — 탭 사이 · 스크롤 ·
   /* 하루 결산의 어젯밤 브리핑 — 다른 앱을 다녀와도 펼친 채로 */
   await ev(`window.__fakeRemoteSet("reports/test-10", { kind:"daily", date:"${TODAY}", createdAt:"${TODAY}T10:00:00Z", title:"가상 결산", status:"새로", lines:["가상"], items:[] }), true`);
   await waitFor(`document.querySelector('#tab-run-n:not([hidden])')`, 3000, "결산 배지(아래 탭 프로젝트·제안)");
-  await click('#tab-run'); await waitFor(`!!document.querySelector('#sv-sug')`); await click('#sv-sug'); await waitFor(`!!document.querySelector('#sb-daily')`, 3000, "제안에서 결산"); await click('.sb-more summary');
+  await click('#tab-run'); await waitFor(`!!document.querySelector('#sv-sug')`); await ev(`location.hash = "#today/daily", true`); await waitFor(`!!document.querySelector('#sb-daily')`, 3000, "제안 세부에서 결산"); await click('.sb-more summary');
   await click('#sb-daily');
   await waitFor(`location.hash === "#today/daily" && document.querySelector('[data-k="tdBrief"][aria-expanded="false"]')`, 3000, "하루 결산 안 닫힌 브리핑");
   await click('[data-k="tdBrief"]');
@@ -823,7 +823,7 @@ await test(20, "태스크 한 줄 — 눌러 열고 닫기, 저장 · 다시 그
   await click(`.tk.tk-c.open [data-act="tkinfo"]`); await waitFor(`document.querySelector('.tk.tk-c.open .tk-info')`, 4000, "기록 칸");
   ok(await ev(`${row}.classList.contains('open')`), "기록 연 뒤 닫힘");
   /* 단계별 보기로 갔다가 뒤로 · 다른 앱 다녀오기 · 새로고침 */
-  await click('.wseg [data-v="#work"]'); await waitFor(`location.hash === "#work" && document.querySelector('.ol-tree')`, 3000, "단계별 보기");
+  await click('#sec-bar .sb-subs [data-h="#work"]'); await waitFor(`location.hash === "#work" && document.querySelector('.ol-tree')`, 3000, "단계별 보기");
   await ev(`history.back(), true`); await waitFor(`location.hash === "#work/tasks" && document.querySelector('.tk-h')`, 3000, "뒤로");
   ok(await ev(`${row}.classList.contains('open')`), "뒤로 온 뒤 닫힘");
   await go("/pw/index.html?solo=1"); await sleep(500); await ev(`history.back(), true`); await waitFor(homeReady, 10000); await sleep(500);
@@ -862,7 +862,7 @@ await test(21, "정본 프로젝트 순서 — 단계별 보기 · 모든 태스
   const m = await ev(`({ na: ${olN("ol:p:" + P_NA)}.style.marginLeft, ra: ${olN("ol:p:" + P_RA)}.style.marginLeft, da: ${olN("ol:p:" + P_DA)}.querySelector(':scope > .fhead').textContent })`);
   ok(m.na === "14px" && m.ra === "28px", "하위 · 손자 들여쓰기: " + JSON.stringify(m));
   ok(/다음 A\s*다 일 기한/.test(m.da), "다 칸 머리 「다음」(기한 오늘 → 자동 A): " + m.da);
-  await click('.wseg [data-v="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 6`, 4000, "모든 태스크");
+  await click('#sec-bar .sb-subs [data-h="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 6`, 4000, "모든 태스크");
   const g = await grpState();
   ok(g.map(x => x.n).join("|") === [P_DA, P_GA, P_NA, P_RA, "미분류 · 없는프로젝트", "단독 태스크"].join("|"), "목록 묶음 순서: " + g.map(x => x.n).join("|"));
   ok(/다 일 기한/.test(g[0].head), "다 묶음 머리 첫 줄: " + g[0].head);
@@ -933,7 +933,7 @@ await test(23, "단독 태스크 — project 가 빈 일은 오류가 아닌 정
   ok(await ev(`!!${olN("ol:p:미소속")}.querySelector('.ol-acts [data-act="daypkopen"][data-sc="p"][data-v="미소속"]')`), "단독 태스크 칸에 오늘에 추가가 없음");
   ok(await ev(`${olN("ol:p:미소속")}.querySelector('.ol-acts a').getAttribute('href') === "#work/p/" + encodeURIComponent("미소속")`), "옛 미소속 주소가 바뀜");
   /* 모든 태스크 — 보이는 이름 · 정상 안내 · 미분류 안내는 따로 */
-  await click('.wseg [data-v="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 5`, 4000, "모든 태스크");
+  await click('#sec-bar .sb-subs [data-h="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 5`, 4000, "모든 태스크");
   const t = await ev(`(() => { const by = {}; document.querySelectorAll('.tkgrp').forEach(g => { by[g.querySelector('.fhead .pn').textContent] = g; }); const s = by["단독 태스크"], m = by["미분류 · 없는프로젝트"];
     return { solo: !!s, soloTx: s ? s.textContent : "", soloCls: s ? s.className : "", misc: !!m, miscTx: m ? m.textContent : "", miscCls: m ? m.className : "", old: !!by["미소속"] }; })()`);
   ok(t.solo && !t.old, "모든 태스크에 단독 태스크 묶음이 없거나 옛 이름이 남음: " + JSON.stringify(t));
@@ -1060,7 +1060,7 @@ await test(24, "기록 루틴 — 경건생활 · QnA · 운동 · 지출 · 스
 await test(25, "옛 한눈에 주소(#work/tree) → 단계별 보기 · 멈춘 허브 칸(줄기 뒤 · 그 자리로) · 거르기(중요도 · 상태 · 분류 · 줄기 뒤) · 오늘 한 줄 알림 · 320/390", async () => {
   await home("#work/tree");
   await waitFor(`document.querySelector('.ol-tree .ol-p')`, 6000, "단계별 보기");
-  const t = await ev(`({ seg: [...document.querySelectorAll('.wseg button')].map(b => b.textContent + ":" + b.getAttribute('aria-pressed')),
+  const t = await ev(`({ seg: [...document.querySelectorAll('#sec-bar .sb-subs .sb-s')].map(b => b.textContent + ":" + b.getAttribute('aria-selected')),
     stall: [...document.querySelectorAll('#work-stall .stl-a')].map(a => a.textContent + "|" + a.getAttribute('href')), stallOpen: !!document.querySelector('#work-stall .fold.open'),
     old: document.querySelectorAll('.tree, .tr-p').length })`);
   ok(t.seg.some(x => /단계별 보기:true/.test(x)) && !t.seg.some(x => /한눈에/.test(x)), "옛 주소에서 단계별 보기가 안 눌림: " + t.seg);
@@ -1109,7 +1109,7 @@ await test(25, "옛 한눈에 주소(#work/tree) → 단계별 보기 · 멈춘 
     await waitFor(`document.querySelector('.ol-tree .ol-p')`, 6000, "폰 단계별 보기");
     await olOpen("ol:p:가 프로젝트 큰 방향");
     const m = await ev(`({ over: document.documentElement.scrollWidth - innerWidth, sideBelow: document.querySelector('.ol-side').getBoundingClientRect().top > document.querySelector('.ol-tree').getBoundingClientRect().bottom - 1, stallBelow: document.getElementById('work-stall').getBoundingClientRect().top > document.querySelector('.ol-tree').getBoundingClientRect().bottom - 1,
-      small: [...document.querySelectorAll('.wseg button, #work-stall .stl-a, .ol-n > .fhead, .ol-chips .chip, .ol-acts .btn, .tk-h')].filter(b => b.offsetParent && (b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5)).map(b => b.textContent.slice(0, 20)) })`);
+      small: [...document.querySelectorAll('#sec-bar .sb-subs .sb-s, #work-stall .stl-a, .ol-n > .fhead, .ol-chips .chip, .ol-acts .btn, .tk-h')].filter(b => b.offsetParent && (b.getBoundingClientRect().height < 43.5 || b.getBoundingClientRect().width < 43.5)).map(b => b.textContent.slice(0, 20)) })`);
     ok(m.over <= 0 && !m.small.length && m.sideBelow && m.stallBelow, w + "px 넘침 · 작은 단추 · 거르기 · 멈춘 칸 위치: " + JSON.stringify(m));
     if (w === 390) await shot("25-outline-phone");
   }
@@ -1426,7 +1426,13 @@ await test(29, "L3 태그 · 거르기(차례 그대로 · 전체로 원래대�
   m.inGap = await olHubs(olN("ol:l3:갑목표")); m.inEul = await olHubs(olN("ol:l3:을목표")); m.inOut = await olHubs(olN("ol:l3:__none"));
   ok(m.chips.join("|") === "전체 8|갑목표 4|을목표 2|병목표 0|L3 밖 2", "L3 칩 · 열린 수: " + m.chips.join("|"));
   ok(m.l3s.join("|") === "갑목표|을목표|병목표|__none" && m.open, "L3 칸(Purpose 차례 · 처음 펼침): " + m.l3s.join("|"));
-  ok(/▶ 지금/.test(m.gap) && /강의 실습 마치기 Part 3/.test(m.gap) && /갑 목표 글/.test(m.gap), "갑목표 머리(목표 · 지금 한 태스크): " + m.gap);
+  ok(/▶ 지금/.test(m.gap) && /강의 실습 마치기 Part 3/.test(m.gap) && !/갑 목표 글/.test(m.gap) && /끝 2\/6/.test(m.gap), "갑목표 머리(진행률 · 지금 한 태스크): " + m.gap);
+  ok(await ev(`(() => { const d = ${olN("ol:l3:갑목표")}.querySelector('.ol-goal'), p = d.querySelector('p');
+    if (d.open || p.checkVisibility()) return false;
+    d.querySelector('summary').click();
+    const shown = d.open && /갑 목표 글/.test(p.textContent) && p.getBoundingClientRect().height > 0 && p.checkVisibility();
+    d.querySelector('summary').click(); return shown && !d.open && !p.checkVisibility();
+  })()`), "프로젝트 목표를 눌러서 펼치고 접기");
   ok(m.emptyByung, "빈 L3 칸 안내 없음");
   ok(m.inGap.join("|") === [P_GA, P_NA].join("|") && m.inEul.join("|") === [P_DA, NEW].join("|") && m.inOut.join("|") === ["미분류 · 없는프로젝트", "미소속"].join("|"), "L3 안 허브(미션 꼬리표 · 하위는 위를 따름 · 새 허브는 정본 뒤 · 단독 · 미분류는 L3 밖): " + JSON.stringify(m));
   ok(m.hubLv === 0, "L3 모드에 허브 칸(층)이 남음: " + m.hubLv);
@@ -1444,7 +1450,7 @@ await test(29, "L3 태그 · 거르기(차례 그대로 · 전체로 원래대�
   ok(/거르는 중/.test(f.fnow), "거르는 중 한 줄이 맨 위에 없음: " + f.fnow);
   ok(f.ps.join("|") === [P_DA, NEW].join("|") && f.cards === 1 && f.pressed === "true", "을목표 거르기: " + JSON.stringify(f));
   /* 모든 태스크에도 같은 거르기 — 차례는 전체의 부분 그대로, 다른 거르기 수와 같이 셈 */
-  await click('.wseg [data-v="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 1 && location.hash === "#work/tasks"`, 4000, "모든 태스크");
+  await click('#sec-bar .sb-subs [data-h="#work/tasks"]'); await waitFor(`document.querySelectorAll('.tkgrp').length >= 1 && location.hash === "#work/tasks"`, 4000, "모든 태스크");
   const fg = (await grpState()).map(x => x.n);
   ok(fg.join("|") === all.filter(n => n === P_DA || n === NEW).join("|"), "거른 묶음 차례: " + fg.join("|"));
   ok(await ev(`/L3 「을목표」만/.test(document.getElementById("app").textContent)`), "보임 줄에 L3 거르기 안내 없음");
@@ -1606,11 +1612,11 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
      고른 칸 하나만 그린다(고르지 않은 긴 목록은 화면에 없음) · 누르면 주소 한 칸 · 스크롤 그대로 · 뒤로로 이전 칸 */
   const pane = () => ev(`document.getElementById('today-pane')?.getAttribute('data-pane') || ""`);
   const only = (id) => ev(`["today-run", "today-checks", "today-write", "today-pick"].filter(x => document.getElementById(x)).join() === ${JSON.stringify(id)}`);
-  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a=>a.id).join() === "sv-go,sv-proj,sv-sug"`),"업무의 세 보기");
+  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a=>a.id).join() === "sv-sug,sv-go,sv-proj"`),"업무의 세 보기(제안 | 업무진행 | 업무파악)");
   ok(await pane() === "run" && await only("today-run") && await ev(`document.querySelector('#sb-run').getAttribute('aria-selected') === "true" && document.querySelector('#sec-bar').getAttribute('role') === "tablist" && document.getElementById('today-pane').getAttribute('role') === "tabpanel"`), "#today 기본 = ▶ 진행 칸 하나만(루틴 · 기록 · 추천 목록 없음)");
   ok(await ev(`!document.querySelector('#today-run .stepnow, #today-run .dq-now') && !/가상 아침 할 일 1|가상 오늘 아침 코치/.test(document.querySelector('#today-run').textContent) && !!document.querySelector('#today-run .dz-empty a[data-p="pick"]')`), "빈 진행 칸 — 추천은 안 섞고 ☀️ 추천 탭 링크");
   const y0 = await ev(`Math.round(scrollY)`);
-  await click('#sv-sug'); await waitFor(`document.querySelector('#sb-pick')`); await click('#sb-pick');
+  await ev(`location.hash = "#today/pick", true`); await waitFor(`!!document.querySelector("#sb-pick")`, 3000, "세부 · 제안 담기");
   await waitFor(`location.hash === "#today/pick" && document.getElementById('today-pane')?.getAttribute('data-pane') === "pick"`, 3000, "추천 탭 → 제자리 교체");
   ok(await only("today-pick") && await ev(`document.querySelector('#sb-pick').getAttribute('aria-selected') === "true" && document.querySelector('#sv-go').getAttribute('aria-selected') === "false"`), "추천 탭에서 추천 칸 하나만");
   ok(Math.abs(await ev(`Math.round(scrollY)`) - y0) < 4 && await ev(`document.getElementById('today-pick').getBoundingClientRect().top < innerHeight - 100`), "탭을 눌렀는데 스크롤로 내려감 · 칸이 첫 화면 밖");
@@ -1643,7 +1649,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
   await waitFor(`document.getElementById('day-input')?.value === "가상 쓰던 계획 글"`, 3000, "쓰던 글이 탭을 오간 뒤에도 남음");
   await ev(`(() => { const t = document.getElementById('day-input'); t.value = ""; t.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
   /* 🎤 제안 담기 카드 안 말하기 단추 → ✍ 기록 칸(머리는 제안 칸끼리 같아 말하기 단추 없음 · 2026-12-29) */
-  await click('#sv-sug'); await waitFor(`document.querySelector('#sb-pick')`); await click('#sb-pick'); await waitFor(`location.hash === "#today/pick"`, 3000, "추천 탭");
+  await ev(`location.hash = "#today/pick", true`); await waitFor(`!!document.querySelector("#sb-pick")`, 3000, "세부 · 제안 담기"); await waitFor(`location.hash === "#today/pick"`, 3000, "추천 탭");
   await click('#today-pick .dq-topmic');
   await waitFor(`location.hash === "#today/day" && !!document.getElementById('day-input')`, 3000, "말하기 → 기록 칸");
   { const L = await ev(`(() => { const r = document.getElementById('today-write').getBoundingClientRect(); return { app: Math.round(document.getElementById('app').getBoundingClientRect().width), w: Math.round(r.width) }; })()`);
@@ -1655,7 +1661,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
   await ev(`(window.__fakeRemoteSet("day/${TODAY}", { date: "${TODAY}", items: [] }), true)`); await sleep(300);
 
   /* 브리핑·결산 — 누르면 답을 기다리는 아침부터, 두 번째 줄 배지 */
-  await click('#sv-sug'); await waitFor(`!!document.querySelector('#sb-morning')`, 3000, "프로젝트·제안 칸 줄"); await click('#sb-morning');
+  await ev(`location.hash = "#today/morning", true`);   /* 2026-12-30 — 아침은 제안 「세부」 */
   await waitFor(`location.hash === "#today/morning" && /가상 오늘 아침 코치 한 줄/.test(document.getElementById("today-settle").textContent)`, 4000, "프로젝트·제안 → 아침");
   const badges = await ev(`Object.fromEntries(["morning", "daily", "weekly", "monthly"].map(k => [k, document.getElementById("sb-" + k).textContent.trim()]))`);
   ok(Object.keys(badges).join() === "morning,daily,weekly,monthly" && /대기/.test(badges.morning) && /새로/.test(badges.daily) && /새로/.test(badges.weekly) && /새로/.test(badges.monthly), "두 번째 줄 · 배지: " + JSON.stringify(badges));
@@ -1680,8 +1686,8 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
   await waitFor(`location.hash === "#today/weekly" && /주간 핵심 요약입니다/.test(document.getElementById("today-settle").textContent)`, 4000, "주간 결산 본문");
   ok(await ev(`/가상 주간 마찰 점검/.test(document.getElementById("today-settle").textContent)`), "주간 마찰 점검 함께 표시");
 
-  await click('#sv-sug');
-  ok(await ev(`location.hash === "#today/weekly"`), "고른 아래 탭을 다시 눌러 주간에서 이탈");
+  await click('#sv-sug'); await waitFor(`location.hash === "#work/sug"`, 3000, "제안 탭 = 늘 제안 첫 화면(2026-12-30)");
+  await ev(`location.hash = "#today/weekly", true`); await waitFor(`!!document.querySelector('#sb-weekly[aria-selected="true"]')`, 3000, "세부 주간으로 다시");
   /* 월간 결산 탭 — 12건 초과 리포트에서도 월간이 뜬다 */
   await click('.sb-more summary'); await click('#sb-monthly');
   await waitFor(`location.hash === "#today/monthly" && /월간 핵심 요약입니다/.test(document.getElementById("today-settle").textContent)`, 4000, "월간 결산 본문");
@@ -2103,7 +2109,7 @@ await test(40, "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크 �
   })()`);
   ok(/ol-l1/.test(m.first) && /가상 인생 한 문장/.test(m.l1) && /가상 분기/.test(m.l1), "L1 카드가 맨 위: " + JSON.stringify([m.first, m.l1]));
   ok(m.l2.join("|") === "① 역할 하나|② 역할 둘|③ 역할 셋|L2 미정" && m.l2l3.join("|") === "|갑목표|을목표|병목표" && m.none1, "L2 차례 · L3 자리(첫 번호) · 번호 없으면 L2 미정: " + JSON.stringify([m.l2, m.l2l3]));
-  ok(/L3 프로젝트/.test(m.gapHead) && /돕는 역할 L2 ③ 역할 셋/.test(m.gapHead) && /갑 목표 글/.test(m.gapHead), "L3 머리(층 이름 · 목표 · 돕는 역할): " + m.gapHead);
+  ok(/L3 프로젝트/.test(m.gapHead) && /돕는 역할 L2 ③ 역할 셋/.test(m.gapHead) && !/갑 목표 글/.test(m.gapHead), "L3 머리(층 이름 · 돕는 역할): " + m.gapHead);
   ok(m.hubLv === 0 && /미션/.test(m.mis) && /🎯 첫 미션/.test(m.mis) && m.mis.includes("📁 " + P_GA) && m.misOpen, "허브는 층이 아니라 미션 꼬리표 · 열린 일 있는 미션은 펼침: " + JSON.stringify([m.hubLv, m.mis, m.misOpen]));
   ok(m.idle.length === 1 && /빈 허브/.test(m.idle[0]) && /태스크 없음/.test(m.idle[0]) && m.idle[0].endsWith("|#work/p/" + encodeURIComponent("빈 허브")), "열린 일 없는 허브 링크: " + m.idle);
   ok(m.sideAfter, "거르기 칸이 줄기 뒤가 아님");

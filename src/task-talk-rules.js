@@ -24,8 +24,8 @@
         "- 단계를 하나 끝낼 때마다 이 폴더의 「진행.md」 맨 위에 한 줄을 더한다: 시각 · 한 단계 · 만든 파일 이름 · 다음 단계.",
         "- 완료 기준 칸 하나를 실제로 끝냈으면 태스크 노트(볼트 3_Action/32_태스크/T-" + t.name + ".md)에서 그 칸만 [x] 로 바꾸고 「## 로그」에 한 줄 — 3_Action/CLAUDE.md 규칙. 태스크 상태를 「완료」로 바꾸는 건 하지 않는다: 다 찼으면 report decide 로 「완료로 할까요?」를 묻는다(동욱이 오른쪽 「진행」에서 누른다).",
         "- 1_MyBrain/0_Me · 2_LLMWiki/raw 는 고치지 않는다. 가치관·방향을 정하는 선택은 decide 로 묻는다.",
-        (typeof TIDY === "object" ? TIDY.RULE.join("\n") : ""),   /* 🗑 지우기 · 합치기 부탁 → 확인 카드(task-tidy.js) */
-        "- 태스크를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 밖으로 나간 것(승인받은 줄만) · 동욱이 정한 것 · 배운 것 한 줄 · 다음 한 걸음.",
+/*@tidy*/        (typeof TIDY === "object" ? TIDY.RULE.join("\n") : ""),   /* 🗑 지우기 · 합치기 부탁 → 확인 카드(task-tidy.js) */
+/*@endtidy*/        "- 태스크를 끝낼 때(또는 동욱이 「보고서」라고 하면) 같은 폴더에 「보고서.md」를 쓴다: 한 일 · 만든 것(파일 이름) · 완료 기준 대조(충족 근거 / 미충족 / 확인 불가) · 밖으로 나간 것(승인받은 줄만) · 동욱이 정한 것 · 배운 것 한 줄 · 다음 한 걸음.",
         "- 하는 동안의 동작(읽기 · 쓰기 · 실행 · 스킬)은 앱이 「지금 하는 것」으로 저절로 보인다. 답은 줄글로 쓰지 않는다 — 글은 한두 줄만 쓰고, 맨 끝에 보고 블록을 꼭 붙인다(승인 블록이 있으면 그 앞에). 앱이 카드(바로 갈 길 · 검토할 것 · 내가 정할 것, 한 일은 접음)로 그리고, 정할 것·검토할 것은 첫 화면 「내 차례」에 올린다:",
         "```report", REPORT_PW, "```",
         "  · files·file 은 이 태스크 결과 폴더 안 파일 이름. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움). 동욱이 골라야 다음으로 갈 수 있으면 decide 에 꼭 넣는다 — 글 속 질문만으로 두지 않는다."].concat(FLOW, openLines(o.turns, o.wait));
@@ -66,9 +66,9 @@
     function wait(text) { return APV.test(text || ""); }
     function approve(text, last, o) {
       o = o || BTN.pw; text = String(text || "");
-      var tdm = typeof TIDY === "object" && APV.test(text) && TIDY.RE.exec(text);   /* 승인 블록과 정리 블록이 한 답에 같이 오면 카드 둘 다 */
+/*@tidy*/      var tdm = typeof TIDY === "object" && APV.test(text) && TIDY.RE.exec(text);   /* 승인 블록과 정리 블록이 한 답에 같이 오면 카드 둘 다 */
       if (tdm) return approve(text.slice(0, tdm.index) + text.slice(tdm.index + tdm[0].length), last, o) + (TIDY.deco(tdm[0], last, o.rich) || "");
-      var m = APV.exec(text); if (!m) return typeof TIDY === "object" ? TIDY.deco(text, last, o.rich) : null;
+/*@endtidy*/      var m = APV.exec(text); if (!m) return /*@tidy*/typeof TIDY === "object" ? TIDY.deco(text, last, o.rich) : /*@endtidy*/null;
       var title = "", rows = [], rich = o.rich || function (s) { return '<div class="tx">' + esc(s) + "</div>"; };
       m[1].split("\n").forEach(function (ln) {
         ln = ln.trim(); if (!ln) return;

@@ -55,11 +55,11 @@
 .hf-its2 { border-top: 1px solid var(--line); }
 .hf-morb { width: 100%; min-height: 46px; }
 .hf-od a:focus-visible, .hf-od button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* 업무진행 윗줄 다섯 칸 — 좁은 폰은 이름을 두 줄로(자르지 않음) */
+/* 업무 윗줄 — 좁은 폰은 이름을 두 줄로(자르지 않음). 진행 · 프로젝트 · 제안 어느 보기든 같은 모양(안쪽 칸 run · work 를 가리지 않음 · 2026-12-30) */
 @media (max-width: 380px) {
-  .sec-bar[data-sec="run"] .tj-l { white-space: normal; word-break: keep-all; line-height: 1.25; }
+  .sec-bar.sb-work .tj-l { white-space: normal; word-break: keep-all; line-height: 1.25; }
 }
-.sec-bar[data-sec="run"] .tj-b { white-space: nowrap; padding: 1px 5px; }
+.sec-bar.sb-work .tj-b { white-space: nowrap; padding: 1px 5px; }
 #hf-now-h:focus { outline: none; }
 .hf a:focus-visible, .hf button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (min-width: 1000px) {   /* 컴퓨터 — 정할 것과 프로젝트를 나란히 */

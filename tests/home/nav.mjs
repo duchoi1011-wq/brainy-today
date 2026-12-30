@@ -13,7 +13,10 @@
    10 아침 전체 승인(올림 · final) → 업무진행 「아침에 확정한 일」 — 대기 · 어제 문서는 안 보임 · 읽기만으론 안 바뀜 · 미룸 · 끝 · 보류 · 목록 밖 뺌 ·
       ＋ 담기 · ▶ 시작 · 안 함(day.out) · 모두 담기 · 오늘에서 빼면 다시 안 권함 · 되돌리기 · 폰 390/320
    11 「업무」 안 칸을 바꿔도 틀이 그대로 — 제안 일곱 칸은 제목 · 날짜 줄 · 오른쪽 단추 · 폭 · 윗줄 자리가 같고, 진행 · 프로젝트도 윗줄 폭이 같다(업무 대화만 두 칸이라 따로) (2026-12-29)
-   12 화면 맨 위 줄의 🗂 조직도 — 모든 탭 · 대화 · 여섯 폭에서 보이고 눌리고(44px 터치) 한 개뿐, 줄이 안 겹치고 안 잘림 (2026-12-29) */
+   12 화면 맨 위 줄의 🗂 조직도 — 모든 탭 · 대화 · 여섯 폭에서 보이고 눌리고(44px 터치) 한 개뿐, 줄이 안 겹치고 안 잘림 (2026-12-29)
+   13 업무 세 보기(진행 · 프로젝트 · 제안)의 1단 · 2단 — 자리 · 높이 · 간격 · 모양 같음, 안 잘림, 2단 한 줄 · 폰 44px (2026-12-30)
+   14 윗줄을 직접 누르면 제자리(늦은 위치 되돌리기로 안 튐 · 다시 와도 · 조금 내린 채 다른 보기 · 같은 칸 다시 · 작업실) · 아래 「업무」 탭은 맨 위 · 뒤로가기는 예전 자리 (2026-12-30)
+   15 컴퓨터 업무 대화방 — 메시지 칸 넉넉(860 · 900 은 120 이상) · 쓰는 칸 · 보내기 아래 모서리까지 아래 탭 위(elementFromPoint) · 목적 카드 있는 방 · 없는 방 · 720 · 768 · 1050 (2026-12-30 검수 회귀) */
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -96,16 +99,17 @@ const type = (sel, v) => ev(`(() => { const t = document.querySelector(${JSON.st
 const HUB = "가 프로젝트 큰 방향";
 
 await test(1, "아래 탭 넷(「내 일」 맨 앞 = 업무 대화 + 업무진행) · 주소 없이 열면 업무 대화 · 업무 세 보기 · #today/run 도 업무", async () => {
-  await go("/home/index.html", { fresh: true }); await waitFor(`!!document.querySelector(".th-app #th-room")`, 12000, "주소 없이 연 첫 화면"); await sleep(300);
-  ok(await ev(`location.hash === "#work/talk" && !!document.querySelector(".th-app")`) && await tabSel() === "run" && await subSel() === "sb-talk", "주소 없이 열면 업무 · 대화: " + await ev("location.hash") + " " + await tabSel() + " " + await subSel());
+  /* 2026-12-30 업무 세 탭 — 주소 없이 열면 업무진행 첫 화면(#work/now) · 윗줄 「제안 | 업무진행 | 업무파악」 · 옛 칸은 세부 */
+  await go("/home/index.html", { fresh: true }); await waitFor(`!!document.getElementById("wt-now")`, 12000, "주소 없이 연 첫 화면"); await sleep(300);
+  ok(await ev(`location.hash === "#work/now"`) && await tabSel() === "run" && await ev(`document.getElementById('sv-go').getAttribute('aria-selected') === 'true'`), "주소 없이 열면 업무진행: " + await ev("location.hash") + " " + await tabSel());
   ok(await ev(`[...document.querySelectorAll('.tabs .tab')].map(b => b.getAttribute('data-sec')).join() === "run,rec,body,wiki" && !document.getElementById('tab-talk')`), "아래 탭 네 칸 순서");
-  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/talk,#work,#today/morning"`), "업무 윗줄 세 주소: " + await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join()`));
-  ok(await ev(`!!document.getElementById('th-nowc') && /내 일/.test(document.querySelector('#th-side .th-h').textContent) && /업무/.test(document.querySelector('#tab-run .tb-lb').textContent)`), "첫 탭 「내 일」 · 지금 할 일 한 건");
-  await click('#sec-bar a[href="#today/run"]'); await waitFor(`location.hash === "#today/run" && !!document.getElementById('today-run')`, 4000, "윗줄 → 오늘 할 일");
-  ok(await tabSel() === "run" && await subSel() === "sb-run", "오늘 할 일도 업무 탭: " + await tabSel() + " " + await subSel());
+  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/sug,#work/now,#work"`), "업무 윗줄 세 주소: " + await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join()`));
+  ok(await ev(`!document.querySelector('#sec-bar .sb-subs') && /업무/.test(document.querySelector('#tab-run .tb-lb').textContent)`), "첫 화면 2단 칩 없음 · 아래 탭 업무");
+  await ev(`location.hash = "#today/run", true`); await waitFor(`location.hash === "#today/run" && !!document.getElementById('today-run')`, 4000, "세부 → 오늘 할 일");
+  ok(await tabSel() === "run" && await subSel() === "sb-run" && await ev(`!!document.querySelector('#sec-bar .sb-subs a[href="#work/now"]')`), "오늘 할 일도 업무 탭 · 첫 화면 길: " + await tabSel() + " " + await subSel());
   await click('#tab-rec'); await waitFor(`location.hash === "#today/routine"`, 4000, "루틴 탭");
-  await click('#tab-run'); await waitFor(`location.hash === "#work/talk"`, 4000, "업무 탭 = 진행 목록");
-  await click('#sec-bar a[href="#work/talk"]'); await waitFor(`location.hash === "#work/talk" && !!document.querySelector(".th-app")`, 4000, "윗줄 → 대화");
+  await click('#tab-run'); await waitFor(`location.hash === "#work/now"`, 4000, "업무 탭 = 업무진행");
+  await click('#sec-bar a[href="#work/sug"]'); await waitFor(`location.hash === "#work/sug" && !!document.getElementById("wt-sug")`, 4000, "윗줄 → 제안");
   await home("#today/run");
   ok(await tabSel() === "run" && await subSel() === "sb-run", "기본 업무 · 오늘 할 일: " + await tabSel() + " " + await subSel());
   ok(await ev(`!document.getElementById('today-tabs') && !document.getElementById('today-sub') && !document.getElementById('today-panes') && document.querySelectorAll('#sec-bar').length === 1`), "옛 2단 탭이 남음");
@@ -147,20 +151,22 @@ await test(3, "루틴·기록 — 오늘 루틴 · 지난 기록 · 마지막 �
   ok(await tabSel() === "rec" && await subSel() === "sb-routine", "루틴 칸 표시");
   await click('#sb-cal'); await waitFor(`location.hash.startsWith("#notes/cal") && !!document.querySelector('#sec-bar')`, 4000, "지난 기록");
   ok(await tabSel() === "rec" && await subSel() === "sb-cal", "지난 기록 칸 표시: " + await subSel());
-  await click('#tab-run'); await waitFor(`location.hash === "#work/talk"`, 3000, "업무진행");
+  await click('#tab-run'); await waitFor(`location.hash === "#work/now"`, 3000, "업무진행");
   await click('#tab-rec'); await waitFor(`location.hash.startsWith("#notes/cal")`, 3000, "다시 누르면 마지막 칸(지난 기록)");
-  await ev(`history.back(), true`); await waitFor(`location.hash === "#work/talk"`, 3000, "뒤로 → 업무진행");
+  await ev(`history.back(), true`); await waitFor(`location.hash === "#work/now"`, 3000, "뒤로 → 업무진행");
 });
 
 await test(4, "프로젝트·제안 — 목록 · 아침 · 저녁 · 확인 · 훅·예약", async () => {
   await home("#today/run");
   await click('#sv-proj'); await waitFor(`location.hash === "#work" && !!document.querySelector('#sec-bar')`, 4000, "프로젝트·제안 → 프로젝트 목록");
-  ok(await tabSel() === "run" && await subSel() === "sv-proj", "프로젝트 칸: " + await subSel());
-  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/talk,#work,#today/morning"`), "업무 공통 세 보기");
-  await click('#sv-sug'); await waitFor(`location.hash === "#today/morning" && !!document.getElementById('today-settle')`, 4000, "아침");
+  ok(await tabSel() === "run" && await subSel() === "sv-proj,sb-proj", "프로젝트 칸: " + await subSel());
+  ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/sug,#work/now,#work"`), "업무 공통 세 보기");
+  await click('#sv-sug'); await waitFor(`location.hash === "#work/sug" && !!document.getElementById('wt-sug')`, 4000, "제안 첫 화면");
+  ok(await ev(`!document.querySelector('#sec-bar .sb-subs')`), "제안 첫 화면엔 2단 없음");
+  await ev(`location.hash = "#today/morning", true`); await waitFor(`location.hash === "#today/morning" && !!document.getElementById('today-settle')`, 4000, "아침(세부)");
   ok(await tabSel() === "run" && await subSel() === "sb-morning", "아침 칸 표시");
   await click('.sb-more summary'); await click('#sb-daily'); await waitFor(`location.hash === "#today/daily"`, 3000, "저녁");
-  await click('#tab-confirm'); await waitFor(`location.hash === "#today/confirm" && !!document.getElementById('today-confirm')`, 4000, "확인");
+  await click('.sb-more summary'); await click('#tab-confirm'); await waitFor(`location.hash === "#today/confirm" && !!document.getElementById('today-confirm')`, 4000, "확인");
   await click('.sb-more summary'); await click('#sb-auto'); await waitFor(`location.hash === "#today/auto" && !!document.getElementById('today-auto')`, 4000, "훅·예약");
   ok(await subSel() === "sb-auto" && await ev(`document.querySelectorAll('#au-list .cf-row').length === 3`), "훅·예약 줄 3(정상 포함)");
   ok(await ev(`[...document.querySelectorAll('#au-list .cf-row b')].map(e => e.textContent).join() === "다 정산,나 아침 제안,가 백업"`), "문제 먼저 · 정상 뒤: " + await ev(`[...document.querySelectorAll('#au-list .cf-row b')].map(e => e.textContent).join()`));
@@ -175,8 +181,8 @@ await test(4, "프로젝트·제안 — 목록 · 아침 · 저녁 · 확인 · 
   await click('#au-list [data-act="cfopen"][data-id="launchd:a"]');
   await waitFor(`location.hash === "#today/auto/launchd%3Aa" && !!document.getElementById('cf-d-launchd:a') && !!document.getElementById('today-auto')`, 3000, "줄 펼침 — 훅·예약 칸 그대로");
   ok(/무엇을 하나/.test(await text('#cf-d-launchd\\:a')), "자세히 내용");
-  await click('#tab-run'); await waitFor(`location.hash === "#work/talk"`, 3000, "업무진행");
-  await click('#sv-sug'); await waitFor(`location.hash === "#today/auto"`, 3000, "다시 누르면 마지막 칸(훅·예약)");
+  await click('#tab-run'); await waitFor(`location.hash === "#work/now"`, 3000, "업무진행");
+  await click('#sv-sug'); await waitFor(`location.hash === "#work/sug"`, 3000, "제안은 늘 첫 화면(세부는 세부 ▾ 에서)");
   await shot("nav-4-auto-1280");
 });
 
@@ -200,13 +206,13 @@ await test(5, "프로젝트에서 할 일 추가 · 업무진행에 뜸 · 빼�
   await waitFor(`!(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 프로젝트 할 일")`, 4000, "빼기");
   await click('#proj-add [data-act="dayundo"]');
   await waitFor(`(window.__fakeDocs()["day/${TODAY}"]?.data?.items || []).some(x => x.text === "가상 프로젝트 할 일")`, 4000, "되돌리기");
-  await click('#tab-run'); await waitFor(`location.hash.startsWith("#today") || location.hash.startsWith("#work/talk")`, 4000, "업무 탭"); await ev(`location.hash = "#today/run", true`); await waitFor(`location.hash === "#today/run" && /가상 프로젝트 할 일/.test(document.querySelector('#today-run')?.textContent || "")`, 4000, "업무진행에 뜸");
+  await click('#tab-run'); await waitFor(`location.hash.startsWith("#today") || location.hash.startsWith("#work/now")`, 4000, "업무 탭"); await ev(`location.hash = "#today/run", true`); await waitFor(`location.hash === "#today/run" && /가상 프로젝트 할 일/.test(document.querySelector('#today-run')?.textContent || "")`, 4000, "업무진행에 뜸");
   ok(/📁/.test(await ev(`[...document.querySelectorAll('#today-run ol.dq-list > li')].filter(l => /가상 프로젝트 할 일/.test(l.textContent)).map(l => l.textContent).join()`)), "업무진행 줄에 프로젝트 표시");
   await shot("nav-5-proj-1280");
 });
 
 await test(6, "옛 주소 — 맞는 탭 · 칸", async () => {
-  const M = [["#notes/led", "run", "tab-confirm"], ["#notes/sug", "run", ""], ["#confirm", "run", "tab-confirm"], ["#today/ops", "run", "sb-ops"], ["#notes/cal", "rec", "sb-cal"], ["#today/pick", "run", "sb-pick"], ["#today/day", "run", "sb-add"], ["#today/weekly", "run", "sb-weekly"], ["#work/tasks", "run", "sv-proj"]];
+  const M = [["#notes/led", "run", "tab-confirm"], ["#notes/sug", "run", ""], ["#confirm", "run", "tab-confirm"], ["#today/ops", "run", "sb-ops"], ["#notes/cal", "rec", "sb-cal"], ["#today/pick", "run", "sb-pick"], ["#today/day", "run", "sb-add"], ["#today/weekly", "run", "sb-weekly"], ["#work/tasks", "run", "sv-proj,sb-tasks"]];
   for (const [h, t, s] of M) {
     await home(h, false); await sleep(200);
     ok(await tabSel() === t && await subSel() === s, h + " → " + await tabSel() + " / " + await subSel() + " (기대 " + t + " / " + s + ")");
@@ -358,6 +364,154 @@ await test(12, "맨 위 줄 🗂 조직도 — 모든 탭에서 한 개 · 눌�
       if (h === "#body" || h === "#today/pick") await shot("nav-12-" + w + h.replace(/[#/]/g, "_"));
       await click(".tho-x"); await waitFor(`!document.querySelector(".tho-dlg[open]") && location.hash === "${h}"`, 3000, w + h + " 닫힘");
       if (h === "#today/pick") await shot("nav-12-top-" + w);
+    }
+  }
+  await size(1280, 900);
+  ok(!errs.length, errs.length + "곳:\n   " + errs.join("\n   "));
+});
+
+/* 13 · 14 (2026-12-30 동욱 「업무 탭 누를 때마다 위치가 바뀐다 · 그래 탭은 통일성있게 잡아」) — 업무 세 보기의 1단(진행 · 프로젝트 · 제안) · 2단(보기 안 칸) 자리 · 높이 · 간격 · 모양이 같고,
+   직접 누를 때 늦은 위치 되돌리기로 튀지 않으며 뒤로가기는 예전 자리로 */
+const WORK_HS = ["#work/talk", "#today/run", "#today/ops", "#work", "#work/tasks", "#work/pw", "#today/pick", "#today/morning", "#today/confirm"];
+const barM = () => ev(`(() => {
+  const r = (e) => { const a = e.getBoundingClientRect(); return { t: Math.round(a.top + scrollY), vt: Math.round(a.top), h: Math.round(a.height), x: Math.round(a.left), w: Math.round(a.width) }; };
+  const bar = document.getElementById("sec-bar"), v1 = document.getElementById("sv-go"), sub = bar && bar.querySelector(".sb-subs");
+  if (!bar || !v1 || !sub || !bar.getClientRects().length) return { none: true, bar: !!bar, sub: !!sub };
+  const chips = [...sub.querySelectorAll(":scope > .sb-s, :scope > .sb-more > summary")].filter(e => e.getClientRects().length);
+  const views = [...bar.querySelectorAll(".sb-v")];
+  const cut = [...views, ...chips].filter(e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 || [...e.querySelectorAll("span")].some(s => s.getClientRects().length && s.scrollWidth > s.clientWidth + 1 && getComputedStyle(s).overflow !== "visible")).map(e => e.textContent.trim().slice(0, 12));
+  const cs = getComputedStyle(sub), rs = chips.map(r);
+  return { bar: r(bar), v1: r(v1), vh: views.map(e => Math.round(e.getBoundingClientRect().height)).join(), sub: r(sub), n: chips.length,
+    ch: [...new Set(rs.map(c => c.h))].join(), rows: [...new Set(rs.map(c => c.vt))].length, gap: cs.rowGap + "/" + cs.columnGap, disp: cs.display, rad: chips[0] ? getComputedStyle(chips[0]).borderRadius : "",
+    gapTop: Math.round(sub.getBoundingClientRect().top - v1.getBoundingClientRect().bottom), cut, over: document.documentElement.scrollWidth - innerWidth,
+    sel: [...bar.querySelectorAll('[aria-selected="true"]')].map(e => e.id).join() };
+})()`);
+await test(13, "업무 세 보기 — 1단 · 2단 자리 · 높이 · 간격 · 모양이 같고 안 잘림(폰 390 · 320 · 낮은 폰 · 컴퓨터)", async () => {
+  const errs = [], SZ = (process.env.SIZES || "1600x900,1280x900,1050x800,820x900,390x844,390x664,320x568").split(",").map(x => x.split("x").map(Number));
+  for (const [w, hgt] of SZ) {
+    await size(w, hgt, w < 600); let base = null, first = true;
+    for (const h of WORK_HS) {
+      await go("/home/index.html" + h, { fresh: first }); first = false;
+      await waitFor(`location.hash.startsWith("${h}") && !!document.querySelector("#sec-bar .sb-subs")`, 12000, w + h); await sleep(h === "#work/pw" ? 700 : 350);
+      const m = await barM(); if (process.env.FRAME) console.log(w + "x" + hgt, h, JSON.stringify(m));
+      if (m.none) { errs.push(`${w}x${hgt} ${h} 윗줄 없음 ${JSON.stringify(m)}`); continue; }
+      await shot("nav-13-" + w + "x" + hgt + h.replace(/[#/]/g, "_"));
+      if (m.over > 0) errs.push(`${w}x${hgt} ${h} 가로 넘침 ${m.over}`);
+      if (m.cut.length) errs.push(`${w}x${hgt} ${h} 잘림 ${m.cut.join("|")}`);
+      if (m.rows !== 1) errs.push(`${w}x${hgt} ${h} 2단이 ${m.rows}줄`);
+      if (w < 600 && +m.ch < 44) errs.push(`${w}x${hgt} ${h} 2단 칸 높이 ${m.ch}`);
+      const key = (o) => JSON.stringify([o.bar.t, o.bar.x, o.bar.w, o.v1.t, o.v1.h, o.vh, o.sub.t, o.sub.h, o.sub.x, o.sub.w, o.ch, o.gap, o.disp, o.rad, o.gapTop]);
+      if (!base) base = m; else if (key(m) !== key(base)) errs.push(`${w}x${hgt} ${h} ≠ ${WORK_HS[0]}: ${key(m)} / ${key(base)}`);
+    }
+  }
+  await size(1280, 900);
+  ok(!errs.length, errs.length + "곳:\n   " + errs.join("\n   "));
+});
+await test(14, "직접 누르면 윗줄이 제자리 · 늦은 위치 되돌리기로 안 튐 · 다시 와도 같음 · 아래 「업무」 탭은 맨 위 · 뒤로가기는 예전 자리", async () => {
+  const errs = [], SZ = (process.env.SIZES14 || "390x844,320x568,1280x900").split(",").map(x => x.split("x").map(Number));
+  /* 진행 → 프로젝트 → 모든 태스크 → 제안 → 아침 → 진행(다시) → 프로젝트(다시) → 작업실 → 단계별 보기 → 오늘 할 일 → 맡긴 업무 → 제안 담기 */
+  const STEPS = process.env.STEPS14 ? process.env.STEPS14.split(",") : ["#sv-proj", "#sb-tasks", "#sv-sug", "#sv-go", "#sv-proj", "#sb-proj", "#sv-go", "#sv-sug", "#sv-proj"]   /* 2026-12-30 세 탭 — 제안 · 업무진행 첫 화면엔 2단이 없고, 업무파악 2단은 단계별 보기 · 모든 태스크 */;
+  for (const [w, hgt] of SZ) {
+    await size(w, hgt, w < 600);
+    await go("/home/index.html#work", { fresh: true }); await waitFor(`!!document.querySelector("#sec-bar") && !!document.querySelector(".ol-tree, .card")`, 12000, w + " #work"); await sleep(400);
+    /* 프로젝트에서 멀리 내려간 채 아래 「업무」 탭으로 진행에 감(ANAV 가 #work 를 그 자리로 기억) → 윗줄 「프로젝트」로 다시 옴 — 예전엔 늦게(최대 4초) 그 자리로 튀었다 */
+    await ev(`scrollTo(0, 900), 1`); await sleep(400);
+    await ev(`document.querySelector('.tabs .tab[data-sec="run"]').click(), 1`); await waitFor(`location.hash === "#work/now"`, 5000, w + " 진행"); await sleep(1200);
+    for (const s of STEPS) {
+      const before = await ev(`(() => { const e = document.querySelector(${JSON.stringify(s)}); if (!e || !e.getClientRects().length) return null; const b = document.getElementById("sec-bar").getBoundingClientRect(); return { vt: Math.round(b.top), y: Math.round(scrollY) }; })()`);
+      if (!before) { errs.push(`${w}x${hgt} ${s} 단추 없음`); continue; }
+      await ev(`document.querySelector(${JSON.stringify(s)}).click(), 1`);
+      await waitFor(`(() => { const e = document.querySelector(${JSON.stringify(s)}); return !!e && e.getAttribute("aria-selected") === "true"; })()`, 5000, w + s + " 고름"); await sleep(120);
+      const at = []; for (let i = 0; i < 9; i++) { at.push(await ev(`(() => { const b = document.getElementById("sec-bar"); return b && b.getClientRects().length ? Math.round(b.getBoundingClientRect().top) : null; })()`)); await sleep(200); }
+      const moved = at.filter(v => v !== before.vt);
+      if (moved.length) errs.push(`${w}x${hgt} ${s} 윗줄 ${before.vt} → ${at.join(",")}`);
+    }
+    /* 깊이 내려간 자리에서 아래 「업무」 탭 → 맨 위(늦게 튀지 않음) · 뒤로 → 예전 자리 */
+    await ev(`location.hash = "#work/tasks", 1`); await waitFor(`location.hash === "#work/tasks" && !!document.querySelector("#sb-tasks[aria-selected=true]")`, 5000, w + " 모든 태스크"); await sleep(500);
+    const deep = await ev(`(() => { const m = document.documentElement.scrollHeight - innerHeight; scrollTo(0, Math.min(500, m)); return Math.round(scrollY); })()`); await sleep(500);
+    await ev(`document.querySelector('.tabs .tab[data-sec="run"]').click(), 1`); await waitFor(`location.hash === "#work/now"`, 5000, w + " 아래 업무 탭");
+    const ys = []; for (let i = 0; i < 9; i++) { ys.push(await ev(`Math.round(scrollY)`)); await sleep(200); }
+    if (ys.some(v => v > 2)) errs.push(`${w}x${hgt} 아래 업무 탭 뒤 스크롤 ${ys.join(",")}`);
+    await ev(`history.back(), 1`); await waitFor(`location.hash === "#work/tasks"`, 5000, w + " 뒤로"); await sleep(1500);
+    const back = await ev(`Math.round(scrollY)`);
+    if (deep > 40 && Math.abs(back - deep) > 4) errs.push(`${w}x${hgt} 뒤로가기 자리 ${back} ≠ ${deep}`);
+    /* 조금 내린 채(윗줄 머리는 화면 위 고정 줄 밑으로 안 들어감) 보이는 칸을 누름 — 다른 보기 · 이미 고른 칸 다시(#work/talk · #work) · 작업실(짧은 화면)도 윗줄 제자리 · 스크롤 안 풀림.
+       2026-12-30 검수 — 390×844 scrollY 60 에서 64 → 108(scroll-padding 짐작) · 작업실 108 → 124 · 같은 칸 다시 누르면 맨 위로 튐 */
+    const Y = w < 600 ? 60 : 40, STEPS2 = ["#sv-proj", "#sv-proj", "#sv-go", "#sv-go", "#sv-proj", "#sb-tasks", "#sb-proj", "#sv-sug", "#sv-sug", "#sv-proj", "#sb-proj", "#sv-go"];
+    await go("/home/index.html#work", { fresh: false }); await waitFor(`location.hash === "#work" && !!document.querySelector("#sec-bar .sb-subs")`, 12000, w + " #work 다시"); await sleep(500);
+    let tapped = 0;
+    for (const s of STEPS2) {
+      /* 누를 수 있는 자리(가운데 · 오른쪽 · 아래) — 폰은 조금 내리면 ▶ 진행 왼쪽이 뒤로 · 앞으로 줄(붙음) 밑이라 보이는 데를 누른다. 짧은 화면(작업실)은 내릴 수 있는 만큼 */
+      const before = await ev(`(() => { scrollTo(0, ${Y}); const e = document.querySelector(${JSON.stringify(s)}), b = document.getElementById("sec-bar"); if (!e || !e.getClientRects().length || !b) return null; const r = e.getBoundingClientRect();
+        const pt = [[.5, .5], [.85, .5], [.5, .85], [.85, .85]].map(([fx, fy]) => [r.left + r.width * fx, r.top + r.height * fy]).find(([x, y]) => y > 0 && e.contains(document.elementFromPoint(x, y)));
+        return { vt: Math.round(b.getBoundingClientRect().top), y: Math.round(scrollY), pt: pt || null, h: location.hash }; })()`);
+      await sleep(250);
+      /* 못 누르는 단추(그 보기에 없음 · 뒤로 줄 밑에 다 가림 — 320 의 ▶ 진행)는 건너뛰고, 아래에서 몇 번 눌렀는지 센다 */
+      if (!before || !before.pt) { if (process.env.FRAME) console.log(w + "x" + hgt, "건너뜀", s, before ? "가림 · 윗줄 " + before.vt : "없음"); continue; }
+      tapped++;
+      await ev(`document.querySelector(${JSON.stringify(s)}).click(), 1`);
+      await waitFor(`(() => { const e = document.querySelector(${JSON.stringify(s)}); return !!e && e.getAttribute("aria-selected") === "true"; })()`, 5000, w + " 조금 내림 " + s + " 고름"); await sleep(120);
+      const at = [], ys = []; for (let i = 0; i < 9; i++) { at.push(await ev(`(() => { const b = document.getElementById("sec-bar"); return b && b.getClientRects().length ? Math.round(b.getBoundingClientRect().top) : null; })()`)); ys.push(await ev(`Math.round(scrollY)`)); await sleep(200); }
+      if (process.env.FRAME) console.log(w + "x" + hgt, before.h, "→", s, "윗줄", before.vt, "→", at.join(","), "스크롤", before.y, "→", ys.join(","));
+      if (at.some(v => v === null || Math.abs(v - before.vt) > 1)) errs.push(`${w}x${hgt} 조금 내림 ${before.h} → ${s} 윗줄 ${before.vt} → ${at.join(",")} (스크롤 ${before.y} → ${ys.join(",")})`);
+    }
+    if (tapped < STEPS2.length - 3) errs.push(`${w}x${hgt} 조금 내림 — ${STEPS2.length} 중 ${tapped} 번만 누름`);
+  }
+  await size(1280, 900);
+  ok(!errs.length, errs.length + "곳:\n   " + errs.join("\n   "));
+});
+
+/* 15 (2026-12-30 검수 회귀) — 컴퓨터 업무 대화방: 윗줄이 대화 위 한 줄이 된 뒤에도 메시지 칸이 넉넉하고, 쓰는 칸 · 보내기 단추의 아래 모서리까지
+   아래 탭 위에 있어 실제로 그 자리를 누르면 쓰는 칸 · 단추가 눌린다(elementFromPoint). 목적 카드(th-brief) 있는 방 · 없는 방 둘 다 */
+const roomM = () => ev(`(() => {
+  const q = (s) => document.querySelector(s), R = (e) => e && e.getBoundingClientRect();
+  const ta = q("#th-room #wt-in"), go = q("#th-room #wt-go"), fm = q("#th-room #wt-form"), ms = q("#th-room #wt-msgs"), bd = q("#th-room #wt .wt-body"), tabs = q(".tabs");
+  if (!ta || !go || !fm || !ms || !bd) return { none: true };
+  const tr = R(tabs), lim = tr && tr.height ? tr.top : innerHeight, a = R(ta), f = R(fm), g = R(go), m = R(ms);
+  const hit = (e, x, y) => { const h = document.elementFromPoint(x, y); return !!h && (h === e || e.contains(h)) ? "" : (h ? (h.id || (typeof h.className === "string" && h.className) || h.tagName) : "없음") + "@" + Math.round(x) + "," + Math.round(y); };
+  /* 아래 모서리 — 둥근 모서리 안쪽 12px · 아래 끝 2px 위. 쓰는 칸(글 칸 · 틀) · 보내기 단추 */
+  const bad = [hit(ta, a.left + 12, a.bottom - 2), hit(ta, a.right - 12, a.bottom - 2), hit(fm, f.left + 12, f.bottom - 2), hit(fm, f.right - 12, f.bottom - 2),
+    hit(go, g.left + 12, g.bottom - 2), hit(go, g.right - 12, g.bottom - 2), hit(go, g.left + g.width / 2, g.bottom - 2)].filter(Boolean);
+  return { brief: !!q("#th-room .th-brief"), msgs: Math.round(m.height), msgTop: Math.round(m.top), inB: Math.round(f.bottom), goB: Math.round(g.bottom), boxB: Math.round(R(bd).bottom), tabs: Math.round(lim), y: Math.round(scrollY), bad };
+})()`);
+await test(15, "컴퓨터 업무 대화방 — 메시지 칸 넉넉 · 쓰는 칸 · 보내기 아래 모서리까지 아래 탭 위(실제로 눌림) · 목적 카드 있는 방 · 없는 방", async () => {
+  /* 2026-12-30 검수 회귀 — 3efb2d5 에서 업무 윗줄이 대화 위 한 줄이 되며 1280×860 목적 카드 방의 메시지 칸이 120 → 30, 쓰는 칸 아래가 아래 탭(798) 밑(809)이었다.
+     크기마다 광고 세트 만들기(목적 카드 + 「다른 방에도」 줄) · 강의 실습(목적 카드) · 같은 방에서 목적 카드를 지운 뒤(다시 잰 높이) */
+  const errs = [], SZ = (process.env.SIZES15 || "1280x860,1280x720,1280x768,1280x900,1440x900,1050x800,1920x1080").split(",").map(x => x.split("x").map(Number));
+  const MIN = { 720: 60, 768: 60, 860: 120, 900: 120 };   /* 메시지 칸 — 860 · 900 은 예전(93d6505 · 860 에서 120) 이상. 720 · 768도 메시지 한 줄 이상 */
+  for (const [w, hgt] of SZ) {
+    await size(w, hgt, false); let first = true;
+    for (const [name, drop] of [["광고 세트 만들기", false], ["강의 실습 마치기 Part 3", false], ["강의 실습 마치기 Part 3", true]]) {
+      await go("/home/index.html#work/talk", { fresh: first }); first = false;
+      await waitFor(`!!document.querySelector(".th-app #th-list .th-row")`, 12000, w + " 목록"); await sleep(300);
+      for (let i = 0; i < 30; i++) { const n = await ev(`(() => { const b = document.querySelector("#th-list .fold:not(.open) > .fhead"); if (!b) return 0; b.click(); return 1; })()`); if (!n) break; await sleep(50); }
+      const okp = await ev(`(() => { const r = [...document.querySelectorAll("#th-list .th-row:not(.th-nowr)")].find(r => !r.classList.contains("th-also") && r.querySelector(".th-t") && r.querySelector(".th-t").textContent.trim() === ${JSON.stringify(name)}); if (!r) return false; r.click(); return true; })()`);
+      if (!okp) { errs.push(`${w}x${hgt} 줄 없음 ${name}`); continue; }
+      await waitFor(`document.querySelector("#th-room .th-tt") && document.querySelector("#th-room .th-tt").textContent.trim() === ${JSON.stringify(name)} && !!document.querySelector("#th-room #wt-in")`, 6000, w + " 방 " + name);
+      await ev(`scrollTo(0, 0), 1`); await sleep(400);
+      if (drop) { await ev(`document.querySelector("#th-room .th-brief").remove(), 1`); await sleep(400); }
+      const m = await roomM(), tag = `${w}x${hgt} ${name}${drop ? "(목적 카드 없음)" : ""}`;
+      if (process.env.FRAME) console.log(tag, JSON.stringify(m));
+      if (process.env.DUMP15) console.log(await ev(readFileSync(process.env.DUMP15, "utf8")));
+      await shot("nav-15-" + w + "x" + hgt + "-" + (drop ? "nocard" : name === "광고 세트 만들기" ? "ad" : "card"));
+      if (m.none) { errs.push(`${tag} 쓰는 칸 없음`); continue; }
+      if (m.inB > m.tabs || m.goB > m.tabs || m.boxB > m.tabs) errs.push(`${tag} 쓰는 칸 아래 ${m.inB} · 단추 ${m.goB} · 대화 칸 ${m.boxB} > 아래 탭 위 ${m.tabs} (스크롤 ${m.y})`);
+      if (m.bad.length) errs.push(`${tag} 누르면 다른 것: ${m.bad.join(" | ")}`);
+      if (MIN[hgt] && m.msgs < MIN[hgt]) errs.push(`${tag} 메시지 칸 ${m.msgs} < ${MIN[hgt]}`);
+      if (hgt >= 720 && Math.abs(m.tabs - 8 - m.boxB) > 3) errs.push(`${tag} 대화 칸 아래 ${m.boxB} 가 아래 탭 위 8px(${m.tabs - 8})에 안 맞음 — 잰 높이`);
+      if (w === 1280 && hgt === 860 && name === "광고 세트 만들기") {
+        // 새 대화 단추가 숨은 방에서도 상태 표시는 보인다.
+        const hidden = await ev(`(() => {
+          const head = document.querySelector("#th-room #wt-head"), marker = document.createElement("span");
+          head.append(marker);
+          const lost = ["wt-live", "wt-mine", "wt-stop"].filter(cls => {
+            marker.className = cls; marker.textContent = cls;
+            return !marker.getClientRects().length;
+          });
+          marker.remove(); return lost;
+        })()`);
+        if (hidden.length) errs.push(tag + " 숨은 대화 상태 " + hidden.join(", "));
+      }
     }
   }
   await size(1280, 900);

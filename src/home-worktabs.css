@@ -1,0 +1,72 @@
+/* 업무 세 탭 첫 화면 — 제안 · 업무진행 (home-worktabs.js). 줄글 · 중복 단추 없이 카드 한 줄씩 */
+.wt{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.wt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.wt-sug,.wt-it{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.wt-sug{padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.wt-need{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.wt-tt,.wt-where{margin:0;overflow-wrap:anywhere}
+.wt-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.wt-add{min-height:44px;margin-left:auto}
+.wt-ref{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;max-width:100%;text-align:left}
+.wt-ref.on{color:var(--ink);border-color:var(--accent)}
+.wt-ref[aria-disabled="true"]{opacity:.55}
+.wt-sw{flex:none;width:30px;height:18px;border-radius:999px;background:var(--line);position:relative}
+.wt-sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--surface);transition:left .15s}
+.wt-ref.on .wt-sw{background:var(--accent)}
+.wt-ref.on .wt-sw::after{left:14px}
+.wt-g{display:flex;flex-direction:column;gap:6px}
+.wt-gh{margin:4px 2px 0;font-size:13px;font-weight:700;color:var(--muted)}
+.wt-ih{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:14px}
+.wt-it-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wt-it-t b{font-size:15px;line-height:1.35;overflow-wrap:anywhere}
+.wt-desc{overflow-wrap:anywhere}
+.wt-st{flex:none}
+.wt-st.doing{color:var(--accent);border-color:var(--accent)}
+.wt-ih .fx{flex:none;color:var(--muted)}
+.wt-ib{padding:0 14px 14px;display:flex;flex-direction:column;gap:12px;border-top:1px solid var(--line)}
+.wt-ib>:first-child{margin-top:12px}
+.wt-h{margin:0 0 4px;font-size:13px;font-weight:700}
+.wt-ways{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.wt-wy{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.wt-wy.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.wt-wy[aria-disabled="true"]{opacity:.5}
+.wt-wys{font-size:11px;font-weight:500;color:var(--muted)}
+.wt-prog p,.wt-auto,.wt-memo{margin:0}
+.wt-memo .warn{color:var(--warn, #b4541a)}
+.wt-msg{margin:0}.wt-msg.err{color:var(--warn, #b4541a)}
+.wt-empty{margin:8px 2px}
+.wt-skip{margin:0 2px}
+.wt-more{margin-top:4px}
+.wt-more>summary{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--muted);font-size:14px;cursor:pointer;list-style:none}
+.wt-more>summary::-webkit-details-marker{display:none}
+.wt-morel{display:flex;flex-wrap:wrap;gap:6px}
+.wt-morel a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14px}
+.wt-team{color:var(--muted);overflow-wrap:anywhere}
+/* 업무파악 · 모든 태스크 맨 위 — 누구 차례 */
+.wt-whoc { padding: 10px 14px; }
+.wt-who + .wt-who { border-top: 1px solid var(--line, #e3e6e2); margin-top: 6px; padding-top: 6px; }
+.wt-who > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.wt-wl { list-style: none; margin: 0; padding: 0; }
+.wt-wr { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line, #eef0ed); min-width: 0; }
+.wt-wt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+.wt-wt a { color: inherit; text-decoration: none; min-height: 24px; }
+.wt-p { flex: none; }
+.wt-act { font-size: 11px; }
+/* 업무진행 — 자동 진행 전체 · 일별 스위치 · 안 담은 진행 일 담기 · 제안 — 말로 일 내기 */
+.wt-ab { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
+.wt-ab p { margin: 0 0 6px; }
+.wt-abb { display: flex; flex-wrap: wrap; gap: 8px; }
+.wt-abb .btn { min-height: 44px; }
+.wt-al { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.wt-ai { display: flex; flex-direction: column; gap: 4px; }
+.wt-ai .ops-sw { align-self: flex-start; min-height: 44px; }
+.wt-nd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 8px; flex-wrap: wrap; }
+.wt-nd .tkday { min-height: 44px; }
+.wt-say { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.wt-sayb { min-height: 44px; }
+/* 업무파악 — 설명 · 세부는 접기 */
+.wt-fx { margin: 8px 0; }
+.wt-fx > summary, .ol-l1d > summary, .ol-def > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.ol-def { margin: 0 0 4px; }
+.ol-def > summary::after, .ol-l1d > summary::after { content: "▾"; }
+.ol-def[open] > summary::after, .ol-l1d[open] > summary::after { content: "▴"; }
