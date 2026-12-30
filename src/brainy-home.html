@@ -443,8 +443,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 #hm-top { position: fixed; z-index: 11; top: calc(8px + env(safe-area-inset-top, 0px)); right: max(10px, env(safe-area-inset-right, 0px)); display: flex; align-items: center; gap: 8px; }   /* 누를 곳 사이 8px (2026-12-19, 전엔 6px) */
 #hm-top #bsync { position: static; }
 /* 🗂 조직도도 이 줄에 (2026-12-29 동욱 「조직도는 위에 브레이니와 절약 등 그 위에서 볼 수 있게」) — 폰은 한 줄에 다 들어가게 Brainy · AI 이름을 줄이고, 더 좁으면 조직도도 그림만(이름은 aria-label) */
-@media (max-width: 430px) { #hm-top { gap: 6px; } #hm-top .be-pre, #fab .fb-tx { display: none; } #fab { min-width: 44px; justify-content: center; padding: 0 10px; } #hm-top #bsync .bs-tx { word-break: keep-all; } }
-@media (max-width: 385px) { #hm-org .og-tx { display: none; } #hm-org { min-width: 44px; justify-content: center; padding: 0 10px; } }
+@media (max-width: 690px) { #hm-top { gap: 6px; } #hm-top .be-pre, #fab .fb-tx { display: none; } #fab { min-width: 44px; justify-content: center; padding: 0 10px; } #hm-top #bsync .bs-tx { word-break: keep-all; } }
+@media (max-width: 490px) { #hm-org .og-tx { display: none; } #hm-org { min-width: 44px; justify-content: center; padding: 0 10px; } }
 @media (max-width: 345px) { #hm-top #bsync { padding: 0 6px; gap: 4px; } #hm-top #bsync .bs-ic { display: none; } #hm-top #bsync .bs-tx { font-size: 11px; line-height: 1.15; } }   /* 320 — ↻ 를 빼고 상태 글은 남긴다(멈춤 · 꺼짐 · 연결 안 됨이 보이게) */
 /* 📶 데이터 절약 스위치 — 동기화 표시 바로 뒤 (2026-12-14 동욱 「핫스팟 … 데이터가 너무 터지지 않게 … 브레이니에서 버튼」) */
 .fab.saver { color: var(--muted); padding: 0 11px 0 9px; }
@@ -452,11 +452,35 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .fab.saver.wait .sv-tx::after { content: "…"; }
 .fab.saver.fail { color: var(--warn); border-color: var(--warn); border-style: dashed; }
 .fab.saver[aria-disabled="true"] { opacity: .55; cursor: default; }
-@media (max-width: 430px) { .fab.saver .sv-tx { display: none; } .fab.saver { padding: 0 10px; min-width: 44px; justify-content: center; } .fab.saver.wait::after { content: "…"; } .fab.saver.fail::after { content: "!"; font-weight: 800; } }   /* 폰은 글자를 숨겨도 기다림 · 실패는 보이게 (Codex 검수 4) */
+@media (max-width: 690px) { .fab.saver .sv-tx { display: none; } .fab.saver { padding: 0 10px; min-width: 44px; justify-content: center; } .fab.saver.wait::after { content: "…"; } .fab.saver.fail::after { content: "!"; font-weight: 800; } }   /* 폰은 글자를 숨겨도 기다림 · 실패는 보이게 (Codex 검수 4) */
 .fab { position: relative; font: inherit; font-weight: 700; font-size: 13px; height: 32px; border: 1px solid var(--line); border-radius: 999px; padding: 0 12px 0 10px; background: var(--bg); color: inherit; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
 .fab:hover, .fab:focus-visible { border-color: var(--accent); }
 @media (pointer: coarse) { .fab { height: auto; min-height: 44px; } }
 .fab svg { width: 15px; height: 15px; color: var(--accent); }
+#hm-roles { justify-content: center; padding: 0 10px; }
+#hm-roles[aria-pressed="true"] { color: var(--accent); background: var(--accent-soft); border-color: var(--accent); }
+#hm-roles[aria-pressed]::before { content: ""; width: 23px; height: 14px; border-radius: 8px; background: radial-gradient(circle at 7px center, var(--bg) 4px, transparent 5px) var(--muted); }
+#hm-roles[aria-pressed="true"]::before { background: radial-gradient(circle at 16px center, var(--bg) 4px, transparent 5px) var(--accent); }
+#hm-roles .role-small { display: none; }
+#hm-role-note:not(:empty) { position: fixed; z-index: 60; top: calc(58px + env(safe-area-inset-top, 0px)); right: 10px; max-width: min(360px, 94vw); padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 4px 16px #0002; font-size: 14px; line-height: 1.5; pointer-events: none; }
+@media (max-width: 860px) {
+  #hm-roles { height: 44px; min-width: 60px; padding: 0 5px; font-size: 12px; line-height: 1.2; }
+  #hm-roles .role-full, #hm-roles[aria-pressed]::before { display: none; }
+  #hm-roles .role-small { display: block; white-space: pre; }
+}
+@media (max-width: 455px) {
+  #hm-top { gap: 3px; }
+  #hm-top .be-top { min-width: 44px; width: 50px; padding: 2px; font-size: 11px; white-space: normal; }
+  #hm-top #bsync { padding: 0 4px; gap: 3px; }
+  #hm-top #bsync .bs-ic { display: none; }
+}
+@media (max-width: 345px) {
+  #hm-top { gap: 2px; }
+  #hm-top #hm-roles { min-width: 54px; font-size: 11px; padding: 0 2px; }
+  #hm-top .be-top { width: 46px; padding: 0; }
+  #hm-top #bsync { position: relative; top: auto; right: auto; padding: 0 2px; justify-content: center; }
+  #hm-top #bsync #rtdot { position: absolute; top: 2px; width: 5px; height: 5px; }
+}
 /* 대화창 = 서비스형 채팅 (2026-11-18 동욱 "모든 칸을 다 덮지 않고 플랫폼 서비스의 채팅 칸처럼") — 컴퓨터는 오른쪽 아래에 붙는 창, 폰은 아래에서 올라오는 창. 다른 앱의 대화창(brainy-chat.js)과 같은 모양 */
 .sheet { position: fixed; z-index: 20; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: 420px; height: min(680px, calc(100vh - 100px)); height: min(680px, calc(100dvh - 100px)); background: var(--bg); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 18px 50px rgba(0,0,0,.28); overflow: hidden; overscroll-behavior: contain; }
 .sheet[hidden] { display: none !important; }
@@ -585,6 +609,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 
 <button class="fab saver" id="hm-saver" type="button" aria-pressed="false" aria-disabled="true" hidden><span aria-hidden="true">📶</span><span class="sv-tx">데이터 절약</span></button>
 <button class="fab" id="hm-org" type="button" data-act="thorg" aria-haspopup="dialog" aria-label="조직도 — 지금 화면 위에 열기"><span aria-hidden="true">🗂</span><span class="og-tx">조직도</span></button>
+<button class="fab" id="hm-roles" type="button" aria-label="개발·자동화 임시 배정, GPT 작업 · Claude 검수" aria-describedby="hm-role-note" disabled><span class="role-full">역할 확인 중…</span><span class="role-small">역할…</span></button>
+<div id="hm-role-note" role="status"></div>
 <button class="fab" id="fab" data-act="chat" aria-label="Brainy에게 묻기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span class="fb-tx">Brainy</span></button>
 <section class="sheet" id="sheet" hidden aria-label="Brainy 대화">
   <div class="bar"><div><h2>브레이니</h2><p class="ctxchip" id="chat-ctx">내 볼트 전체를 보고 답하고, 부탁하면 앱에 적고 체크해요</p></div><div class="row"><button class="btn quiet" data-act="chatnew">새 대화</button><button class="btn" data-act="chatclose">닫기</button></div></div>
@@ -3963,7 +3989,9 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   /* 화면을 연 채 자정을 넘기면 오늘 루틴 카드가 「날짜가 바뀌었어요」로 바뀌고 체크가 꺼진다 (1분마다 한 번 확인) */
   setInterval(function () { if (!S.rtDayGone && !rtLive()) { S.rtDayGone = true; softRender(); } }, 60000);
 
+  /*@include home-roles.js*/
   /* ---------- data ---------- */
+  var connectRoles = mountWorkRoles();
   var cl = window.claude;
   if (!cl || typeof cl.use !== "function") { S.dbState = "none"; render(); return; }
   var slowTimer = setTimeout(function () { if (!S.loaded.main) { S.dbState = "slow"; render(); } }, 10000);
@@ -4050,6 +4078,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     db.collection("tasklog").orderBy("createdAt", "desc").limit(60).onSnapshot(function (q) { S.tasklog = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); softRender(); }, fail);
     db.collection("reports").orderBy("createdAt", "desc").onSnapshot(function (q) { S.reports = liveReports(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.repRead = true; softRender(); }, fail);
     // 답할 Claude 모델 — 대화창 위 버튼 줄은 공통 부품(brainy-parts.js)이 config/ai 의 model 을 읽고 쓴다 (모든 앱이 공유)
+    connectRoles(db);
     db.doc("config/main").onSnapshot(function (s) { S.cfg = s.exists ? s.data() : {}; softRender(); }, fail);
     db.doc("sync/" + TODAY).onSnapshot(function (s) { S.vsync = s.exists ? s.data() : null; softRender(); }, fail);
     db.collection("cmd").orderBy("createdAt", "desc").limit(15).onSnapshot(function (q) { S.cmds = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); softRender(); }, fail);
@@ -4078,7 +4107,15 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
 (function () {   // ✦ Brainy 단추를 동기화 표시 옆 오른쪽 위 묶음으로 (2026-12-09)
   var w = document.createElement("div"); w.id = "hm-top"; document.body.appendChild(w);
   var sv = document.getElementById("hm-saver");   // 📶 데이터 절약 — 동기화 표시 바로 뒤 (2026-12-14)
-  function put() { var b = document.getElementById("bsync"), f = document.getElementById("fab"), og = document.getElementById("hm-org"); if (b && b.parentNode !== w) w.insertBefore(b, w.firstChild); if (sv && sv.parentNode !== w) w.insertBefore(sv, b && b.parentNode === w ? b.nextSibling : w.firstChild); if (og && og.parentNode !== w) w.appendChild(og); if (f && f.parentNode !== w) w.appendChild(f); }
+  function put() {
+    var b = document.getElementById("bsync");
+    if (b && b.parentNode !== w) w.insertBefore(b, w.firstChild);
+    if (sv && sv.parentNode !== w) w.insertBefore(sv, b && b.parentNode === w ? b.nextSibling : w.firstChild);
+    ["hm-org", "hm-roles", "fab"].forEach(function (id) {
+      var item = document.getElementById(id);
+      if (item && item.parentNode !== w) w.appendChild(item);
+    });
+  }
   var globalEngine = document.createElement("span");
   if (window.BRAINY_ENGINE) window.BRAINY_ENGINE.mount(globalEngine, "global");
   put(); if (globalEngine.firstChild) w.appendChild(globalEngine);
