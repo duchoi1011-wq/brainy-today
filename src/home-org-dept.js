@@ -35,8 +35,8 @@
     if (!v) return "업무 대화에서 이미 답함";
     return v === "skill" ? "🧰 스킬 최적화" + (m && m.sk ? " — " + thSkName(m.sk) : "") : "📌 이 태스크에만";
   }
-  /* 💬 부서 · 팀 대화 입구 — #work/talk/team/<부서(/팀)> (home-talkhub.js thTeamHome). 열기만 — 일을 만들거나 다시 열지 않는다 */
-  function thTeamLink(path, lb) { return '<a class="tho-act tho-team" href="' + esc(thTeamHref(path)) + '" data-tho="nav">' + esc(lb) + "</a>"; }
+  /* 일반 누름은 현재 화면 위에서 대화. 새 탭·다른 대화 방법은 기존 팀 주소. */
+  function thTeamLink(path, lb) { return '<a class="tho-act tho-team" href="' + esc(thTeamHref(path)) + '" data-tho="teamchat" data-team="' + esc(path) + '">' + esc(lb) + "</a>"; }
   /* 업무 중 고른 부서 · 팀 · 스킬(이 기기 brainy-dept:<wk>) — 끝난 일의 프로젝트 · 제목으로 만든 같은 일 번호가 맞을 때만 */
   function thKeepSel(x) {
     try {
@@ -196,4 +196,64 @@
     };
     return '<nav class="tho-dn" aria-label="부서 바로 가기">' + R.depts.map(function (D) { return '<button type="button" class="tho-chip" data-tho="dept" data-id="' + esc(D.d.id) + '" aria-label="' + esc(D.d.name + ", 할 일 " + D.open.length + "건" + (D.mine ? ", 내 차례 " + D.mine + "건" : "")) + '"><span>' + esc((D.d.icon ? D.d.icon + " " : "") + D.d.name.replace(/\s*부서$/, "")) + '</span><b class="num">' + D.open.length + "</b>" + (D.mine ? '<span class="tho-bd tho-bd-me">✋' + D.mine + "</span>" : "") + "</button>"; }).join("") + '</nav><div class="tho-dps">' + R.depts.map(function (D) { return card(D.d.id, (D.d.icon ? D.d.icon + " " : "") + D.d.name, D.open, D.mine, D.hold, D); }).join("") +
       (R.none.length ? card("none", "❔ 부서 미정", R.none, R.none.filter(function (x) { return x.r.state.main === "mine" || x.r.state.main === "direct"; }).length, 0, null) : "") + "</div>";
+  }
+
+  /* 업무파악 첫 화면. 승인과 수정은 기존 결재 한 장에서만 한다. */
+  function deptApprovals() {
+    var cards = new Map(), now = Date.now(), cmds = opsCmdsAll();
+    opsBoard(S.ops.items).by.decide.forEach(function (x) {
+      if (!x.id || x.missionArchived || OPSA.mode(x, x.flow && x.flow.kind) !== "ask") return;
+      var pending = OPS.openCmd(cmds, S.ops, x.id, now, S.opsOut, false);
+      if (pending && /^(accept|revise)$/.test(pending.cmd.action)) return;
+      if (OPS.usedRev(cmds, S.ops, x, now, "accept") || OPS.usedRev(cmds, S.ops, x, now, "revise")) return;
+      cards.set(x.id, x);
+    });
+    return cards;
+  }
+  function deptWorkItem(x) {
+    var r = x.row, title = r.src === "task" ? wtDisp(r) : noT(r.title);
+    var place = [x.unit && x.unit.name, r.proj].filter(function (s, i, a) { return s && a.indexOf(s) === i; });
+    var status = x.cards.length ? (x.doing ? "진행 중 · 결재 대기" : "결재 대기") :
+      x.doing ? "진행 중" : r.state.mine ? "내 확인" : r.state.direct ? "직접 할 일" : "다음 할 일";
+    var url = r.src === "ops" ? opsHref(r.opsId) : thIdHref(r.wk);
+    var head = '<a class="dbo-job" href="' + esc(url) + '"><span><b>' + esc(title) + "</b>" +
+      (place.length ? '<span class="small muted">' + esc(place.join(" · ")) + "</span>" : "") +
+      '</span><span class="small dbo-state">' + status + ' →</span></a>';
+    var app = specialistFor(r, r.src === "task" ? taskByKey(r.key) : null, x.unit);
+    return "<li>" + head + app + x.cards.map(function (c) {
+      return '<a class="dbo-card" href="' + esc(opsHref(c.id)) + '"><span>' + esc(c.ask.q) + '</span><b>결재 보기 →</b></a>';
+    }).join("") + "</li>";
+  }
+  function deptOverviewHtml(f) {
+    var org = thOrgD(), start = '<section id="dept-overview" class="card dbo' + (f ? "" : " dbo-summary") + '" aria-labelledby="dbo-h"><h2 id="dbo-h">부서별 업무</h2>';
+    if (!org) return start + '<p class="small muted" role="status">부서 정보를 아직 받지 못했어요. 아래에서 프로젝트별로 확인할 수 있어요.</p></section>';
+    var unavailable = S.opsErr || (S.opsRead && !(S.ops && S.ops.ok)) || opsConn().off;
+    var ready = !unavailable && S.opsRead && S.opsCmdRead;
+    var cards = ready ? deptApprovals() : new Map();
+    var board = ORGDEPT.overview(thAllRows(thBuild()), org, cards), n = board.total;
+    var filters = [["open", "열린 일"], ["doing", "진행 중"], ["ask", "내 결재"]];
+    var h = start + '<nav class="dbo-tabs" aria-label="부서별 업무 거르기">' + filters.map(function (a) {
+      var href = f === a[0] ? "#work" : "#work/dept/" + a[0];
+      return '<a href="' + href + '" data-act="secsub" data-h="' + href + '"' + (f === a[0] ? ' aria-current="page"' : "") + '>' +
+        a[1] + ' <b class="num">' + (a[0] === "ask" && !ready ? "—" : n[a[0]]) + '</b></a>';
+    }).join("") + "</nav>";
+    if (!ready) h += '<p class="small muted" role="status">' + (unavailable ? "업무판을 확인할 수 없어 결재 수를 표시하지 않았어요." : "업무판과 결재 기록을 확인하고 있어요.") + ' <a href="#today/ops">업무판 보기 →</a></p>';
+    var rows = board.groups.map(function (g) {
+      var items = g.items.filter(function (x) { return !f || f === "open" || (f === "doing" ? x.doing : x.cards.length); });
+      if (!items.length) return "";
+      var d = g.dept, name = '<span class="dbo-name">' + esc((d.icon ? d.icon + " " : "") + d.name) + '</span>';
+      var metrics = '<span class="dbo-counts"><span>열린 일 ' + g.items.length + '</span><span>진행 ' + g.doing +
+        '</span><span' + (g.ask ? ' class="dbo-due"' : "") + '>내 결재 ' + (ready ? g.ask : "—") + '</span></span>';
+      return foldHtml("dbo:" + (f || "open") + ":" + d.id, name + metrics, '<ul class="dbo-list">' + items.map(deptWorkItem).join("") + "</ul>",
+        { flat: true, cls: "dbo-group", open: f === "ask" || f === "doing" });
+    }).join("");
+    if (!rows && (f !== "ask" || ready)) rows = '<p class="small muted" role="status">' + (!n.open ? "열린 업무가 없어요." :
+      (f === "ask" ? "지금 결재할 업무 카드가 없어요." : "진행 중인 업무가 없어요.") + " 「열린 일」에서 전체를 볼 수 있어요.") + "</p>";
+    var note = "";
+    if (f === "ask") note = "열린 업무의 승인 카드만 세요. 대본 컨펌과 일반 질문은 제외해요.";
+    var other = cards.size - n.ask;
+    if (other) note += " 목록 밖 결재 " + other + "건이 있어요.";
+    if (ready && S.ops.dropped) note += " 읽지 못한 업무 " + S.ops.dropped + "건이 있어요.";
+    if (note) rows += '<p class="small muted dbo-help">' + note + ' <a href="#today/ops">업무판 보기 →</a></p>';
+    return h + rows + "</section>";
   }

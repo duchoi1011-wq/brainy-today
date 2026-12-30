@@ -369,6 +369,16 @@
       e.stopPropagation();
       if (a === "close") { thOrgClose(); return; }
       if (a === "ext") return;   /* 새 창(Slack) — 조직도는 그대로 */
+      if (a === "teamchat") {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        var path = b.getAttribute("data-team");
+        if (!teamChatOk(path)) { thOrgS.from = null; thOrgClose(); return; }
+        e.preventDefault();
+        thOrgS.from = null; thOrgClose();
+        if (S.ttSheet) { ttSheetHold(); S.ttSheet = ""; }
+        openTeamChat(path);
+        return;
+      }
       if (a === "nav") { thOrgS.from = null; thOrgClose(); return; }
       if (a === "jump") { e.preventDefault(); thOrgGoTo(b.getAttribute("data-oid")); return; }
       if (a === "dept") { e.preventDefault(); var dp = d.querySelector('.tho-dp[data-dept="' + b.getAttribute("data-id") + '"]'); if (dp) { try { dp.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } catch (x) { dp.scrollIntoView(); } var h4 = dp.querySelector("h4"); h4.tabIndex = -1; h4.focus({ preventScroll: true }); } return; }

@@ -141,12 +141,11 @@
     } else if (W.id === "t3") {
       go = S.t3Open === t.key ? t3Panel(t3ItTask(t)) : '<button type="button" class="btn primary" data-act="t3open" data-k="' + esc(t.key) + '">T3 초안 확인</button>';
     } else if (W.id === "duet" && X.rm) {
-      go = '<button type="button" class="btn primary" data-act="thduetcopy" data-wk="' + esc(r.wk) + '">업무 내용 복사하고 듀엣 ' + (X.rm.matched ? "방" : "목록") + ' 열기</button>' +
-        '<p id="th-way-msg" class="small muted" role="status">듀엣에서 붙여 넣고 직접 보내세요.</p>';
+      go = '<div class="row">' + twTaskDuetActions(r, X) + '</div><p id="th-way-msg" class="small muted" role="status">보내기는 듀엣에서 직접 하세요.</p>';
     } else if (W.id === "brainy" && !box) {
       go = '<a class="btn" href="' + esc(thIdHref(r.wk)) + '">이 일의 대화방 열기</a>';
     }
-    return '<div class="wt-way"><p class="wt-h">대화 방법</p><div class="wt-ways" role="radiogroup" aria-label="대화 방법 — 고르기만, 보내지 않아요">' + X.L.map(function (w) {
+    return '<div class="wt-way"><div class="row"><p class="wt-h">대화 방법</p>' + specialistFor(r, t) + '</div><div class="wt-ways" role="radiogroup" aria-label="대화 방법 — 고르기만, 보내지 않아요">' + X.L.map(function (w) {
       var on = w.id === W.id, hint = w.st === "alt" ? ({ brainy: "새 대화", t3: "초안 확인", slack: "방 열기", duet: "방 선택" })[w.id]
         : w.st === "linked" ? ({ brainy: "이어서", t3: "이어서", slack: "원글", duet: "연결된 방" })[w.id] : w.stLabel;
       return '<button type="button" role="radio" class="wt-wy' + (on ? " on" : "") + '" aria-checked="' + on + '" data-act="wtway" data-wk="' + esc(r.wk) + '" data-v="' + w.id + '"' + (w.st === "off" ? ' aria-disabled="true"' : "") + ">" + esc(w.icon + " " + w.label) + '<span class="wt-wys">' + esc(hint) + "</span></button>";

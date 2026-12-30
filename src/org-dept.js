@@ -63,6 +63,32 @@
     if (mark && mark.cmd) return L.filter(function (c) { return c.id === mark.cmd; })[0] || { id: mark.cmd, status: "", missing: true };
     return L.filter(function (c) { return String(c.text || "").split("\n").indexOf(k) >= 0 && c.status !== "못 보냄"; })[0] || null;
   }
-  var api = { place: place, ruleOf: ruleOf, valid: valid, id: id, title: title, skills: skills, SKN: SKN, compose: compose, rec: rec, cmdOf: cmdOf, quote: quote };
+  /* 업무파악은 업무 줄과 결재 카드를 따로 센다. 진행 중인 한 업무에 결재 여러 건이 걸릴 수 있다.
+     분류와 보류·완료 제외는 조직도와 같고, 직접 할 일과 일반 질문은 결재로 세지 않는다. */
+  function overview(rows, org, approvals) {
+    var groups = place(rows.filter(function (r) { return !r.arch; }), org);
+    var seen = new Set(), total = { open: 0, doing: 0, ask: 0 };
+    function group(d, list) {
+      var g = { dept: d, items: [], doing: 0, ask: 0 };
+      list.forEach(function (x) {
+        var r = x.r, ops = r.ops || [], doing = r.state.base === "doing" || ops.some(function (o) { return o.state === "running"; });
+        var cards = [];
+        ops.forEach(function (o) {
+          if (!approvals.has(o.id) || seen.has(o.id)) return;
+          seen.add(o.id); cards.push(approvals.get(o.id));
+        });
+        if (doing) g.doing++;
+        g.ask += cards.length;
+        g.items.push({ row: r, unit: x.u, doing: doing, cards: cards });
+      });
+      g.items.sort(function (a, b) { return Number(!!b.cards.length) - Number(!!a.cards.length) || Number(b.doing) - Number(a.doing); });
+      total.open += g.items.length; total.doing += g.doing; total.ask += g.ask;
+      return g;
+    }
+    var list = groups.depts.map(function (g) { return group(g.d, g.open); });
+    if (groups.none.length) list.push(group({ id: "", name: "부서 미정" }, groups.none));
+    return { groups: list, total: total };
+  }
+  var api = { overview: overview, place: place, ruleOf: ruleOf, valid: valid, id: id, title: title, skills: skills, SKN: SKN, compose: compose, rec: rec, cmdOf: cmdOf, quote: quote };
   if (typeof module === "object" && module.exports) module.exports = api; else root.ORGDEPT = api;
 })(typeof window !== "undefined" ? window : globalThis);

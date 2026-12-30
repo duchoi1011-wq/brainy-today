@@ -919,6 +919,30 @@
     if (appByKey("ad") && loadPending("pw")) return true;   /* 작업실이 광고 실습 과와 이어 뒀는지 */
     return !!appByKey("cw") && cwCand(t) && loadPending("cw");
   }
+  /* 새 탭 버튼은 실제 업무 도구만. 홈·공통 작업실로 되돌아가는 링크는 제외한다. */
+  function specialistLink(href, name) {
+    if (!href || !name) return "";
+    var url; try { url = new URL(href, location.href); } catch (e) { return ""; }
+    if (!(url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "127.0.0.1")) || url.username || url.password) return "";
+    var local = function (a) { return a && a.url && new URL(a.url, location.href).pathname === url.pathname; };
+    if (url.pathname === new URL("./", location.href).pathname || local(appByKey("home")) || local(appByKey("pw")) || /\/brainy-today\/(home|pw)\/$/.test(url.pathname)) return "";
+    return '<a class="btn quiet specialist" target="_blank" rel="noopener noreferrer" href="' + esc(href) + '">' + esc(name) + ' 새 탭에서 열기 ↗</a>';
+  }
+  function specialistFor(r, t, unit) {
+    if (t) {
+      if (cwCand(t)) cwLoad();
+      if (appWait(t)) return "";
+      var ta = taskApp(t), a = ta.app;
+      if (!ta.auto) return a && a.key !== "pw" ? specialistLink(appHref(a, t), appLabel(a, t)) : "";
+      if (r.course && appByKey("course")) return specialistLink(appHref(appByKey("course"), t), "강의 실습");
+      if (a && (ta.shoot || ta.ad || (a.key === "cw" && cwMatch(t)))) return specialistLink(appHref(a, t), appLabel(a, t));
+      if (ta.cwMiss) return "";
+    }
+    var org = thOrgD(), team = !unit && org && TOPEN.team(org, TOPEN.ownTeam(org, r));
+    var link = unit ? specialistLink(unit.app, unit.name) : team && team.app ? specialistLink(team.app, team.uLabel) : "";
+    if (link || !t || !a || /^(pw|cw|course)$/.test(a.key)) return link;
+    return specialistLink(appHref(a, t), appLabel(a, t));
+  }
   function goBtn(ta, t, cls, tail) {
     if (roomGone(ta, t)) return '<button type="button" class="btn' + cls + '" data-act="taskchat" data-k="' + esc(t.key) + '" aria-haspopup="dialog">💬 이 일 AI와 대화</button>';   /* 작업실 목록에 없는 일 — 못 찾는 화면으로 보내지 않는다 */
     if (appWait(t)) return '<button type="button" class="btn' + cls + '" disabled aria-busy="true">열 곳 확인 중…</button>';
@@ -1084,7 +1108,7 @@
     var brief = taskBrief(t, ta, { chat: true });   /* 한눈에 안 진척 아래 — 이 일 AI와 대화 */
     var acts = "";
     if (st !== "done") {
-      var hw = howOf(t), appA = roomDup(ta, t) || roomGone(ta, t) ? "" : goBtn(ta, t, hw.how === "app" && !roomOf(t) ? " primary" : "", "에서 진행 →"),   /* 방이 있는 일의 첫 단추는 톡방 하나 · 위 「💬 톡방에서 바로 진행」과 같은 곳이면 한 번만 */
+      var hw = howOf(t), appA = taskAppButton(t, ta) || roomDup(ta, t) || roomGone(ta, t) ? "" : goBtn(ta, t, hw.how === "app" && !roomOf(t) ? " primary" : "", "에서 진행 →"),   /* 방이 있는 일의 첫 단추는 톡방 하나 · 위 「💬 톡방에서 바로 진행」과 같은 곳이면 한 번만 */
         t3B = '<button type="button" class="btn' + (hw.how === "t3" && !roomOf(t) ? " primary" : "") + '" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">🧵 T3 Code와 함께하기</button>';
       acts += dayTkBtn(t, { big: true });
       acts += '<div class="tk-acts">' + prioBtns(t, w) + '<span class="tk-go">' + (hw.how === "t3" ? t3B + appA : appA + t3B) + '<button type="button" class="btn quiet" data-act="tkappopen" data-k="' + esc(t.key) + '" aria-expanded="' + open + '">방법 · 앱 ⚙</button></span></div>';
@@ -1185,6 +1209,7 @@
     if (p[1] === "talk") return { v: "talk" };
     if ((p[1] === "sug" || p[1] === "now") && !p[2]) return { v: p[1] };   /* 업무 세 탭 중 제안 · 업무진행 첫 화면(home-worktabs.js) */   /* #work/talk(/<프로젝트>(/<전문방>)) = 💬 업무 대화(home-talkhub.js) */
     if (p[1] === "tasks") { var fk = ""; if (p[2]) { try { fk = decodeURIComponent(p.slice(2).join("/")); } catch (e) { fk = ""; } } return { v: "tasks", focus: fk }; }   /* #work/tasks/<태스크 이름> = 그 태스크 하나를 바로(작업실에서 오는 길) */
+    if (p[1] === "dept" && /^(open|doing|ask)$/.test(p[2])) return { v: "outline", dept: p[2] };
     if (p[1] === "tree") return { v: "outline", tree: true };
     if (p[1] === "l3" && p[2]) { var lk = dec(p.slice(2).join("/")); return lk ? { v: "outline", at: { l3: lk } } : { v: "outline" }; }
     if (p[1] === "m" && p[2] && p.length > 3) { var mp = dec(p[2]), mm = dec(p.slice(3).join("/")); return mp && mm != null ? { v: "outline", at: { p: mp, m: mm === "__none" ? "" : mm } } : { v: "outline" }; }
@@ -1233,7 +1258,7 @@
   function crsLink(c) {
     if (!c) return "";
     var a = appsAll().filter(function (y) { return y.key === "course"; })[0];
-    return '<a class="small crs-go" href="' + esc(((a && a.url) || "../course/") + "#course/" + encodeURIComponent(c)) + '">📘 강의 지도 · 실습 결과 →</a>';
+    return '<a class="btn quiet crs-go" target="_blank" rel="noopener noreferrer" href="' + esc(((a && a.url) || "../course/") + "#course/" + encodeURIComponent(c)) + '">📘 강의 지도 · 실습 결과 새 탭에서 열기 ↗</a>';
   }
   function missionOf(t) {
     if (!t || !t.proj) return "";
@@ -1835,6 +1860,7 @@
     pwLoad();
     if (r.v === "proj") return h + viewProj2(r.name);
     /* 단계별 보기가 먼저, 멈춘 허브 점검은 그 뒤(2026-12-20 동욱 — 첫 화면을 멈춘 목록이 다 차지하던 것). 옛 #work/tree(오늘 탭 알림)는 그 칸을 펴고 한 번 그 자리로 */
+    if (r.v === "outline" && !r.at && !r.tree) h += deptOverviewHtml(r.dept);
     h += r.v === "tasks" ? viewAllTasks(r.focus) : olView(r) + stCard() + stallCard(!!r.tree);
     if (r.v === "outline" && r.tree) stallJump(); else S.stallSeen = "";
     h += viewT3();

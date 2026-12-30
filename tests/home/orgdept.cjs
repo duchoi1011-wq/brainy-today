@@ -24,4 +24,21 @@ assert(D.cmdOf(x, { cmd: "c9" }, []).missing);
 assert.notStrictEqual(D.id(x), D.id({ ...x, done: "2026-02-02" }));
 assert(/추천 내용: «할 때 → 한다»/.test(D.compose(x, "skill", "a", "", "할 때 → 한다")) && !/추천 내용/.test(t));
 assert(D.rec({ rec: { v: "skill", sk: "a", add: "b" } }) && !D.rec({ rec: { v: "skill", add: "b" } }) && !D.rec({}) && D.rec({ rec: { v: "none" } }));
+
+// 업무파악 — 업무 수와 결재 수는 다르다. 추가 소속·보관·중복 카드 방어.
+{
+  const item = (title, base, ops, extra = {}) => ({ title, proj: "허브", state: { main: base, base }, ops, ...extra });
+  const a = {id:"a"}, b = {id:"b"}, c = {id:"c"};
+  const overview = D.overview([
+    item("사과", "doing", [a,b,a], {state:{ main:"mine", base:"doing" }}),
+    item("자료", "todo", [{id:"run",state:"running"}]),
+    item("직접", "todo", [], {state:{ main:"direct", base:"todo" }}),
+    item("보류", "hold", [c]), item("완료", "done", [c]), item("보관", "doing", [c], {arch:true}),
+    item("다른 일", "todo", [c], {proj:"미정"})
+  ], org, new Map([a,b,c].map(o=>[o.id,o])));
+  assert.deepStrictEqual(overview.total, {open:4, doing:2, ask:3});
+  assert.deepStrictEqual(overview.groups.map(g=>g.ask), [2,0,1]);
+  assert.deepStrictEqual(overview.groups[0].items[0].cards, [a,b]);
+  assert.equal(overview.groups[2].dept.name, "부서 미정");
+}
 console.log("orgdept 통과");

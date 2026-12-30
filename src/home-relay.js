@@ -3,7 +3,7 @@
    · 말로 쓰기: 브라우저 · 기기 표준 받아쓰기(맥 🎤 키 · 휴대폰 키보드 마이크) 안내만. 녹음 · AI 호출 없음.
    · 인계 문장 칸은 늘 빈칸으로 시작한다 — 기존 WT 초안 · 본문을 자동으로 옮겨 오지 않는다.
    · 팀용: 요청/진행/결과 · 일 번호 · 내가 쓴 말만. URL · 로컬 경로 · 비밀 의심이면 복사를 거절. 사용자가 직접 붙여 넣는다.
-   · 개인용 듀엣: 프로젝트 · 제목 · wk · 고른 자동화 스킬/범위 · 내가 쓴 말 + 「원래 일 대조, 실행 전 확인」 지시를 복사하고 그 듀엣 방을 연다(자동 전송 없음).
+   · 개인용 듀엣: 프로젝트 · 제목 · wk · 고른 자동화 스킬/범위 · 내가 쓴 말 + 「원래 일 대조, 실행 전 확인」 지시를 복사하고 듀엣 방 링크를 보여 준다(자동 전송 없음).
    · 듀엣 방 주소는 비공개 설정에서만: { rooms: { 논리키: "https://claude.ai/duet/방번호" }, byWork: { wk: { project, title, room: 논리키, byKind?: { 담당id: 논리키 } } } }
      담당을 바꾼 일은 byKind 의 그 담당 방만 — 없으면 원래 방이 아니라 목록. 팀용 「프로젝트·담당 포함」 · 「추천 분류」는 누를 때만(기본 꺼짐).
      등록이 없거나 프로젝트 · 제목이 지금 일과 안 맞으면 목록(https://claude.ai/duet)만 연다.
@@ -161,7 +161,7 @@
       (work.rec && REC[work.rec.cls] ? '<label class="relay-k"><input type="checkbox" data-relay-f="rec"' + (s.rec ? " checked" : "") + '> 추천 분류 포함</label>' : "") + "</div>" +
       '<div class="small muted">팀용 미리보기</div><pre class="relay-pv" data-relay-pv aria-live="polite">' + esc(teamText(s.kind, work, s.text, tOpt(s, work)) || "(적은 말이 없어요)") + "</pre>" +
       '<div class="relay-row"><button type="button" class="btn" data-relay-act="team">📋 팀용 복사</button>' +
-      '<button type="button" class="btn" data-relay-act="duet">듀엣으로 이어가기</button><button type="button" class="btn" data-relay-act="dot">닷으로 이어가기</button></div>' +
+      '<button type="button" class="btn" data-relay-act="duet">내 말 포함 듀엣 인계 글 복사</button><button type="button" class="btn" data-relay-act="dot">닷으로 이어가기</button></div>' +
       '<div class="small relay-msg" data-relay-msg role="status"></div>' + syncHtml(opts.sync) +
       "</div></div></details>";
   }
@@ -183,7 +183,7 @@
     var rm = dot ? {url:"https://chatgpt.com/", matched:true} : room(cfg, work);
     /* 한 줄 기록 절차는 듀엣 · 정확히 맞은 방일 때만(닷 · 목록에는 없음) */
     return io.copy(duetText(work, { skill: s.skill, scope: s.scope, room: !dot && rm.matched && cfg && cfg.syncVersion === SYNC_VER ? rm.key : "" }, t)).then(function () {
-      io.open(rm.url);
+      if (dot) io.open(rm.url);
       return { ok: true, url: rm.url, msg: dot ? "닷에 붙여 넣어 주세요. 자동으로 보내지 않아요." : rm.matched ? "복사했어요. 듀엣 방에 붙여 넣고 직접 보내 주세요." : "복사했어요. 이 일의 듀엣 방이 확인되지 않아(" + rm.why + ") 듀엣 목록에서 방을 골라 붙여 넣어 주세요." };
     }, function () { return { ok: false, msg: "복사가 안 됐어요. 방은 열지 않았어요." }; });
   }
@@ -232,7 +232,14 @@
       b.disabled = true;
       (a === "team" ? team(x.c.work, io) : duet(x.c.work, x.c.cfg, io, a === "dot")).then(function (r) { b.disabled = false; if (m) {
         m.textContent = r.msg;
-        if (r.url) { var link = document.createElement("a"); link.href = r.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.textContent = a === "dot" ? "닷 직접 열기" : "듀엣 직접 열기"; m.appendChild(link); }
+        if (r.url) {
+          var link = document.createElement("a"); link.href = r.url; link.target = "_blank"; link.rel = "noopener noreferrer"; link.className = "btn quiet";
+          link.textContent = a === "dot" ? "닷 직접 열기" : r.url === DUET_LIST ? "듀엣 목록 열기 ↗" : "듀엣 방 열기 ↗";
+          var other = document.querySelector("#th-way .th-wgo a");
+          if (other && other.href === link.href && other.getClientRects().length) {
+            m.appendChild(document.createTextNode(" 위의 「" + link.textContent + "」를 눌러 주세요."));
+          } else m.appendChild(link);
+        }
       } });
     });
   }

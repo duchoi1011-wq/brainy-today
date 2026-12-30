@@ -6,6 +6,7 @@
    4 저장 실패 · 다른 기기에서 먼저 답함 · 적던 글이 다시 그려도 남음
    5 폰 390 · 320 — 넘침 · 44px
    6 부서 자료가 늦게 옴 */
+import {departmentBoard, checkOverview} from "./dept-fixture.mjs";
 import http from "node:http";
 import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -262,6 +263,13 @@ await test(9, "맥락 추천 — 내용 · 이유 보이고 한 번에 마무리
   const C = await cmds(); ok(C.length === 1 && /고른 스킬: content-production/.test(C[0].text) && /추천 내용: «훅을/.test(C[0].text), "명령 " + JSON.stringify(C));
   await openKeep(); await ev(`${btn("꾸민 앱 고치기", "추천대로 마무리")}.click()`); await sleep(700);
   ok((await cmds()).length === 1 && (await marks()).length === 2, "남길 것 없음은 표시만");
+});
+
+await test(10, "업무파악 — 진행·결재·전문 앱·카드 이동·판 갱신", async () => {
+  PATCH = {...patch(), "ops.board/main":departmentBoard(), "cw.data/main":{brands:[]}};
+  await fresh();
+  await P.send("Page.navigate",{url: BASE+"/home/index.html#work"});
+  await checkOverview({ev,click,waitFor,ok,device,sleep});
 });
 
 P.close(); chrome.close(); server.close();

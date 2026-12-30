@@ -143,6 +143,13 @@ await test(11, "답 고르기 — 한곳에서 누르면 대화 칸에 적히기
 await test(7, "폰 390 — 넘침 없음 · 단추 44px", async () => {
   await size(390, 844, true); try { await open(); await go1("승인 칸"); await sleep(900); ok(await ev(`document.documentElement.scrollWidth <= innerWidth`), "넘침"); const s = await ev(`[...document.querySelectorAll('#pr-card button, #pr-card .hf-acts a')].filter(b => !b.closest('#wt') && b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim() + b.getBoundingClientRect().height)`); ok(!s.length, "작은 단추 " + s); await shot("pr-phone"); } finally { await size(1280, 900); }
 });
+await test(14, "강의 칸 안내와 대화에 같은 앱 링크는 한 개만", async () => {
+  const name = "강의 실습 마치기 Part 3";
+  await home("#work/tasks/" + encodeURIComponent(name));
+  await waitFor(`document.querySelector(".tk-c.open .pr-step")?.textContent.includes("이은 칸") && document.querySelector(".tk-c.open .tk-chat .specialist")`, 8000, "강의 칸과 대화");
+  const links = await ev(`[...document.querySelectorAll('.tk-c.open a[href*="course/#task/"]')].map(a=>[decodeURIComponent(a.hash),a.target])`);
+  ok(links.length === 1 && links[0][0] === "#task/" + name && links[0][1] === "_blank", JSON.stringify(links));
+});
 /* 실습이 아닌 태스크도 같은 틀 — 자료를 더해 다시 연다(맨 끝에 돌린다) */
 const pw = (key, name, crit, o) => Object.assign({ key, name, status: "할일", project: "가상 일", log: [], crit: crit.map((d, i) => ({ box: i, t: name + " 단계 " + (i + 1), done: !!d })) }, o), op = (n, flow) => ({ id: "t-" + n, title: flow.t, project: "가상 일", kind: "task", state: "review", step: "s", reason: "", href: "", rev: "r" + n, summary: "", text: "", updatedAt: 1, flow });
 const MORE = { "pw.data/main": { ...SEED["pw.data/main"], tasks: [...SEED["pw.data/main"].tasks, pw("m1", "가상 앞 일", [1, 0, 0]), pw("m2", "가상 뒷일", [0]), pw("m3", "가상 만나는 일", [0])] },

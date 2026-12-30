@@ -84,9 +84,9 @@ t("team: 통과하면 미리보기와 같은 글을 복사 · 방은 안 연다"
 });
 t("duet: 복사 뒤 등록된 방만 연다 · 자동 전송 없음", async () => {
   R._reset(); const io = fakeIO(); const s = R._st("wk-demo-1"); s.text = "이어서"; s.skill = "demo-skill";
-  const r = await R.duet(W, CFG, io); eq(r.ok, true, "ok"); eq(io.opened, ["https://claude.ai/duet/chan_DEMO0000"], "그 방"); ok(io.copied[0].includes("demo-skill"), "스킬 포함");
+  const r = await R.duet(W, CFG, io); eq(r.ok, true, "ok"); eq(io.opened, [], "복사만"); eq(r.url, "https://claude.ai/duet/chan_DEMO0000", "그 방 링크"); ok(io.copied[0].includes("demo-skill"), "스킬 포함");
   R._st("wk-demo-2").text = "이어서"; const io2 = fakeIO(); const r2 = await R.duet(W2, CFG, io2);
-  eq(io2.opened, [R.DUET_LIST], "대조 실패면 목록"); ok(r2.msg.includes("목록"), "목록 안내");
+  eq(io2.opened, [], "목록도 자동으로 열지 않음"); eq(r2.url, R.DUET_LIST, "대조 실패면 목록"); ok(r2.msg.includes("목록"), "목록 안내");
 });
 t("duet: 비밀 의심 · 복사 실패면 방도 안 연다", async () => {
   R._reset(); R._st("wk-demo-1").text = "비밀번호: Demo1234!"; const io = fakeIO();
@@ -146,7 +146,7 @@ t("duet: 목록 · 닷 · 팀용 · 바꾼 담당 방 없음이면 절차를 안
 t("duet: 설정의 syncVersion 이 1 이 아니면(없음 · 2 · 문자) 절차를 안 붙인다 — 방은 그대로 연다", async () => {
   for (const v of [undefined, 2, "1"]) {
     R._reset(); R._st("wk-demo-1").text = "이어서"; const io = fakeIO(); const C = Object.assign({}, CFG, { syncVersion: v });
-    const r = await R.duet(W, C, io); eq(r.ok, true, "ok " + v); eq(io.opened, ["https://claude.ai/duet/chan_DEMO0000"], "방 " + v);
+    const r = await R.duet(W, C, io); eq(r.ok, true, "ok " + v); eq(io.opened, [], "복사만 " + v); eq(r.url, "https://claude.ai/duet/chan_DEMO0000", "방 " + v);
     ok(!io.copied[0].includes("한 줄 기록 절차") && !io.copied[0].includes("duet-sync"), "버전 " + v + " 인데 절차가 붙음");
   }
 });

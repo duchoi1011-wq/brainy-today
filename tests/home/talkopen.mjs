@@ -218,7 +218,9 @@ await test(4, "조직도 — 부서 · 팀 대화 입구 → 그 방(일 0 부�
   ok(L.some(x => x.startsWith("#work/talk/team/dev|") && /부서 대화/.test(x)), "개발 부서 입구 " + L);
   ok(L.some(x => x.startsWith("#work/talk/team/content%2Flab|") && /팀 대화/.test(x)), "콘텐츠 팀 입구 " + L);
   await ev(`(() => { const a = [...document.querySelectorAll(".tho-dlg .tho-team")].find(a => a.getAttribute("href") === "#work/talk/team/dev"); a.scrollIntoView({ block: "center" }); a.click(); })()`);
-  await waitFor(`location.hash === "#work/talk/team/dev" && !document.querySelector(".tho-dlg[open]") && document.querySelector(".th-teamh h2")`, 6000, "개발 부서 방");
+  await waitFor(`location.hash === "#work/talk" && !document.querySelector(".tho-dlg[open]") && document.querySelector("#sheet:not([hidden]) [data-act=thteammore][data-v=dev]")`, 6000, "그 자리에서 개발 부서 대화");
+  await click("#sheet [data-act=thteammore]");
+  await waitFor(`location.hash === "#work/talk/team/dev" && document.querySelector("#sheet").hidden && document.querySelector(".th-teamh h2")`, 6000, "다른 대화 방법");
   const sk = await ev(`[...document.querySelectorAll(".th-teamh [data-act=thteamsk]")].map(b => b.dataset.sk)`);
   ok(sk[0] === "app-check" && sk.includes("app-new"), "개발 스킬 " + sk);
   ok(await ev(`document.querySelectorAll(".th-tmsub a.chip").length === 2`), "부서 안 팀 바로가기");
@@ -289,7 +291,7 @@ await test(6, "대화가 쌓인 팀 대화 — 스킬 바꾸기 · 개선안 요
   await P.send("Page.navigate", { url: BASE + "/home/index.html#work/talk/team/dev" });
   await waitFor(`document.querySelector(".th-teamh h2") && /꾸민 개발 부서/.test(document.querySelector(".th-teamh h2").textContent)`, 8000, "개발 부서 방");
   await click('#th-way [data-act=thway][data-v="duet"]'); await sleep(150);
-  ok(await ev(`!!document.querySelector('#th-way a[href="https://claude.ai/duet/chan_FAKEAPP0001"]')`) && /듀엣 방 열기/.test(await txt("#th-way .th-wgo")), "개발 부서 듀엣 방 " + await txt("#th-way .th-wgo"));
+  ok(await ev(`!!document.querySelector('#th-way a[href="https://claude.ai/duet/chan_FAKEAPP0001"]')`) && (await txt("#th-way .th-wgo")).match(/듀엣 방.*?열기/g)?.length === 1 && await ev(`document.querySelectorAll("#th-way .th-wgo a").length === 1 && document.querySelector("#th-way .th-wgo button").textContent === "인계 글 복사"`), "개발 부서 듀엣 방 " + await txt("#th-way .th-wgo"));
 });
 
 await test(7, "끝난 일 「업무 중 고른 대로」 — 이번 수정만이면 스킬 수정이 아니라 태스크에만", async () => {

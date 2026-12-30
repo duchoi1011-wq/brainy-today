@@ -161,7 +161,7 @@ await test(2, "대화방 입력 · 열린 칸 · 스크롤 보존 · 듀엣 인�
   await waitFor(`window.__copied.length === 1`, 4000, "인계문 복사");
   const tx = await ev(`window.__copied[0]`), op = await ev(`window.__opened`);
   ok(tx.includes("[한 줄 기록 절차") && tx.includes('"room":"demoA"') && tx.includes('"wk":"' + wk + '"') && tx.includes('"task":"' + N1 + '"') && !tx.includes("chan_DEMO0000"), "인계문: " + tx.slice(-900));
-  ok(op.length === 1 && op[0] === "https://claude.ai/duet/chan_DEMO0000", "연 방: " + JSON.stringify(op));
+  ok(op.length === 0 && await ev(`[...document.querySelectorAll('a[href="https://claude.ai/duet/chan_DEMO0000"]')].filter(a=>a.getClientRects().length).length === 1`), "복사 후 자동 이동 없이 방 링크 한 개");
   ok(!(await ev(`!!document.querySelector('[data-relay-sync]')`)), "맥 확인 전인데 기록 상태를 보임");
   /* 듀엣이 새 문서 하나 INSERT 한 것을 흉내 → 대기 · 맥이 확인 → 성공. 입력은 그대로 */
   const ID = "duet-sync-1234abcd-aaaa-4bbb-8ccc-0123456789ab", doc = { kind: "duet-sync", wk, project: PJ, task: N1, room: "demoA", text: "초안 확정 · 다음은 검수", updatedAt: iso(3000), synced: false };

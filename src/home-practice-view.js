@@ -175,7 +175,10 @@
     var C = critLive(t), it = hprOf(t.key), left = C.filter(function (c) { return !c.done; }), n = C.length - left.length, ad = hprAdWait(t), k = it ? hprSt(it).k : "";
     var why = ad || (it && it.grp === "wait" ? it.why : ""), one = left[0], ol = C.length ? '<ol class="pr-st">' + (n ? '<li class="ok">✓ 끝난 단계 ' + n + "개</li>" : "") + (one ? '<li class="' + (why ? "later" : "now") + '">' + (why ? "⏳ 기다리는 단계 " : "▶ 지금 단계 ") + (n + 1) + "/" + C.length + (!why && it && it.grp === "self" ? ' <span class="ops-pill">내가 직접</span>' : "") + "</li>" : "") + (left.length > 1 ? '<li class="later">🔒 그다음 단계 ' + (left.length - 1) + "개</li>" : "") + "</ol>" : '<span class="muted">단계가 아직 안 적혔어요. 태스크 노트 「완료 기준」이 단계가 돼요.</span>';
     var act = !it ? "" : k === "mine" ? "✋ 답하기" : k === "run" ? "하는 중 · 보기" : why ? "" : it.grp === "self" ? (it.next ? "준비만 ▶ 시키기" : "마무리 ▶ 시키기") : "▶ 진행";
-    return tbRow("🧭 단계", ol + (why ? '<span class="tb-rest">기다리는 것: ' + esc(why) + "</span>" : "") + (it && it.kind === "course" ? '<span class="tb-rest">강의 칸 「' + esc(it.title) + "」에서 진행해요 " + ttOpen(hprHref(it), "강의 실습", "quiet") + "</span>" : act ? '<span class="tb-rest"><button type="button" class="btn primary" data-act="prstep" data-k="' + esc(t.key) + '">' + act + "</button></span>" : ""), "pr-step");
+    /* 같은 강의 칸이 아래 대화 줄에도 있으면 단계에는 칸 이름만 남긴다. */
+    var course = it && it.kind === "course" && hprHref(it), ta = course && taskApp(t);
+    var extra = course && !(taskAppButton(t, ta) && appHref(ta.app, t) === course) ? " " + specialistLink(course, "강의 실습") : "";
+    return tbRow("🧭 단계", ol + (why ? '<span class="tb-rest">기다리는 것: ' + esc(why) + "</span>" : "") + (it && it.kind === "course" ? '<span class="tb-rest">강의 칸 「' + esc(it.title) + "」에서 진행해요" + extra + "</span>" : act ? '<span class="tb-rest"><button type="button" class="btn primary" data-act="prstep" data-k="' + esc(t.key) + '">' + act + "</button></span>" : ""), "pr-step");
   }
   function hprAdWait(t) { return (hprItems().wait.filter(function (x) { return x.title.replace(/^\S+ /, "") === HPR.nm(t.key); })[0] || {}).why || ""; }
   function hprAct(act, t) {

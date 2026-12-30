@@ -34,6 +34,16 @@
       t3: { resume: res, touch: touch }, duet: rm });
     return { t: t, K: K, sl: sl, res: res, relay: relay, rm: rm, L: L, P: TOPEN.pick(L, toWaySaved(r.wk), { touch: touch }) };
   }
+  /* 복사와 이동을 분리한다. 방 주소는 RELAY에서 확인한 값만 쓴다. */
+  function twDuetActions(room, attrs) {
+    var href = room && room.url || RELAY.DUET_LIST;
+    return '<a class="btn primary" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' +
+      (room && room.matched ? "듀엣 방 열기 ↗" : "듀엣 목록 열기 ↗") +
+      '</a><button type="button" class="btn quiet" ' + attrs + '>인계 글 복사</button>';
+  }
+  function twTaskDuetActions(r, X) {
+    return X.relay && X.rm ? twDuetActions(X.rm, 'data-act="thduetcopy" data-wk="' + esc(r.wk) + '"') : "";
+  }
   /* 선택한 곳으로 바로 이동. 새 T3 요청의 내용 확인은 유지한다. */
   function twActs(r, X) {
     var A = {}, t = X.t, w = {}; X.L.forEach(function (x) { w[x.id] = x; });
@@ -44,7 +54,7 @@
     if (w.t3.st === "linked" && X.res && X.res.href) A.t3 = '<a class="btn primary" data-t3resume href="' + esc(X.res.href) + '">원래 T3 대화 열기</a>';
     else if (t && w.t3.st !== "off" && !(w.t3.st === "linked")) A.t3 = '<button type="button" class="btn primary" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">' + (S.t3Open === t.key ? "T3 초안 칸 닫기" : "🧵 T3 초안 확인하고 열기") + "</button>";
     else A.t3 = "";
-    A.duet = X.relay ? '<button type="button" class="btn primary" data-act="thduetcopy" data-wk="' + esc(r.wk) + '">업무 내용 복사하고 듀엣 ' + (X.rm.matched ? "방" : "목록") + ' 열기</button>' : "";
+    A.duet = twTaskDuetActions(r, X);
     return A;
   }
   /* 칸 그리기 — key: 일 번호 또는 team:<경로> */
@@ -157,7 +167,7 @@
     h += '<h2 class="th-tt">🏢 ' + esc(T.label) + "</h2>";
     h += '<p class="small muted">이 ' + (T.u ? "팀" : "부서") + "의 일하는 방식을 다듬는 대화 입구예요 — 태스크를 만들거나 끝난 일을 다시 열지 않아요. 고른 스킬은 아래 어느 길로 열어도 같이 가요.</p>";
     var pj = (T.projects || []).map(function (n) { var P = thProjFind(B, n); return P ? '<a href="' + esc(thHref(P.name)) + '">📁 ' + esc(n) + "</a>" : "<span>" + esc(n) + "</span>"; });
-    if (pj.length || T.app) h += '<p class="small th-tmpj">' + (pj.length ? "프로젝트 · " + pj.join(" · ") : "") + (T.app ? ' <a class="btn quiet" href="' + esc(T.app) + '">앱 열기 ↗</a>' : "") + "</p>";
+    if (pj.length || T.app) h += '<p class="small th-tmpj">' + (pj.length ? "프로젝트 · " + pj.join(" · ") : "") + (T.app ? " " + specialistLink(T.app, T.uLabel) : "") + "</p>";
     if (!T.u) { var D = (org.depts || []).filter(function (x) { return x.id === T.d; })[0]; if (D && (D.units || []).length) h += '<div class="th-tmsub" role="group" aria-label="이 부서의 팀">' + D.units.map(function (u) { return '<a class="chip" href="' + esc(thTeamHref(T.d + "/" + u.id)) + '">' + esc(u.name || u.id) + "</a>"; }).join("") + "</div>"; }
     else h += '<p class="small"><a href="' + esc(thTeamHref(T.d)) + '">↑ ' + esc(T.dLabel) + " 전체 대화</a></p>";
     h += '<h3 class="th-h3">열린 일 · ' + R.open.length + (R.hold || R.done ? ' <span class="small muted">(보류 ' + R.hold + " · 끝 " + R.done + " — 다시 열지 않아요)</span>" : "") + "</h3>";
@@ -187,8 +197,7 @@
         (big ? '<p class="small warn">글이 길어 링크로 못 열어요 — 복사해 T3 새 대화에 붙여 넣어요.</p>' : '<div class="row"><a class="btn" href="' + esc(T3_APP + encodeURIComponent(tx)) + '">' + (touch ? "✓ 확인 — 폰 T3 앱에서 열기" : "✓ 확인 — 맥 T3 앱에서 열기") + "</a>") +
         (big ? '<div class="row">' : "") + '<button type="button" class="btn quiet" data-act="thteamcopy" data-v="' + esc(path) + '" data-to="t3">📋 글 복사</button></div></div>';
     }
-    A.duet = '<button type="button" class="btn primary" data-act="thteamcopy" data-v="' + esc(path) + '" data-to="duet">' + (dm && dm.matched ? "🎙 인계 글 복사하고 듀엣 방 열기" : "🎙 인계 글 복사하고 듀엣 목록 열기") + "</button>" +
-      (dm ? '<a class="btn quiet" href="' + esc(dm.url) + '" target="_blank" rel="noopener" title="방만 열어요 — 인계 글은 복사하지 않아요">' + (dm.matched ? "듀엣 방만 열기 ↗" : "듀엣 목록 열기 ↗") + "</a>" : "");
+    A.duet = twDuetActions(dm, 'data-act="thteamcopy" data-v="' + esc(path) + '" data-to="duet"');
     return twHtml(key, L, P, A, { extra: X });
   }
 
@@ -246,40 +255,30 @@
     if (act === "thteamask") { tcAsk(v); return true; }
     if (act === "thteamfin") { tcFinish(v); return true; }
     if (act === "thteamt3") { S.thTeamT3[v] = !S.thTeamT3[v]; render(); return true; }
+    if (act === "thteammore") { closeChat(); location.hash = thTeamHref(v); return true; }
     if (act === "thteamchat") { if (typeof openTeamChat === "function") openTeamChat(v); return true; }
     if (act === "thteamcopy") {
       var org = twOrg(), T = org && TOPEN.team(org, v), to = t.getAttribute("data-to") || "", msg = document.getElementById("th-way-msg");
       if (!T) return true;
       var tx = to === "t3" ? twTeamT3Text(T, tmSel(v), TOPEN.teamRows(org, v, thAllRows(thBuild())).open) : TOPEN.teamHandoff(T, tmSel(v), "");
       if (to !== "t3" && typeof RELAY === "object" && RELAY.check(tx).length) { if (msg) msg.textContent = "주소 · 경로 · 비밀로 보이는 글이 있어 복사하지 않았어요."; return true; }
-      if (to === "duet") { twDuetCopy(tx, twTeamDuet(T), msg); return true; }
+      if (to === "duet") { twDuetCopy(tx); return true; }
       thCopy(tx, "th-way-msg", to === "slack" ? "복사했어요 — Slack 방 새 글에 붙여 넣고 직접 보내요." : "복사했어요 — T3 새 대화에 붙여 넣어요.");
       return true;
     }
     return false;
   }
 
-  /* 태스크 듀엣 — 이 일 업무 내용(RELAY.duetText · 내 말 없이)을 복사한 뒤 등록된 방(없으면 목록)을 연다. 보내기는 듀엣에서 직접.
-     비밀로 보이는 글이면 복사 · 열기 둘 다 안 함. 방이 정확히 맞을 때만 방 논리키를 넘긴다(다른 담당의 한 줄 기록 절차와 같은 규칙 — 없으면 빈칸) */
+  /* 태스크 듀엣 — 복사만 한다. 등록된 방과 일치할 때만 한 줄 기록 절차를 붙인다. */
   function twTaskDuet(wk) {
     var r = thIdx(thBuild())[wk], msg = document.getElementById("th-way-msg"), work = r && thRelayWork(r);
     if (!work || typeof RELAY !== "object") { if (msg) msg.textContent = "이 일은 듀엣 인계를 쓸 수 없어요 — 작업실 연결이 확인된 열린 일만 돼요."; return; }
     var rm = RELAY.room(S.thDuet, work), tx = RELAY.duetText(work, { room: rm.matched && rm.key && S.thDuet && S.thDuet.syncVersion === RELAY.SYNC_VER ? rm.key : "" }, "");
     if (RELAY.check(tx).indexOf("secret") >= 0) { if (msg) msg.textContent = "비밀번호 · 키로 보이는 글이 있어 복사하지 않았어요."; return; }
-    twDuetCopy(tx, rm, msg);
+    twDuetCopy(tx);
   }
-  /* 듀엣 — 복사가 된 뒤에만 방을 연다(복사 실패면 열지 않고 안내). 팝업이 막혀도 메시지의 「열기」 링크로 직접 */
-  function twDuetCopy(tx, dm, msg) {
-    var url = (dm && dm.url) || RELAY.DUET_LIST, room = !!(dm && dm.matched), say = function (t, link) {
-      if (!msg) return; msg.textContent = t;
-      if (link) { var a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "btn quiet"; a.textContent = room ? "듀엣 방 열기 ↗" : "듀엣 목록 열기 ↗"; msg.appendChild(document.createTextNode(" ")); msg.appendChild(a); }
-    };
-    var no = function () { say("복사하지 못했어요. 직접 열고 업무 내용을 적어 주세요.", true); };
-    if (!tx || !(navigator.clipboard && navigator.clipboard.writeText)) { no(); return; }
-    navigator.clipboard.writeText(tx).then(function () {
-      var win = null; try { win = window.open(url, "_blank", "noopener,noreferrer"); } catch (e) {}
-      say("복사했어요 — " + (room ? "열린 듀엣 방" : "듀엣 목록에서 고른 방") + " 입력칸에 붙여 넣고 직접 보내요(홈은 보내지 않아요)." + (win ? "" : " 창이 안 열렸으면 →"), !win);
-    }, no);
+  function twDuetCopy(tx) {
+    thCopy(tx, "th-way-msg", "복사했어요. 듀엣 입력칸에 붙여 넣고 직접 보내세요.");
   }
 
   /* ---------- ✦ Brainy 부서 · 팀 대화 — brainy-home.html openTeamChat · chatRules 가 부른다 ---------- */
@@ -336,6 +335,8 @@
     var a = document.activeElement; if (a && box.contains(a) && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) { S.pendingRender = true; return; }
     var sel = tmSel(path), open = S.tcOpen === path, last = tcLastAi();
     var h = '<div class="tc-bar" role="group" aria-label="이 부서 · 팀 대화 — 스킬 바꾸기 · 마무리"><span class="tc-now small">🏢 <b>' + esc(T.u ? T.uLabel : T.dLabel) + "</b> · " + (sel.skill ? "「" + esc(twSkName(sel.skill)) + "」" : '<span class="muted">스킬 안 고름</span>') + (sel.mode ? " · " + esc(DEPT.MODE[sel.mode]) : "") + "</span>" +
+      '<button type="button" class="btn quiet tc-b" data-act="thteammore" data-v="' + esc(path) + '">다른 대화 방법</button>' +
+      (T.app ? specialistLink(T.app, T.uLabel) : "") +
       '<button type="button" class="btn quiet tc-b" data-act="thteamcb" data-v="' + esc(path) + '" aria-expanded="' + open + '" aria-controls="tc-pick">' + (open ? "닫기" : "바꾸기") + "</button>" +
       '<button type="button" class="btn quiet tc-b" data-act="thteamask" data-v="' + esc(path) + '" title="입력 칸에 넣기만 — 보내기는 직접">✍ 개선안 요청</button>' +
       '<button type="button" class="btn tc-b" data-act="thteamfin" data-v="' + esc(path) + '"' + (last ? "" : ' disabled title="먼저 대화에서 개선안을 받아요"') + ">📝 /log로 마무리</button></div>";

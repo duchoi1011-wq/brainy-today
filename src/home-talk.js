@@ -11,9 +11,13 @@
   function ttAttr() { return tabsOk() ? ' target="_blank" rel="noopener"' : ""; }
   /* 앱 화면 새 탭에서 — 그 일을 하는 앱 전체 화면(광고 실습 · 관제 …)과 작업실(대화 · 진행 · 노트) */
   function ttOpen(href, label, cls) { return '<a class="btn ' + (cls || "") + '" href="' + esc(href) + '"' + ttAttr() + ">" + esc(label) + " " + (tabsOk() ? "새 탭에서 열기" : "열기") + " ↗</a>"; }
+  function taskAppButton(t, ta) {
+    return ta && ta.app && ta.app.key !== "pw" && !appWait(t) && !roomGone(ta, t) && !roomDup(ta, t)
+      ? specialistLink(appHref(ta.app, t), appLabel(ta.app, t)) : "";
+  }
   function ttApps(t, cls) {
-    var room = roomOf(t), ta = taskApp(t), other = !appWait(t) && !roomGone(ta, t) && !roomDup(ta, t) && ta && ta.app && ta.app.key !== "pw";
-    return (other ? ttOpen(appHref(ta.app, t), appLabel(ta.app, t), cls) : "") + (room ? ttOpen(room, "작업실 전체 화면", (other ? "quiet " : (cls || "") + " ") + "tk-chatb") : "");
+    var room = roomOf(t), ta = taskApp(t), other = taskAppButton(t, ta);
+    return other + (room ? ttOpen(room, "작업실 전체 화면", (other ? "quiet " : (cls || "") + " ") + "tk-chatb") : "");
   }
   function ttTask(name) { return taskByKey(name) || { key: tkey(name), title: name }; }
   /* 대화 칸 자리 — auto 면 처음부터 펼친다(태스크를 직접 연 자리) */

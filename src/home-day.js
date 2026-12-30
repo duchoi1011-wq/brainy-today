@@ -861,7 +861,7 @@
         var room = t && roomOf(t), now = x.id === curId;   /* 같은 방 단추는 한 줄에 하나 — 지금 할 일이면 바로 위 단추가 이미 그 방 · 그 앱 */
         if (t) h += taskBrief(t, taskApp(t)) + (now && (room && g || roomGone(taskApp(t), t)) ? "" : taskChatBtn(t, "d"));
         if (x.raw && x.raw !== x.text) h += '<p class="small muted">말한 것: 「' + esc(x.raw) + "」</p>";
-        h += '<div class="row dq-acts">' + (g && !now && g.href !== room ? '<a class="btn" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>" : "") +
+        h += '<div class="row dq-acts">' + (g && !now && g.href !== room && !(t && taskAppButton(t, taskApp(t))) ? '<a class="btn" href="' + esc(g.href) + '">' + esc(g.label) + "에서 진행 →</a>" : "") +
           (t ? '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button>' : "") +
           (st === "later" ? '<button type="button" class="btn" data-act="dayback" data-id="' + esc(x.id) + '"' + (w ? "" : " disabled") + ">오늘로 다시</button>" : st !== "done" ? '<button type="button" class="btn quiet" data-act="daylater" data-id="' + esc(x.id) + '"' + (w ? "" : " disabled") + ">⏭ 미루기</button>" : "") +
           (dayPend(x) && daySortMode() === "mine" ? '<button type="button" class="btn quiet" data-act="dayup" data-id="' + esc(x.id) + '" aria-label="위로"' + (w ? "" : " disabled") + '>↑</button><button type="button" class="btn quiet" data-act="daydown" data-id="' + esc(x.id) + '" aria-label="아래로"' + (w ? "" : " disabled") + ">↓</button>" : "") +
@@ -882,7 +882,7 @@
       '<button type="button" class="btn quiet" data-act="daypick" data-k="' + esc(r.key) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(r.text) + ' 바로 시작">▶</button>' +
       (t ? '<button type="button" class="btn quiet" data-act="daymore" data-id="' + esc(r.key) + '" aria-expanded="' + on + '" aria-label="' + esc(r.text) + ' 더 보기">⋯</button>' : "") + "</div>";
     h += '<div class="dq-say">' + sayBox(sayKey(t ? t.key : r.text), r.text, "✍ 하고 싶은 말 — 담으면 「오늘 할 부분」에 들어가요") + "</div>";
-    if (on && t) h += '<div class="dq-more">' + taskBrief(t, ta, { chat: true }) + '<div class="row dq-acts">' + (roomDup(ta, t) || roomGone(ta, t) ? "" : goBtn(ta, t, "", "에서 진행 →")) + '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button></div></div>';
+    if (on && t) h += '<div class="dq-more">' + taskBrief(t, ta, { chat: true }) + '<div class="row dq-acts">' + (taskAppButton(t, ta) || roomDup(ta, t) || roomGone(ta, t) ? "" : goBtn(ta, t, "", "에서 진행 →")) + '<button type="button" class="btn quiet" data-act="daydetail" data-k="' + esc(t.key) + '">자세히 · T3 →</button></div></div>';
     return h + "</li>";
   }
   /* 🎙 GPT 받아쓰기(공통 dictation.js · OpenAI 받아쓰기 → Claude 다듬기, 매번 비용 승인)가 기본 — 받아쓴 글은 아래 칸에 넣기만, 정리는 「계획 정리」로 직접(자동 정리 없음).
