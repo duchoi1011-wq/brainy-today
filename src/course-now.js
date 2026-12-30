@@ -62,7 +62,7 @@ function renderNow(c){
   if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => { const p = crPrio(o); return `<li><a href="#task/${encodeURIComponent(twName(o))}">${esc(twName(o))}</a> <span class="muted small">· ${esc(taskStatus(o))}${p ? " · " + esc(p) : ""}</span></li>`; }).join("")}</ul></section>`;
   h += crToolsCard(c, jobs);
   /* 이 강의 전체 묻기 · 다음 태스크 만들기 — 한 줄로 접음 (UI·UX 설계 §8-3 ①). 「다음 태스크 만들기」를 누르면 펼쳐서 보낸다 */
-  h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><span class="ask1">이 강의에 대해 묻기 · 다음 태스크 만들기 …</span><span class="ask1-go" aria-hidden="true">↑</span></summary>${WT.slot(placeNow(c), crNowCfg(c))}</details>`;
+  h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><span class="ask1">이 강의에 대해 묻기 · 다음 태스크 만들기 …</span><span class="ask1-go" aria-hidden="true">↑</span></summary>${PracticeSkill.slot(placeNow(c), crNowCfg(c), { scope: "cr.talk/" + placeNow(c), title: c.name, proj: c.name })}</details>`;
   return h;
 }
 /* Part 길 — 이 칸이 든 Part 의 실습 칸을 한 줄로 (✓ 끝 · 🔁 빠진 것 · ⏳ 하는 중 · ▶ 지금 · ○ 아직). 누르면 그 칸 (UI·UX 설계 2차 · Duolingo 학습 길) */

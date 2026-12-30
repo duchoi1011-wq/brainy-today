@@ -72,7 +72,7 @@ function crCellCfg(c, x){
    맥락 상자(before)와 실제 요청 규칙(rules)이 같은 CRSK.ctx 를 쓴다 — 프로젝트 · 강의 · 과 · 칸 · 현재 담당 · 왜 추천 · 목표 · 검수 기준. 발화는 원래 칸 대화의 사용자 말 */
 function crSkOpts(c, x, id){
   const home = placeCell(c, x);
-  return { c, x, id, home, part: partOf(c, x), turns: WT.cur() === home ? WT.turns() : ((TALKS[home] || {}).turns || []),
+  return { c, x, id, home, picked: PracticeSkill.selected("cr.talk/" + id), part: partOf(c, x), turns: WT.cur() === home ? WT.turns() : ((TALKS[home] || {}).turns || []),
     crit: (x.req || []).filter(it => it.id && it.t && !it.skip).map(it => it.t).concat((x.chk || []).filter(it => it.id && it.t && !it.skip).map(it => "확인 · " + (it.q || it.t))) };
 }
 function crSkCfg(c, x, id){

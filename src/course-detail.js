@@ -12,7 +12,7 @@ function renderCell(c, x){
      요구·확인 체크와 끝 표시는 작업실 오른쪽 「할 일」(course-talk.js crTodo). 아래는 「교안 자세히」 접기와 내 메모만 */
   const wk = S.wk && S.wk.cid === c.id && S.wk.cell === x.key ? S.wk.id : null;   // 🧭 업무스킬 대화(course-skill.js) — 같은 자리에 다른 키 · cfg 의 대화
   return `<div class="cellbar"><button type="button" class="back" data-back>← ${back}${josaRo(back)} 돌아가기</button>${keys.has(x.key) ? `<span class="pill now">지금 태스크</span>` : ""}${listen ? "" : CRSK.bar(!!wk, wk, wk ? CRSK.others(c, x, Object.keys(TALKS), wk) : null)}</div>
-  ${wk ? WT.slot(wk, crSkCfg(c, x, wk)) : WT.slot(placeCell(c, x), crCellCfg(c, x))}
+  ${PracticeSkill.slot(wk || placeCell(c, x), wk ? crSkCfg(c, x, wk) : crCellCfg(c, x), { scope: "cr.talk/" + (wk || placeCell(c, x)), title: x.title, proj: c.name, room: wk && { home: placeCell(c, x), scope: "cr.talk/" + placeCell(c, x), back: () => { S.wk = null; render(); } } })}
   ${crCellBook(c, x)}
   <details class="card fold"><summary><h2>교안 자세히 — 만드는 것 · 재료 · 원문</h2></summary>
     ${(c.study || []).length ? "" : easyBox(c, x)}

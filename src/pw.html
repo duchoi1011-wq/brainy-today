@@ -355,6 +355,7 @@ html.pwx-on, html.pwx-on body { overflow: hidden; }
 body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .pgroup > summary .chev { transition: none; } }
 /*@include work.css*/
+/*@include practice-skill.css*/
 /*@include task-tidy.css*/
 /*@include tb-photo.css*/
 /*@include textbook.css*/
@@ -463,6 +464,10 @@ html.embed body { padding-bottom: 0; }
 /*@include learn-note.js*/
 /*@include work-media.js*/
 /*@include work-talk.js*/
+/*@include org-dept.js*/
+/*@include talk-open.js*/
+/*@include skill-make.js*/
+/*@include practice-skill.js*/
 /*@include wrap-ask.js*/
 /*@include task-tidy.js*/
 /*@include task-talk-rules.js*/
@@ -646,7 +651,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (!t) { el.innerHTML = '<p class="panel empty">「' + esc(parse().arg) + '」 태스크를 볼트에서 못 찾았어요. 이름이 바뀌었거나 보관된 지 14일이 지났을 수 있어요. <a href="#today">오늘로</a></p>'; tSig = ""; el.innerHTML += TIDY.box(parse().arg); return; }
     if (t.key !== tSig || !el.querySelector("#wt, .wt-slot")) {
       tSig = t.key;   // 다른 태스크 — 쓰던 글은 WT 가 칸마다 따로 둔다(DRAFT). 앞 태스크 칸은 떼고 이 태스크 칸으로
-      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + WT.slot(pwTalkId(t), pwCfg(t)) + '<div id="t-bk"></div><div id="t-tidy"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
+      el.innerHTML = '<header class="lhead"><div class="meta" id="t-meta"></div></header><div id="tday-slot"></div>' + PracticeSkill.slot(pwTalkId(t), pwCfg(t), { scope: pwAdTalk(t) ? pwTalkId(t) : "pw.talk/" + t.key, title: t.name, proj: t.project }) + '<div id="t-bk"></div><div id="t-tidy"></div><nav class="lnav" id="t-nav" aria-label="이 프로젝트 다른 태스크"></nav>';
       WT.mount();
     }
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));

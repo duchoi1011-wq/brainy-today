@@ -96,7 +96,7 @@ function chapterHtml(c, pages, i){
       <div class="btns"><button type="button" class="btn primary" data-quiz="${esc(x.key)}" data-qid="${esc(q.id)}">✦ Brainy와 답 맞춰 보기</button><button type="button" class="btn" data-cell="${esc(x.key)}">칸 자세히</button></div></div></details>`;
   if (quiz.length) h += `<section class="card"><h2>확인 문제 ${quiz.length}개 — 눌러서 Brainy와 답 맞춰 보기</h2><div class="quiz">
     ${quiz.slice(0, QUIZ_FIRST).map(qzRow).join("")}${quiz.length > QUIZ_FIRST ? `<details class="qmore"><summary>확인 문제 ${quiz.length - QUIZ_FIRST}개 더 보기</summary>${quiz.slice(QUIZ_FIRST).map((o, n) => qzRow(o, n + QUIZ_FIRST)).join("")}</details>` : ""}</div></section>`;
-  h += WT.slot(placeBook(c, i), crBookCfg(c, i, { name: pageName(pg) + " " + pageShort(pg) }));   // 묻기·확인 문제는 이 장의 같이 하기 칸에서 (2026-12-05 — 옆 대화창 대신)
+  h += PracticeSkill.slot(placeBook(c, i), crBookCfg(c, i, { name: pageName(pg) + " " + pageShort(pg) }), { scope: "cr.talk/" + placeBook(c, i), title: pageName(pg), proj: c.name });   // 묻기·확인 문제는 이 장의 같이 하기 칸에서 (2026-12-05 — 옆 대화창 대신)
   h += `<nav class="lnav" aria-label="앞뒤 장">${prev ? `<a href="#book/${i - 1}">← ${esc(pageName(prev))} ${inline(pageShort(prev))}</a>` : "<span></span>"}${next ? `<a href="#book/${i + 1}">${esc(pageName(next))} ${inline(pageShort(next))} →</a>` : `<a href="#book/core">★ 핵심 모음 →</a>`}</nav>
     <p class="small muted" style="text-align:center">정본: 볼트 위키 「${esc(pg.title)}」</p>`;
   return h;

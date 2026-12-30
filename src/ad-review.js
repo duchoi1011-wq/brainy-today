@@ -35,9 +35,10 @@
   function adRoomLabel(t, r) { var g = r && r.free ? adGoalOf(t, r) : null; return (g && g.name) || (r ? r.label : ""); }
   /* 과 대화 머리 — 🎯 업무스킬 대화 열기/이어가기 + 지금 과 · 사업/매체 · 담당. 누르면 아래 접힌 선택기를 펼쳐 그 자리로 */
   function adRoomTop(t) {
-    if (!PLAN || !ADRV.key(t.id, "conv")) return "";
+    var picker = PracticeSkill.button({ scope: "ad.talk/" + t.id });
+    if (!PLAN || !ADRV.key(t.id, "conv")) return picker;
     var c = adCard(t), has = adRoomsOf(t).length, d = c.r ? ADRV.deptName(c.r) : "직접 고르기";
-    return '<span class="adrm-top"><button type="button" class="btn sm" data-adrm-top="' + esc(t.id) + '">🎯 업무스킬 대화 ' + (has ? "이어가기" : "열기") + '</button>' +
+    return '<span class="adrm-top">' + picker + '<button type="button" class="btn sm" data-adrm-top="' + esc(t.id) + '"><span class="adrm-wide">🎯 업무스킬 대화 ' + (has ? "이어가기" : "열기") + '</span><span class="adrm-short">업무 대화</span></button>' +
       '<span class="small muted">' + esc(t.id) + " · " + esc(c.rec.scope) + " / " + esc(c.rec.medium) + " · 담당 " + esc(d) + "</span></span>";
   }
   var LV = { up: "상위 · 전체 절차", down: "세부 · 작업 하나" };
@@ -78,15 +79,21 @@
       " · 개선할 업무 방식: 「" + adCut(c.method || r.label, 120) + "」 · " + (c.once ? "이번 수정만" : "반복 개선") + (c.crit ? " · 다음 검수 기준: 「" + adCut(c.crit, 120) + "」" : "") +
       " · 범위: " + c.rec.scope + " · 매체: " + c.rec.medium + " — 이 방에서 이어서 정리해 줘.";
   }
+  function adPicked(t, r) {
+    return PracticeSkill.selected("ad.talk/" + (r ? ADRV.key(t.id, r.id) : t.id));
+  }
   function adSkillLine(t, c, r) {   // r: 업무방 안에서 — 근거는 그 방 · 같은 일 키
+    var chosen = adPicked(t, r);
+    var label = chosen ? chosen.team.label + " · " + (chosen.skill || "새 스킬 후보") : ADRV.skillName(c.skill);
     var ev = adEvidence(t);
-    return "[기존 스킬 보완 제안 요청 — 실제 스킬 파일은 바꾸지 말고 제안만] 보완 후보: " + ADRV.skillName(c.skill) + " — 있는지 · 내용은 맥에서 먼저 확인 · 단계: " + (c.level === "up" ? "상위(전체 절차 · 순서 · 인계 · 최종 검수)" : "세부(작업 하나의 입력 · 판정 · 출력)") +
+    return (chosen?.fresh ? "[새 스킬 초안 요청 — 기존 절차부터 대조하고 제안만] 대상: " : "[기존 스킬 보완 제안 요청 — 실제 스킬 파일은 바꾸지 말고 제안만] 보완 후보: ") + label + " — 있는지 · 내용은 맥에서 먼저 확인 · 단계: " + (c.level === "up" ? "상위(전체 절차 · 순서 · 인계 · 최종 검수)" : "세부(작업 하나의 입력 · 판정 · 출력)") +
       " · 개선할 업무 방식: 「" + adCut(c.method, 120) + "」 · " + (c.once ? "이번 수정만" : "반복 개선") + " · 범위: " + c.rec.scope + " · 근거: " + t.id + " 과" + (r ? " · " + adRoomLabel(t, r) + " 업무방 대화(같은 일 키 " + ADRV.key(t.id, r.id) + ")" : " 대화") + (c.st ? " 「" + adCut(c.st, 100) + "」" : "") + (ev ? " · 근거 파일 「" + ev + "」" : "") +
       " · 기존 지침과 겹치는지 대조 · 내가 검수한 뒤에만 반영 · 새 자료로 다시 시험할 방법까지" + (c.crit ? " · 다음 검수 기준: 「" + adCut(c.crit, 100) + "」" : "");
   }
   /* 과 대화 칸 아래 접힌 「🧭 다음 대화」 — 상세는 접어 두어 입력칸 · 첫 화면을 가리지 않는다 */
   function adRoomCard(t) {
     if (!PLAN || !ADRV.key(t.id, "conv")) return "";
+    var picked = adPicked(t);
     var c = adCard(t), R = adRoomsOf(t), r = c.r, rec = c.rec, k = r ? ADRV.key(t.id, r.id) : "", have = R.some(function (x) { return x.key === k; });
     var ex = adRoomExisting(t, c), exG = ex && adGoalOf(t, ex.r);
     var one = (ex ? "기존 업무방 바로가기 · " : "이 과에서 바로 · ") + (ex ? (exG && exG.level === "up" ? "상위" : "세부") + " · " + adRoomLabel(t, ex.r) + " · " + ADRV.deptName(ex.r)
@@ -104,12 +111,12 @@
       '<label class="adrm-f"><span>이번 건</span><select data-adrm-f="once">' + opt("1", "이번 수정만", c.once) + opt("0", "반복 개선(업무 방식)", !c.once) + "</select></label></div>" +
       '<label class="adrm-f"><span>다음 검수 기준</span><input data-adrm-f="crit" value="' + esc(c.crit) + '" maxlength="200" autocomplete="off"></label>' +
       '<p class="small muted">' + (r ? "왜: " + esc(rec.room && rec.room.id === r.id ? rec.why : "직접 고름") + " · " : esc(rec.why) + " · ") + "범위 " + esc(rec.scope) + " · 매체 " + esc(rec.medium) +
-        (rec.goal ? " · 목표 " + esc(rec.goal) : "") + "<br>보완 후보 스킬: " + esc(ADRV.skillName(c.skill)) + " — 후보일 뿐, 있는지 · 내용은 맥에서 확인 전</p>" +
+        (rec.goal ? " · 목표 " + esc(rec.goal) : "") + "<br>보완 후보 스킬: " + esc(picked ? picked.team.label + " · " + picked.label : ADRV.skillName(c.skill)) + " — 후보일 뿐, 있는지 · 내용은 맥에서 확인 전</p>" +
       /* 이번 결과 검수 · 기존 스킬 보완 — 원래 과에서 바로. 같은 과에 업무방이 있으면 그 방 바로가기가 맨 앞 */
       '<div class="adrm-b adrm-here">' + (ex ? '<a class="btn primary" data-adrm-go="' + esc(ex.key) + '" href="#book/' + esc(t.id) + "/wk/" + ex.r.id + '">기존 업무방 대화 바로가기 →</a>' : "") +
         '<button type="button" class="btn' + (ex ? "" : " primary") + '" data-adrm-check="' + esc(t.id) + '">이번 결과 검수 — 이 과에서</button>' +
-        '<button type="button" class="btn" data-adrm-skill="' + esc(t.id) + '">기존 스킬 보완 제안</button></div>' +
-      '<p class="small muted">검수 · 보완은 이 과 입력칸 쓰던 글 뒤에 붙이기만 해요' + (ex ? " · 바로가기는 그 방 대화와 초안을 그대로 열어요" : "") + " — 보내기 · 체크 · 승인 · 태스크 등록 · /log · 스킬 바꾸기는 하지 않아요.</p>" +
+        '<button type="button" class="btn" data-adrm-skill="' + esc(t.id) + '">' + (picked?.fresh ? "새 스킬 초안 요청" : "기존 스킬 보완 제안") + '</button></div>' +
+      '<p class="small muted">검수 · 보완은 이 과 입력칸 쓰던 글 뒤에 붙이기만 해요' + (ex ? " · 바로가기는 그 방 대화와 초안을 그대로 열어요" : "") + " — 보내기 · 체크 · 승인 · 태스크 등록 · /log · 스킬 변경은 하지 않아요. 스킬 반영은 광고 승인과 별도로 /log에서 결정해요.</p>" +
       /* 다른 업무방 — 별도 산출물 · 독립 검수 기준일 때만. 접어 두어 위 길과 구분 */
       '<details class="adrm-sep" data-adrm-sep="' + esc(t.id) + '"' + (c.sep ? " open" : "") + '><summary class="small">다른 업무방 열기 — 별도 산출물 · 독립 검수 기준일 때만</summary><div class="adrm-in">' +
         '<label class="adrm-f"><span>방' + (rec.ambiguous ? " (후보 — 골라 주세요)" : "") + '</span><select data-adrm-f="room">' + (r ? "" : opt("", rec.ambiguous ? "고르기 전" : "추천 없음 — 직접 고르기", true)) + rooms.map(function (x) { return opt(x.id, x.label + " · 담당 " + ADRV.deptName(x) + " · " + x.stage, r && r.id === x.id); }).join("") + "</select></label>" +
@@ -120,10 +127,11 @@
   }
   /* 업무 대화 칸 설정 — 같은 공용 칸(WT) · 같은 모음(ad.talk) · 다른 열쇠 */
   function adRoomRules(t, r) {
+    var chosen = adPicked(t, r);
     var g = adGoalOf(t, r) || {}, rec = ADRV.recommend(adRoomTask(t), g.src || ""), H = window.BRAINY_HOOK || {}, up = g.level === "up";
     return ["[광고 실습 — 과에서 연 업무 대화] 사용자는 광고 실습 앱 「" + t.id + " " + name(t) + "」 과에서 갈라져 연 업무 대화 「" + adRoomLabel(t, r) + "」에 있다(폰일 수 있음). 위치: #book/" + t.id + "/wk/" + r.id + " · 원래 과 대화 #book/" + t.id + " · 담당: " + ADRV.deptName(r) + (r.free ? " — 기존 6개 방에 없는 새 업무 방식을 설계하는 방이다. 사용자가 정한 이름 · 목표 범위 안에서만 절차 초안을 쓰고, 스킬 설치 · 등록 · 결재 · 전송은 하지 않는다" : "") + ". 이 대화는 등록된 태스크가 아니다 — 태스크 노트 · /log · 새 스킬 · 자동 실행을 만들지 않는다.",
       "- 이 대화의 목표(사용자가 고름): 개선할 업무 방식 「" + (g.method || r.label) + "」 · 단계 " + (up ? "상위 — 전체 절차 · 순서 · 단계 사이 인계 · 최종 검수를 본다" : "세부 — 작업 하나의 입력 · 판정 · 출력만 본다") + " · " + (g.once ? "이번 수정만(반복 방식으로 굳히지 않는다)" : "반복 개선 — 다음에도 쓰는 업무 방식으로 다듬는다") + (g.crit ? " · 다음 검수 기준 「" + g.crit + "」 — 답마다 이 기준에 맞는지 먼저 대조한다" : ""),
-      "- 담당 부서(보조): " + ADRV.deptName(r) + " · " + r.stage + ". 보완 후보 스킬: " + ADRV.skillName(ADRV.skillFor(r.id, "")) + " — 후보일 뿐이다. 맥에 있는지 · 내용을 확인하기 전에는 있는 스킬처럼 말하지 않고, 스킬 파일을 바꾸거나 설치하지 않는다. 보완을 말할 때는 대상 · 범위(이번 변경만 · " + rec.scope + ") · 근거 · 기존 지침과 겹침 · 검수 방법 · 새 자료로 다시 시험할 것을 제안으로만 쓴다.",
+      "- 담당 부서(보조): " + ADRV.deptName(r) + " · " + r.stage + ". 보완 후보 스킬: " + (chosen ? chosen.team.label + " · " + chosen.label : ADRV.skillName(ADRV.skillFor(r.id, ""))) + " — 후보일 뿐이다. 맥에 있는지 · 내용을 확인하기 전에는 있는 스킬처럼 말하지 않고, 스킬 파일을 바꾸거나 설치하지 않는다. 보완을 말할 때는 대상 · 범위(이번 변경만 · " + rec.scope + ") · 근거 · 기존 지침과 겹침 · 검수 방법 · 새 자료로 다시 시험할 것을 제안으로만 쓴다.",
       "- 출처: 과 " + t.id + " 대화" + (g.src ? "의 문장 「" + g.src + "」" : "") + ". 범위: " + rec.scope + " · 매체: " + rec.medium + ". 과 대화 원문을 다른 방에 옮기지 않는다 — 필요한 근거만 이 방 첫 말에 있다.",
       "- 광고 계정 변경 · 승인 블록(```approve)은 이 방에서 쓰지 않는다. 바꿀 것이 생기면 report decide 로 「원래 과 대화에서 승인 요청하기」를 묻고 멈춘다. 문자 · 메일 · 게시 · 업로드 · 결제도 하지 않는다.",
       up ? "- 상위 방이다: 세부 방에서 보완한 것이 오면 전체 절차에 넣어 순서 · 인계 · 최종 검수를 다시 검증하고 결과를 보고한다." : "- 세부 방이다: 이 작업이 끝나면 「상위 절차에 넣어 다시 검증할까요?」를 decide 로 묻는다(사용자가 ↑ 상위로 재검증을 누른다).",
@@ -150,7 +158,7 @@
       '<label class="adrm-f"><span>다음 검수 기준</span><input data-adrm-g="crit" value="' + esc(g.crit || "") + '" maxlength="200" autocomplete="off"></label>' +
       '<p class="small muted">고친 목표는 이 기기에만 두고 다음에 보내는 말부터 Brainy 규칙에 들어가요.</p>' +
       '<div class="adrm-b">' + (g.level === "up" ? "" : '<button type="button" class="btn" data-adrm-up="' + esc(t.id) + "|" + r.id + '">↑ 상위로 재검증</button>') +
-        '<button type="button" class="btn" data-adrm-check="' + esc(t.id) + "|" + r.id + '">이번 결과 검수</button><button type="button" class="btn" data-adrm-skill="' + esc(t.id) + "|" + r.id + '">기존 스킬 보완 제안</button>' +
+        '<button type="button" class="btn" data-adrm-check="' + esc(t.id) + "|" + r.id + '">이번 결과 검수</button><button type="button" class="btn" data-adrm-skill="' + esc(t.id) + "|" + r.id + '">' + (adPicked(t, r)?.fresh ? "새 스킬 초안 요청" : "기존 스킬 보완 제안") + '</button>' +
         '<a class="btn" href="#book/' + esc(t.id) + '">← 실습 과 대화</a></div>' +
       '<p class="small muted">검수 · 보완 제안은 이 방 초안 뒤에 붙이기만 해요(같은 일 키 ' + esc(k) + ") — 새 방 · 보내기 · 스킬 바꾸기 없음.</p></div>";
   }

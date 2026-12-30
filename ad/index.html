@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1df45f4e9c"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=1df45f4e9c"></script>
+<script>window.BRAINY_VERSION = "50ba2d477d"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=50ba2d477d"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2027,6 +2027,27 @@ details.more > .prose { padding: 0 16px 16px; }
 .tv-box a.btn{text-decoration:none}
 @media (max-width:760px){.tv-box .btn{min-height:44px;flex:1 1 100%;justify-content:center}}
 
+#wt .wt-head .ps-open,.ps-dialog button{box-sizing:border-box;min-height:44px;max-width:100%;color:var(--g-acc);background:var(--g-card);border:1px solid var(--g-line);border-radius:10px;font:inherit;font-weight:650;padding:8px 12px;cursor:pointer}
+#wt .wt-head .ps-open{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--g-acc) 7%,var(--g-card));font-size:14px}
+.ps-dialog{box-sizing:border-box;background:var(--g-card);color:var(--g-fg);width:min(440px,calc(100% - 24px));max-height:90dvh;padding:18px;border:1px solid var(--g-line);border-radius:18px;font-size:16px;line-height:1.5;overflow:auto;overflow-wrap:anywhere;text-align:left;box-shadow:0 16px 56px #0002}
+.ps-dialog::backdrop{background:rgb(15 26 22 / 42%)}
+.ps-dialog .ps-row,.ps-dialog .ps-foot{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.ps-dialog h2{font-size:20px;margin:0}
+.ps-dialog label{display:block;font-weight:650;margin:16px 0 6px}
+.ps-dialog select,.ps-dialog input{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:46px;font:inherit;font-weight:400;background:var(--g-card);color:var(--g-fg);padding:8px;margin-top:6px;border:1px solid var(--g-line);border-radius:9px;text-overflow:ellipsis}
+.ps-dialog p,.ps-dialog .ps-foot,.ps-dialog small{color:var(--g-mut);font-size:14px;font-weight:400;margin:6px 0 12px}
+.ps-dialog .ps-foot{border-top:1px solid var(--g-line);padding-top:12px;margin:16px 0 0}
+.ps-dialog button.ps-primary{background:var(--g-acc);color:var(--g-card);border-color:var(--g-acc);flex:1 0 auto}
+.ps-dialog button:disabled{opacity:.5;cursor:default}
+.ps-dialog [hidden]{display:none!important}
+.ps-dialog :focus-visible,#wt .ps-open:focus-visible{outline:2px solid var(--g-acc);outline-offset:2px}
+.ps-dialog .ps-org{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+.ps-dialog .ps-org label{min-width:0;margin:4px 0 0}
+.ps-dialog .ps-note button{margin-top:4px}
+@media(max-width:360px){.ps-dialog{padding:14px}.ps-dialog .ps-org{grid-template-columns:1fr;gap:2px}}
+.ps-dialog .ps-error:empty{display:none}
+.ps-dialog .ps-plan>button{margin-top:10px;width:100%}
+
 #wt .practice-question { margin: 12px 0; padding: 14px; border-radius: 12px; background: var(--g-card); border-inline-start: 4px solid var(--g-mut); }
 #wt .practice-question.work { border-color: var(--g-acc); }
 #wt .practice-question.quiz { border-color: #8971d0; background: color-mix(in srgb, #8971d0 10%, var(--g-card)); }
@@ -2448,6 +2469,14 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 .adrm-sep{border-top:1px dashed var(--line);padding-top:4px;min-width:0}
 .adrm-sep>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-weight:600}
 .adrm-sep>.adrm-in{padding:4px 0 0}
+.adrm-top .adrm-short{display:none}
+@container (max-width:520px){
+  .adrm-top .adrm-wide{display:none}
+  .adrm-top .adrm-short{display:inline}
+  .adrm-top .btn,#wt .adrm-top .ps-open{padding:6px 8px;font-size:14px}
+  #wt .adrm-top .ps-open{flex:1 1 108px}
+  .adrm-top .small{flex-basis:100%}
+}
 
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:16px}
@@ -5205,6 +5234,696 @@ window.WT = (() => {
   return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, fixOf, fixSay, act, live, clock, mmss, RUN_MAX, unsent };
 })();
 
+/* 🗂 조직도 — 부서별 배치와 「끝난 일 → 어떤 스킬을 최적화할까요?」 계산 (2026-12-29 동욱 「내 볼트에 있는 부서 별로 끊어서 … 일이 마무리가 되면 전체 스킬로 남길까요?」
+   · 「모든 일의 마무리에 어떤 스킬을 최적화할지 묻는게 대화의 방향인거야」). 화면은 home-org-dept.js. 여기는 계산만 — node 로도 돈다(tests/home/orgdept.cjs).
+   · 부서 · 소속 · 나누는 규칙은 이 저장소에 적지 않는다(공개 저장소) — 맥이 에이전트 볼트 조직도 정본을 snapshot/main.org 로 올린다(org_app.py).
+   · 규칙은 위에서부터 처음 맞는 줄. 안 맞는 일은 「부서 미정」으로 보인다 — 짐작해 넣지 않고, 숨기지도 않는다. */
+(function (root) {
+  var RANK = { mine: 0, direct: 1, doing: 2, todo: 3 };
+  var SKN = { "content-discovery": "주제 발굴", "content-recommend": "콘텐츠 추천", "mosol-team": "채널 제작 절차",
+    "content-source": "소재 찾기", "content-production": "대본 쓰기", "content-check": "내보내기 전 검수", "video-editing": "영상 편집", mixer: "편집 믹서", "shorts-draft": "쇼츠 초안", "subtitle-review": "자막 검수",
+    "publish-run": "게시 순서", "youtube-channel-check": "유튜브 채널 점검", "course-practice": "강의 · 광고 실습 진행", "learn-log": "배운 것 기록", "marketing-campaign": "광고 캠페인", "email-ops": "메일 · 문자 보내기", "lead-intelligence": "고객 찾기",
+    "browser-qa": "배포 화면 점검", "systematic-debugging": "오류 원인 찾기", "brainy-slack": "업무 대화 연결", "app-check": "앱 검증", "app-new": "새 앱 만들기", superpowers: "개발 순서", "health-log": "운동 · 건강 기록", "budget-update": "예산 정리", "decision-meeting": "갈림길 회의", "work-log": "작업 기록",
+    "content-team": "팀 전체 흐름", script: "대본", "script-review": "대본 검수" };   /* 뒤 셋 — 조직도 설정의 팀 skills 로 오는 팀 절차(talk-open.js) */
+  function nfc(s) { return String(s == null ? "" : s).normalize("NFC"); }
+  function title(s) { return nfc(s).replace(/^\s*T-/, "").replace(/\s+/g, " ").trim(); }
+  /* 끝난 일 열쇠 — 이름 + 끝난 날(같은 이름을 다시 해서 또 끝내면 새로 묻는다) */
+  function id(x) { var h = 2166136261, s = title(x.title) + "\u0001" + (x.done || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return "k" + h.toString(36); }
+  function valid(org) { return !!(org && Array.isArray(org.depts) && org.depts.length && org.depts.every(function (d) { return d && d.id && Array.isArray(d.units); }) && Array.isArray(org.rules)); }
+  function ruleOf(org, x) {
+    var h = nfc(x.proj).trim(), t = title(x.title), first = null;
+    for (var i = 0; i < org.rules.length; i++) {
+      var r = org.rules[i], hubs = r.hubs, any = r.any;
+      if (hubs && hubs.length && !hubs.some(function (k) { return nfc(k) === h; })) continue;
+      if (any && any.length && !any.some(function (w) { return t.indexOf(nfc(w)) >= 0; })) continue;
+      // 같은 묶음의 두 팀이 함께 나오면 공통 담당으로 보낸다. 다른 묶음은 기존 우선순위를 지킨다.
+      if (!first) {
+        if (!r.multiTo) return r.to;
+        first = r;
+      } else if (first.multiTo === r.multiTo && first.to !== r.to) return first.multiTo;
+    }
+    return first ? first.to : "";
+  }
+  /* rows → { depts: [{ d, units: [{ u, open, hold }], open, mine, hold }], none: 부서 미정(열린 일), noneHold }. 끝난 줄은 뺀다(끝난 일 칸이 따로 묻는다) */
+  function place(rows, org) {
+    var by = {}, out = { depts: [], none: [], noneHold: 0 };
+    org.depts.forEach(function (d) {
+      var D = { d: d, units: [], open: [], mine: 0, hold: 0 };
+      d.units.forEach(function (u) { var U = { u: u, open: 0, hold: 0 }; D.units.push(U); by[d.id + "/" + u.id] = { D: D, U: U }; });
+      out.depts.push(D);
+    });
+    (rows || []).forEach(function (r) {
+      var st = r.state && r.state.main; if (st === "done") return;
+      var b = by[ruleOf(org, r)], hold = !(st in RANK);
+      if (!b) { if (hold) out.noneHold++; else out.none.push({ r: r, u: null }); return; }
+      if (hold) { b.D.hold++; b.U.hold++; return; }
+      b.U.open++; b.D.open.push({ r: r, u: b.U.u }); if (st === "mine" || st === "direct") b.D.mine++;
+    });
+    var sort = function (L) { L.forEach(function (x, i) { x.i = i; }); L.sort(function (a, b) { return RANK[a.r.state.main] - RANK[b.r.state.main] || a.i - b.i; }); };
+    out.depts.forEach(function (D) { sort(D.open); }); sort(out.none);
+    return out;
+  }
+  /* 끝난 일 → 최적화 후보 스킬(최대 3). 전문방 표(work-kinds.json)에서만 — 없으면 빈 목록(맥이 찾는다) */
+  function skills(x, HUB) {
+    var k = HUB.kindOf({ title: title(x.title), proj: x.project || "" }), out = [];
+    [k.id].concat(k.also || []).forEach(function (i) { (HUB.kindInfo(i).skills || []).forEach(function (s) { if (out.indexOf(s) < 0) out.push(s); }); });
+    return out.slice(0, 3);
+  }
+  /* 맥이 태스크 노트를 읽고 만든 추천 — 꼴이 맞을 때만 */
+  function rec(x) { var r = x && x.rec; return r && (r.v === "none" || ((r.v === "task" || (r.v === "skill" && r.sk)) && r.add)) ? r : null; }
+  function quote(s) { return nfc(s).replace(/[«»]/g, "").replace(/\s*[\r\n]+\s*/g, " / ").replace(/\s+/g, " ").trim().slice(0, 500); }
+  function line(s) { return quote(s); }
+  /* 맥에 갈 글 — 규칙은 맥 .claude/routines/cmd.md 「🗂 마무리된 일 남기기」 한 곳. 여기는 대상 · 고른 것 · 인용만 */
+  function compose(x, v, sk, note, add, team) {   /* add — 태스크 맥락에서 만든 추천(맥 org_rec.py)을 그대로 누른 것 · team — 업무 중 고른 부서 · 팀 이름(talk-open.js) */
+    return ["🗂 마무리된 일 남기기 — " + (v === "skill" ? "전체 스킬로" : "이 태스크에만"), "태스크: T-" + line(title(x.title)), "프로젝트: " + (line(x.project) || "없음"), "끝난 날: " + line(x.done)]
+      .concat(v === "skill" ? ["고른 스킬: " + (line(sk) || "정하지 않음 — 맞는 기존 스킬을 찾아서"), "스킬 원본: 그 부서 · 팀 프로젝트의 .claude/skills 부터 대조 — 없을 때만 계정 공통 스킬"] : [], quote(add) ? ["추천 내용: «" + quote(add) + "»"] : [], quote(note) ? ["꼭 남길 말: «" + quote(note) + "»"] : [], quote(team) ? ["업무 중 고른 부서 · 팀: «" + quote(team) + "»"] : [], ["열쇠: org-keep|" + id(x)]).join("\n");
+  }
+  /* 이 일로 보낸 명령 — 표시를 못 남겼어도(저장 실패 · 다른 기기) 명령에서 찾는다. 못 보낸 것은 안 보낸 것으로 */
+  function cmdOf(x, mark, cmds) {
+    var k = "열쇠: org-keep|" + id(x), L = cmds || [];
+    if (mark && mark.cmd) return L.filter(function (c) { return c.id === mark.cmd; })[0] || { id: mark.cmd, status: "", missing: true };
+    return L.filter(function (c) { return String(c.text || "").split("\n").indexOf(k) >= 0 && c.status !== "못 보냄"; })[0] || null;
+  }
+  /* 업무파악은 업무 줄과 결재 카드를 따로 센다. 진행 중인 한 업무에 결재 여러 건이 걸릴 수 있다.
+     분류와 보류·완료 제외는 조직도와 같고, 직접 할 일과 일반 질문은 결재로 세지 않는다. */
+  function overview(rows, org, approvals) {
+    var groups = place(rows.filter(function (r) { return !r.arch; }), org);
+    var seen = new Set(), total = { open: 0, doing: 0, ask: 0 };
+    function group(d, list) {
+      var g = { dept: d, items: [], doing: 0, ask: 0 };
+      list.forEach(function (x) {
+        var r = x.r, ops = r.ops || [], doing = r.state.base === "doing" || ops.some(function (o) { return o.state === "running"; });
+        var cards = [];
+        ops.forEach(function (o) {
+          if (!approvals.has(o.id) || seen.has(o.id)) return;
+          seen.add(o.id); cards.push(approvals.get(o.id));
+        });
+        if (doing) g.doing++;
+        g.ask += cards.length;
+        g.items.push({ row: r, unit: x.u, doing: doing, cards: cards });
+      });
+      g.items.sort(function (a, b) { return Number(!!b.cards.length) - Number(!!a.cards.length) || Number(b.doing) - Number(a.doing); });
+      total.open += g.items.length; total.doing += g.doing; total.ask += g.ask;
+      return g;
+    }
+    var list = groups.depts.map(function (g) { return group(g.d, g.open); });
+    if (groups.none.length) list.push(group({ id: "", name: "부서 미정" }, groups.none));
+    return { groups: list, total: total };
+  }
+  var api = { overview: overview, place: place, ruleOf: ruleOf, valid: valid, id: id, title: title, skills: skills, SKN: SKN, compose: compose, rec: rec, cmdOf: cmdOf, quote: quote };
+  if (typeof module === "object" && module.exports) module.exports = api; else root.ORGDEPT = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* 🚪 이어갈 곳 · 🏢 맡을 부서 · 팀 계산 (2026-12-29 동욱 「추천대화창으로 진행하고 … 키는 방법은 슬랙, t3 듀엣, 자체 브레이니 등으로 선택해서」
+   · 「개발 자체의 개선을 진행하려면 개발부서에서 … 브랜드 채널에서 일하는 방식을 개선하려면 그 콘텐츠팀 대화창에서」 · 「내가 일을 함과동시에 어떤 스킬을 개선할지 정하는거지」)
+   순수 계산 — 브라우저(window.TOPEN)와 node 시험(require) 둘 다. 화면은 home-talkhub.js(방 머리 · 팀 방) · home-org-dept.js(조직도 입구).
+   지킬 것:
+     · 고르기 · 열기는 대화를 여는 것까지 — 보내기 · 실행 · 승인 · 완료가 아니다. 여기는 아무것도 보내지 않는다.
+     · 기존 것 먼저 — 이 일의 원래 T3 대화(맥이 확인한 것) › Slack 원글(번호 · 프로젝트 · 제목이 맞는 것) › 등록된 듀엣 방 › 원래 Brainy 대화. 없으면 대체(방 입구 · 초안 · 목록)와 다음 행동을 글로.
+     · 부서 · 팀은 조직도 정본(맥이 올린 snapshot/main.org)에서만 — 부서 · 팀 이름 · 브랜드 · 주소를 이 저장소에 적지 않는다(공개 저장소).
+       소속은 조직도 규칙(ORGDEPT.ruleOf — 프로젝트 먼저, 그다음 제목 낱말)이 정한다. 제목에 같은 브랜드 이름이 있어도 다른 프로젝트(광고 실습 · 광고 · 응대)의 팀으로 옮기지 않는다.
+     · 앱 · 도구를 고치는 말(DEPT.suggest → 분류 dev)이면 개발 부서를 추천한다 — 추천일 뿐, 사람이 고른 것만 쓴다.
+     · 조직도에 직접 지정한 스킬과 정확히 이 조직의 프로젝트에서 찾은 스킬만 쓴다. 상위·형제·업무 분류 후보를 섞지 않는다.
+     · (같은 날 보강) 팀 Slack 은 조직도의 slackProject(Slack 설정의 프로젝트 = 허브 이름)와 space(그 허브의 방 키)로 「같은 허브」 방만 — 같은 방 키가
+       다른 허브에 하나뿐이어도 그 허브로 가지 않는다. 팀 듀엣은 조직도의 duetRoom(논리키)을 듀엣 설정 rooms 의 엄격한 주소 검사(RELAY.roomKey)로만.
+     · 마무리 — 「이번 수정만(once)」은 스킬 수정 요청이 아니라 이 태스크에만. 조직도에 없는 팀 · 그 팀 후보에 없는 스킬(낡은 선택)은 자동으로 쓰지 않는다.
+     · 스킬 원본은 그 부서 · 팀 프로젝트의 .claude/skills 가 먼저(프로젝트의 스킬 폴더도 확인한다) — 인계 · 마무리 글에 적는다. */
+(function (root) {
+  var NODE = typeof module === "object" && module.exports && typeof require === "function";
+  var ORG = NODE ? require("./org-dept.js") : root.ORGDEPT;
+
+  function nfc(s) { s = String(s == null ? "" : s); return s.normalize ? s.normalize("NFC") : s; }
+  function str(s, n) { s = nfc(s).replace(/\s+/g, " ").trim(); return n && s.length > n ? s.slice(0, n) : s; }
+
+  /* ---------- 🚪 이어갈 곳 ---------- */
+  var WAY = { brainy: { icon: "✦", label: "Brainy" }, slack: { icon: "💬", label: "Slack" }, t3: { icon: "🧵", label: "T3" }, duet: { icon: "🎙", label: "듀엣" } };
+  var ORDER = ["brainy", "slack", "t3", "duet"], PRI = ["t3", "slack", "duet", "brainy"];
+  var ST = { linked: "기존 대화", alt: "대체", wait: "확인 중", off: "못 열어요" };
+  var WHY = { t3: "이 일의 원래 T3 대화가 있어요", slack: "이 일의 Slack 원글이 있어요", duet: "이 일에 등록된 듀엣 방이 있어요", brainy: "이 일의 원래 Brainy 대화예요" };
+  function mk(id, st, where, next) { return { id: id, icon: WAY[id].icon, label: WAY[id].label, st: st, stLabel: ST[st], where: where, next: next }; }
+  /* o = { team: 팀 방인가, task: 태스크와 이어진 일인가,
+           brainy: { c: "pw"|"ad"|"ops"|"wait"|"none", tx, has(팀 방 — 지난 팀 대화가 있나) },
+           slackOn: Slack 설정을 읽었나, slack: TSLACK.resolve/place 결과 { level, label } | null,
+           t3: { resume: T3R.view 결과 | null, touch }, duet: RELAY.room 결과 { matched, why } | null } */
+  function ways(o) {
+    o = o || {}; var L = [], b = o.brainy || {}, s = o.slack, t3 = o.t3 || {}, d = o.duet;
+    if (o.team) L.push(b.has ? mk("brainy", "linked", "이 부서 · 팀의 지난 Brainy 대화", "열면 지난 말 뒤에 이어 써요 — 보내기는 직접")
+      : mk("brainy", "alt", "이 부서 · 팀의 Brainy 대화가 아직 없어요 — 새로 시작해요", "열면 부서 · 팀과 고른 스킬이 첫 요청부터 같이 가요 — 보내기는 직접"));
+    else if (b.c === "pw" || b.c === "ad") L.push(mk("brainy", "linked", "이 일의 원래 Brainy 대화 · " + (b.tx || "작업실 개별 대화"), "아래 대화 칸에 이어 써요 — 보내기는 직접"));
+    else if (b.c === "wait") L.push(mk("brainy", "wait", "원래 대화를 찾는 중이에요", "작업실 자료를 다 읽으면 이 자리에 열려요"));
+    else if (b.c === "ops") L.push(mk("brainy", "alt", "작업실 태스크와 이어지지 않은 업무예요 — 업무 자세히의 「묻기 · 정하기」", "업무 자세히에서 묻고 정해요"));
+    else L.push(mk("brainy", "alt", "원래 대화가 없어요 — 이 일 AI 대화를 새로 열어요", "열면 이 일 맥락이 같이 가요 — 보내기는 직접"));
+    if (!o.slackOn) L.push(mk("slack", "wait", "Slack 설정을 읽는 중이거나 아직 못 읽었어요", "잠시 뒤 다시 보거나, 업무 입구에서 시작해요"));
+    else if (!s) L.push(mk("slack", "off", o.team ? "Slack 설정에 이 부서 · 팀 방이 없어요" : "Slack 설정에 이 일 · 프로젝트 방이 없어요", "다른 곳에서 이어가요"));
+    else if (s.level === "post") L.push(mk("slack", "linked", "이 일의 Slack 원글", "원글 댓글로 이어가요 — 홈은 보내지 않아요"));
+    else L.push(mk("slack", "alt", (o.team ? "" : "이 일 원글은 없어요 — ") + (s.label || "Slack 방") + "에서 시작해요",
+      o.team ? "새 글 첫 줄에 부서 · 팀과 고른 스킬을 적어요(「📋 인계 글 복사」) — 홈은 보내지 않아요" : "새 글에 「📋 번호 · 주소 복사」를 붙여요 — 원글 연결은 ⋯ 더보기 › Slack 글 연결에서 검증 요청"));
+    if (!o.task && !o.team) L.push(mk("t3", "off", "태스크와 이어진 일만 T3 초안을 열어요", "업무 자세히에서 이어가요"));
+    else if (t3.resume && !o.team) L.push(mk("t3", "linked", t3.resume.href ? "이 일의 원래 T3 대화(맥이 이어 둔 것)" : "이 일의 원래 T3 대화는 맥 T3 앱에서만 열려요",
+      t3.resume.href ? "그 대화를 그대로 열어요 — 새 글 · 다시 실행 없음" : "맥에서 이어 열어요 — 여기서 새 초안을 열면 같은 일이 두 번 돌 수 있어요"));
+    else L.push(mk("t3", "alt", o.team ? "「일진행」에 이 부서 · 팀 범위의 새 초안을 열어요" : "원래 T3 대화가 없어요 — 「일진행」 초안을 확인하고 열어요", "T3에서 보내기(Send)를 눌러야 시작돼요"));
+    if (o.team) L.push(d && d.matched ? mk("duet", "linked", "이 부서 · 팀에 등록된 듀엣 방", "필요하면 인계 글을 복사한 뒤 방에서 직접 보내요")
+      : mk("duet", "alt", "이 부서 · 팀 듀엣 방이 확인되지 않았어요(" + ((d && d.why) || "등록 없음") + ") — 목록에서 방을 골라요", "「📋 인계 글 복사」 뒤 그 방에 붙여 넣고 직접 보내요"));
+    else if (!d) L.push(mk("duet", "off", "작업실 연결이 확인된 열린 일만 듀엣 인계를 써요", "Brainy나 T3에서 이어가요"));
+    else if (d.matched) L.push(mk("duet", "linked", "이 일에 등록된 듀엣 방", "인계 글을 복사한 뒤 듀엣 방에 붙여 넣고 직접 보내요"));
+    else L.push(mk("duet", "alt", "이 일의 듀엣 방이 확인되지 않았어요(" + (d.why || "등록 없음") + ") — 목록에서 방을 골라요", "인계 글을 복사한 뒤 목록에서 방을 골라 직접 보내요"));
+    return L;
+  }
+  /* 무엇을 먼저 보일까 — 이 기기에서 고른 곳(못 여는 곳이면 무시) › 기존 대화(T3 원래 대화 › Slack 원글 › 듀엣 방 › Brainy) › Brainy */
+  function pick(L, saved, o) {
+    o = o || {}; var by = {}; (L || []).forEach(function (w) { by[w.id] = w; });
+    if (saved && by[saved] && by[saved].st !== "off") return { id: saved, why: "이 기기에서 고른 곳", saved: true };
+    for (var i = 0; i < PRI.length; i++) { var w = by[PRI[i]]; if (w && w.st === "linked" && !(w.id === "t3" && o.touch)) return { id: w.id, why: WHY[w.id], saved: false }; }
+    return { id: "brainy", why: o.team ? "부서 · 팀 대화는 Brainy에서 시작해요" : "다른 곳에 이어진 대화가 없어 Brainy에서", saved: false };
+  }
+
+  /* ---------- 🏢 부서 · 팀 (조직도 정본) ---------- */
+  function deptOf(org, path) { var d = String(path || "").split("/")[0]; return ((org && org.depts) || []).filter(function (x) { return x && x.id === d; })[0] || null; }
+  function skillIds(v) { return (Array.isArray(v) ? v : []).map(function (x) { return str(x && typeof x === "object" ? x.id : x, 60); }).filter(function (x) { return /^[\w.-]{2,60}$/.test(x); }); }
+  /* path("부서" 또는 "부서/팀") → { path, d, u, label, dLabel, uLabel, space, app, projects, skills } | null — 조직도에 있는 것만 */
+  function team(org, path) {
+    path = String(path || ""); if (!org || !path || !/^[\w-]{1,40}(?:\/[\w-]{1,40})?$/.test(path)) return null;
+    var D = deptOf(org, path), uid = path.split("/")[1] || ""; if (!D) return null;
+    var U = uid ? (D.units || []).filter(function (u) { return u && u.id === uid; })[0] : null; if (uid && !U) return null;
+    // 대화 키는 그대로 둔다. 상위 조직은 같은 부서의 실재하는 한 단계만 허용한다.
+    var P = U && U.parent && D.units.find(function (x) { return x && x.id === U.parent && !x.parent; });
+    if (U && U.parent && !P) return null;
+    var parent = P ? D.id + "/" + P.id : U ? D.id : "";
+    var children = (D.units || []).filter(function (x) {
+      return x && !x.auto && (x.parent || "") === uid && /^[\w-]{1,40}$/.test(x.id);
+    }).map(function (x) { return D.id + "/" + x.id; });
+    var dl = str(D.name, 40) || D.id, ul = U ? str(U.name, 40) || U.id : "";
+    var pick = function (k) { return U && U[k] != null && U[k] !== "" ? U[k] : D[k]; }, sp = str(pick("slackProject"), 120), dr = String(pick("duetRoom") || "");
+    return { path: path, d: D.id, u: U ? U.id : "", dLabel: dl, uLabel: ul, icon: str(D.icon, 4), parent: parent, children: children, label: dl + (P ? " › " + str(P.name, 40) : "") + (U ? " › " + ul : ""),
+      space: U && typeof U.space === "string" ? U.space : "", app: U && /^https:\/\//.test(U.app || "") ? U.app : "",
+      projects: (U ? U.projects : D.projects) || [], skills: skillIds(U ? U.skills : D.skills),
+      slackProject: sp, duetRoom: /^[\w-]{1,40}$/.test(dr) ? dr : "" };
+  }
+  /* 팀 Slack 방 — c: TSLACK.parse 결과, SL: TSLACK. 허브 = slackProject(있으면 그것 하나) › 없으면 팀 프로젝트 이름들.
+     ① 그 허브의 space 방(딱 하나일 때) ② 그 허브의 기본방(허브가 하나로 정해질 때) ③ 업무 입구. 다른 허브의 같은 키 방으로는 가지 않는다 */
+  function teamSlack(c, T, SL) {
+    if (!c || !T || !SL) return null;
+    var hubs = T.slackProject ? [T.slackProject] : (T.projects || []).map(function (n) { return str(n, 120); }).filter(Boolean), hit = [];
+    if (T.space) hubs.forEach(function (p) { var x = SL.spaceOf(c, p, T.space); if (x && !hit.some(function (y) { return y.ch === x.ch; })) hit.push(x); });
+    if (hit.length === 1) return { href: hit[0].href, level: "space", label: "Slack 「" + hit[0].project + " › " + hit[0].label + "」 방", project: hit[0].project, note: "" };
+    var pj = hit.length ? [] : hubs.map(function (p) { return SL.spaceOf(c, p, ""); }).filter(Boolean);
+    if (pj.length === 1) return { href: pj[0].href, level: "proj", label: "Slack 「" + pj[0].project + "」 기본방", project: pj[0].project, note: T.space ? "이 팀 방이 그 허브 설정에 없어 허브 기본방으로 열어요" : "" };
+    var e = SL.place(c, "", ""); if (!e) return null;
+    return { href: e.href, level: "entry", label: "Slack 업무 입구", project: "", note: hit.length > 1 || pj.length > 1 ? "이 팀의 허브가 여럿이라 정하지 못했어요 — 조직도에 slackProject 를 정하면 그 방으로 열려요" : T.slackProject ? "Slack 설정에 조직도의 이 팀 허브가 없어요" : "조직도에 이 팀의 Slack 허브(slackProject)가 없어 업무 입구로 열어요" };
+  }
+  /* 팀 듀엣 방 — cfg: 듀엣 설정({ rooms }), RL: RELAY(roomKey). 등록 키가 없거나 주소 검사에 걸리면 목록 */
+  function teamDuet(cfg, T, RL) {
+    if (!T || !RL || !RL.roomKey) return null;
+    if (!T.duetRoom) return { url: RL.DUET_LIST, matched: false, why: "조직도에 이 부서 · 팀 듀엣 방 키 없음" };
+    return RL.roomKey(cfg, T.duetRoom);
+  }
+  function teams(org) {
+    var L = []; ((org && org.depts) || []).forEach(function (D) { if (!D || !D.id) return; var t = team(org, D.id); if (t) L.push(t); (D.units || []).forEach(function (u) { var x = u && team(org, D.id + "/" + u.id); if (x) L.push(x); }); });
+    return L;
+  }
+  /* 이 일의 원래 소속 — 조직도 규칙 그대로(프로젝트 먼저). 안 맞으면 "" */
+  function ownTeam(org, row) { if (!org || !ORG || !ORG.valid(org) || !row) return ""; var p = ORG.ruleOf(org, { title: row.title, proj: row.proj || row.project || "" }); return team(org, p) ? p : ""; }
+  /* 개발 부서 — 분류 dev 일이 사는 부서. 규칙이 dev 분류 일을 보낸 곳이 없으면 이름에 「개발」이 든 부서 */
+  function devDept(org) {
+    var D = ((org && org.depts) || []).filter(function (x) { return x && /개발/.test(nfc(x.name)); })[0] || ((org && org.depts) || []).filter(function (x) { return x && x.id === "dev"; })[0];
+    return D ? D.id : "";
+  }
+  function isDev(org, path) { var d = devDept(org); return !!d && String(path || "").split("/")[0] === d; }
+  /* 고칠 앱 주소 → 개발 부서 안 그 앱 팀(앱 주소가 같은 곳). 모르면 개발 부서 전체 */
+  function devTeamFor(org, href) {
+    var d = devDept(org); if (!d) return "";
+    var base = function (u) { return String(u || "").replace(/[?#].*$/, "").replace(/\/+$/, ""); }, h = base(href);
+    var D = deptOf(org, d), U = h ? (D.units || []).filter(function (u) { var a = base(u && u.app); return a && (h === a || h.indexOf(a + "/") === 0); })[0] : null;
+    return U ? d + "/" + U.id : d;
+  }
+  /* 맡을 곳 추천 — o = { sug: DEPT.suggest 결과 | null, href: 이 일 결과 보는 앱 주소 } */
+  function teamRec(org, row, o) {
+    o = o || {}; var own = ownTeam(org, row), sug = o.sug;
+    if (sug && sug.id === "dev" && !isDev(org, own)) { var p = devTeamFor(org, o.href); if (p) return { path: p, own: own, why: "「" + str(sug.from, 30) + "」 — 앱 · 도구를 고치는 일은 개발 부서에서", src: "said" }; }
+    if (own) return { path: own, own: own, why: "조직도 규칙 — 프로젝트 「" + str(row.proj || row.project || "없음", 30) + "」", src: "rule" };
+    return { path: "", own: "", why: "조직도 규칙에 맞는 부서가 없어요 — 직접 골라 주세요", src: "none" };
+  }
+  /* 일의 소속 p 가 이 팀(부서 전체면 그 부서의 모든 팀)에 드나 */
+  function inTeam(p, T) { return !!p && !!T && (p === T.path || T.children.indexOf(p) >= 0 || (!T.u && p.split("/")[0] === T.d)); }
+  // 조직도 지정과 프로젝트 원본이 겹치면 그 프로젝트의 원본이 우선이다.
+  function teamSkills(org, path) {
+    var T = team(org, path), st = org && org.skillSt;
+    if (!T) return [];
+    var local = st && st.v === 1 && !st.err && st.teams ? skillIds(st.teams[path]) : [];
+    return Array.from(new Set(T.skills.concat(local))).map(function (id) {
+      return { id: id, src: local.includes(id) ? "project" : "team" };
+    });
+  }
+  function scoped(org, path, skill) {
+    return !!skill && teamSkills(org, path).some(function (s) { return s.id === skill; });
+  }
+  function unavailable(org, path) {
+    return !org || !org.skillSt || org.skillSt.v !== 1 || !!org.skillSt.err || !org.skillSt.teams;
+  }
+  function scopeNote(T) {
+    return "선택한 조직 키: " + T.path + (T.projects.length ? " · 프로젝트: " + T.projects.join(", ") : "") +
+      " — 선택한 조직에 지정된 스킬과 그 프로젝트의 원본만 확인한다. 공통 원본의 변경은 별도로 결정한다.";
+  }
+  function trail(org, path) {
+    var res = [], t = team(org, path);
+    while (t) { res.unshift(t); t = t.parent && team(org, t.parent); }
+    return res;
+  }
+  /* 그 팀에 든 일(열린 것 · 보류 · 끝 수) — 일을 만들거나 다시 열지 않는다. 보기만 */
+  function teamRows(org, path, rows) {
+    var T = team(org, path); if (!T) return { open: [], hold: 0, done: 0 };
+    var R = { open: [], hold: 0, done: 0 };
+    (rows || []).forEach(function (r) {
+      if (!inTeam(ownTeam(org, r), T)) return;
+      var m = r.state && r.state.main; if (m === "done") R.done++; else if (m === "hold") R.hold++; else R.open.push(r);
+    });
+    return R;
+  }
+  var SRC = "스킬 원본은 그 부서 · 팀 프로젝트의 .claude/skills 부터 대조한다(프로젝트의 스킬 폴더도 확인한다) — 없을 때만 계정 공통 스킬, 둘 다 없으면 없다고 말한다";
+  var SRC_ME = "스킬 원본: 그 부서 · 팀 프로젝트의 .claude/skills 부터 대조해 주세요(프로젝트의 스킬 폴더도 확인해요) — 없을 때만 계정 공통 스킬, 둘 다 없으면 없다고 말해 주세요.";
+  var MODE_L = { once: "이번 수정만 — 스킬 파일은 고치지 않는다. 배운 것은 이 일 · 이 대화 기록 후보로만", repeat: "반복 개선 — 스킬 개선안(바꿀 줄 · 이유 · 검수 기준)을 제안" };
+  var MODE_ME = { once: "이번 수정만 — 스킬 파일은 고치지 말고, 배운 것은 이 일 · 이 대화 기록 후보로만 남겨요.", repeat: "반복 개선 — 스킬 개선안(바꿀 줄 · 이유 · 검수 기준)을 제안해요." };
+  /* 다음 요청 · 초안 · 인계에 붙는 줄 — 부서 · 팀과 고른 스킬. 방향 결정과 실제 변경 승인을 나눈다 */
+  function teamLines(T, sel, opt) {
+    if (!T) return [];
+    opt = opt || {}; sel = sel || {};
+    var L = ["[부서 · 팀 — " + (opt.task ? "이 일(" + opt.task + ")을 맡을 곳 · " : "") + "사용자가 고름]", "- 부서 · 팀: " + T.label + (opt.from && opt.from !== T.label ? " (원래 소속 " + opt.from + ")" : "")];
+    L.push("- " + scopeNote(T));
+    if (sel.skill) L.push("- 이번에 다듬을 스킬: " + sel.skill + (sel.mode === "repeat" ? " · 반복 개선" : sel.mode === "once" ? " · 이번 수정만" : "") + " — 실제로 읽어 확인하기 전엔 그 스킬이 있다 · 썼다고 말하지 않는다");
+    else L.push("- 다듬을 스킬: 아직 안 고름 — 후보만 제안한다");
+    if (MODE_L[sel.mode]) L.push("- 방식: " + MODE_L[sel.mode]);
+    L.push("- " + SRC);
+    L.push("- 범위: 이 부서 · 팀의 일하는 방식을 함께 정하는 데까지. 개선 방향은 제안 · 결정까지만 — 스킬 파일 · 지침 · 자동화 · 조직도는 직접 고치지 않고, 바꿀 줄 · 이유 · 검수 기준을 보여 준 뒤 사용자가 「넣어」 한 것만 /log 로 남긴다.");
+    L.push("- 태스크를 새로 만들거나 끝난 일 · 보류한 일을 다시 열지 않는다. 다른 부서 · 다른 프로젝트 일과 섞지 않는다. 발송 · 게시 · 결제 · 계정 설정 변경은 하지 않는다.");
+    return L;
+  }
+  /* 듀엣 · Slack · T3 에 붙여 넣을 팀 인계 글 — 사람이 직접 붙여 넣는다. 주소 · 경로 · 비밀은 부르는 쪽이 RELAY.check 로 막는다 */
+  function teamHandoff(T, sel, said) {
+    if (!T) return "";
+    sel = sel || {}; var L = ["부서 · 팀: " + T.label, "이번에 다듬을 스킬: " + (sel.skill || "아직 안 고름(후보만)")];
+    if (MODE_ME[sel.mode]) L.push("방식: " + MODE_ME[sel.mode]);
+    L.push(scopeNote(T), SRC_ME, "범위: 이 부서 · 팀의 일하는 방식 개선 — 방향을 함께 정하는 데까지. 스킬 · 지침 파일은 바꿀 줄 · 이유 · 검수 기준을 제안만 하고, 내가 「넣어」 한 것만 반영해요. 태스크를 만들거나 끝난 일을 다시 열지 않아요.");
+    var t = str(said, 1000); L.push("내가 쓴 말: " + (t || "(없음)"));
+    return L.join("\n");
+  }
+  /* 담당 전환 기록 s 에 팀 고르기 적용 — o = { path, skill?, mode?(undefined 면 그대로), dev: 개발 부서 팀이고 dev 분류가 있나, reset }.
+     명시적으로 바꾼 것만 바꾼다. 처음 팀을 고를 때 그 전 담당 · 스킬 · 방식을 pre 로 남기고, 「원래대로」(reset)가 그대로 되돌린다.
+     개발 팀이면 담당도 dev, 개발 팀 → 다른 팀이면 팀 고르기 전 담당으로(사람이 고른 다른 담당은 건드리지 않음) */
+  function teamApply(s, o) {
+    s = Object.assign({}, s); o = o || {};
+    if (o.reset) { var P = s.pre; if (P) { s.to = P.to; s.skill = P.skill || ""; s.mode = P.mode || ""; } s.team = ""; s.pre = null; return s; }
+    if (!s.team && !s.pre) s.pre = { to: s.to, skill: s.skill || "", mode: s.mode || "" };
+    s.team = o.path || "";
+    if (o.skill !== undefined) s.skill = o.skill || "";
+    if (o.mode !== undefined) s.mode = o.mode || "";
+    if (o.dev) s.to = "dev";
+    else if (s.to === "dev" && s.pre && s.pre.to !== "dev") s.to = s.pre.to;
+    return s;
+  }
+  /* 끝난 일 마무리 — 업무 중 고른 것(담당 전환 기록 s) → 맥에 보낼 { v: skill|task, skill, team, mode, asked, note } | null.
+     once · 조직도에 없는 팀 · 팀 없이 고른 스킬 · 그 팀 후보에 없는 스킬은 스킬 수정 요청으로 넘기지 않고 이 태스크에만 */
+  function keepPick(org, s, rows, HUB) {
+    if (!s || !(s.team || s.skill)) return null;
+    var T = s.team ? team(org, s.team) : null, out = { v: "task", skill: "", team: T ? T.label : "", mode: s.mode === "once" || s.mode === "repeat" ? s.mode : "", asked: s.skill || "", note: "" };
+    if (s.team && !T) out.note = "고른 부서 · 팀이 지금 조직도에 없어요(낡은 선택)";
+    else if (!s.skill) out.note = "";
+    else if (out.mode === "once") out.note = "「이번 수정만」으로 골랐어요 — 스킬은 그대로";
+    else if (!T) out.note = "부서 · 팀 없이 고른 스킬이라 맞는지 확인할 수 없어요";
+    else if (!teamSkills(org, T.path, rows, HUB).some(function (x) { return x.id === s.skill; })) out.note = "고른 스킬이 지금 그 부서 · 팀 후보에 없어요(낡은 선택)";
+    else { out.v = "skill"; out.skill = s.skill; }
+    return out;
+  }
+  /* 부서 · 팀 대화 마무리 — 기록 탭 「명령」 칸에 넣을 /log 요청 초안(보내기는 사람이 그 칸에서). last: 마지막 Brainy 답 */
+  function teamFinish(T, sel, last) {
+    if (!T) return "";
+    sel = sel || {}; var a = str(last, 1500);
+    var L = ["/log 부서 · 팀 대화 마무리 — " + T.label,
+      "- 다듬은 스킬: " + (sel.skill || "안 고름 — 대화에서 정한 것만") + (sel.mode === "once" ? " · 이번 수정만" : sel.mode === "repeat" ? " · 반복 개선" : "")];
+    if (MODE_L[sel.mode]) L.push("- 방식: " + MODE_L[sel.mode]);
+    L.push("- " + scopeNote(T), "- " + SRC, "- 대화에서 정한 것(마지막 Brainy 답): " + (a || "(아직 없음 — 대화에서 먼저 정하기)"),
+      "- 순서: /log 규칙대로 후보와 바꿀 줄 · 이유 · 검수 기준을 먼저 보여 주고, 동욱이 고르고 「넣어」 한 것만 반영한다. 태스크를 새로 만들거나 끝난 일을 다시 열지 않고, 다른 부서 · 프로젝트와 섞지 않는다. 발송 · 게시 · 결제는 하지 않는다.");
+    return L.join("\n");
+  }
+
+  var api = { WAY: WAY, ORDER: ORDER, PRI: PRI, ST: ST, ways: ways, pick: pick, team: team, teams: teams, ownTeam: ownTeam, devDept: devDept, isDev: isDev, devTeamFor: devTeamFor,
+    teamRec: teamRec, teamSkills: teamSkills, scoped: scoped, unavailable: unavailable, trail: trail, teamRows: teamRows, teamLines: teamLines, teamHandoff: teamHandoff, teamSlack: teamSlack, teamDuet: teamDuet, keepPick: keepPick, teamFinish: teamFinish, teamApply: teamApply };
+  if (NODE) module.exports = api; else root.TOPEN = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* 🧰 스킬 있는 곳 · 새 스킬 만들기 · 기존 스킬에 합치기 — 계산만 (2026-12-30 동욱 「스킬확인 안함이 많은데 그것도 고치고」
+   · 「있는 스킬 뿐아니라 스킬생성으로 만들수 있게도 해. 하다가 삐걱한게 있으면 기존거로 결합할수 있게 제안도 해주고」)
+   node 시험에서도 돈다(tests/home/skillmake.cjs). 화면 · 누름은 home-skillmake.js.
+   · 있는 곳(mark) — 맥 org_app.py(org-6)가 snapshot/main.org.skillSt 에 올린 이름 · 출처 구분만 본다:
+       teams{팀 경로: 그 팀 프로젝트 .claude/skills 이름} › common(계정 공통 ~/.claude/skills · 계정 동기화) › store(부서 공통 보관함에만 — 이 맥 계정엔 연결 안 됨).
+     팀 것이 먼저. 다른 팀 전용 스킬은 「다른 팀 전용」으로만(섞지 않음). 이 일의 팀을 모르면 팀 스킬이라고 짐작하지 않는다(「팀 모름」).
+     자료가 없으면(옛 맥) 「맥 자료 오기 전」 · 맥이 폴더를 못 읽었으면 「불러오기 실패」 — 둘 다 칸마다 되풀이하지 않고 한 줄로만(note).
+   · 새 스킬 만들기 — 이름 · 반복 상황 · 원하는 방법 · 검수 기준 → 미리보기 → 사람이 고른 길로만(스킬 후보 저장 · 대화 입력칸에 요청 넣기 · 복사).
+     여기서는 스킬 파일을 만들거나 고치거나 켜지 않는다. 이미 있는 이름이면 새로 만들지 않고 합치기로.
+   · 합치기 추천 — 이 일 대화에서 내가 직접 보낸 최근 말 중 「고침 · 실패」 신호가 있을 때만. 묻는 말 · 이번만 · 취소 · 명령 · 인용은 빼고,
+     끝 · 보류 · 보관 · 연결 부족(hard lock)엔 내지 않는다. 설치된 관련 스킬이 있으면 그 이름 · 근거 · 추가할 줄 · 검수 기준, 없으면 따로 만들기만. */
+(function (root) {
+  "use strict";
+  var NAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+  var MARK = {
+    team: { short: "팀 스킬 · 설치됨", long: "이 팀 프로젝트에 설치된 팀 스킬", ok: true },
+    common: { short: "공통 · 설치됨", long: "계정 공통으로 설치된 스킬", ok: true },
+    store: { short: "후보 · 연결 안 됨", long: "부서 공통 보관함에 원본만 있고 이 맥 계정엔 연결 안 됨 — 후보" },
+    other: { short: "후보 · 다른 팀 전용", long: "다른 팀 프로젝트에만 있는 스킬 — 이 일에선 쓰지 않음(후보)" },
+    noteam: { short: "후보 · 팀 모름", long: "이 일의 팀을 몰라 팀 스킬인지 확인하지 않음 — 공통엔 없음(후보)" },
+    missing: { short: "후보 · 아직 없음", long: "어디에도 없는 스킬 — 후보(만들기 전)" },
+    wait: { short: "", long: "설치 여부 모름(맥 자료 오기 전)" },
+    fail: { short: "", long: "설치 여부 모름(맥이 스킬 폴더를 못 읽음)" }
+  };
+  function nfc(s) { s = String(s == null ? "" : s); return s.normalize ? s.normalize("NFC") : s; }
+  function str(s, n) { s = nfc(s).replace(/\s+/g, " ").trim(); return n && s.length > n ? s.slice(0, n) : s; }
+  function names(a) { return Array.isArray(a) ? a.filter(function (x) { return typeof x === "string" && NAME_RE.test(x); }) : []; }
+
+  /* snapshot/main.org.skillSt → { ok, err, common{}, store{}, teams{path:{}} } — 모양이 틀리면 ok:false(지어내지 않음) */
+  function stNorm(raw) {
+    var o = { ok: false, err: "", common: {}, store: {}, teams: {} };
+    if (!raw || typeof raw !== "object" || raw.v !== 1) return o;
+    if (raw.err) { o.err = "read"; return o; }
+    names(raw.common).forEach(function (n) { o.common[n] = 1; });
+    names(raw.store).forEach(function (n) { o.store[n] = 1; });
+    if (raw.teams && typeof raw.teams === "object") Object.keys(raw.teams).forEach(function (p) {
+      if (!/^[\w-]{1,40}\/[\w-]{1,40}$/.test(p)) return;
+      var m = {}; names(raw.teams[p]).forEach(function (n) { m[n] = 1; }); o.teams[p] = m;
+    });
+    o.ok = true; return o;
+  }
+  /* 하위 조직 전용 스킬은 상위 조직의 원본으로 취급하지 않는다. */
+  function inTeam(path, team) { return !!team && path === team; }
+  /* name 이 어디 있나 — st: stNorm 결과, team: 이 일 · 대화의 팀 경로(모르면 "") */
+  function mark(name, st, team) {
+    name = String(name || ""); team = String(team || "");
+    if (!name) return "";
+    if (!st || !st.ok) return st && st.err ? "fail" : "wait";
+    var tp = Object.keys(st.teams), mine = team ? tp.filter(function (p) { return inTeam(p, team); }) : [];
+    if (mine.some(function (p) { return st.teams[p][name]; })) return "team";
+    if (st.common[name]) return "common";
+    var else_ = tp.some(function (p) { return mine.indexOf(p) < 0 && st.teams[p][name]; });
+    if (!team && else_) return "noteam";
+    if (st.store[name]) return "store";
+    return else_ ? "other" : "missing";
+  }
+  function installed(m) { return !!(MARK[m] && MARK[m].ok); }
+  /* 칸마다 되풀이하지 않는 한 줄 — 모를 때만 */
+  function note(st) { return !st || !st.ok ? MARK[st && st.err ? "fail" : "wait"].long : ""; }
+
+  /* ---------- 새 스킬 만들기 ---------- */
+  var LIM = { name: 40, when: 90, how: 120, check: 80 };
+  function draft(f) { f = f || {}; return { name: str(f.name, LIM.name), when: str(f.when, LIM.when), how: str(f.how, LIM.how), check: str(f.check, LIM.check) }; }
+  var SECRET = /(?:password|passwd|secret|token|api[_-]?key|비밀번호|비번|토큰|인증\s*키|인증번호)\s*[:=은는이가]?\s*\S{4,}|\b(?:sk|pk|rk)-[A-Za-z0-9_-]{12,}|-----BEGIN [A-Z ]*KEY-----/i;
+  var PATH = /(?:^|[\s"'(])(?:~\/|\/(?:Users|home|private|tmp|var|Volumes|Library)\/|[A-Za-z]:\\)/, URL = /\bhttps?:\/\/|\bfile:\/\//i;
+  /* 막을 까닭 — "" 이면 통과. o: { st, team } — 이미 설치된 이름이면 새로 만들지 않고 합치기로 */
+  function why(d, o) {
+    o = o || {};
+    if (!d.name) return "스킬 이름을 적어 주세요";
+    if (!/^[a-z0-9][a-z0-9_-]*$/.test(d.name)) return "스킬 이름은 영문 소문자와 숫자, - 또는 _ 로 적어 주세요. 예) inquiry-digest";
+    if (!d.when) return "언제(반복 상황)를 적어 주세요";
+    if (!d.how) return "원하는 방법을 적어 주세요";
+    var all = [d.name, d.when, d.how, d.check].join(" ");
+    if (SECRET.test(all)) return "비밀번호 · 키로 보이는 글이 있어요 — 빼고 다시 해 주세요";
+    if (PATH.test(all) || URL.test(all)) return "주소 · 맥 경로는 넣지 않아요 — 빼고 다시 해 주세요";
+    var m = mark(d.name, o.st, o.team);
+    if (installed(m)) return "「" + d.name + "」은(는) 이미 있는 스킬이에요(" + MARK[m].short + ") — 새로 만들지 말고 「기존 스킬에 합치기」로 보완해요";
+    return "";
+  }
+  /* 스킬 · 에이전트 후보(marks/abil cands) 메모 — 300자 안(ABIL.MAX_MEMO) */
+  function memo(d, ctx) {
+    ctx = ctx || {};
+    var m = ["반복: " + d.when, "방법: " + d.how, "검수: " + (d.check || "사람이 결과를 직접 확인"), "출처: " + (ctx.where || "Brainy 홈") + " · 만들기 전(승인 대기)"].join(" / ");
+    return m.length > 300 ? m.slice(0, 299) + "…" : m;
+  }
+  /* 대화에 넣을 만들기 요청 — 보내기 · 승인은 사람이. 실제 파일은 「넣어」 뒤에만 */
+  function request(d, ctx) {
+    ctx = ctx || {};
+    return ["[새 스킬 만들기 요청 — 초안 · 아직 안 만듦]",
+      "- 이름: " + d.name,
+      "- 언제(반복 상황): " + d.when,
+      "- 원하는 방법: " + d.how,
+      "- 검수 기준: " + (d.check || "사람이 결과를 직접 확인"),
+      ctx.where ? "- 범위: " + ctx.where : "",
+      "순서: 1) 같은 일을 하는 기존 스킬이 있는지 먼저 대조한다(이 팀 프로젝트의 .claude/skills → 계정 공통 순서, 실제로 읽은 것만 있다고 말함). 있으면 합치기안(바꿀 줄 · 이유 · 검수 기준)을 먼저 보여 준다.",
+      "2) 없을 때만 skill-creator 순서로 SKILL.md 초안을 보여 준다. 3) 내가 「넣어」 하기 전에는 스킬 파일을 만들거나 고치거나 켜지 않는다 — 넣은 뒤에도 실제로 생긴 파일을 다시 읽어 확인한 것만 「만듦」이라고 말한다."
+    ].filter(Boolean).join("\n");
+  }
+
+  /* ---------- 합치기 추천 ---------- */
+  var FRICTION = /(다시\s?(?:해|해\s?줘|만들|써|봐|고쳐|돌려)|또\s?(?:틀|안|빠|잘못|그래|이러)|틀렸|틀려|틀린|잘못\s?(?:됐|된|했|나왔|넣|들어)|안\s?(?:돼|되네|되잖|됐|맞아|맞네|맞잖|나와|떠|보여|열려)|빠졌|빠뜨|빠져\s?있|누락|그게\s?아니|이게\s?아니|아니\s?그게|엉망|삐걱|막혔|막혀|실패|오류|에러|어긋|헷갈리게|이상해|이상하게|고쳐\s?(?:줘|야)|수정해\s?(?:줘|야))/;
+  var ASK = /(\?|？|(?:뭐|무엇|어떻게|왜|언제|어디|누가|몇)\S{0,6}$|인가요|일까|할까요?$|나요$|니\??$)/;
+  var ONCE = /(이번\s?(?:만|에만|건만|한\s?번만)|오늘만|지금만)/;
+  var CANCEL = /(취소|없던\s?(?:걸로|일로)|하지\s?(?:마|말)|안\s?해도|^\s*(?:됐어|그만)(?:요)?[.!~\s]*$)/;
+  function usable(t) { t = str(t, 400); return t && !/^\s*[\/>]/.test(t) && !ASK.test(t) && !ONCE.test(t) && !CANCEL.test(t) ? t : ""; }
+  /* o: { msgs:[내가 보낸 말(새것이 뒤)], skills:[관련 스킬 이름], st, team, lock:{hard}, base, check, kindLabel } */
+  function mergeRec(o) {
+    o = o || {};
+    if (o.lock && o.lock.hard) return null;
+    if (o.base === "hold" || o.base === "done") return null;
+    var said = (o.msgs || []).slice(-6).map(usable).filter(Boolean), hits = said.filter(function (t) { return FRICTION.test(t); });
+    if (!hits.length) return null;
+    var last = hits[hits.length - 1], text = hits.join(" "), sk = (o.skills || []).filter(Boolean);
+    var inst = sk.filter(function (n) { return installed(mark(n, o.st, o.team)); });
+    var pick = inst.filter(function (n) { return text.indexOf(n) >= 0; })[0] || inst[0] || "";
+    var clip = last.length > 60 ? last.slice(0, 59) + "…" : last;
+    var check = str(o.check, 80) || "같은 상황을 다시 돌려 이번에 고친 점이 지켜지는지 사람이 확인";
+    var rec = { skill: pick, mark: pick ? mark(pick, o.st, o.team) : "", n: hits.length,
+      why: "이 일 대화에서 고침 · 실패 신호 " + hits.length + "번 — 「" + clip + "」",
+      line: "- " + (o.kindLabel ? o.kindLabel + " 일에서 " : "") + "「" + clip + "」 같은 일이 생기면: 결과를 내기 전에 이 점을 먼저 대조한다",
+      check: check, newOnly: !pick };
+    return rec;
+  }
+  function mergeAsk(rec, ctx) {
+    ctx = ctx || {};
+    if (!rec || !rec.skill) return "";
+    return ["[기존 스킬에 합치기 제안 요청 — 초안 · 아직 안 고침]",
+      "- 기존 스킬: " + rec.skill + (MARK[rec.mark] ? " (" + MARK[rec.mark].short + ")" : ""),
+      "- 근거: " + rec.why,
+      "- 추가할 줄(초안): " + rec.line.replace(/^- /, ""),
+      "- 검수 기준: " + rec.check,
+      ctx.where ? "- 범위: " + ctx.where : "",
+      "먼저 「" + rec.skill + "」의 SKILL.md 를 실제로 읽고(이 팀 프로젝트의 .claude/skills → 계정 공통 순서), 바꿀 줄 · 이유 · 검수 기준으로 보여 줘. 합치기가 안 맞으면 따로 만들기안을 같이 보여 줘.",
+      "내가 「넣어」 하기 전에는 스킬 파일 · 지침을 고치거나 켜지 말고, 이번 결과만 다뤄 줘."
+    ].filter(Boolean).join("\n");
+  }
+
+  var api = { MARK: MARK, NAME_RE: NAME_RE, LIM: LIM, stNorm: stNorm, inTeam: inTeam, mark: mark, installed: installed, note: note,
+    draft: draft, why: why, memo: memo, request: request, FRICTION: FRICTION, usable: usable, mergeRec: mergeRec, mergeAsk: mergeAsk };
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.SKM = api;
+})(typeof window !== "undefined" ? window : globalThis);
+
+/* 실습·작업실에서 부서 스킬 키우기. 조직도와 스킬 소속 판정은 홈과 공유한다.
+   실습방과 별도 업무방은 각각 자기 대화 키로만 기억한다. 선택은 전송이나 반영이 아니다. */
+const PracticeSkill = (() => {
+  const key = scope => "practice-skill:1:" + scope;
+  const saved = scope => lsGet(key(scope), null);
+  const skillName = id => Object.hasOwn(ORGDEPT.SKN, id) ? ORGDEPT.SKN[id] : id;
+  let org, loading, current;
+  function load(refresh) {
+    if (loading) return loading;
+    if (org && !refresh) return Promise.resolve(org);
+    loading = Promise.resolve().then(() => BRAINY.fetch("snapshot/main")).then(doc => {
+      if (!doc || !ORGDEPT.valid(doc.org)) throw Error("org");
+      const { depts, rules, skillSt } = doc.org;
+      org = { depts, rules, skillSt };
+    }).catch(() => { org = null; }).finally(() => {
+      loading = null;
+      if (document.querySelector("#wt-head [data-ps-open]")) WT.paint();
+    });
+    return loading;
+  }
+  function target(o, pick) {
+    if (!o || !pick || typeof pick.path !== "string") return null;
+    const team = TOPEN.team(o, pick.path);
+    if (!team) return null;
+    const fresh = pick.skill === "";
+    if (!fresh && (typeof pick.skill !== "string" || !TOPEN.scoped(o, team.path, pick.skill))) return null;
+    const mark = fresh ? "" : SKM.mark(pick.skill, SKM.stNorm(o.skillSt), team.path);
+    if (mark === "other") return null;
+    const label = fresh ? "새 스킬" : skillName(pick.skill);
+    return { team, skill: pick.skill, fresh, label, mark };
+  }
+  function selected(scope) { return target(org, saved(scope)); }
+  function describe(t) {
+    return t.team.label + " (" + t.team.path + ") · " + (t.fresh ? "새 스킬 설계" : t.skill + " — " + SKM.MARK[t.mark].long);
+  }
+  function rule(ctx, t, pending) {
+    const end = "이번 일이 실제로 끝날 때 결과 뒤에 다음에도 쓸 방법 하나만 제안한다. 이번 대화에서 직접 고친 점·반복한 단계·검증한 결과를 근거로 하고 이번만·취소는 제외한다. 중간 보고나 이미 답한 제안은 반복하지 않는다.";
+    if (!t) return pending ? "부서 스킬 선택을 확인할 수 없다. 예전 대화의 지정은 적용하지 않는다. " + end :
+      "실습·업무를 모두 마쳤고 반복 근거가 있을 때만 결과 뒤에 부서 스킬로 남길 방법 하나를 제안한다. 기존 제안과 중복하거나 자동 변경하지 않는다.";
+    return ["[이번 대화의 부서 스킬] " + describe(t) + ". 자동 추천보다 이 선택이 우선이다. 이전 초안·요청에 다른 대상이 섞였으면 변경하지 말고 어느 것인지 확인한다. 원래 진행 절차와 완료 기준은 유지한다.",
+      "해당 팀 프로젝트 원본부터 확인한다. 다른 팀 전용 스킬은 제외한다. 실제 읽기 전에는 적용했다고 말하지 않는다.",
+      t.fresh ? "같은 기능이 있으면 먼저 보완안을, 없으면 skill-creator 절차로 이름·사용 시점·입력·순서·결과·사람 확인·시험 예시를 갖춘 SKILL.md 초안을 제안한다." :
+        "선택한 스킬을 확인하면 이번 작업에 함께 사용한다. 개선안에는 바꿀 위치·전후 차이·이유·이번 사례와 새 사례로 확인할 방법을 담는다. 원본이 없으면 후보로만 표시한다.",
+      end, "선택이나 초안 요청은 변경 승인이 아니다. " + (ctx.room ? "이 업무방은 초안까지만. 반영은 원래 실습에서 검토하도록 안내한다." :
+        "스킬은 별도 /log 절차에서 대상과 변경안을 보여 주고 사용자가 그 안을 명시적으로 승인한 뒤에만 반영하고 원본을 다시 읽어 확인한다. 광고 계정 승인·approve 카드·실습 체크·단순 동의를 스킬 승인으로 쓰지 않는다. 공통 원본 변경은 별도 결정한다.")].join("\n");
+  }
+  function request(ctx, t, note) {
+    return ["「" + ctx.title + "」에서 배운 걸 " + t.team.label + "에 남기고 싶어요.",
+      t.fresh ? "같은 역할의 스킬이 있는지 먼저 찾아보고, 없으면 이 팀에서 다시 쓸 새 스킬 초안을 만들어 줘." :
+        "기존 스킬 「" + t.skill + "」의 원본과 이번 결과를 대조해서 개선안을 보여 줘.",
+      note && "다음에도 쓸 방법은 「" + note + "」이에요.",
+      "이번 대화에서 확인한 근거와 다음에 시험할 예시를 넣어 줘. 아직 파일은 바꾸지 마."].filter(Boolean).join("\n");
+  }
+  function button(ctx) {
+    const p = saved(ctx.scope), t = target(org, p);
+    const text = t ? "스킬 · " + (t.team.uLabel || t.team.dLabel) + " · " + t.label : p ? (loading ? "스킬 확인 중…" : "부서 스킬 다시 확인") : "부서 스킬 키우기";
+    return '<button type="button" class="ps-open" aria-haspopup="dialog" data-ps-open="' + esc(ctx.scope) + '" title="' + esc(t ? describe(t) : text) + '">✦ ' + esc(text) + '</button>';
+  }
+  function slot(id, cfg, ctx) {
+    const head = cfg.head, rules = cfg.rules;
+    if (saved(ctx.scope) && !org && !loading) load();
+    cfg.head = () => {
+      current = { id, ctx };
+      return head() + (cfg.skillInHead ? "" : button(ctx));
+    };
+    cfg.rules = to => [rules(to), rule(ctx, selected(ctx.scope), saved(ctx.scope))].join("\n");
+    return WT.slot(id, cfg);
+  }
+  const option = (v, text, on) => '<option value="' + esc(v) + '"' + (on ? " selected" : "") + '>' + esc(text) + '</option>';
+  function open(id, ctx) {
+    const d = document.createElement("dialog");
+    d.className = "ps-dialog";
+    d.setAttribute("aria-labelledby", "ps-title");
+    d.innerHTML = '<div class="ps-row"><h2 id="ps-title">부서 스킬 키우기</h2><button type="button" data-ps-close aria-label="닫기">닫기</button></div>' +
+      '<p class="ps-where"></p><div class="ps-body" aria-live="polite"></div><p class="ps-error" role="alert"></p><div class="ps-foot"></div>';
+    d.querySelector(".ps-where").textContent = ctx.title;
+    const body = d.querySelector(".ps-body"), footer = d.querySelector(".ps-foot");
+    const active = () => d.open && WT.cur() === id && current.ctx.scope === ctx.scope && document.querySelector("#wt-head [data-ps-open]")?.dataset.psOpen === ctx.scope;
+    document.body.append(d);
+    const close = () => d.close();
+    window.addEventListener("hashchange", close);
+    d.addEventListener("close", () => { window.removeEventListener("hashchange", close); d.remove(); });
+    d.querySelector("[data-ps-close]").onclick = close;
+    d.showModal();
+    function apply(pick, draft, handoff = false) {
+      if (!active()) { close(); return; }
+      if (pick && !target(org, pick)) { show(); return; }
+      try {
+        if (handoff) {
+          const old = saved(ctx.room.scope);
+          if (old && (old.path !== pick.path || old.skill !== pick.skill)) {
+            d.querySelector(".ps-error").textContent = "원래 실습에 다른 선택이 있어요. 원래 실습에서 먼저 확인해 주세요.";
+            return;
+          }
+          localStorage.setItem(key(ctx.room.scope), JSON.stringify(pick));
+        } else if (pick) localStorage.setItem(key(ctx.scope), JSON.stringify(pick));
+        else localStorage.removeItem(key(ctx.scope));
+      } catch (_) { d.querySelector(".ps-error").textContent = "선택을 저장하지 못했어요. 이 기기의 저장 공간을 확인해 주세요."; return; }
+      close();
+      if (handoff) {
+        WT.fill(ctx.room.home, draft, { append: true, send: false });
+        ctx.room.back();
+      } else if (draft) WT.fill(id, draft, { append: true, send: false });
+      else { WT.paint(); document.querySelector("#wt-head [data-ps-open]")?.focus({ preventScroll: true }); }
+    }
+    async function show() {
+      body.textContent = "부서와 팀을 불러오고 있어요…";
+      footer.innerHTML = saved(ctx.scope) ? '<button type="button" data-ps-clear>선택 해제</button>' : "";
+      if (footer.firstChild) footer.firstChild.onclick = () => apply(null);
+      await load(true);
+      if (!active()) { close(); return; }
+      if (!org) {
+        body.innerHTML = '<p>조직도를 불러오지 못했어요. 실습은 계속할 수 있어요.</p><button type="button">다시 불러오기</button>';
+        body.querySelector("button").onclick = show;
+        return;
+      }
+      const prev = saved(ctx.scope), chosen = target(org, prev);
+      const rec = prev || ctx.scope.startsWith("cr.talk/") ? "" : TOPEN.ownTeam(org, ctx);
+      const path = chosen ? chosen.team.path : rec;
+      const teams = TOPEN.teams(org), first = TOPEN.team(org, path);
+      body.innerHTML = (prev && !chosen ? '<p>지난 선택을 확인할 수 없어 적용하지 않았어요. 다시 골라 주세요.</p>' : "") +
+        '<div class="ps-org"><label>부서<select data-ps-dept>' + option("", "부서 고르기", !first) +
+        teams.filter(t => !t.u).map(t => option(t.path, t.label, t.path === first?.d)).join("") + '</select></label>' +
+        '<label>팀<select data-ps-team></select></label></div><div class="ps-fields"></div>';
+      const dept = body.querySelector("[data-ps-dept]"), team = body.querySelector("[data-ps-team]"), fields = body.querySelector(".ps-fields");
+      function units() {
+        team.disabled = !dept.value;
+        team.innerHTML = dept.value ? teams.filter(t => t.d === dept.value).map(t => {
+          const name = t.u ? t.label.slice(t.dLabel.length + 3) : "부서 공통";
+          return option(t.path, name + (t.path === rec ? " · 추천" : ""), t.path === path);
+        }).join("") : option("", "부서 먼저 선택", true);
+        list(team.value === path ? chosen : null);
+      }
+      const notes = new Map();
+      function list(pick) {
+        const path = team.value;
+        if (!path) { fields.replaceChildren(); return; }
+        const st = SKM.stNorm(org.skillSt);
+        const items = TOPEN.teamSkills(org, path).filter(x => SKM.mark(x.id, st, path) !== "other");
+        fields.innerHTML = '<label>어떤 스킬을 키울까요?<select data-ps-skill>' +
+          (items.length ? option("?", "기존 스킬 고르기 · 새로 만들기", !pick) : "") +
+          items.map(({ id }) => option(id, (skillName(id) === id ? id : skillName(id) + " · " + id) + (SKM.installed(SKM.mark(id, st, path)) ? "" : " · 확인 필요"), pick?.skill === id)).join("") +
+          option("", "＋ 새 스킬 만들기", pick?.fresh || !items.length) + '</select></label>' +
+          '<p class="ps-note"></p>' +
+          '<div class="ps-plan"><label>다음에도 쓸 방법 <small>선택</small><input maxlength="120" placeholder="비워 두면 이번 대화에서 찾아요"></label>' +
+          '<p class="ps-help"></p><div class="ps-row"><button type="button" data-ps-use>선택만 저장</button><button type="button" class="ps-primary" data-ps-ask></button></div></div>';
+        const sk = fields.querySelector("select"), plan = fields.querySelector(".ps-plan");
+        const input = plan.querySelector("input"), ask = plan.querySelector("[data-ps-ask]"), use = plan.querySelector("[data-ps-use]");
+        input.value = notes.get(path) || "";
+        function update() {
+          const t = target(org, {path, skill: sk.value});
+          plan.hidden = !t;
+          const note = fields.querySelector(".ps-note"), unit = TOPEN.team(org, path);
+          note.textContent = SKM.note(st) || (!items.length ? "연결된 스킬이 없어요." : t && !t.fresh ? SKM.MARK[t.mark].long : "기존 스킬을 고르면 다음 답부터 함께 써요.");
+          const common = TOPEN.trail(org, path).reverse().find(a => a.path !== path && TOPEN.teamSkills(org, a.path).length);
+          if (unit.u && common && !items.length) {
+            const link = document.createElement("button");
+            link.type = "button";
+            link.textContent = (common.uLabel || "부서 공통") + " 스킬 보기";
+            link.onclick = () => { team.value = common.path; list(null); };
+            note.append(" ", link);
+          }
+          if (!t) return;
+          ask.textContent = t.fresh ? "새 스킬 요청 쓰기" : "개선 요청 쓰기";
+          plan.querySelector(".ps-help").textContent = (t.fresh ? "비슷한 스킬부터 확인하고 없으면 새 초안을 만들어요. " : "고른 스킬을 다음 답부터 함께 써요. ") +
+            "요청은 대화 칸에만 넣어요. " + (ctx.room ? "반영은 원래 실습에서 결정해요." : "반영은 초안을 보고 /log에서 따로 승인해요.");
+          use.hidden = !!input.value.trim();
+        }
+        if (ctx.room && chosen) {
+          const back = document.createElement("button");
+          back.type = "button";
+          back.textContent = "같은 스킬로 원래 실습에서 검토";
+          back.onclick = () => {
+            const msg = "업무 대화(" + ctx.scope + ")에 " + chosen.team.label + " · " + (chosen.skill || "새 스킬") + " 초안이 있는지 확인해 줘. 있으면 /log 검토안을 보여 주고, 없으면 알려 줘. 아직 반영하지 마.";
+            apply(prev, msg, true);
+          };
+          plan.append(back);
+          const toggle = () => { back.hidden = path !== prev.path || sk.value !== prev.skill || !!input.value.trim(); };
+          sk.addEventListener("change", toggle);
+          input.addEventListener("input", toggle);
+          toggle();
+        }
+        input.oninput = () => { notes.set(path, input.value); use.hidden = !!input.value.trim(); };
+        sk.onchange = update;
+        use.onclick = () => apply({path, skill: sk.value});
+        ask.onclick = () => {
+          const pick = {path, skill: sk.value}, t = target(org, pick);
+          if (t) apply(pick, request(ctx, t, input.value.trim()));
+        };
+        update();
+      }
+      dept.onchange = units;
+      team.onchange = () => list(null);
+      units();
+      footer.insertAdjacentHTML("afterbegin", '<span>선택은 이 기기에서 대화별로 기억해요.</span>');
+    }
+    show();
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-ps-open]");
+    if (b && current && b.dataset.psOpen === current.ctx.scope && WT.cur() === current.id) open(current.id, current.ctx);
+  });
+  window.addEventListener("storage", e => {
+    if (current && e.key === key(current.ctx.scope)) {
+      if (e.newValue) load(true);
+      WT.paint();
+    }
+  });
+  return { slot, button, selected, request, target, rule };
+})();
+
 /* 🧰 마무리 질문 — 모든 업무 대화가 일을 끝낼 때 같은 말로 묻는다(작업실 · 광고 실습 · 강의 실습 · 홈 · 콘텐츠 관제). 처리 규칙은 맥 cmd.md 한 곳, 화면에서 묻는 자리는 home-org-dept.js */
 var WRAP_ASK = "- [마무리 질문] 이 일을 끝내는 답(「완료로 할까요?」를 묻거나 보고서를 쓰거나 게시까지 마친 답)에는 report decide 에 하나를 꼭 더한다 (2026-12-29 동욱 「모든 일의 마무리에 어떤 스킬을 최적화할지 묻는게 대화의 방향」): q 「이번 일로 어떤 스킬을 최적화할까요?」, pick 은 이번 일에 실제로 쓴 · 맞는 스킬 1~3개(「<스킬 이름> — 더할 것 짧게」. 볼트 .claude/skills · ~/.claude/skills · 에이전트 볼트 부서/공통/skills 에 있는 이름만) + 「이 태스크에만 남기기」 + 「남기지 않기」. 고르기 전에는 스킬을 고치지 않는다. 고르면 볼트 .claude/routines/cmd.md 「🗂 마무리된 일 남기기」 규칙대로 하고, 태스크 노트(없으면 이 일의 진행 기록) 「## 로그」에 「- [날짜] 배운 것 | …」 한 줄(남기지 않기면 「배운 것 | 남기지 않음」)을 남긴다. 그 줄이 이미 있으면 다시 묻지 않는다.";
 /* 🛤 바로 갈 길 — 대화에는 「한 일 · 자료」 목록 대신 일을 앞으로 보낼 대안을 남긴다 (2026-12-29 동욱 「한일이나 자료를 대화에 남기기보다 바로 일이 뚫어가기위한 대안들위주로 톡을 남겨야 되」).
@@ -7543,7 +8262,7 @@ var TB = (function () {
         (next ? '<a href="#book/' + esc(next.id) + '/text">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     }
     var wr = ui.wk && ADRV.room(ui.wk), wkey = wr && ADRV.key(t.id, wr.id);
-    h += wkey ? WT.slot(wkey, adRoomCfg(t, wr)) : WT.slot(t.id, adCfg(t));   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
+    h += PracticeSkill.slot(wkey || t.id, wkey ? adRoomCfg(t, wr) : adCfg(t), { scope: "ad.talk/" + (wkey || t.id), title: t.id + " " + name(t), proj: PLAN.title, room: wkey && { home: t.id, scope: "ad.talk/" + t.id, back: function () { location.hash = "#book/" + t.id; } } });   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     // 한눈에 · 외울 것 · 더보기 · 확인 문제는 작업실 오른쪽 「교과서」(adBookSide) — 2026-12-05 UI·UX 설계 2차: 대화를 보면서 읽는다
     h += '<nav class="lnav" aria-label="앞뒤 과">' + (prev ? '<a href="#book/' + esc(prev.id) + '">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
@@ -8159,10 +8878,10 @@ var TB = (function () {
     if (typeof adCard !== "function" || !ADRV.key(t.id, "conv")) return "";
     var c = adCard(t);
     return "- 위치: 광고 실습 #book/" + t.id + " 과 대화. 업무 대화는 같은 과 안의 방(#book/" + t.id + "/wk/<방>)이고, 지금 추천 방은 " + (c.r ? "「" + c.r.label + "」 · 담당 " + ADRV.deptName(c.r) : "없음(사용자가 직접 고름)") +
-      ". 이번 건 추천: " + (c.it.kind ? ADRV.INTENT_LABEL[c.it.kind] + " — 근거 " + c.it.why : "근거 부족 — 추측하지 말고 사용자에게 고르게") + ". 스킬을 설치 · 등록하거나 보내기 · 결재하지 않는다.";
+      ". 이번 건 추천: " + (c.it.kind ? ADRV.INTENT_LABEL[c.it.kind] + " — 근거 " + c.it.why : "근거 부족 — 추측하지 말고 사용자에게 고르게") + (adPicked(t) ? ". 광고 승인과 스킬 반영 절차는 분리한다." : ". 스킬을 설치 · 등록하거나 보내기 · 결재하지 않는다.");
   }
   function adCfg(t) {
-    return { cls: "panel", title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
+    return { cls: "panel", skillInHead: true, title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
       head: function () {
         var c = adCrit(t), st = stateOf(t.id);
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
@@ -8437,9 +9156,10 @@ var TB = (function () {
   function adRoomLabel(t, r) { var g = r && r.free ? adGoalOf(t, r) : null; return (g && g.name) || (r ? r.label : ""); }
   /* 과 대화 머리 — 🎯 업무스킬 대화 열기/이어가기 + 지금 과 · 사업/매체 · 담당. 누르면 아래 접힌 선택기를 펼쳐 그 자리로 */
   function adRoomTop(t) {
-    if (!PLAN || !ADRV.key(t.id, "conv")) return "";
+    var picker = PracticeSkill.button({ scope: "ad.talk/" + t.id });
+    if (!PLAN || !ADRV.key(t.id, "conv")) return picker;
     var c = adCard(t), has = adRoomsOf(t).length, d = c.r ? ADRV.deptName(c.r) : "직접 고르기";
-    return '<span class="adrm-top"><button type="button" class="btn sm" data-adrm-top="' + esc(t.id) + '">🎯 업무스킬 대화 ' + (has ? "이어가기" : "열기") + '</button>' +
+    return '<span class="adrm-top">' + picker + '<button type="button" class="btn sm" data-adrm-top="' + esc(t.id) + '"><span class="adrm-wide">🎯 업무스킬 대화 ' + (has ? "이어가기" : "열기") + '</span><span class="adrm-short">업무 대화</span></button>' +
       '<span class="small muted">' + esc(t.id) + " · " + esc(c.rec.scope) + " / " + esc(c.rec.medium) + " · 담당 " + esc(d) + "</span></span>";
   }
   var LV = { up: "상위 · 전체 절차", down: "세부 · 작업 하나" };
@@ -8480,15 +9200,21 @@ var TB = (function () {
       " · 개선할 업무 방식: 「" + adCut(c.method || r.label, 120) + "」 · " + (c.once ? "이번 수정만" : "반복 개선") + (c.crit ? " · 다음 검수 기준: 「" + adCut(c.crit, 120) + "」" : "") +
       " · 범위: " + c.rec.scope + " · 매체: " + c.rec.medium + " — 이 방에서 이어서 정리해 줘.";
   }
+  function adPicked(t, r) {
+    return PracticeSkill.selected("ad.talk/" + (r ? ADRV.key(t.id, r.id) : t.id));
+  }
   function adSkillLine(t, c, r) {   // r: 업무방 안에서 — 근거는 그 방 · 같은 일 키
+    var chosen = adPicked(t, r);
+    var label = chosen ? chosen.team.label + " · " + (chosen.skill || "새 스킬 후보") : ADRV.skillName(c.skill);
     var ev = adEvidence(t);
-    return "[기존 스킬 보완 제안 요청 — 실제 스킬 파일은 바꾸지 말고 제안만] 보완 후보: " + ADRV.skillName(c.skill) + " — 있는지 · 내용은 맥에서 먼저 확인 · 단계: " + (c.level === "up" ? "상위(전체 절차 · 순서 · 인계 · 최종 검수)" : "세부(작업 하나의 입력 · 판정 · 출력)") +
+    return (chosen?.fresh ? "[새 스킬 초안 요청 — 기존 절차부터 대조하고 제안만] 대상: " : "[기존 스킬 보완 제안 요청 — 실제 스킬 파일은 바꾸지 말고 제안만] 보완 후보: ") + label + " — 있는지 · 내용은 맥에서 먼저 확인 · 단계: " + (c.level === "up" ? "상위(전체 절차 · 순서 · 인계 · 최종 검수)" : "세부(작업 하나의 입력 · 판정 · 출력)") +
       " · 개선할 업무 방식: 「" + adCut(c.method, 120) + "」 · " + (c.once ? "이번 수정만" : "반복 개선") + " · 범위: " + c.rec.scope + " · 근거: " + t.id + " 과" + (r ? " · " + adRoomLabel(t, r) + " 업무방 대화(같은 일 키 " + ADRV.key(t.id, r.id) + ")" : " 대화") + (c.st ? " 「" + adCut(c.st, 100) + "」" : "") + (ev ? " · 근거 파일 「" + ev + "」" : "") +
       " · 기존 지침과 겹치는지 대조 · 내가 검수한 뒤에만 반영 · 새 자료로 다시 시험할 방법까지" + (c.crit ? " · 다음 검수 기준: 「" + adCut(c.crit, 100) + "」" : "");
   }
   /* 과 대화 칸 아래 접힌 「🧭 다음 대화」 — 상세는 접어 두어 입력칸 · 첫 화면을 가리지 않는다 */
   function adRoomCard(t) {
     if (!PLAN || !ADRV.key(t.id, "conv")) return "";
+    var picked = adPicked(t);
     var c = adCard(t), R = adRoomsOf(t), r = c.r, rec = c.rec, k = r ? ADRV.key(t.id, r.id) : "", have = R.some(function (x) { return x.key === k; });
     var ex = adRoomExisting(t, c), exG = ex && adGoalOf(t, ex.r);
     var one = (ex ? "기존 업무방 바로가기 · " : "이 과에서 바로 · ") + (ex ? (exG && exG.level === "up" ? "상위" : "세부") + " · " + adRoomLabel(t, ex.r) + " · " + ADRV.deptName(ex.r)
@@ -8506,12 +9232,12 @@ var TB = (function () {
       '<label class="adrm-f"><span>이번 건</span><select data-adrm-f="once">' + opt("1", "이번 수정만", c.once) + opt("0", "반복 개선(업무 방식)", !c.once) + "</select></label></div>" +
       '<label class="adrm-f"><span>다음 검수 기준</span><input data-adrm-f="crit" value="' + esc(c.crit) + '" maxlength="200" autocomplete="off"></label>' +
       '<p class="small muted">' + (r ? "왜: " + esc(rec.room && rec.room.id === r.id ? rec.why : "직접 고름") + " · " : esc(rec.why) + " · ") + "범위 " + esc(rec.scope) + " · 매체 " + esc(rec.medium) +
-        (rec.goal ? " · 목표 " + esc(rec.goal) : "") + "<br>보완 후보 스킬: " + esc(ADRV.skillName(c.skill)) + " — 후보일 뿐, 있는지 · 내용은 맥에서 확인 전</p>" +
+        (rec.goal ? " · 목표 " + esc(rec.goal) : "") + "<br>보완 후보 스킬: " + esc(picked ? picked.team.label + " · " + picked.label : ADRV.skillName(c.skill)) + " — 후보일 뿐, 있는지 · 내용은 맥에서 확인 전</p>" +
       /* 이번 결과 검수 · 기존 스킬 보완 — 원래 과에서 바로. 같은 과에 업무방이 있으면 그 방 바로가기가 맨 앞 */
       '<div class="adrm-b adrm-here">' + (ex ? '<a class="btn primary" data-adrm-go="' + esc(ex.key) + '" href="#book/' + esc(t.id) + "/wk/" + ex.r.id + '">기존 업무방 대화 바로가기 →</a>' : "") +
         '<button type="button" class="btn' + (ex ? "" : " primary") + '" data-adrm-check="' + esc(t.id) + '">이번 결과 검수 — 이 과에서</button>' +
-        '<button type="button" class="btn" data-adrm-skill="' + esc(t.id) + '">기존 스킬 보완 제안</button></div>' +
-      '<p class="small muted">검수 · 보완은 이 과 입력칸 쓰던 글 뒤에 붙이기만 해요' + (ex ? " · 바로가기는 그 방 대화와 초안을 그대로 열어요" : "") + " — 보내기 · 체크 · 승인 · 태스크 등록 · /log · 스킬 바꾸기는 하지 않아요.</p>" +
+        '<button type="button" class="btn" data-adrm-skill="' + esc(t.id) + '">' + (picked?.fresh ? "새 스킬 초안 요청" : "기존 스킬 보완 제안") + '</button></div>' +
+      '<p class="small muted">검수 · 보완은 이 과 입력칸 쓰던 글 뒤에 붙이기만 해요' + (ex ? " · 바로가기는 그 방 대화와 초안을 그대로 열어요" : "") + " — 보내기 · 체크 · 승인 · 태스크 등록 · /log · 스킬 변경은 하지 않아요. 스킬 반영은 광고 승인과 별도로 /log에서 결정해요.</p>" +
       /* 다른 업무방 — 별도 산출물 · 독립 검수 기준일 때만. 접어 두어 위 길과 구분 */
       '<details class="adrm-sep" data-adrm-sep="' + esc(t.id) + '"' + (c.sep ? " open" : "") + '><summary class="small">다른 업무방 열기 — 별도 산출물 · 독립 검수 기준일 때만</summary><div class="adrm-in">' +
         '<label class="adrm-f"><span>방' + (rec.ambiguous ? " (후보 — 골라 주세요)" : "") + '</span><select data-adrm-f="room">' + (r ? "" : opt("", rec.ambiguous ? "고르기 전" : "추천 없음 — 직접 고르기", true)) + rooms.map(function (x) { return opt(x.id, x.label + " · 담당 " + ADRV.deptName(x) + " · " + x.stage, r && r.id === x.id); }).join("") + "</select></label>" +
@@ -8522,10 +9248,11 @@ var TB = (function () {
   }
   /* 업무 대화 칸 설정 — 같은 공용 칸(WT) · 같은 모음(ad.talk) · 다른 열쇠 */
   function adRoomRules(t, r) {
+    var chosen = adPicked(t, r);
     var g = adGoalOf(t, r) || {}, rec = ADRV.recommend(adRoomTask(t), g.src || ""), H = window.BRAINY_HOOK || {}, up = g.level === "up";
     return ["[광고 실습 — 과에서 연 업무 대화] 사용자는 광고 실습 앱 「" + t.id + " " + name(t) + "」 과에서 갈라져 연 업무 대화 「" + adRoomLabel(t, r) + "」에 있다(폰일 수 있음). 위치: #book/" + t.id + "/wk/" + r.id + " · 원래 과 대화 #book/" + t.id + " · 담당: " + ADRV.deptName(r) + (r.free ? " — 기존 6개 방에 없는 새 업무 방식을 설계하는 방이다. 사용자가 정한 이름 · 목표 범위 안에서만 절차 초안을 쓰고, 스킬 설치 · 등록 · 결재 · 전송은 하지 않는다" : "") + ". 이 대화는 등록된 태스크가 아니다 — 태스크 노트 · /log · 새 스킬 · 자동 실행을 만들지 않는다.",
       "- 이 대화의 목표(사용자가 고름): 개선할 업무 방식 「" + (g.method || r.label) + "」 · 단계 " + (up ? "상위 — 전체 절차 · 순서 · 단계 사이 인계 · 최종 검수를 본다" : "세부 — 작업 하나의 입력 · 판정 · 출력만 본다") + " · " + (g.once ? "이번 수정만(반복 방식으로 굳히지 않는다)" : "반복 개선 — 다음에도 쓰는 업무 방식으로 다듬는다") + (g.crit ? " · 다음 검수 기준 「" + g.crit + "」 — 답마다 이 기준에 맞는지 먼저 대조한다" : ""),
-      "- 담당 부서(보조): " + ADRV.deptName(r) + " · " + r.stage + ". 보완 후보 스킬: " + ADRV.skillName(ADRV.skillFor(r.id, "")) + " — 후보일 뿐이다. 맥에 있는지 · 내용을 확인하기 전에는 있는 스킬처럼 말하지 않고, 스킬 파일을 바꾸거나 설치하지 않는다. 보완을 말할 때는 대상 · 범위(이번 변경만 · " + rec.scope + ") · 근거 · 기존 지침과 겹침 · 검수 방법 · 새 자료로 다시 시험할 것을 제안으로만 쓴다.",
+      "- 담당 부서(보조): " + ADRV.deptName(r) + " · " + r.stage + ". 보완 후보 스킬: " + (chosen ? chosen.team.label + " · " + chosen.label : ADRV.skillName(ADRV.skillFor(r.id, ""))) + " — 후보일 뿐이다. 맥에 있는지 · 내용을 확인하기 전에는 있는 스킬처럼 말하지 않고, 스킬 파일을 바꾸거나 설치하지 않는다. 보완을 말할 때는 대상 · 범위(이번 변경만 · " + rec.scope + ") · 근거 · 기존 지침과 겹침 · 검수 방법 · 새 자료로 다시 시험할 것을 제안으로만 쓴다.",
       "- 출처: 과 " + t.id + " 대화" + (g.src ? "의 문장 「" + g.src + "」" : "") + ". 범위: " + rec.scope + " · 매체: " + rec.medium + ". 과 대화 원문을 다른 방에 옮기지 않는다 — 필요한 근거만 이 방 첫 말에 있다.",
       "- 광고 계정 변경 · 승인 블록(```approve)은 이 방에서 쓰지 않는다. 바꿀 것이 생기면 report decide 로 「원래 과 대화에서 승인 요청하기」를 묻고 멈춘다. 문자 · 메일 · 게시 · 업로드 · 결제도 하지 않는다.",
       up ? "- 상위 방이다: 세부 방에서 보완한 것이 오면 전체 절차에 넣어 순서 · 인계 · 최종 검수를 다시 검증하고 결과를 보고한다." : "- 세부 방이다: 이 작업이 끝나면 「상위 절차에 넣어 다시 검증할까요?」를 decide 로 묻는다(사용자가 ↑ 상위로 재검증을 누른다).",
@@ -8552,7 +9279,7 @@ var TB = (function () {
       '<label class="adrm-f"><span>다음 검수 기준</span><input data-adrm-g="crit" value="' + esc(g.crit || "") + '" maxlength="200" autocomplete="off"></label>' +
       '<p class="small muted">고친 목표는 이 기기에만 두고 다음에 보내는 말부터 Brainy 규칙에 들어가요.</p>' +
       '<div class="adrm-b">' + (g.level === "up" ? "" : '<button type="button" class="btn" data-adrm-up="' + esc(t.id) + "|" + r.id + '">↑ 상위로 재검증</button>') +
-        '<button type="button" class="btn" data-adrm-check="' + esc(t.id) + "|" + r.id + '">이번 결과 검수</button><button type="button" class="btn" data-adrm-skill="' + esc(t.id) + "|" + r.id + '">기존 스킬 보완 제안</button>' +
+        '<button type="button" class="btn" data-adrm-check="' + esc(t.id) + "|" + r.id + '">이번 결과 검수</button><button type="button" class="btn" data-adrm-skill="' + esc(t.id) + "|" + r.id + '">' + (adPicked(t, r)?.fresh ? "새 스킬 초안 요청" : "기존 스킬 보완 제안") + '</button>' +
         '<a class="btn" href="#book/' + esc(t.id) + '">← 실습 과 대화</a></div>' +
       '<p class="small muted">검수 · 보완 제안은 이 방 초안 뒤에 붙이기만 해요(같은 일 키 ' + esc(k) + ") — 새 방 · 보내기 · 스킬 바꾸기 없음.</p></div>";
   }

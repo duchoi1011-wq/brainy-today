@@ -64,3 +64,11 @@
 .adrm-sep{border-top:1px dashed var(--line);padding-top:4px;min-width:0}
 .adrm-sep>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-weight:600}
 .adrm-sep>.adrm-in{padding:4px 0 0}
+.adrm-top .adrm-short{display:none}
+@container (max-width:520px){
+  .adrm-top .adrm-wide{display:none}
+  .adrm-top .adrm-short{display:inline}
+  .adrm-top .btn,#wt .adrm-top .ps-open{padding:6px 8px;font-size:14px}
+  #wt .adrm-top .ps-open{flex:1 1 108px}
+  .adrm-top .small{flex-basis:100%}
+}

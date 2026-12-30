@@ -30,6 +30,7 @@ function boot(which) {
   Object.assign(c, { S: { ttWork: {} }, app: { querySelectorAll: () => [] }, pwByName: n => ({ name: n, key: "k2", ad: c.__ad || "", crit: [] }), tabsOk: () => true, roomOf: () => "", taskApp: () => null, appWait: () => false, roomGone: () => false, roomDup: () => false,
     taskByKey: () => null, tkey: n => n, stLive: () => "doing", critLive: () => [], critCount: () => ({ n: 0, N: 0 }), critUl: () => "", hprAfter() {}, hprDeco: () => null, hprWait: tx => c.TTR.wait(tx) || /```ask/.test(tx || ""), hprFind: () => null, hprCfg: () => ({}),
     HPR: { STOP: "[STOP]" }, ER: { mediaNote: () => "", RULE: "[설명하는 법]" }, clip: (s, n) => String(s || "").slice(0, n), softRender() {}, sheet: {}, closeChat() {}, dcChat() {}, render() {} });
+  vm.runInContext(src(which, "task-tidy.js"), c);
   vm.runInContext(src(which, "home-talk.js") + "\n;window.ttCfg = ttCfg;", c);
   return c;
 }

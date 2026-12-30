@@ -1,0 +1,20 @@
+#wt .wt-head .ps-open,.ps-dialog button{box-sizing:border-box;min-height:44px;max-width:100%;color:var(--g-acc);background:var(--g-card);border:1px solid var(--g-line);border-radius:10px;font:inherit;font-weight:650;padding:8px 12px;cursor:pointer}
+#wt .wt-head .ps-open{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--g-acc) 7%,var(--g-card));font-size:14px}
+.ps-dialog{box-sizing:border-box;background:var(--g-card);color:var(--g-fg);width:min(440px,calc(100% - 24px));max-height:90dvh;padding:18px;border:1px solid var(--g-line);border-radius:18px;font-size:16px;line-height:1.5;overflow:auto;overflow-wrap:anywhere;text-align:left;box-shadow:0 16px 56px #0002}
+.ps-dialog::backdrop{background:rgb(15 26 22 / 42%)}
+.ps-dialog .ps-row,.ps-dialog .ps-foot{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.ps-dialog h2{font-size:20px;margin:0}
+.ps-dialog label{display:block;font-weight:650;margin:16px 0 6px}
+.ps-dialog select,.ps-dialog input{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:46px;font:inherit;font-weight:400;background:var(--g-card);color:var(--g-fg);padding:8px;margin-top:6px;border:1px solid var(--g-line);border-radius:9px;text-overflow:ellipsis}
+.ps-dialog p,.ps-dialog .ps-foot,.ps-dialog small{color:var(--g-mut);font-size:14px;font-weight:400;margin:6px 0 12px}
+.ps-dialog .ps-foot{border-top:1px solid var(--g-line);padding-top:12px;margin:16px 0 0}
+.ps-dialog button.ps-primary{background:var(--g-acc);color:var(--g-card);border-color:var(--g-acc);flex:1 0 auto}
+.ps-dialog button:disabled{opacity:.5;cursor:default}
+.ps-dialog [hidden]{display:none!important}
+.ps-dialog :focus-visible,#wt .ps-open:focus-visible{outline:2px solid var(--g-acc);outline-offset:2px}
+.ps-dialog .ps-org{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:10px}
+.ps-dialog .ps-org label{min-width:0;margin:4px 0 0}
+.ps-dialog .ps-note button{margin-top:4px}
+@media(max-width:360px){.ps-dialog{padding:14px}.ps-dialog .ps-org{grid-template-columns:1fr;gap:2px}}
+.ps-dialog .ps-error:empty{display:none}
+.ps-dialog .ps-plan>button{margin-top:10px;width:100%}

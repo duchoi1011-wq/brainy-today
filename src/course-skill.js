@@ -90,7 +90,12 @@ const CRSK = (() => {
   /* 맥락 — 화면 상자와 실제 요청 규칙이 같은 것을 쓴다. o: {c, x, part, id, turns, crit:[글], home} */
   function ctx(o){
     const sorted = sortTurns(o.turns), goal = goalOf(o.id), L = propose(sorted, goal), a = aimRow(o.id);
-    return { where: where(o.c, o.x, o.part, o.id), aim: a[0], aimName: a[1], aimWhat: a[2], goal, sorted, L, why: L.map(p => p.name + " — " + p.why).join(" / "), crit: (o.crit || []).filter(Boolean).slice(0, 8) };
+    if (o.picked && !["once", "neg", "cancel"].includes(sorted.latest)) {
+      const t = o.picked;
+      L.splice(0, L.length, { kind: t.fresh ? "new" : "fix", name: t.team.label + " · " + t.label,
+        why: t.fresh ? "같은 일을 하는 스킬이 있는지 먼저 확인해요" : "이 대화에서 고른 스킬의 원본과 결과를 대조해요" });
+    }
+    return { where: where(o.c, o.x, o.part, o.id), aim: a[0], aimName: a[1], aimWhat: o.picked && a[0] === "improve" ? "선택한 부서 스킬을 바탕으로 초안을 검토한다" : a[2], goal, sorted, L, why: L.map(p => p.name + " — " + p.why).join(" / "), crit: (o.crit || []).filter(Boolean).slice(0, 8) };
   }
   function esc2(s){ return typeof esc === "function" ? esc(s) : String(s == null ? "" : s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
   function rule(o){

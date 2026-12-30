@@ -303,6 +303,7 @@ details.more > .prose { padding: 0 16px 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 /*@include work.css*/
+/*@include practice-skill.css*/
 /*@include practice-talk.css*/
 /*@include practice-work.css*/
 /*@include tb-photo.css*/
@@ -600,6 +601,10 @@ body.work .book { gap: 16px; }
 /*@include work-media.js*/
 /*@include explain-rich.js*/
 /*@include work-talk.js*/
+/*@include org-dept.js*/
+/*@include talk-open.js*/
+/*@include skill-make.js*/
+/*@include practice-skill.js*/
 /*@include wrap-ask.js*/
 /*@include task-talk-rules.js*/
 /*@include ad-room.js*/
@@ -750,7 +755,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         (next ? '<a href="#book/' + esc(next.id) + '/text">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     }
     var wr = ui.wk && ADRV.room(ui.wk), wkey = wr && ADRV.key(t.id, wr.id);
-    h += wkey ? WT.slot(wkey, adRoomCfg(t, wr)) : WT.slot(t.id, adCfg(t));   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
+    h += PracticeSkill.slot(wkey || t.id, wkey ? adRoomCfg(t, wr) : adCfg(t), { scope: "ad.talk/" + (wkey || t.id), title: t.id + " " + name(t), proj: PLAN.title, room: wkey && { home: t.id, scope: "ad.talk/" + t.id, back: function () { location.hash = "#book/" + t.id; } } });   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     // 한눈에 · 외울 것 · 더보기 · 확인 문제는 작업실 오른쪽 「교과서」(adBookSide) — 2026-12-05 UI·UX 설계 2차: 대화를 보면서 읽는다
     h += '<nav class="lnav" aria-label="앞뒤 과">' + (prev ? '<a href="#book/' + esc(prev.id) + '">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
