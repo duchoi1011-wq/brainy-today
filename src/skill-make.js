@@ -39,8 +39,8 @@
     });
     o.ok = true; return o;
   }
-  /* 팀 경로 안인가 — 「content」(부서 전체)는 content/* 팀 것까지, 「content/eventlab」은 그 팀만 */
-  function inTeam(path, team) { return !!team && (path === team || (team.indexOf("/") < 0 && path.indexOf(team + "/") === 0)); }
+  /* 하위 조직 전용 스킬은 상위 조직의 원본으로 취급하지 않는다. */
+  function inTeam(path, team) { return !!team && path === team; }
   /* name 이 어디 있나 — st: stNorm 결과, team: 이 일 · 대화의 팀 경로(모르면 "") */
   function mark(name, st, team) {
     name = String(name || ""); team = String(team || "");

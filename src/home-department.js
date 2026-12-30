@@ -116,7 +116,7 @@
       if (s.mode === "repeat") L.push("- 반복 개선: 같은 일을 다음에도 이렇게 하도록 무엇을 어떻게 바꿀지 제안(바꿀 줄 · 이유 · 검수 기준)까지만 — 스킬 파일 · 지침 · 자동화를 직접 고치거나 설치 · 등록하지 않는다(사용자 확인 뒤 /log).");
       else if (s.mode === "once") L.push("- 이번 수정: 이 태스크의 이번 결과에만 — 스킬 · 절차 · 지침 · 다른 일은 바꾸지 않는다.");
       else L.push("- 이번 수정인지 반복 개선인지 안 정함 — 이번 결과만 다루고, 반복할 만한 점은 후보로만 적는다.");
-      L.push("- 스킬 이름은 분류표 이름이다. 실제로 읽어 확인하기 전에는 그 스킬이 설치돼 있다 · 썼다고 말하지 않는다. 없으면 「없음 — 후보」로 적는다. 담당 에이전트를 실제로 불렀다고 말하지 않는다." + (o.markText ? " 괄호 안 설치 표시는 맥이 폴더를 확인한 것이다 — 「모름」이면 한 번만 적고 답마다 되풀이하지 않는다." : ""));
+      L.push((s.team ? "- 고른 조직에서 지정하거나 프로젝트에서 확인한 스킬만 다룬다." : "- 스킬 이름은 분류표 이름이다.") + " 실제로 읽어 확인하기 전에는 그 스킬이 설치돼 있다 · 썼다고 말하지 않는다. 없으면 「없음 — 후보」로 적는다. 담당 에이전트를 실제로 불렀다고 말하지 않는다." + (o.markText ? " 괄호 안 설치 표시는 맥이 폴더를 확인한 것이다 — 「모름」이면 한 번만 적고 답마다 되풀이하지 않는다." : ""));
       var g = [K.gate ? K.icon + " " + K.label + ": " + K.gate : ""].concat(sw && F.gate ? [F.icon + " " + F.label + "(원래 담당 · 계속 지킴): " + F.gate] : []).filter(Boolean);
       if (g.length) L.push("- 지킬 선(둘이 부딪치면 더 엄격한 쪽): " + g.join(" / "));
       L.push("- 전환은 발송 · 중지 · 승인 · 자동 실행이 아니다. 기존 게시 · 결제 · 광고 · 실습 승인 카드, 초안과 결과를 나누는 절차, 대화 · 첨부 · 일 번호 · 프로젝트 · Slack/T3 연결은 그대로다. 운영 설정을 바꾸지 않는다.");
@@ -185,8 +185,26 @@
     if (S.pw && S.pw.by) Object.keys(S.pw.by).forEach(function (y) { var x = S.pw.by[y]; if (x && nfKey(x.name || y) === k) add(x.project); });
     return ps.length > 1;
   }
-  function dpSel(c) { if (!c.wk) return null; return DEPT.norm(dpGet(DP_LS + c.wk, null), c) || DEPT.blank(c); }
-  function dpSave(c, s) { s = Object.assign({}, s, { at: new Date().toISOString() }); dpPut(DP_LS + c.wk, DEPT.touched(s) ? s : null); return s; }
+  function dpSel(c) {
+    if (!c.wk) return null;
+    var s = DEPT.norm(dpGet(DP_LS + c.wk, null), c) || DEPT.blank(c);
+    if (s.team && s.skill && !TOPEN.scoped(thOrgD(), s.team, s.skill)) s.skill = "";
+    return s;
+  }
+  function dpScopedKind(s) {
+    var k = TALKHUB.kindInfo(s.to);
+    return s.team ? Object.assign({}, k, { skills: TOPEN.teamSkills(thOrgD(), s.team).map(function (x) { return x.id; }) }) : k;
+  }
+  function dpSave(c, s, explicit) {
+    s = Object.assign({}, s, { at: new Date().toISOString() });
+    var saved = s;
+    if (s.team && !s.skill && !explicit && TOPEN.unavailable(thOrgD(), s.team)) {
+      var prior = DEPT.norm(dpGet(DP_LS + c.wk, null), c);
+      if (prior && prior.team === s.team && prior.skill) saved = Object.assign({}, s, { skill: prior.skill });
+    }
+    dpPut(DP_LS + c.wk, DEPT.touched(saved) ? saved : null);
+    return s;
+  }
   /* 스킬 있는 곳 — 맥 org.skillSt(skill-make.js) · 이 일의 팀(고른 팀 › 원래 소속) 먼저. 칸마다 「설치 확인 안 함」을 되풀이하지 않는다 */
   function dpTeamPath(c, s) { var org = typeof thOrgD === "function" ? thOrgD() : null; if (!org || typeof TOPEN === "undefined") return ""; return (s && s.team && TOPEN.team(org, s.team) ? s.team : "") || (c && c.r ? TOPEN.ownTeam(org, c.r) : "") || ""; }
   function dpMark(n, team) { return typeof skmMark === "function" ? skmMark(n, team) : DEPT.skillMark(n, S.abCat); }
@@ -225,16 +243,16 @@
     var e = dpWhere(box), c = e && dpCtx0(e.name); if (!c || e.wk !== c.wk) return;
     var dv = box.closest(".dept"); if (dv && dv.getAttribute("data-dept-lk") !== dpLkSig(DEPT.lock(c.lk))) { dpRe(); return; }   /* 그린 뒤 대화가 와서 승인 · 정할 것이 바뀌었으면 — 막 펼친 때라 쓰던 글 없음 */
     var s = DEPT.effective(dpSel(c), c.lk) || DEPT.blank(c);
-    var html = dpRecHtml(c, s, TALKHUB.kindInfo(s.to));
+    var html = dpRecHtml(c, s, dpScopedKind(s));
     if (box.innerHTML !== html) box.innerHTML = html;
   }
   function dpRules(name) {
     var c = dpCtx0(name), s = DEPT.effective(dpSel(c), c.lk); if (!s) return "";
-    var rec = dpRecommend(c, TALKHUB.kindInfo(s.to));
+    var rec = dpRecommend(c, dpScopedKind(s));
     if (!DEPT.touched(s) && (rec.cls === "patch" || rec.cls === "new")) return "이전 대화 기준 제안만 · 이번 지시 우선 · 자동 적용 금지: " + DEPT.REC[rec.cls] + " — " + rec.why + " / " + rec.check;
     var tm = dpTeam(c, s);
     var team = dpTeamPath(c, s), LK = DEPT.lock(c.lk);
-    var L = DEPT.rules(s, { rec: rec, from: TALKHUB.kindInfo(s.from), to: TALKHUB.kindInfo(s.to), mark: function (n) { return dpMark(n, team); }, markText: typeof skmMarkText === "function" ? function (n) { return skmMarkText(n, team); } : null, soft: LK.soft, info: LK.info, team: tm.team, teamFrom: tm.from });
+    var L = DEPT.rules(s, { rec: rec, from: TALKHUB.kindInfo(s.from), to: dpScopedKind(s), mark: function (n) { return dpMark(n, team); }, markText: typeof skmMarkText === "function" ? function (n) { return skmMarkText(n, team); } : null, soft: LK.soft, info: LK.info, team: tm.team, teamFrom: tm.from });
     return L.join("\n");
   }
   /* 🏢 고른 부서 · 팀(조직도에 있을 때만)과 원래 소속 이름 — talk-open.js */
@@ -313,7 +331,7 @@
   /* ttBox 안 한 줄 — 펼친 칸(.tt.on)에서만 보임(home-department.css). 업무 · 강의 칸(태스크 없는 것)은 없음 */
   function dpBar(name) {
     var c = dpCtx0(name); if (!c.wk) return "";
-    var s0 = dpSel(c), L = DEPT.lock(c.lk), s = L.hard ? DEPT.blank(c) : s0, F = TALKHUB.kindInfo(s.from), K = TALKHUB.kindInfo(s.to), open = !!S.dpOpen[c.wk];
+    var s0 = dpSel(c), L = DEPT.lock(c.lk), s = L.hard ? DEPT.blank(c) : s0, F = TALKHUB.kindInfo(s.from), K = dpScopedKind(s), open = !!S.dpOpen[c.wk];
     var back = dpGet(DP_BACK, null, true), bk = back && back.to === c.wk && back.from && back.from.wk !== c.wk ? '<a class="btn quiet dept-ret" href="' + esc(thIdHref(back.from.wk)) + '" data-dept="ret">↩ 출발 일 「' + esc(clip(back.from.title, 24)) + "」로</a>" : "";
     return '<div class="dept" data-dept-wk="' + esc(c.wk) + '" data-dept-n="' + esc(name) + '" data-dept-lk="' + dpLkSig(L) + '">' + bk + '<details class="dept-d" data-dept-open="' + esc(c.wk) + '"' + (open ? " open" : "") + '><summary class="dept-s">' + dpLine(s, F, K) + (L.ap ? '<span class="pill">승인 대기</span>' : "") + (L.hard && DEPT.touched(s0) ? ' <span class="small muted">· 원래 담당으로 둠</span>' : "") + '<span class="dept-fx">' + (open ? "접기 ▴" : "담당·목표 바꾸기 ▾") + "</span></summary>" + '<div class="dept-b">' + dpBody(c, s, F, K, L) + "</div>" + "</details></div>";
   }
@@ -330,13 +348,13 @@
     if (a === "unpick") { S.dpPick[c.wk] = ""; dpRe(); return; }
     if (L.hard || L.soft) { dpToast(L.hard || L.soft); dpRe(); return; }   /* 화면이 늦게 바뀌었어도 누를 때 다시 본다 */
     if (a === "pick") { var to = t.getAttribute("data-to"); if (!TALKHUB.isKind(to)) return; if (to === s.to) { S.dpPick[c.wk] = ""; dpRe(); return; }
-      if (to === s.from) { dpSave(c, Object.assign({}, s, { to: s.from, skill: TALKHUB.kindInfo(s.from).skills.indexOf(s.skill) >= 0 ? s.skill : "" })); S.dpPick[c.wk] = ""; dpToast("원래 담당으로 돌아왔어요."); dpRe(); return; }
+      if (to === s.from) { dpSave(c, Object.assign({}, s, { to: s.from, skill: s.team || TALKHUB.kindInfo(s.from).skills.indexOf(s.skill) >= 0 ? s.skill : "" })); S.dpPick[c.wk] = ""; dpToast("원래 담당으로 돌아왔어요."); dpRe(); return; }
       var C = DEPT.candidates(thRows(), { wk: c.wk, proj: c.proj }, to);
-      if (!C.list.length) { s = dpSave(c, Object.assign({}, s, { to: to, skill: TALKHUB.kindInfo(to).skills.indexOf(s.skill) >= 0 ? s.skill : "" })); S.dpPick[c.wk] = ""; dpToast(TALKHUB.kindInfo(to).label + " 담당으로 — 다음 요청부터 적용돼요."); }
+      if (!C.list.length) { s = dpSave(c, Object.assign({}, s, { to: to, skill: s.team || TALKHUB.kindInfo(to).skills.indexOf(s.skill) >= 0 ? s.skill : "" })); S.dpPick[c.wk] = ""; dpToast(TALKHUB.kindInfo(to).label + " 담당으로 — 다음 요청부터 적용돼요."); }
       else S.dpPick[c.wk] = to;   /* 기존 방 먼저 — 고르게 */
       dpRe(); return; }
-    if (a === "set") { var to2 = t.getAttribute("data-to"); if (!TALKHUB.isKind(to2)) return; dpSave(c, Object.assign({}, s, { to: to2, skill: TALKHUB.kindInfo(to2).skills.indexOf(s.skill) >= 0 ? s.skill : "" })); S.dpPick[c.wk] = ""; dpToast(TALKHUB.kindInfo(to2).label + " 담당으로 — 같은 대화, 다음 요청부터 적용돼요."); dpRe(); return; }
-    if (a === "back") { dpSave(c, Object.assign({}, s, { to: s.from, skill: TALKHUB.kindInfo(s.from).skills.indexOf(s.skill) >= 0 ? s.skill : "" })); S.dpPick[c.wk] = ""; dpToast("원래 담당으로 돌아왔어요."); dpRe(); return; }
+    if (a === "set") { var to2 = t.getAttribute("data-to"); if (!TALKHUB.isKind(to2)) return; dpSave(c, Object.assign({}, s, { to: to2, skill: s.team || TALKHUB.kindInfo(to2).skills.indexOf(s.skill) >= 0 ? s.skill : "" })); S.dpPick[c.wk] = ""; dpToast(TALKHUB.kindInfo(to2).label + " 담당으로 — 같은 대화, 다음 요청부터 적용돼요."); dpRe(); return; }
+    if (a === "back") { dpSave(c, Object.assign({}, s, { to: s.from, skill: s.team || TALKHUB.kindInfo(s.from).skills.indexOf(s.skill) >= 0 ? s.skill : "" })); S.dpPick[c.wk] = ""; dpToast("원래 담당으로 돌아왔어요."); dpRe(); return; }
     if (a === "reset") { dpPut(DP_LS + c.wk, null); S.dpPick[c.wk] = ""; dpRe(); return; }
     if (a === "level") { var v = t.getAttribute("data-v"); dpSave(c, DEPT.setLevel(s, s.level === v ? "" : v)); dpRe(); return; }
     if (a === "mode") { var m = t.getAttribute("data-v"); dpSave(c, Object.assign({}, s, { mode: s.mode === m ? "" : m })); dpRe(); return; }
@@ -347,8 +365,8 @@
     var f = e.getAttribute("data-dept-f"), w = dpWhere(e); if (!w) return;
     var c = dpCtx0(w.name); if (c.wk !== w.wk) return;
     var L = DEPT.lock(c.lk); if (L.hard || L.soft) { dpToast(L.hard || L.soft); return; }
-    var s = dpSel(c), o = {}; o[f] = e.value; s = dpSave(c, DEPT.norm(Object.assign({}, s, o), c) || s);
-    var sm = e.closest(".dept").querySelector(".dept-s"), F = TALKHUB.kindInfo(s.from), K = TALKHUB.kindInfo(s.to);
+    var s = dpSel(c), o = {}; o[f] = e.value; s = dpSave(c, DEPT.norm(Object.assign({}, s, o), c) || s, f === "skill");
+    var sm = e.closest(".dept").querySelector(".dept-s"), F = TALKHUB.kindInfo(s.from), K = dpScopedKind(s);
     if (sm) { var fx = sm.querySelector(".dept-fx"); sm.innerHTML = dpLine(s, F, K); if (fx) sm.appendChild(fx); }
   }
   var dpT = 0;

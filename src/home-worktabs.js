@@ -60,8 +60,8 @@
   function wtRef(key) {
     if (typeof dpCtx0 !== "function" || typeof DEPT === "undefined") return null;
     var c = dpCtx0(key); if (!c.wk) return null;
-    var s = dpSel(c), K = TALKHUB.kindInfo(s.to || c.from), lk = DEPT.lock(c.lk);
-    return { c: c, s: s, on: !!s.skill, skill: s.skill || (K.skills || [])[0] || K.label, hard: lk.hard || lk.soft };
+    var s = dpSel(c), K = s.team ? dpScopedKind(s) : TALKHUB.kindInfo(s.to || c.from), lk = DEPT.lock(c.lk);
+    return { c: c, s: s, on: !!s.skill, skill: s.skill || (K.skills || [])[0] || (s.team ? "" : K.label), hard: lk.hard || lk.soft };
   }
   function wtRefBtn(key) {
     var R = wtRef(key); if (!R) return "";
@@ -226,7 +226,8 @@
     if (act === "wtref") {
       var R = wtRef(k); if (!R) return true;
       if (R.hard) { S.wtMsg = { t: R.hard, err: true }; render(); return true; }
-      dpSave(R.c, R.on ? Object.assign({}, R.s, { skill: "", mode: "" }) : Object.assign({}, R.s, { skill: R.skill, mode: R.s.mode || "repeat" }));
+      if (!R.skill) { S.wtMsg = { t: "이 조직에서 확인한 스킬이 없어요. 조직도에서 소속과 스킬을 확인하세요.", err: true }; render(); return true; }
+      dpSave(R.c, R.on ? Object.assign({}, R.s, { skill: "", mode: "" }) : Object.assign({}, R.s, { skill: R.skill, mode: R.s.mode || "repeat" }), true);
       S.wtMsg = { t: R.on ? "조직·스킬 다듬기를 껐어요" : "조직·스킬 다듬기 켬 — " + R.skill + " (이 기기의 담당 기록 · 다음 대화 요청에 같이 가요)" }; render(); return true;
     }
     if (act === "wtadd") {

@@ -18,8 +18,11 @@
     thLsPut(TW_LS, m);
   }
   /* 팀 방에서 고른 스킬 — 이 기기에만 { skill, mode, at } */
-  function tmSel(path) { var v = thLsGet(TM_LS + path, null); return v && typeof v === "object" ? { skill: typeof v.skill === "string" ? v.skill.slice(0, 60) : "", mode: v.mode === "repeat" || v.mode === "once" ? v.mode : "" } : { skill: "", mode: "" }; }
-  function tmPut(path, s) { thLsPut(TM_LS + path, s && (s.skill || s.mode) ? { skill: s.skill || "", mode: s.mode || "", at: new Date().toISOString() } : null); }
+  function tmSel(path) { var v = thLsGet(TM_LS + path, null); return v && typeof v === "object" ? { skill: TOPEN.scoped(twOrg(), path, v.skill) ? v.skill : "", mode: v.mode === "repeat" || v.mode === "once" ? v.mode : "" } : { skill: "", mode: "" }; }
+  function tmPut(path, s, explicit) {
+    var prior = thLsGet(TM_LS + path, null);
+    if (!explicit && s && !s.skill && prior && prior.skill && TOPEN.unavailable(twOrg(), path)) s = Object.assign({}, s, { skill: prior.skill });
+    thLsPut(TM_LS + path, s && (s.skill || s.mode) ? { skill: s.skill || "", mode: s.mode || "", at: new Date().toISOString() } : null); }
   function twOrg() { return typeof thOrgD === "function" ? thOrgD() : null; }
 
   /* ---------- 태스크 방 — 이어갈 곳 재료 ---------- */
@@ -93,19 +96,20 @@
   function twSkName(id) { return ORGDEPT.SKN[id] ? ORGDEPT.SKN[id] + " · " + id : id; }
   /* 칩 옆 설치 표시(skill-make.js) — 모를 땐 빈칸(칩마다 「모름」을 되풀이하지 않음) */
   function twSkTag(id, path) { var t = typeof skmTag === "function" ? skmTag(id, path) : ""; return t ? " · " + t : ""; }
-  function twSkills(org, path) { return TOPEN.teamSkills(org, path, thAllRows(thBuild()), TALKHUB); }
+  function twSkills(org, path) { return TOPEN.teamSkills(org, path); }
   function thTeamPickHtml(r) {
     var X = twTeamState(r); if (!X) return "";
     var wk = r.wk, T = X.cur || X.recT, sk = X.cur ? X.s.skill : "", SK = T ? twSkills(X.org, T.path) : [], dis = X.lk.hard || X.lk.soft;
+    var carry = !X.cur && X.s && X.s.skill && SK.some(function (item) { return item.id === X.s.skill; });
     var h = '<section class="th-dpt" id="th-team" aria-label="맡을 부서 · 팀과 다듬을 스킬"><div class="th-tmh"><b>🏢 맡을 부서 · 팀</b> ';
     if (X.cur) h += '<span class="th-tmv"><b>' + esc(X.cur.label) + "</b>" + (X.own && X.own.path !== X.cur.path ? ' <span class="small muted">(원래 소속 ' + esc(X.own.label) + ")</span>" : "") + (sk ? ' · 스킬 「' + esc(twSkName(sk)) + "」" : ' · <span class="muted">스킬 안 고름</span>') + (X.s.mode ? " · " + esc(DEPT.MODE[X.s.mode]) : "") + "</span>";
-    else h += '<span class="th-tmv"><span class="pill">추천</span> <b>' + esc(X.recT ? X.recT.label : "정하지 못함") + "</b>" + (X.s && X.s.skill ? ' · 지금 스킬 「' + esc(twSkName(X.s.skill)) + "」 그대로" : SK[0] ? ' · 스킬 「' + esc(twSkName(SK[0].id)) + "」" : "") + ' <span class="small muted">— ' + esc(X.rec.why) + "</span></span>";
+    else h += '<span class="th-tmv"><span class="pill">추천</span> <b>' + esc(X.recT ? X.recT.label : "정하지 못함") + "</b>" + (carry ? ' · 지금 스킬 「' + esc(twSkName(X.s.skill)) + "」 그대로" : SK[0] ? ' · 스킬 「' + esc(twSkName(SK[0].id)) + "」" : "") + ' <span class="small muted">— ' + esc(X.rec.why) + "</span></span>";
     h += "</div>";
     if (X.lk.hard) h += '<p class="small muted">' + esc(X.lk.hard) + "</p>";
     else if (X.lk.soft) h += '<p class="small muted">' + esc(X.lk.soft) + "</p>";
     var acts = [];
     if (!X.lk.hard) {
-      if (!X.cur && X.recT) acts.push('<button type="button" class="btn" data-act="thteamset" data-wk="' + esc(wk) + '" data-v="' + esc(X.recT.path) + '"' + (!(X.s && X.s.skill) && SK[0] ? ' data-sk="' + esc(SK[0].id) + '"' : "") + (dis ? " disabled" : "") + ">이대로 정하기</button>");   /* 지금 스킬이 있거나 후보가 없으면 스킬은 그대로(data-sk 없음) */
+      if (!X.cur && X.recT) acts.push('<button type="button" class="btn" data-act="thteamset" data-wk="' + esc(wk) + '" data-v="' + esc(X.recT.path) + '"' + (SK[0] ? ' data-sk="' + esc(carry ? X.s.skill : SK[0].id) + '"' : "") + (dis ? " disabled" : "") + ">이대로 정하기</button>");   /* 새 조직에 속한 스킬만 유지 */
       acts.push('<button type="button" class="btn quiet" data-act="thteamedit" data-wk="' + esc(wk) + '" aria-expanded="' + !!S.thTeamEd[wk] + '"' + (dis ? " disabled" : "") + ">" + (S.thTeamEd[wk] ? "바꾸기 닫기" : "바꾸기") + "</button>");
       if (X.cur) acts.push('<button type="button" class="btn quiet" data-act="thteamreset" data-wk="' + esc(wk) + '"' + (dis ? " disabled" : "") + ">원래대로</button>");
     }
@@ -126,11 +130,11 @@
     Object.keys(by).forEach(function (d) {
       h += '<div class="th-tmd">' + by[d].map(function (T) {
         var on = T.path === pk.path, tag = T.path === (X.recT && X.recT.path) ? " · 추천" : T.path === (X.own && X.own.path) ? " · 원래" : "";
-        return '<button type="button" class="chip' + (T.u ? "" : " th-tmdc") + '" data-act="thteampk" data-wk="' + esc(wk) + '" data-v="' + esc(T.path) + '" aria-pressed="' + on + '">' + esc((T.u ? T.uLabel : T.dLabel + " 전체") + tag) + "</button>";
+        return '<button type="button" class="chip' + (T.u ? "" : " th-tmdc") + '" data-act="thteampk" data-wk="' + esc(wk) + '" data-v="' + esc(T.path) + '" aria-pressed="' + on + '">' + esc((T.u ? T.label.split(" › ").slice(1).join(" › ") : T.dLabel + " 전체") + tag) + "</button>";
       }).join("") + "</div>";
     });
-    var keep = pk.skill && !SK.some(function (x) { return x.id === pk.skill; }) ? '<button type="button" class="chip" data-act="thteamsk1" data-wk="' + esc(wk) + '" data-v="' + esc(pk.skill) + '" aria-pressed="true">지금 스킬 「' + esc(twSkName(pk.skill)) + "」 그대로</button>" : "";
-    h += '</div><p class="th-hsub">다듬을 스킬</p><div class="th-tmsk">' + keep + (SK.length ? SK.map(function (x) { return '<button type="button" class="chip" data-act="thteamsk1" data-wk="' + esc(wk) + '" data-v="' + esc(x.id) + '" aria-pressed="' + (pk.skill === x.id) + '">' + esc(twSkName(x.id)) + (x.src === "team" ? " · 팀 절차" : "") + esc(twSkTag(x.id, pk.path)) + "</button>"; }).join("") : '<span class="small muted">이 부서 · 팀의 스킬 후보가 없어요 — 대화에서 정해요</span>') +
+    if (pk.skill && !TOPEN.scoped(X.org, pk.path, pk.skill)) { pk.skill = ""; pk.sk1 = true; }
+    h += '</div><p class="th-hsub">다듬을 스킬</p><div class="th-tmsk">' + (SK.length ? SK.map(function (x) { return '<button type="button" class="chip" data-act="thteamsk1" data-wk="' + esc(wk) + '" data-v="' + esc(x.id) + '" aria-pressed="' + (pk.skill === x.id) + '">' + esc(twSkName(x.id)) + (x.src === "team" ? " · 지정" : " · 프로젝트") + esc(twSkTag(x.id, pk.path)) + "</button>"; }).join("") : '<span class="small muted">이 부서 · 팀의 스킬 후보가 없어요 — 대화에서 정해요</span>') +
       '<button type="button" class="chip" data-act="thteamsk1" data-wk="' + esc(wk) + '" data-v="" aria-pressed="' + !pk.skill + '">스킬 안 고름</button>' +
       (typeof skmBoxHtml === "function" ? '<button type="button" class="chip skm-new" data-act="thskmnew" data-wk="' + esc(wk) + '">＋ 새 스킬 만들기</button>' : "") + "</div>" + (typeof skmNote === "function" && SK.length ? skmNote() : "");
     h += '<div class="dept-seg" role="group" aria-label="이번 수정 · 반복 개선">' + ["once", "repeat"].map(function (v) { return '<button type="button" class="chip" data-act="thteammd" data-wk="' + esc(wk) + '" data-v="' + v + '" aria-pressed="' + (pk.mode === v) + '">' + DEPT.MODE[v] + "</button>"; }).join("") + "</div>";
@@ -140,6 +144,8 @@
   function twTeamSave(r, path, skill, mode, reset) {   /* skill · mode 가 undefined 면 그대로 — 명시적으로 바꾼 것만(TOPEN.teamApply) */
     var X = twTeamState(r); if (!X || X.lk.hard || X.lk.soft) return false;
     if (!reset && (!path || !TOPEN.team(X.org, path))) return false;
+    if (!reset && skill && !TOPEN.scoped(X.org, path, skill)) return false;
+    if (!reset && skill === undefined && X.s && (X.s.team !== path || !TOPEN.scoped(X.org, path, X.s.skill))) skill = "";
     dpSave(X.c, TOPEN.teamApply(X.s || DEPT.blank(X.c), { path: path, skill: skill, mode: mode, reset: !!reset, dev: !reset && TOPEN.isDev(X.org, path) && TALKHUB.isKind("dev") })); return true;
   }
 
@@ -168,21 +174,27 @@
     h += '<p class="small muted">이 ' + (T.u ? "팀" : "부서") + "의 일하는 방식을 다듬는 대화 입구예요 — 태스크를 만들거나 끝난 일을 다시 열지 않아요. 고른 스킬은 아래 어느 길로 열어도 같이 가요.</p>";
     var pj = (T.projects || []).map(function (n) { var P = thProjFind(B, n); return P ? '<a href="' + esc(thHref(P.name)) + '">📁 ' + esc(n) + "</a>" : "<span>" + esc(n) + "</span>"; });
     if (pj.length || T.app) h += '<p class="small th-tmpj">' + (pj.length ? "프로젝트 · " + pj.join(" · ") : "") + (T.app ? " " + specialistLink(T.app, T.uLabel) : "") + "</p>";
-    if (!T.u) { var D = (org.depts || []).filter(function (x) { return x.id === T.d; })[0]; if (D && (D.units || []).length) h += '<div class="th-tmsub" role="group" aria-label="이 부서의 팀">' + D.units.map(function (u) { return '<a class="chip" href="' + esc(thTeamHref(T.d + "/" + u.id)) + '">' + esc(u.name || u.id) + "</a>"; }).join("") + "</div>"; }
-    else h += '<p class="small"><a href="' + esc(thTeamHref(T.d)) + '">↑ ' + esc(T.dLabel) + " 전체 대화</a></p>";
+    h += '<nav class="th-tmsub" aria-label="상위 조직과 하위 조직">' + TOPEN.trail(org, path).slice(0,-1).map(function (a) {
+      return '<a class="chip" href="' + esc(thTeamHref(a.path)) + '">↑ ' + esc(a.uLabel || a.dLabel) + '</a>';
+    }).join("") + T.children.map(function (id) {
+      var child = TOPEN.team(org, id);
+      return child ? '<a class="chip" href="' + esc(thTeamHref(id)) + '">' + esc(child.uLabel) + ' ›</a>' : "";
+    }).join("") + '</nav>';
+    var tasksStart = h.length;
     h += '<h3 class="th-h3">열린 일 · ' + R.open.length + (R.hold || R.done ? ' <span class="small muted">(보류 ' + R.hold + " · 끝 " + R.done + " — 다시 열지 않아요)</span>" : "") + "</h3>";
     h += R.open.length ? '<div class="th-rlist">' + R.open.slice(0, 6).map(function (r) { return thRowBtn(r, false, "th-row th-big"); }).join("") + (R.open.length > 6 ? '<p class="small muted">' + (R.open.length - 6) + "건 더 — 조직도에서</p>" : "") + "</div>"
       : '<p class="notice th-tm0" role="status">지금 열린 일이 없어요 — 일 없이도 아래에서 이 ' + (T.u ? "팀" : "부서") + "의 방식부터 다듬을 수 있어요.</p>";
-    h += '<section class="th-dpt" aria-label="다듬을 스킬"><div class="th-tmh"><b>🧰 다듬을 스킬</b> <span class="small muted">' + (sel.skill ? "고름 · 「" + esc(twSkName(sel.skill)) + "」" + (sel.mode ? " · " + esc(DEPT.MODE[sel.mode]) : "") : SK[0] ? "추천 · 「" + esc(twSkName(SK[0].id)) + "」" + (SK[0].src === "team" ? " — 팀 절차" : " — 이 팀 일들의 스킬") : "후보 없음") + "</span></div>";
-    h += '<div class="th-tmsk" role="group" aria-label="다듬을 스킬 고르기 — 이 기기에만">' + SK.map(function (x) { return '<button type="button" class="chip" data-act="thteamsk" data-v="' + esc(path) + '" data-sk="' + esc(x.id) + '" aria-pressed="' + (sel.skill === x.id) + '">' + esc(twSkName(x.id)) + (x.src === "team" ? " · 팀 절차" : "") + esc(twSkTag(x.id, path)) + "</button>"; }).join("") +
+    var tasks = h.slice(tasksStart); h = h.slice(0, tasksStart);
+    h += '<section class="th-dpt" aria-label="다듬을 스킬"><div class="th-tmh"><b>🧰 다듬을 스킬</b> <span class="small muted">' + (sel.skill ? "고름 · 「" + esc(twSkName(sel.skill)) + "」" + (sel.mode ? " · " + esc(DEPT.MODE[sel.mode]) : "") : SK[0] ? "추천 · 「" + esc(twSkName(SK[0].id)) + "」" + (SK[0].src === "team" ? " — 팀 절차" : " — 프로젝트 전용") : "후보 없음") + "</span></div>";
+    h += '<div class="th-tmsk" role="group" aria-label="다듬을 스킬 고르기 — 이 기기에만">' + SK.map(function (x) { return '<button type="button" class="chip" data-act="thteamsk" data-v="' + esc(path) + '" data-sk="' + esc(x.id) + '" aria-pressed="' + (sel.skill === x.id) + '">' + esc(twSkName(x.id)) + (x.src === "team" ? " · 지정" : " · 프로젝트") + esc(twSkTag(x.id, path)) + "</button>"; }).join("") +
       '<button type="button" class="chip" data-act="thteamsk" data-v="' + esc(path) + '" data-sk="" aria-pressed="' + !sel.skill + '">스킬 안 고름</button></div>';
-    if (!SK.length) h += '<p class="small muted">조직도 설정에 이 팀 스킬이 없고, 이 팀에 든 일도 없어 후보가 없어요 — 대화에서 정해요.</p>';
+    if (!SK.length) h += '<p class="small muted">' + (TOPEN.unavailable(org, path) ? "프로젝트 스킬 확인 대기 중이에요. 저장한 선택은 유지해요." : "이 조직에 지정된 스킬이 없어요. 새 스킬을 제안하거나 상위 조직의 공통 스킬을 확인하세요.") + "</p>";
     h += '<div class="dept-seg" role="group" aria-label="이번 수정 · 반복 개선">' + ["once", "repeat"].map(function (v) { return '<button type="button" class="chip" data-act="thteammode" data-v="' + esc(path) + '" data-md="' + v + '" aria-pressed="' + (sel.mode === v) + '">' + DEPT.MODE[v] + "</button>"; }).join("") + "</div>";
     h += (typeof skmNote === "function" && SK.length ? skmNote() : "") + '<p class="small muted">고르는 건 개선 방향까지 — 실제 스킬 · 지침 변경은 제안을 보고 「넣어」 한 뒤에만.</p>';
     /* 🔗 합치기 추천(이 부서 · 팀 대화에서 고침 · 실패 신호가 있을 때만) · ＋ 새 스킬 만들기 — home-skillmake.js */
     if (typeof skmBoxHtml === "function") { var so = { where: T.label + " 부서 · 팀 대화", team: path, teamChat: path, skills: SK.map(function (x) { return x.id; }), check: "", kindLabel: "" }; h += skmMergeHtml("team:" + path, so) + skmBoxHtml("team:" + path, so); }
     h += "</section>";
-    h += thWayTeamHtml(path, T, sel, R.open);
+    h += thWayTeamHtml(path, T, sel, R.open) + tasks;
     return h + "</section>";
   }
   function thWayTeamHtml(path, T, sel, open) {
@@ -237,7 +249,7 @@
       return true;
     }
     if (act === "thteamedit") { S.thTeamEd[wk] = !S.thTeamEd[wk]; if (!S.thTeamEd[wk]) delete S.thTeamPick[wk]; render(); return true; }
-    if (act === "thteampk") { var pk = S.thTeamPick[wk] || {}; pk.path = v; S.thTeamPick[wk] = pk; render(); return true; }   /* 팀만 바꿔도 지금 스킬은 그대로 — 스킬은 누른 때만 */
+    if (act === "thteampk") { var pk = S.thTeamPick[wk] || {}; if (pk.path !== v) { pk.skill = ""; pk.sk1 = true; } pk.path = v; S.thTeamPick[wk] = pk; render(); return true; }   /* 조직을 바꾸면 그 조직에서 다시 고른다 */
     if (act === "thteamsk1") { var p1 = S.thTeamPick[wk] || {}; p1.skill = v; p1.sk1 = true; S.thTeamPick[wk] = p1; render(); return true; }
     if (act === "thteammd") { var p2 = S.thTeamPick[wk] || {}; p2.mode = p2.mode === v ? "" : v; p2.md1 = true; S.thTeamPick[wk] = p2; render(); return true; }
     if (act === "thteamset" || act === "thteamsave" || act === "thteamreset") {
@@ -249,7 +261,7 @@
       var mm = document.getElementById("th-msg"); if (mm) mm.textContent = ok ? (act === "thteamreset" ? "팀을 고르기 전 담당 · 스킬 · 방식으로 돌렸어요 — 다음 요청부터 적용돼요." : "정했어요 — 같은 대화 그대로, 다음 요청부터 이 부서 · 스킬로 가요(보낸 건 없어요).") : "지금은 바꿀 수 없어요 — 위 안내를 봐 주세요.";
       return true;
     }
-    if (act === "thteamsk") { var s0 = tmSel(v); s0.skill = s0.skill === (t.getAttribute("data-sk") || "") ? "" : t.getAttribute("data-sk") || ""; tmPut(v, s0); render(); tcRedraw(t); return true; }
+    if (act === "thteamsk") { if (t.getAttribute("data-sk") && !TOPEN.scoped(twOrg(), v, t.getAttribute("data-sk"))) return true; var s0 = tmSel(v); s0.skill = s0.skill === (t.getAttribute("data-sk") || "") ? "" : t.getAttribute("data-sk") || ""; tmPut(v, s0, true); render(); tcRedraw(t); return true; }
     if (act === "thteammode") { var s1 = tmSel(v), md2 = t.getAttribute("data-md") || ""; s1.mode = s1.mode === md2 ? "" : md2; tmPut(v, s1); render(); tcRedraw(t); return true; }
     if (act === "thteamcb") { S.tcOpen = S.tcOpen === v ? "" : v; S.tcMsg = ""; tcRedraw(t); return true; }
     if (act === "thteamask") { tcAsk(v); return true; }
@@ -290,7 +302,7 @@
     if (!T) return "## 부서 · 팀\n- " + String(path || "") + " — 조직도에서 지금 찾지 못했어요. 범위를 묻고 시작한다.";
     var rows = thAllRows(thBuild()), R = TOPEN.teamRows(org, path, rows), SK = TOPEN.teamSkills(org, path, rows, TALKHUB);
     var L = ["## 부서 · 팀 (이 대화의 범위)"].concat(TOPEN.teamLines(T, tmSel(path)));
-    L.push("- 스킬 후보(조직도 설정 · 이 팀 일들의 분류표): " + (SK.length ? SK.map(function (x) { return x.id + (x.src === "team" ? "(팀 절차)" : ""); }).join(", ") : "없음"));
+    L.push("- 스킬 후보(선택한 조직 지정 · 프로젝트 원본): " + (SK.length ? SK.map(function (x) { return x.id + (x.src === "team" ? "(팀 절차)" : ""); }).join(", ") : "없음"));
     if ((T.projects || []).length) L.push("- 이 부서 · 팀 프로젝트: " + T.projects.join(", "));
     L.push("- 열린 일 " + R.open.length + "건" + (R.open.length ? ": " + R.open.slice(0, 12).map(function (r) { return noT(r.title) + "(" + r.wk + ")"; }).join(" · ") : " — 일 없이 방식만 다듬는다") + (R.hold || R.done ? " · 보류 " + R.hold + " · 끝 " + R.done + "(다시 열지 않는다)" : ""));
     return L.join("\n");
@@ -302,7 +314,7 @@
       "할 일:",
       "1. 아래 「부서 · 팀」 칸과 이 대화에 나온 말만 근거로 답한다. 개인 생활 · 오늘 기록 · 건강 · 다른 부서 · 다른 프로젝트 자료는 이 대화에 없다 — 필요하면 없다고 말하고 지어내지 않는다.",
       "2. 이 대화에서 너는 앱 · 볼트에 쓰지 않고(도구 없음), 맥에 명령을 보내지 않는다. 바꿀 것은 「바꿀 줄 · 이유 · 검수 기준」으로 묶어 제안만 하고, 동욱이 「넣어」 하면 그대로 쓸 /log 글을 보여 준다 — 넣었다 · 고쳤다 · 보냈다고 말하지 않는다. 마무리는 대화창 아래 「📝 /log로 마무리」가 기록 탭 명령 칸에 초안을 넣고, 동욱이 읽고 보내야 맥이 /log 확인 절차로 이어 간다.",
-      "3. 스킬 원본은 그 부서 · 팀 프로젝트의 .claude/skills 부터 대조한다 — 실제로 읽어 확인한 것만 있다고 말한다. 「이번 수정만」이면 스킬 파일 변경을 제안하지 않고 이 일의 기록 후보로만 묶는다.",
+      "3. 스킬 원본은 그 부서 · 팀 프로젝트의 .claude/skills와 스킬 폴더부터 대조한다 — 실제로 읽어 확인한 것만 있다고 말한다. 「이번 수정만」이면 스킬 파일 변경을 제안하지 않고 이 일의 기록 후보로만 묶는다.",
       "4. 범위는 아래 칸 그대로 — 다른 부서 · 다른 프로젝트 일과 섞지 않고, 태스크를 만들거나 끝난 일을 다시 열지 않는다. 열린 일이 없어도 방식 개선은 시작할 수 있다.",
       "5. 말투: 한국어. 친근하지만 현실적이고 직설적. 사실 → 이유 → 다음 행동. 보통 10줄 이내. 마크다운 기호(#, **, 표)는 쓰지 말고 줄바꿈과 '·', '1.'만 쓴다.",
       "",
@@ -334,15 +346,15 @@
     if (!T) { box.hidden = false; box.innerHTML = '<p class="small muted">이 부서 · 팀을 지금 조직도에서 찾지 못했어요 — 묻기만 돼요.</p>'; return; }
     var a = document.activeElement; if (a && box.contains(a) && (a.tagName === "TEXTAREA" || a.tagName === "INPUT")) { S.pendingRender = true; return; }
     var sel = tmSel(path), open = S.tcOpen === path, last = tcLastAi();
-    var h = '<div class="tc-bar" role="group" aria-label="이 부서 · 팀 대화 — 스킬 바꾸기 · 마무리"><span class="tc-now small">🏢 <b>' + esc(T.u ? T.uLabel : T.dLabel) + "</b> · " + (sel.skill ? "「" + esc(twSkName(sel.skill)) + "」" : '<span class="muted">스킬 안 고름</span>') + (sel.mode ? " · " + esc(DEPT.MODE[sel.mode]) : "") + "</span>" +
+    var h = '<div class="tc-bar" role="group" aria-label="이 부서 · 팀 대화 — 스킬 바꾸기 · 마무리"><span class="tc-now small">🏢 <b>' + esc(T.label) + "</b> · " + (sel.skill ? "「" + esc(twSkName(sel.skill)) + "」" : '<span class="muted">스킬 안 고름</span>') + (sel.mode ? " · " + esc(DEPT.MODE[sel.mode]) : "") + "</span>" +
       '<button type="button" class="btn quiet tc-b" data-act="thteammore" data-v="' + esc(path) + '">다른 대화 방법</button>' +
       (T.app ? specialistLink(T.app, T.uLabel) : "") +
       '<button type="button" class="btn quiet tc-b" data-act="thteamcb" data-v="' + esc(path) + '" aria-expanded="' + open + '" aria-controls="tc-pick">' + (open ? "닫기" : "바꾸기") + "</button>" +
       '<button type="button" class="btn quiet tc-b" data-act="thteamask" data-v="' + esc(path) + '" title="입력 칸에 넣기만 — 보내기는 직접">✍ 개선안 요청</button>' +
       '<button type="button" class="btn tc-b" data-act="thteamfin" data-v="' + esc(path) + '"' + (last ? "" : ' disabled title="먼저 대화에서 개선안을 받아요"') + ">📝 /log로 마무리</button></div>";
     if (open) {
-      var SK = TOPEN.teamSkills(org, path, thAllRows(thBuild()), TALKHUB);
-      h += '<div class="tc-pick" id="tc-pick"><div class="chips" role="group" aria-label="다듬을 스킬 — 이 기기에만, 다음 보내기부터">' + SK.map(function (x) { return '<button type="button" class="chip" data-act="thteamsk" data-v="' + esc(path) + '" data-sk="' + esc(x.id) + '" aria-pressed="' + (sel.skill === x.id) + '">' + esc(twSkName(x.id)) + (x.src === "team" ? " · 팀 절차" : "") + esc(twSkTag(x.id, path)) + "</button>"; }).join("") +
+      var SK = TOPEN.teamSkills(org, path);
+      h += '<div class="tc-pick" id="tc-pick"><div class="chips" role="group" aria-label="다듬을 스킬 — 이 기기에만, 다음 보내기부터">' + SK.map(function (x) { return '<button type="button" class="chip" data-act="thteamsk" data-v="' + esc(path) + '" data-sk="' + esc(x.id) + '" aria-pressed="' + (sel.skill === x.id) + '">' + esc(twSkName(x.id)) + (x.src === "team" ? " · 지정" : " · 프로젝트") + esc(twSkTag(x.id, path)) + "</button>"; }).join("") +
         '<button type="button" class="chip" data-act="thteamsk" data-v="' + esc(path) + '" data-sk="" aria-pressed="' + !sel.skill + '">스킬 안 고름</button></div>' +
         '<div class="chips" role="group" aria-label="이번 수정 · 반복 개선">' + ["once", "repeat"].map(function (m) { return '<button type="button" class="chip" data-act="thteammode" data-v="' + esc(path) + '" data-md="' + m + '" aria-pressed="' + (sel.mode === m) + '">' + DEPT.MODE[m] + "</button>"; }).join("") + "</div>" +
         '<p class="small muted">바꿔도 지난 대화 · 쓰던 글은 그대로예요 — 다음 보내기부터 새 스킬 · 방식이 같이 가요. 「이번 수정」은 스킬 파일을 고치지 않아요.</p></div>';
@@ -358,10 +370,15 @@
     var n = ab && box.querySelector('[data-act="' + ab + '"]' + (ab === "thteamsk" ? '[data-sk="' + av + '"]' : ab === "thteammode" ? '[data-md="' + av + '"]' : "")); if (n) try { n.focus({ preventScroll: true }); } catch (e) {}
   }
   /* 개선안 요청 — 쓰던 글 뒤에 잇기만 */
-  function tcAsk(path) {
+  function tcAsk(path, assign) {
     var inp = document.getElementById("chat-input"); if (!inp || !S.chat || S.chat.team !== path) return;
     var sel = tmSel(path), q = (sel.skill ? "「" + sel.skill + "」" : "이 팀 스킬") + (sel.mode === "once" ? " — 이번 수정만(스킬 파일은 그대로): 이 일에서 바꿀 것과 남길 기록 후보를 정리해 줘" : " 개선안을 바꿀 줄 · 이유 · 검수 기준으로 정리하고, 넣을 때 쓸 /log 글로 보여 줘");
-    var cur = inp.value.replace(/\s+$/, ""); inp.value = cur ? cur + "\n" + q : q;
+    if (assign) {
+      var T = TOPEN.team(twOrg(), path);
+      if (!T) return;
+      q = "「" + T.label + "」에서만 쓸 스킬 지정안을 만들어 줘. 이 조직에서 반복하는 일을 확인하고, 스킬 이름과 쓰는 상황, 절차, 검수 기준을 제안해 줘. 다른 조직과 공통 원본은 그대로 두고 내 확인 전에는 변경하지 마.";
+    }
+    var cur = inp.value.replace(/\s+$/, ""); inp.value = cur.endsWith(q) ? cur : cur ? cur + "\n" + q : q;
     try { inp.dispatchEvent(new Event("input", { bubbles: true })); inp.focus(); } catch (e) {}
     S.tcMsg = "입력 칸에 넣었어요 — 고쳐서 직접 보내요."; tcRedraw(null);
   }

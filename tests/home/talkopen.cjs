@@ -218,5 +218,31 @@ test("인계 · 마무리 글 — 이번 수정만 명시 · 프로젝트 .claud
   ok(/아직 없음/.test(O.teamFinish(T, {}, "")), "답 없음 표시");
 });
 
+const nested = { depts:[{id:"dev", name:"개발", skills:["root-only"], units:[
+  {id:"apps", name:"앱 개발", skills:["shared"]},
+  {id:"home",name:"홈",parent:"apps",projects:["첫 앱"],skills:["local","chosen"]},
+  {id:"other",name:"다른 앱",parent:"apps"}, {id:"tools",name:"도구"}]}],
+  rules:[{hubs:["홈 앱"],to:"dev/home"},{hubs:["도구"],to:"dev/tools"}],
+  skillSt:{v:1,teams:{"dev/home":["local","project-only"],"dev/tools":["outside"]},common:["account-only"]} };
+test("조직 경로와 대화 키, 하위 업무만 합산", () => {
+  const path = "dev/home", T = O.team(nested,path);
+  eq(O.trail(nested,path).map(t=>t.path), ["dev","dev/apps","dev/home"], "기존 주소 보존");
+  eq(T.label,"개발 › 앱 개발 › 홈","세 단계");
+  const tasks=[row("수정","홈 앱","todo"),row("도구","도구","todo")];
+  eq(O.teamRows(nested,"dev/apps",tasks).open, [tasks[0]], "형제 제외");
+  for (const s of [O.teamLines(T,{skill:"local"}).join(" "),O.teamFinish(T,{skill:"local"},"안"),O.teamHandoff(T,{skill:"local"},"")]) {
+    ok(s.includes(T.label) && s.includes(path) && s.includes("첫 앱"),"인계 범위 누락");
+  }
+});
+test("상위·형제·분류·계정 스킬 격리, 원본 우선과 읽기 실패", () => {
+  eq(O.teamSkills(nested,"dev/home",[],HUB).map(x=>x.id+":"+x.src),["local:project","chosen:team","project-only:project"],"정확한 소속");
+  eq(O.teamSkills(nested,"dev/other",[],HUB),[],"빈 조직");
+  eq(O.teamSkills(nested,"dev/apps").map(x=>x.id),["shared"],"공통만");
+  ok(!O.scoped(nested,"dev/home","outside") && O.scoped(nested,"dev/home","local"),"지정 확인");
+  const broken={...nested,skillSt:{v:1,err:"read"}};
+  ok(O.unavailable(broken) && !O.scoped(broken,"dev/home","project-only"),"읽기 실패 시 잘못 보내지 않음");
+  eq(O.keepPick(nested,{team:"dev/home",skill:"shared",mode:"repeat"},[],HUB).v,"task","범위 밖 마무리 금지");
+});
+
 console.log("\n" + (n - bad) + "/" + n + " 통과");
 if (bad) process.exit(1);

@@ -619,7 +619,7 @@
     if (!r || r.src !== "task" || r.arch) return null;
     var c = dpCtx0(r.key);
     if (c.wk !== r.wk || c.lk.twin || !c.lk.linked) return null;
-    var sel = DEPT.effective(dpSel(c), c.lk), kind = TALKHUB.kindInfo(sel ? sel.to : r.kindId), rv = thReview(r, c.t);
+    var sel = DEPT.effective(dpSel(c), c.lk), kind = sel ? dpScopedKind(sel) : TALKHUB.kindInfo(r.kindId), rv = thReview(r, c.t);
     return { wk: r.wk, project: r.proj, title: noT(r.title), kind: kind.label, skills: kind.skills,
       kindFrom: c.from, kindFromLabel: TALKHUB.kindInfo(c.from).label, kindTo: kind.id, kindLabel: kind.label, rec: dpRecommend(c, kind),
       skill: sel && sel.skill, goal: sel && sel.what, level: sel && DEPT.LEVEL[sel.level], mode: sel && DEPT.MODE[sel.mode],

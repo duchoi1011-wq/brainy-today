@@ -338,12 +338,84 @@
     var h = thOrgHere(C); if (!thOrgD()) return h;
     return C.r ? '<details class="tho-more tho-herew" data-oid="here"><summary>지금 대화 · ' + esc(noT(C.r.title)) + "</summary>" + h + "</details>" : "";
   }
+  /* 조직을 고르는 동안에는 이동만 한다. 스킬 선택은 그 조직의 기존 대화와 공유한다. */
+  function orgPicker() {
+    var org = thOrgD();
+    if (!org || typeof TOPEN === "undefined") return "";
+    var q = thOrgS.q.trim().normalize("NFC").toLowerCase(), T = TOPEN.team(org, thOrgS.scope);
+    var all = TOPEN.teams(org), list = all.filter(function (x) {
+      if (!q) return x.parent === (T ? T.path : "");
+      return [x.label].concat(x.projects, TOPEN.teamSkills(org, x.path).map(function (s) {
+        return s.id + " " + twSkName(s.id);
+      })).some(function (v) { return v.normalize("NFC").toLowerCase().includes(q); });
+    });
+    if (q && !list.length) return "";
+    var h = '<section class="op-tree" aria-label="조직별 스킬"><div class="op-head"><b>조직별 스킬</b><span class="small muted">' +
+      (q ? "검색 결과 " + list.length + "곳" : T ? "선택한 조직에서만 개선" : "부서부터 선택하세요") + '</span></div>';
+    if (T && !q) {
+      var trail = TOPEN.trail(org, T.path);
+      h += '<nav aria-label="선택한 조직 경로"><button data-tho="scope" data-team="">전체</button>' + trail.map(function (x) {
+        return '<span aria-hidden="true">›</span><button data-tho="scope" data-team="' + esc(x.path) + '"' +
+          (x.path === T.path ? ' aria-current="page"' : '') + '>' + esc(x.uLabel || x.dLabel) + '</button>';
+      }).join("") + '</nav>';
+    }
+    var group = "";
+    if (list.length) group = '<div class="op-grid">' + list.map(function (x) {
+      var count = TOPEN.teamSkills(org, x.path).length;
+      return '<button type="button" data-tho="scope" data-team="' + esc(x.path) + '"><span><b>' +
+        esc(q ? x.label : x.uLabel || (x.icon + " " + x.dLabel)) + '</b><small>' +
+        (x.children.length ? '하위 ' + x.children.length + '곳 · ' : '') + '스킬 ' + count + '개</small></span><span aria-hidden="true">›</span></button>';
+    }).join("") + '</div>';
+    if (!T || q) return h + group + '</section>';
+    var SK = TOPEN.teamSkills(org, T.path), current = tmSel(T.path).skill;
+    h += '<div class="op-list"><b>' + esc(T.uLabel || T.dLabel) + ' · ' + (T.children.length ? '공통 ' : '') + '스킬 ' + SK.length + '개</b>';
+    var options = '';
+    if (SK.length) options = '<div class="op-choices">' + SK.map(function (x) {
+      return '<button type="button" data-tho="scopesk" data-team="' + esc(T.path) + '" data-sk="' + esc(x.id) +
+        '" aria-pressed="' + (current === x.id) + '"><b>' + (current === x.id ? '✓ ' : '') + esc(twSkName(x.id)) +
+        '</b><small>' + (x.src === "project" ? "프로젝트 원본" : "조직 지정" + esc(twSkTag(x.id, T.path))) + '</small></button>';
+    }).join("") + '</div>';
+    else h += '<p class="small muted">' + (org.skillSt && org.skillSt.err ? '프로젝트 스킬을 읽지 못했어요.' :
+      org.skillSt && org.skillSt.v === 1 ? '이 조직에 따로 지정된 스킬이 없어요.' : '프로젝트 스킬 확인을 기다리고 있어요.') +
+      ' 대화에서 새 스킬을 제안할 수 있어요.</p>';
+    if (SK.length <= 6) h += options;
+    if (T.parent) {
+      var parent = TOPEN.team(org, T.parent), shared = TOPEN.teamSkills(org, T.parent);
+      if (shared.length) h += '<button class="op-parent" data-tho="scope" data-team="' + esc(T.parent) + '">↑ ' +
+        esc(parent.uLabel || parent.dLabel) + ' 공통 스킬 ' + shared.length + '개 보기</button>';
+    }
+    h += '<p class="small" role="status">' + (current ? '선택한 스킬 · ' + esc(current) + ' — 바꿀 내용과 이유를 함께 검토해요.' :
+      SK.length ? '스킬을 골라 개선 대화를 열어 보세요.' : '이 조직의 업무 방식부터 이야기할 수 있어요.') + '</p><div class="op-actions">' +
+      thTeamLink(T.path, current ? "✦ 개선 대화 열기" : "✦ 조직 대화 열기") +
+      (!current && !TOPEN.unavailable(org, T.path) ? '<button type="button" data-tho="assign" data-team="' + esc(T.path) + '">전용 스킬 지정안 쓰기</button>' : "") +
+      '<a class="tho-act" href="' + esc(thTeamHref(T.path)) + '" data-tho="nav">다른 대화 방법 ›</a></div></div>';
+    if (SK.length > 6) h += options;
+    if (group) h += '<div class="op-sub"><b>하위 조직 ' + list.length + '곳</b>' + group + '</div>';
+    return h + '</section>';
+  }
+  function orgPickerAct(b, action) {
+    var path = b.getAttribute("data-team"), org = thOrgD(), name = b.getAttribute("data-sk");
+    if (path && !TOPEN.team(org, path)) return;
+    if (action === "scopesk") {
+      if (path !== thOrgS.scope || !TOPEN.scoped(org, path, name)) return;
+      var sel = tmSel(path);
+      tmPut(path, { skill: sel.skill === name ? "" : name, mode: sel.mode }, true);
+    }
+    thOrgS.scope = path;
+    var input = document.getElementById("tho-q");
+    if (input && thOrgS.q) { input.value = ""; thOrgFilter(""); }
+    var el = document.getElementById("tho-scope");
+    el.innerHTML = orgPicker();
+    var btn = name ? Array.from(el.querySelectorAll("[data-sk]")).find(function (n) { return n.dataset.sk === name; }) : el.querySelector('[aria-current]') || el.querySelector('button');
+    if (btn) btn.focus({preventScroll:true});
+    if (!name || el.querySelectorAll("[data-sk]").length > 6) el.scrollIntoView({block:"start"});
+  }
   function thOrgDeptB(C) { return thOrgS.q.trim() ? "" : thDeptHtml(C); }
   function thOrgBody(C) {
     return '<header class="tho-top"><h2 id="tho-title">🗂 조직도</h2><button type="button" class="btn quiet tho-x" data-tho="close" aria-label="조직도 닫기">✕</button></header>' +
       '<div class="tho-scroll"><div id="tho-hereb">' + thOrgHereB(C) + '</div>' +
-      '<input type="search" id="tho-q" class="tho-q" placeholder="채널 · 담당 · 태스크 · 대본 찾기" aria-label="조직도에서 찾기" autocomplete="off" data-ime="1" value="' + esc(thOrgS.q) + '">' +
-      '<div id="tho-keepb">' + thKeepHtml() + '</div><div id="tho-deptb">' + thOrgDeptB(C) + '</div>' +
+      '<input type="search" id="tho-q" class="tho-q" placeholder="조직 · 스킬 · 담당 · 업무 찾기" aria-label="조직도에서 찾기" autocomplete="off" data-ime="1" value="' + esc(thOrgS.q) + '">' +
+      '<div id="tho-scope">' + orgPicker() + '</div><div id="tho-keepb">' + thKeepHtml() + '</div><div id="tho-deptb">' + thOrgDeptB(C) + '</div>' +
       '<details class="tho-tree tho-more" id="tho-flowall" data-oid="flowall"' + (thOrgD() ? "" : " open") + '><summary>프로젝트 · 채널 · 검수 단계 자세히</summary>' +
       '<div id="tho-jumpb">' + thOrgJump(C) + '</div>' +
       '<div id="tho-list">' + thOrgTree(C, thOrgS.q) + "</div></details>" + thOrgRooms() +
@@ -369,7 +441,8 @@
       e.stopPropagation();
       if (a === "close") { thOrgClose(); return; }
       if (a === "ext") return;   /* 새 창(Slack) — 조직도는 그대로 */
-      if (a === "teamchat") {
+      if (a === "scope" || a === "scopesk") { e.preventDefault(); orgPickerAct(b, a); return; }
+      if (a === "teamchat" || a === "assign") {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         var path = b.getAttribute("data-team");
         if (!teamChatOk(path)) { thOrgS.from = null; thOrgClose(); return; }
@@ -377,6 +450,7 @@
         thOrgS.from = null; thOrgClose();
         if (S.ttSheet) { ttSheetHold(); S.ttSheet = ""; }
         openTeamChat(path);
+        if (a === "assign" && S.chat.team === path && !S.chat.busy) tcAsk(path, true);
         return;
       }
       if (a === "nav") { thOrgS.from = null; thOrgClose(); return; }
@@ -401,6 +475,7 @@
   }
   function thOrgFilter(v) {   /* 목록 칸만 다시 그림 — 찾기 칸(한글 조합 중)은 건드리지 않음 */
     thOrgS.q = String(v || "");
+    var scope = document.getElementById("tho-scope"); if (scope) scope.innerHTML = orgPicker();
     var L = document.getElementById("tho-list"); if (L) { L.innerHTML = thOrgTree(thOrgCur(thOrgS.wk), thOrgS.q); thOrgDef(L); }
     var D = document.getElementById("tho-deptb"), F = document.getElementById("tho-flowall"), q = !!thOrgS.q.trim();
     if (D && (q || !D.innerHTML)) { D.innerHTML = thOrgDeptB(thOrgCur(thOrgS.wk)); thOrgDef(D); }
@@ -474,6 +549,7 @@
     var D = document.getElementById("tho-deptb"), F = document.getElementById("tho-flowall"), a = document.activeElement, fw = a && D && D.contains(a) && a.getAttribute("data-wk");
     if (H) H.innerHTML = thOrgHereB(C);
     thKeepOld(); thKeepDraw();
+    var scope = document.getElementById("tho-scope"); if (scope && !scope.contains(a)) scope.innerHTML = orgPicker();
     if (D) D.innerHTML = thOrgDeptB(C);
     if (F && thOrgS.auto && thOrgD()) { thOrgS.auto = false; if (!thOrgS.q.trim()) { F.open = false; delete keep.flowall; } }   /* 부서 자료가 늦게 왔다 — 저절로 펼친 자세히를 한 번만 접는다 */
     if (J) J.innerHTML = thOrgJump(C);

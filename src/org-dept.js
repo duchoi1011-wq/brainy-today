@@ -6,7 +6,7 @@
   var RANK = { mine: 0, direct: 1, doing: 2, todo: 3 };
   var SKN = { "content-source": "소재 찾기", "content-production": "대본 쓰기", "content-check": "내보내기 전 검수", "video-editing": "영상 편집", mixer: "편집 믹서", "shorts-draft": "쇼츠 초안", "subtitle-review": "자막 검수",
     "publish-run": "게시 순서", "youtube-channel-check": "유튜브 채널 점검", "course-practice": "강의 · 광고 실습 진행", "learn-log": "배운 것 기록", "marketing-campaign": "광고 캠페인", "email-ops": "메일 · 문자 보내기", "lead-intelligence": "고객 찾기",
-    "app-check": "앱 검증", "app-new": "새 앱 만들기", superpowers: "개발 순서", "health-log": "운동 · 건강 기록", "budget-update": "예산 정리", "decision-meeting": "갈림길 회의", "work-log": "작업 기록",
+    "browser-qa": "배포 화면 점검", "systematic-debugging": "오류 원인 찾기", "brainy-slack": "업무 대화 연결", "app-check": "앱 검증", "app-new": "새 앱 만들기", superpowers: "개발 순서", "health-log": "운동 · 건강 기록", "budget-update": "예산 정리", "decision-meeting": "갈림길 회의", "work-log": "작업 기록",
     "content-team": "팀 전체 흐름", script: "대본", "script-review": "대본 검수" };   /* 뒤 셋 — 조직도 설정의 팀 skills 로 오는 팀 절차(talk-open.js) */
   function nfc(s) { return String(s == null ? "" : s).normalize("NFC"); }
   function title(s) { return nfc(s).replace(/^\s*T-/, "").replace(/\s+/g, " ").trim(); }

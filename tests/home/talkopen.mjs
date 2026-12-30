@@ -309,16 +309,16 @@ await test(7, "끝난 일 「업무 중 고른 대로」 — 이번 수정만이
 });
 
 
-await test(8, "회귀 — 담당 dev · 스킬 · 반복 개선이 있던 일: 「이대로 정하기」가 지우지 않고 「원래대로」가 되돌림", async () => {
+await test(8, "회귀 — 담당 dev · 스킬 · 반복 개선이 있던 일: 다른 팀의 스킬은 빼고 「원래대로」가 되돌림", async () => {
   PATCH = patch(); await device("desk", 1280); await hub(); await pick(T1);
   const wk = await ev(`location.hash.split("/").pop()`), key = "brainy-dept:" + wk;
   const proj = PJ, title = T1;
   LSX = { [key]: JSON.stringify({ v: 1, wk, proj, title, from: "script", to: "dev", skill: "content-check", mode: "repeat", at: "x" }) };
   PATCH = patch(); await hub(); await pick(T1); await openWays();
-  ok(/지금 스킬 「[^」]*content-check」 그대로/.test(await txt("#th-team")), "추천 줄에 지금 스킬 유지 " + await txt("#th-team"));
+  ok(!/content-check/.test(await txt("#th-team")) && /content-team/.test(await txt("#th-team")), "새 팀 범위로 추천 " + await txt("#th-team"));
   await click("#th-team [data-act=thteamset]"); await sleep(250);
   const s1 = await ev(`JSON.parse(localStorage.getItem(${JSON.stringify(key)}))`);
-  ok(s1 && s1.team === "content/lab" && s1.to === "dev" && s1.skill === "content-check" && s1.mode === "repeat", "정하기 — 담당 · 스킬 · 방식 그대로 " + JSON.stringify(s1));
+  ok(s1 && s1.team === "content/lab" && s1.to === "dev" && s1.skill === "content-team" && s1.mode === "repeat", "정하기 — 새 팀 추천 스킬과 기존 방식 " + JSON.stringify(s1));
   await click("#th-team [data-act=thteamreset]"); await sleep(250);
   const s2 = await ev(`JSON.parse(localStorage.getItem(${JSON.stringify(key)}))`);
   ok(s2 && !s2.team && s2.to === "dev" && s2.skill === "content-check" && s2.mode === "repeat", "원래대로 — 고르기 전 그대로 " + JSON.stringify(s2));

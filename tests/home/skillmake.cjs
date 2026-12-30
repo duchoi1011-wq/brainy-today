@@ -12,7 +12,7 @@ const ST = K.stNorm(RAW);
 
 test("있는 곳 — 팀 먼저 · 공통 · 보관함(연결 안 됨) · 다른 팀 전용 · 팀 모름 · 없음", () => {
   ok(K.mark("content-team", ST, "content/eventlab") === "team", "그 팀 것");
-  ok(K.mark("script", ST, "content") === "team", "부서 전체면 그 부서 팀 것");
+  ok(K.mark("script", ST, "content") === "other", "부서 공통과 하위 팀 전용을 구분");
   ok(K.mark("content-check", ST, "content/eventlab") === "common", "공통");
   ok(K.mark("mixer", ST, "content/eventlab") === "store", "보관함만 — 연결 안 됨");
   ok(K.mark("mosol-hook", ST, "content/eventlab") === "other", "다른 팀 전용은 섞지 않음");
