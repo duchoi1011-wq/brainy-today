@@ -51,6 +51,15 @@ const PracticeSkill = (() => {
       note && "다음에도 쓸 방법은 「" + note + "」이에요.",
       "이번 대화에서 확인한 근거와 다음에 시험할 예시를 넣어 줘. 아직 파일은 바꾸지 마."].filter(Boolean).join("\n");
   }
+  // 광고는 작업실에 같은 과 번호와 태스크명이 함께 있는 한 건만. 대시보드 이름은 프로젝트명이 아니다.
+  function recommend(o, ctx, linked) {
+    if (ctx.scope.startsWith("cr.talk/")) return "";
+    if (!ctx.linkedTask) return TOPEN.ownTeam(o, ctx);
+    const rows = linked.filter(r => !r.here && r.same === "ad:" + ctx.lesson &&
+      ORGDEPT.title(r.name) === ORGDEPT.title(ctx.taskName));
+    if (rows.length !== 1 || !rows[0].proj) return "";
+    return TOPEN.ownTeam(o, { title: rows[0].name, proj: rows[0].proj });
+  }
   function button(ctx) {
     const p = saved(ctx.scope), t = target(org, p);
     const text = t ? "스킬 · " + (t.team.uLabel || t.team.dLabel) + " · " + t.label : p ? (loading ? "스킬 확인 중…" : "부서 스킬 다시 확인") : "부서 스킬 키우기";
@@ -107,7 +116,8 @@ const PracticeSkill = (() => {
       body.textContent = "부서와 팀을 불러오고 있어요…";
       footer.innerHTML = saved(ctx.scope) ? '<button type="button" data-ps-clear>선택 해제</button>' : "";
       if (footer.firstChild) footer.firstChild.onclick = () => apply(null);
-      await load(true);
+      const task = !saved(ctx.scope) && ctx.linkedTask ? Promise.resolve().then(ctx.linkedTask).catch(() => []) : [];
+      const [, linked] = await Promise.all([load(true), task]);
       if (!active()) { close(); return; }
       if (!org) {
         body.innerHTML = '<p>조직도를 불러오지 못했어요. 실습은 계속할 수 있어요.</p><button type="button">다시 불러오기</button>';
@@ -115,7 +125,7 @@ const PracticeSkill = (() => {
         return;
       }
       const prev = saved(ctx.scope), chosen = target(org, prev);
-      const rec = prev || ctx.scope.startsWith("cr.talk/") ? "" : TOPEN.ownTeam(org, ctx);
+      const rec = prev ? "" : recommend(org, ctx, linked);
       const path = chosen ? chosen.team.path : rec;
       const teams = TOPEN.teams(org), first = TOPEN.team(org, path);
       body.innerHTML = (prev && !chosen ? '<p>지난 선택을 확인할 수 없어 적용하지 않았어요. 다시 골라 주세요.</p>' : "") +
@@ -206,5 +216,5 @@ const PracticeSkill = (() => {
       WT.paint();
     }
   });
-  return { slot, button, selected, request, target, rule };
+  return { slot, button, selected, request, target, rule, recommend };
 })();
