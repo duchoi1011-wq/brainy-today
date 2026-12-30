@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* 🎯 담당 · 개선 목표 전환 화면 시험 (2026-12-29) — 꾸민 자료만, 서버 · AI 는 가짜(tests/px/fake-supabase.js). 돌리기: python3 build.py && node tests/home/department.mjs [번호]
    1 기본 분류 · 한 줄 접힘 · 입력 안 가림 · 다른 길(태스크 세부)  2 제안 — 입력칸 말로 한 곳 · 다시 그리지 않음 · 모든 부서는 펼칠 때만
-   3 같은 일 전환 → 실제 요청 규칙 · 같은 대화 · 쓰던 글 · 원래 담당 복귀  4 개선 목표 — 세부 → 상위 재검증 · 이번/반복 · 스킬(설치 확인 안 함) · 검수 기준
-   5 기존 방 먼저 · 후보 · 출발 일로 · 일 하나 범위 · 새로고침 유지  6 막힘 — 보류 · 동명이인 · 승인 대기 · 응답 중 · 연결 부족
+   3 같은 일 전환 → 실제 요청 규칙 · 같은 대화 · 쓰던 글 · 원래 담당 복귀  4 개선 목표 — 세부 → 상위 재검증 · 이번/반복 · 스킬(맥 확인 설치 표시) · 검수 기준
+   5 기존 방 먼저 · 후보 · 출발 일로 · 일 하나 범위 · 새로고침 유지  6 막힘 — 보류 · 동명이인 · 진짜 승인 카드만 막음(업무판 결정 · 일반 정할 것은 안 막음) · 응답 중 · 연결 부족
    7 폭 1280 · 390 · 320 — 넘침 없음 · 44 · 입력 보임  8 광고 실습 과 — 실습 · 승인 규칙 그대로, 바뀐 것은 담당 줄뿐
    9 맡긴 업무 상세(#today/ops/<id>)의 같은 칸 — 같은 한 줄 · 고른 담당이 그대로 · 결재 · 업무판 값은 안 바뀜 */
 import http from "node:http";
@@ -34,16 +34,25 @@ SNAP.tasks.push(
   { title: "T-따로 문의 답장 보내기", project: "다따로", status: "할일", due: "", done: 0, total: 0, next: "" },
   { title: "T-따로 고객 문의 기록", project: "다따로", status: "진행", due: "", done: 0, total: 0, next: "" },
   { title: "T-겹치는 이름 일", project: "가방향", status: "할일", due: "", done: 0, total: 0, next: "" },
-  { title: "T-겹치는 이름 일", project: "다따로", status: "할일", due: "", done: 0, total: 0, next: "" });
+  { title: "T-겹치는 이름 일", project: "다따로", status: "할일", due: "", done: 0, total: 0, next: "" },
+  { title: "T-라 승인 남은 일", project: "라시험", status: "진행", due: "", done: 0, total: 0, next: "" },
+  { title: "T-라 정할 것 남은 일", project: "라시험", status: "진행", due: "", done: 0, total: 0, next: "" });
+SNAP.org = { skillSt: { v: 1, common: ["content-check"], store: ["mixer"], teams: {} } };   /* 맥 org-6 스킬 출처만(부서 칸 없음 — 조직도 기능은 그대로 꺼짐) */
 const PW = clone(HOME_SEED["pw.data/main"]);
 PW.tasks.push(
   { key: "k12", name: "하위 일 멈춤", project: "나하위", status: "보류", next: "", log: [] },
   { key: "k20", name: "따로 자막 달기", project: "다따로", status: "할일", next: "", log: [] },
   { key: "k21", name: "따로 문의 답장 보내기", project: "다따로", status: "할일", next: "", log: [] },
   { key: "k22", name: "따로 고객 문의 기록", project: "다따로", status: "진행", next: "", log: [] },
-  { key: "k23", name: "겹치는 이름 일", project: "가 프로젝트 큰 방향", status: "할일", next: "", log: [] });
+  { key: "k23", name: "겹치는 이름 일", project: "가 프로젝트 큰 방향", status: "할일", next: "", log: [] },
+  { key: "k30", name: "라 승인 남은 일", project: "라시험", status: "진행", next: "", log: [] },
+  { key: "k31", name: "라 정할 것 남은 일", project: "라시험", status: "진행", next: "", log: [] });
 const op = (id, title, flow, o) => Object.assign({ id, title, project: "", kind: "task", state: "review", step: "꾸민 단계", reason: "", href: "", rev: "r" + id, summary: "", text: "", updatedAt: Date.now() - 60000, flow }, o);
+const iso0 = ms => new Date(Date.now() + ms).toISOString();
 const HOME = Object.assign({}, HOME_SEED, { "snapshot/main": SNAP, "pw.data/main": PW,
+  /* 진짜 승인 카드(approve 블록)가 남은 대화 · 일반 정할 것(report decide + choices)만 남은 대화 */
+  "pw.talk/k30": { at: iso0(-60e3), title: "", past: [], turns: [{ role: "user", content: "꾸민 자막 확정해 줘", at: iso0(-120e3) }, { role: "assistant", content: "꾸민 표를 바꿀게요\n```approve\n할 일: 꾸민 자막 줄 바꾸기\n```", at: iso0(-60e3) }] },
+  "pw.talk/k31": { at: iso0(-60e3), title: "", past: [], turns: [{ role: "user", content: "꾸민 답장 방향 보자", at: iso0(-120e3) }, { role: "assistant", content: "두 방향이 있어요\n```report\n" + JSON.stringify({ say: "꾸민 보고", decide: [{ kind: "work", q: "꾸민 어느 쪽으로 쓸까요?", pick: ["가", "나"] }] }) + "\n```\n```choices\n가\n나\n```", at: iso0(-60e3) }] },
   "ops.board/main": { version: 1, updatedAt: Date.now() - 30000, paused: false, acks: {}, caps: [], items: [op("d1", "어디에도 없는 일", { t: "어디에도 없는 일", kind: "security", why: "꾸민 보안 판단", next: "" }),
     op("w5", "따로 자막 달기", { t: "따로 자막 달기", kind: "work", why: "", next: "" }, { project: "다 프로젝트 따로", state: "running", href: "../pw/#t/" + encodeURIComponent("따로 자막 달기") })] } });
 
@@ -184,17 +193,17 @@ await test(3, "같은 일 전환 → 실제 요청 규칙 · 같은 대화 · �
   ok(!newDocs(before, await docs()).filter(x => x !== "pw.talk/k10").length, "새 문서: " + newDocs(before, await docs()));
 });
 
-await test(4, "개선 목표 — 세부 → 상위 재검증 · 이번/반복 · 스킬(설치 확인 안 함) · 검수 기준", async () => {
+await test(4, "개선 목표 — 세부 → 상위 재검증 · 이번/반복 · 스킬(맥 확인 설치 표시) · 검수 기준", async () => {
   await size(1280); await hub();
   await go(await wkOf("따로 콘텐츠 대본 쓰기"), "pw.talk/k10"); await deptOpen();
   await click('#th-room [data-dept="level"][data-v="detail"]'); await sleep(250);
   const setF = async (f, v) => { await ev(`(() => { const e = document.querySelector('#th-room [data-dept-f="${f}"]'); e.focus(); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("change", { bubbles: true })); return 1; })()`); await sleep(150); };
   await setF("what", "문의 접수 누락 대조"); await setF("why", "주간 보고에서 문의가 빠짐"); await setF("check", "콘텐츠 기획에서 누락 0건 확인"); await setF("skill", "content-check");
-  ok(/설치 확인 안 함/.test(await text('#th-room [data-dept-f="skill"]')), "스킬 표시");
+  ok(/공통 · 설치됨/.test(await text('#th-room [data-dept-f="skill"]')) && !/설치 확인 안 함/.test(await text("#th-room .dept")), "스킬 표시 — 맥이 확인한 것 · 옛 「설치 확인 안 함」 없음");
   await click('#th-room [data-dept="mode"][data-v="repeat"]'); await sleep(250);
   ok(/세부 「문의 접수 누락 대조」 · 반복 개선/.test(await sum()), "한 줄: " + await sum());
   const a = await send("누락 대조 보자");
-  for (const re of [/개선 목표: 세부\(작업 하나의 입력 · 판정 · 출력\) — 「문의 접수 누락 대조」/, /보완할 스킬 · 절차: content-check \(설치 확인 안 함\)/, /왜: 주간 보고에서 문의가 빠짐/, /다음 검수 기준: 콘텐츠 기획에서 누락 0건 확인/, /반복 개선: .*직접 고치거나 설치 · 등록하지 않는다/, /원래 담당 그대로/]) ok(re.test(a.rules), "세부 규칙 " + re);
+  for (const re of [/개선 목표: 세부\(작업 하나의 입력 · 판정 · 출력\) — 「문의 접수 누락 대조」/, /보완할 스킬 · 절차: content-check \(계정 공통으로 설치된 스킬 · 맥이 폴더 확인\)/, /왜: 주간 보고에서 문의가 빠짐/, /다음 검수 기준: 콘텐츠 기획에서 누락 0건 확인/, /반복 개선: .*직접 고치거나 설치 · 등록하지 않는다/, /원래 담당 그대로/]) ok(re.test(a.rules), "세부 규칙 " + re);
   await deptOpen(); await click('#th-room [data-dept="level"][data-v="up"]'); await sleep(250);
   ok(/상위/.test(await sum()) && /↺ 상위 재검증/.test(await sum()), "상위로: " + await sum());
   const b = await send("전체 흐름 다시 보자");
@@ -247,9 +256,17 @@ await test(6, "막힘 — 보류 · 동명이인 · 승인 대기 · 응답 중 
   const r = await send("보류 일에 한마디"); ok(!/\[담당 · 개선 목표/.test(r.rules), "보류 일 요청에 전환 줄");
   /* 동명이인 */
   await go(await wkOf("겹치는 이름 일")); await deptOpen(); ok(/같은 이름의 일이 다른 프로젝트에도/.test(await text("#th-room .dept-lock")), "동명이인: " + await text("#th-room .dept") + " | " + JSON.stringify(await ev(`[...document.querySelectorAll("#th-list .th-row")].filter(r => /겹치는/.test(r.textContent)).map(r => r.getAttribute("data-wk") + r.closest(".fold")?.textContent.slice(0,30))`)));
-  /* 승인 대기(업무판 내 결정) — 바꾸기만 막음 */
+  /* 업무판 결정 건(승인 아님) — 막지 않고 정할 것만 알림 · 다음 작업용 담당 · 목표는 고를 수 있음 (2026-12-30 회귀) */
   await go(await wkOf("어디에도 없는 일"), "pw.talk/k9"); await deptOpen();
-  ok(/승인 · 답할 카드가 기다리는 중/.test(await text("#th-room .dept-lock")) && await ev(`document.querySelector("#th-room .dept-goal").disabled`) && !(await ev(`!!document.querySelector('#th-room [data-dept="pick"]')`)), "승인 대기 막힘");
+  ok(!(await ev(`!!document.querySelector("#th-room .dept-lock")`)) && /정할 것이 있어요 — 업무판 1건/.test(await text("#th-room .dept-info")) && !(await ev(`document.querySelector("#th-room .dept-goal").disabled`)) && !/결재/.test(await text("#th-room .dept")), "업무판 결정은 안 막음: " + await text("#th-room .dept-b"));
+  /* 대화의 일반 정할 것(report decide + choices) — 안 막음 · 답하러 가기 */
+  await go(await wkOf("라 정할 것 남은 일"), "pw.talk/k31"); await waitFor(`WT.cur() === "pw.talk/k31" && WT.turns().length === 2`, 6000, "k31 대화"); await deptOpen();
+  ok(!(await ev(`!!document.querySelector("#th-room .dept-lock")`)) && /이 대화 1건/.test(await text("#th-room .dept-info")) && await ev(`!!document.querySelector('#th-room .dept-info [data-dept="card"]')`) && !(await ev(`document.querySelector("#th-room .dept-goal").disabled`)), "일반 정할 것은 안 막음: " + await text("#th-room .dept-b"));
+  /* 진짜 승인 카드 — 바꾸기만 막음 · 카드로 가는 단추 */
+  await go(await wkOf("라 승인 남은 일"), "pw.talk/k30"); await waitFor(`WT.cur() === "pw.talk/k30" && WT.turns().length === 2`, 6000, "k30 대화"); await deptOpen();
+  ok(/이 대화에 승인 카드가 기다리는 중/.test(await text("#th-room .dept-lock")) && !/결재/.test(await text("#th-room .dept-lock")) && await ev(`document.querySelector("#th-room .dept-goal").disabled`) && !(await ev(`!!document.querySelector('#th-room [data-dept="pick"]')`)), "진짜 승인 막힘");
+  await click('#th-room .dept-lock [data-dept="card"]'); await sleep(250);
+  ok(!(await deptKeys()).includes("brainy-dept:" + await wkOf("라 승인 남은 일")) && /승인/.test(await ev(`(document.querySelector("#wt .wt-msgs") || {}).textContent || ""`)), "카드로 가기 — 저장 · 승인 안 함");
   /* 응답 중 — 누르는 순간 다시 보고 막음 */
   const o = await wkOf("따로 콘텐츠 대본 쓰기"); await go(o, "pw.talk/k10"); await deptOpen(); await allOpen();
   await ev(`localStorage.setItem("__ai_delay", "4000")`);
@@ -306,6 +323,47 @@ await test(9, "맡긴 업무 상세의 같은 칸 — 같은 한 줄 · 고른 �
   const s9 = await text("#ops-d-w5 .tt.on .dept-s"); ok(/🛠 앱 · 자동화 개발/.test(s9) && /원래 🔤/.test(s9), "같은 담당: " + s9);
   ok(JSON.stringify((await ev(`window.__fakeDocs()["ops.board/main"]`)).data) === board, "업무판이 바뀜");
   await shot("9-ops-detail");
+});
+
+await test(10, "새 스킬 만들기 · 합치기 추천 — 미리보기 뒤 고른 길만 · 있는 이름은 막음 · 후보 저장은 서버에서 다시 읽어 확인 · 입력칸엔 넣기만(보내지 않음)", async () => {
+  await size(1280); await hub();
+  const wk = await wkOf("따로 콘텐츠 대본 쓰기"); await go(wk, "pw.talk/k10"); await deptOpen();
+  const K = `[data-skm-k="${wk}"]`;
+  const fill = async o => { for (const [f, v] of Object.entries(o)) await ev(`(() => { const e = document.querySelector('#th-room [data-skm-f="${f}"]${K}'); e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); return 1; })()`); };
+  await click("#th-room .skm-s"); await waitFor(`document.querySelector('#th-room [data-skm-f="name"]${K}').getClientRects().length`, 3000, "새 스킬 칸");
+  ok(!(await ev(`!!document.querySelector('#th-room [data-skm="save"]')`)), "미리보기 전엔 저장 단추 없음");
+  /* 이미 있는 스킬 이름 → 새로 만들지 않고 합치기로 */
+  await fill({ name: "content-check", when: "꾸민 보고 때마다 문의가 빠짐", how: "꾸민 시트와 대조", check: "빠진 건 0" });
+  await click(`#th-room [data-skm="prev"]${K}`); await sleep(150);
+  ok(/이미 있는 스킬/.test(await text("#th-room .skm-msg.err")) && !(await ev(`!!document.querySelector('#th-room [data-skm="save"]')`)), "있는 이름 막음");
+  /* 새 이름 → 미리보기 → 저장 전엔 아무 데도 안 씀 */
+  await fill({ name: "inquiry-digest" }); await click(`#th-room [data-skm="prev"]${K}`); await sleep(150);
+  ok(/아직 안 만듦/.test(await text("#th-room .skm-pv")) && /「넣어」 하기 전에는/.test(await text("#th-room .skm-pv")), "미리보기 글");
+  const abil0 = await ev(`JSON.stringify((window.__fakeDocs()["marks/abil"] || {}).data || null)`);
+  ok(!/inquiry-digest/.test(abil0), "미리보기만으로 저장 안 됨");
+  const turns0 = await ev(`WT.turns().length`), ai0 = (await ev(aiReqs)).length;
+  /* 입력칸에 요청 넣기 — 보내지 않음 */
+  await click(`#th-room [data-skm="ask"]${K}`); await sleep(200);
+  ok(/\[새 스킬 만들기 요청 — 초안 · 아직 안 만듦\]/.test(await ev(`document.getElementById("wt-in").value`)) && await ev(`WT.turns().length`) === turns0 && (await ev(aiReqs)).length === ai0, "입력칸에만");
+  await ev(`(() => { const t = document.getElementById("wt-in"); t.value = ""; t.dispatchEvent(new Event("input", { bubbles: true })); return 1; })()`);
+  /* 🧩 후보 저장 — 기존 길(marks/abil) · 다시 읽어 확인 */
+  await click(`#th-room [data-skm="save"]${K}`);
+  await waitFor(`/저장 확인/.test((document.querySelector("#th-room .skm-msg") || {}).textContent || "")`, 6000, "저장 확인 글");
+  const ab = await ev(`(window.__fakeDocs()["marks/abil"] || {}).data`), c = ab && ab.cands && ab.cands.filter(x => x.name === "inquiry-digest")[0];
+  ok(c && c.kind === "skill" && c.st === "cand" && /반복: 꾸민 보고 때마다 문의가 빠짐/.test(c.memo) && /따로 콘텐츠 대본 쓰기/.test(c.memo), "후보 저장: " + JSON.stringify(c));
+  ok(/아직 스킬 파일이 생기거나 켜진 건 아니에요/.test(await text("#th-room .skm-msg")) && await ev(`!!document.querySelector('#th-room .skm-msg a[href="#today/ops/skills/cand"]')`), "안내 · 후보 목록 길");
+  /* 합치기 추천 — 이 대화에서 고침 신호 */
+  await send("또 훅이 빠졌어 다시 써 줘"); await waitFor(`!WT.busy()`, 8000, "답 끝");
+  await ev(`location.hash = "#work/talk"`); await sleep(300); await go(wk, "pw.talk/k10"); await deptOpen();
+  ok(/기존 스킬에 합치기 추천/.test(await text("#th-room .skm-merge")) && /content-check/.test(await text("#th-room .skm-merge")) && /공통 · 설치됨/.test(await text("#th-room .skm-merge")) && /훅이 빠졌어/.test(await text("#th-room .skm-merge")), "합치기 카드: " + await text("#th-room .skm-merge"));
+  const n1 = (await ev(aiReqs)).length;
+  await click(`#th-room [data-skm="mergeask"]${K}`); await sleep(200);
+  ok(/\[기존 스킬에 합치기 제안 요청 — 초안 · 아직 안 고침\]/.test(await ev(`document.getElementById("wt-in").value`)) && (await ev(aiReqs)).length === n1, "합치기 요청은 입력칸에만");
+  /* 묻는 말 · 이번만은 추천 안 함 */
+  await ev(`(() => { const t = document.getElementById("wt-in"); t.value = ""; t.dispatchEvent(new Event("input", { bubbles: true })); return 1; })()`);
+  await send("왜 또 틀렸어?"); await send("이번만 다시 해 줘"); await waitFor(`!WT.busy()`, 8000, "답 끝");
+  await ev(`location.hash = "#work/talk"`); await sleep(300); await go(wk, "pw.talk/k10"); await deptOpen();
+  ok(/훅이 빠졌어/.test(await text("#th-room .skm-merge")) && !/왜 또/.test(await text("#th-room .skm-merge")), "질문 · 이번만은 근거로 안 씀");
 });
 
 P.close(); chrome.close(); server.close();

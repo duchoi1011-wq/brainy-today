@@ -35,18 +35,21 @@
   function tasksAll() {
     var refs = [S.main, S.proj, projMain(), l3D(), soloKey(), S.pw, S.tidyGone];
     if (tasksMemo.refs && refs.every(function (x, i) { return x === tasksMemo.refs[i]; })) return tasksMemo.list;
+    pwMainKick();   /* 새 snapshot 이 작업실 사본보다 새로 왔으면 사본도 한 번 다시(조건부 · 판마다 한 번) */
     var by = {}, order = [];
     function put(o) {
       var k = tkey(o.title); if (!k) return;
       var cur = by[k];
-      if (!cur) { o.key = k; o.title = k; by[k] = o; order.push(k); return; }
-      Object.keys(o).forEach(function (f) { if (f === "st" || f === "status" || f === "at") return; if ((cur[f] == null || cur[f] === "" || cur[f] === 0) && o[f] != null && o[f] !== "") cur[f] = o[f]; });
+      if (!cur) { o.key = k; o.title = k; o.dispAt = o.disp ? o.at || 0 : 0; by[k] = o; order.push(k); return; }
+      /* 보이는 제목은 더 새로 올라온 쪽 — 맥이 본문 제목을 고치면 늦게 올라온 재료(snapshot · 작업실)의 것 (2026-12-30) */
+      if (o.disp && (!cur.disp || (o.at || 0) > (cur.dispAt || 0))) { cur.disp = o.disp; cur.dispAt = o.at || 0; }
+      Object.keys(o).forEach(function (f) { if (f === "st" || f === "status" || f === "at" || f === "disp") return; if ((cur[f] == null || cur[f] === "" || cur[f] === 0) && o[f] != null && o[f] !== "") cur[f] = o[f]; });
       /* 상태는 더 새로 올라온 쪽 — 밤 점검 목록(snapshot)은 아침 6시 사본이라 그 뒤 맥이 올린 프로젝트 문서의 보류 · 진행이 덮이지 않게(2026-12-18 검수 ①).
          「끝난 태스크」는 시각과 상관없이 끝 */
       if ((o.st === "done" && !o.timed) || (o.at && o.at > (cur.at || 0))) { cur.st = o.st; cur.status = o.status; cur.at = o.at; if (o.st === "done" && o.doneAt) cur.doneAt = o.doneAt; }
     }
     var mainAt = S.main ? (Date.parse(S.main.tasksUpdatedAt || S.main.generatedAt || "") || 0) : 0;
-    ((S.main && S.main.tasks) || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: mainAt, due: t.due || "", done: +t.done || 0, total: +t.total || 0, next: t.next || "", raw: t.project || "", disp: t.displayTitle || "", last: t.last || "" }); });   /* disp · last — 맥이 준 본문 최신 제목 · 마지막 기록(보이기만, 열쇠는 title) */
+    ((S.main && S.main.tasks) || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: mainAt, due: t.due || "", done: +t.done || 0, total: +t.total || 0, next: t.next || "", raw: t.project || "", disp: t.displayTitle || "", last: t.last || "", lastAt: mainAt }); });   /* disp · last — 맥이 준 본문 최신 제목 · 마지막 기록(보이기만, 열쇠는 title) */
     Object.keys(S.proj).forEach(function (id) {
       var P = S.proj[id] || {}, pAt = L3.stamp(P.exportedAt, Date.now());   /* 맥은 「12/20 13:45」 — Date.parse 는 2001년으로 읽는다 */
       (P.tasks || []).forEach(function (t) { put({ title: t.title, st: stNorm(t.status), status: t.status || "", at: pAt, due: t.due || "", raw: P.name || "", est: t.estimate || "", worker: t.worker || "" }); });
@@ -231,10 +234,25 @@
     if (!force && S.pwAt && Date.now() - S.pwAt < 300000) return null;
     S.pwBusy = true; S.pwSince = Date.now();
     return (S.pwP = window.BRAINY.fetch("pw.data/main").then(function (d) {
+      /* 늦게 온 옛 사본은 버린다 — 이미 받은 더 새 기록(updatedAt)을 덮지 않게 */
+      var nAt = Date.parse((d && d.updatedAt) || "") || 0, oAt = S.pw ? Date.parse(S.pw.at || "") || 0 : 0;
+      if (S.pw && nAt && oAt && nAt < oAt) { S.pwErr = ""; S.pwOk = true; return; }
       var by = {}, pj = {}; ((d && d.tasks) || []).forEach(function (x) { var k = tkey(x && x.name); if (k) by[k] = x; });
       ((d && d.projects) || []).forEach(function (p) { if (p && p.name) pj[p.name] = { about: p.about || "", deliverable: p.deliverable || "" }; });
       S.pw = { by: by, proj: pj, at: (d && d.updatedAt) || "" }; S.pwErr = ""; S.pwOk = true; pwTidy();
     }, function () { S.pwErr = "작업실 기록을 못 읽었어요 (연결)"; S.pwOk = false; }).then(function () { S.pwBusy = false; S.pwAt = Date.now(); softRender(); if (typeof roomPing === "function") roomPing(); }));
+  }
+  /* 새 snapshot(맥 dash_sync — tasks · tasksUpdatedAt)이 작업실 사본(pw.data/main updatedAt)보다 새로 왔을 때만 사본을 한 번 다시 읽는다 (2026-12-30).
+     · 작업실 사본을 한 번도 안 쓴 화면이면 읽지 않는다(S.pwAt 0) · snapshot 판(tasksUpdatedAt)마다 한 번 · 앞 읽기에서 15초 안이면 그때까지 미룬다(타이머 하나).
+     · 맥 pw_app 은 노트가 안 바뀌면 updatedAt 을 그대로 두므로 다시 읽어도 사본이 더 옛 것일 수 있다 — 그래도 같은 판으로는 다시 안 읽는다. 화면은 그동안 pwLast · disp 가 더 새 snapshot 값을 쓴다 */
+  S.pwKick = ""; var pwKickT = 0;
+  function pwMainKick() {
+    var ver = S.main ? String(S.main.tasksUpdatedAt || "") : "", mAt = Date.parse(ver) || 0;
+    if (!mAt || !S.pwAt || S.pwKick === ver || !(window.BRAINY && window.BRAINY.fetch) || !S.db) return;
+    if ((S.pw ? Date.parse(S.pw.at || "") || 0 : 0) >= mAt) return;
+    var wait = S.pwBusy ? 15000 : 15000 - (Date.now() - S.pwAt);
+    if (wait > 0) { if (!pwKickT) pwKickT = setTimeout(function () { pwKickT = 0; pwMainKick(); }, wait); return; }
+    S.pwKick = ver; setTimeout(function () { pwLoad(true); }, 0);
   }
   /* 🔄 처리함 전용 — 누른 뒤 시작한 읽기가 성공했을 때만 참(옛 사본이 남아 있어도 이번 읽기가 실패면 거짓). 누르기 전에 시작된 읽기는 기다린 뒤 한 번 더 */
   function pwFresh() {
@@ -265,7 +283,7 @@
       var by = {};
       /* 홈에서 저장에 실패한 체크(hcBad — 그 시각의 값)는 화면 사본에 남아 있어도 들이지 않는다 */
       /* 🔄 처리함 문서(kind settle)는 맥이 노트와 대조해 답하기 전엔 들이지 않는다 — 서버가 거절할 「완료」로 업무판에서 빼거나 오늘 줄을 끝내지 않게(2026-12-28 검수) */
-      Object.keys(S.tw || {}).forEach(function (id) { var d = S.tw[id], k = d && d.synced === false && d.kind !== "settle" && d.kind !== "tidy" && !(S.hcBad[id] && S.hcBad[id] === d.updatedAt) && tkey(d.task); if (k) (by[k] = by[k] || []).push(d); });
+      Object.keys(S.tw || {}).forEach(function (id) { var d = S.tw[id], k = d && d.synced === false && d.kind !== "settle" && d.kind !== "tidy" && d.kind !== "duet-sync" && !(S.hcBad[id] && S.hcBad[id] === d.updatedAt) && tkey(d.task); if (k) (by[k] = by[k] || []).push(d); });
       Object.keys(by).forEach(function (k) {
         var ds = by[k].sort(function (a, b) { return String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")); }), o = { steps: {}, stepAt: {}, st: "", next: "", log: [], from: [], at: "" };
         ds.forEach(function (d) {
@@ -287,12 +305,19 @@
   function stLive(t) { var w = twLive(t); if (w && w.st) return stNorm(w.st); var x = pwOf(t), at = S.pw && Date.parse(S.pw.at || "") || 0; return x && x.status && at > (t.at || 0) ? stNorm(x.status) : t.st; }
   function pwAd(t) { var x = pwOf(t); return x && /^[A-Za-z]{1,3}\d{1,3}$/.test(String(x.ad || "")) ? String(x.ad) : ""; }
   function logParse(l) { var m = String(l || "").match(/^\[(\d{4}-\d\d-\d\d)\]\s*([^|]*?)\s*\|\s*(.*)$/); return m ? { d: m[1], kind: m[2], tx: m[3] } : { d: "", kind: "", tx: String(l || "") }; }
-  function pwLast(t) { var x = pwOf(t), L = (x && x.log) || []; return L.length ? logParse(L[L.length - 1]) : t && t.last ? logParse(typeof t.last === "string" ? t.last : "") : null; }   /* 작업실 로그가 없으면 밤 목록의 last(맥이 준 마지막 기록 — 꼴이 맞을 때만) */
+  /* 마지막 기록 — 작업실 사본(pw.data/main log, 5분까지 묵음)과 snapshot/main.tasks[].last(맥 dash_sync 가 「## 로그」 마지막 줄) 중 더 새로 올라온 문서의 것.
+     둘 다 맥이 그 시각 노트 전체를 읽어 올린 사본이라 문서 시각(tasksUpdatedAt · updatedAt — 둘 다 +09:00 ISO)으로 고른다. 같으면 작업실 · 한쪽만 있으면 그것 (2026-12-30) */
+  function pwLast(t) {
+    var x = pwOf(t), L = (x && x.log) || [], snap = t && typeof t.last === "string" ? t.last.trim() : "", pa = S.pw ? Date.parse(S.pw.at || "") || 0 : 0;
+    if (snap && (!L.length || (t.lastAt || 0) > pa)) return logParse(snap);
+    return L.length ? logParse(L[L.length - 1]) : null;
+  }
   /* 태스크를 누르면 — 작업실의 상태 · 다음 걸음 · 최근 로그(실제 결과) */
   function pwInfo(t) {
     var x = pwOf(t);
     if (!x) return '<div class="tk-info small muted" role="region" aria-label="' + esc(t.title) + ' 기록">' + (S.pwBusy || !S.pwAt ? "작업실 기록을 읽는 중…" : S.pwErr ? esc(S.pwErr) : "프로젝트 작업실에 이 태스크 기록이 아직 없어요 (맥이 볼트에서 올리면 보여요)") + "</div>";
-    var L = (x.log || []).slice(-4).reverse().map(logParse);
+    var L = (x.log || []).slice(-4).reverse().map(logParse), pl = pwLast(t);
+    if (pl && (!L.length || L[0].tx !== pl.tx || L[0].d !== pl.d)) L = [pl].concat(L).slice(0, 4);   /* snapshot 이 더 새 기록을 가져왔으면 맨 위에 */
     return '<div class="tk-info" role="region" aria-label="' + esc(t.title) + ' 기록"><p class="small"><b>작업실 상태</b> ' + esc(x.status || "—") + (x.updated ? ' <span class="muted">· ' + esc(String(x.updated).slice(0, 10)) + " 고침</span>" : "") + (x.ad ? ' <span class="pill">광고 실습 ' + esc(x.ad) + "</span>" : "") + "</p>" +
       (x.next ? '<p class="small"><b>▶ 다음</b> ' + esc(noT(x.next)) + "</p>" : "") +
       (L.length ? '<p class="small"><b>최근 로그</b></p><ul class="tk-log small">' + L.map(function (l) { return "<li>" + (l.d ? '<span class="num muted">' + esc(md(l.d)) + "</span> " : "") + (l.kind ? "<b>" + esc(l.kind) + "</b> " : "") + esc(clip(l.tx, 220)) + "</li>"; }).join("") + "</ul>" : '<p class="small muted">로그가 아직 없어요</p>') +
@@ -420,7 +445,7 @@
   /* 다른 앱이 쓴 반영 대기 문서 중 가장 오래된 것이 늦었으면 그 이유 */
   function stLagOf(key) {
     var tw = S.tw || {}, old = null;
-    Object.keys(tw).forEach(function (id) { var d = tw[id]; if (d && d.synced === false && d.kind !== "settle" && d.kind !== "tidy" && tkey(d.task) === key && (!old || String(d.updatedAt || "") < String(old.updatedAt || ""))) old = d; });
+    Object.keys(tw).forEach(function (id) { var d = tw[id]; if (d && d.synced === false && d.kind !== "settle" && d.kind !== "tidy" && d.kind !== "duet-sync" && tkey(d.task) === key && (!old || String(d.updatedAt || "") < String(old.updatedAt || ""))) old = d; });
     return old ? TSET.lag(old, Date.now(), stBeat()) : "";
   }
   function stLag(t) { return stLagOf(t.key); }
@@ -498,7 +523,7 @@
   function stOrphans() {
     var tw = S.tw || {}, seen = {}, out = [];
     Object.keys(tw).forEach(function (id) {
-      var d = tw[id], k = d && d.synced === false && d.kind !== "tidy" && tkey(d.task);
+      var d = tw[id], k = d && d.synced === false && d.kind !== "tidy" && d.kind !== "duet-sync" && tkey(d.task);
       if (!k || seen[k] || taskByKey(k)) return;
       var tx = d.kind === "settle" ? (function () { var v = TSET.state(d, null, Date.now(), stBeat()); return v.k === "late" || v.k === "stop" ? v.tx : ""; })() : stLagOf(k);
       if (!tx) return;
@@ -1022,10 +1047,34 @@
       return Object.assign({}, r, { kindId: kd.id, also: kd.also, state: TALKHUB.stateOf(r) });
     } catch (e) { return null; }
   }
-  function tkDestLine(t) {
-    var r = tkDestRow(t), d = r && thDest(r); if (!d) return "";
-    var go = (d.c === "pw" || d.c === "ad") && TH_WK.test(r.wk || "") ? ' <a class="tk-dgo" href="' + esc(thIdHref(r.wk)) + '" title="' + esc("이 일의 대화 열기 — " + thDestText(d)) + '">💬 대화 열기</a>' : "";
-    return '<p class="tk-dest">' + thDestHtml(r, { lb: "→ 열리는 곳" }) + go + "</p>";
+  /* ---------- 카드 한 장에 읽히게 (2026-12-30 동욱 「프로제트와 미션 보이고 할일 남은 일 수치로 보이게 하고 대화방 어디열건지 보이게」) ----------
+     · 머리 위 한 줄 — 📁 프로젝트 › 🎯 미션(어느 미션에도 없으면 「미션 없음」을 분명히)
+     · 수치 — 이 업무 안 완료 기준(「기준」)만: 할 일 · 완료 · 남음 + 짧은 막대. 프로젝트 · 미션 칸의 수는 「업무」 수(미션 머리)라 말을 나눠 쓴다
+     · 열릴 곳 — 예전 「→ 열리는 곳 …」 긴 줄 + 「💬 대화 열기」 두 개를 단추 하나로. 이름은 이 일 대화방의 🚪 이어갈 곳(TOPEN.pick — 이 기기에서 고른 곳 › 기존 대화)과 같은 값,
+       누르면 그 대화방(#work/talk/id/<wk>)이 열리고 실제 열기 · 복사는 거기 단추로만(여기서 보내거나 바깥을 열지 않음). 고른 곳도 기존 대화도 없으면 「대화 방법 선택」 */
+  function tkCrumb(t) {
+    var m = missionOf(t);
+    return '<span class="tk-crumb small"><span class="tk-cp">' + (t.proj ? "📁 " : "📎 ") + esc(grpLabel(t.group)) + '</span> › <span class="tk-cm' + (m ? "" : " none") + '">' + (m ? "🎯 " + esc(m) : "미션 없음") + "</span></span>";
+  }
+  function tkCount(st, cc) {
+    if (!cc.N) return '<span class="small muted tk-cnt">기준 없음</span>';
+    var pct = Math.max(0, Math.min(100, Math.round(cc.n / cc.N * 100)));
+    var seg = function (x) { return '<span class="tk-cs">' + x + "</span>"; };   /* 좁은 폭에서도 「할 일 3」 같은 조각 안에서는 안 끊기게 */
+    return '<span class="small tk-cnt tk-cr' + (st !== "done" && cc.left > 0 ? " left" : " muted") + '">' + seg("기준 할 일 " + cc.N) + " · " + seg("완료 " + cc.n) + " · " + seg(cc.left > 0 ? "<b>남음 " + cc.left + "</b>" : st === "done" ? "다 채움" : "다 채움 ✓ 마무리 확인") + (cc.pend ? " · " + seg("반영 대기") : "") +
+      ' <span class="tk-bar" role="presentation"><i style="width:' + pct + '%"></i></span></span>';
+  }
+  var TK_WHERE = { linked: { slack: "원글", t3: "원래 대화", duet: "등록된 방" }, alt: { brainy: "새 AI 대화", slack: "방에서 새 글", t3: "새 초안", duet: "방 고르기" } }, tkWayM = { sig: null, by: {} };
+  function tkWayLine(t) {
+    var r = tkDestRow(t); if (!r || !TH_WK.test(r.wk || "")) return "";
+    var sig = [r, S.thSlack, S.thDuet, S.pw, S.pwErr, S.prio, S.tw], saved = typeof toWaySaved === "function" ? toWaySaved(r.wk) : "";
+    if (!tkWayM.sig || !sig.every(function (v, i) { return v === tkWayM.sig[i]; })) tkWayM = { sig: sig, by: {} };
+    var mk = r.wk + "\u0001" + saved; if (tkWayM.by[mk] != null) return tkWayM.by[mk];
+    var d = thDest(r) || {}, X = null, W = null;
+    try { X = typeof twTask === "function" ? twTask(r) : null; W = X ? X.L.filter(function (x) { return x.id === X.P.id; })[0] || null : null; } catch (e) { X = W = null; }
+    var choose = !W || (!X.P.saved && W.st !== "linked"), where = W ? (W.id === "brainy" && W.st === "linked" ? d.tx : (TK_WHERE[W.st] || {})[W.id] || W.stLabel) : d.tx;
+    var lbl = choose ? "💬 대화 방법 선택" + (W ? '<span class="tk-wsub">추천 ' + W.icon + " " + esc(W.label) + "</span>" : "") : W.icon + " " + esc(W.label) + " · " + esc(where || "");
+    var room = !choose && W && W.id !== "brainy" && d.tx ? '<span class="tk-wsub">대화방 ' + esc(d.tx) + "</span>" : "";
+    return (tkWayM.by[mk] = '<p class="tk-dest tk-way"><a class="btn quiet tk-dgo tk-wgo" href="' + esc(thIdHref(r.wk)) + '" title="' + esc((choose ? "이 일 대화방에서 이어갈 곳을 골라요 — " : "이 일 대화방이 열려요 — ") + thDestText(d)) + '">' + lbl + room + ' <span aria-hidden="true">→</span></a></p>');
   }
   function taskRow(t, o) {
     o = o || {}; var w = S.db && !S.readOnly, ta = taskApp(t), st = stLive(t), open = S.tkAppOpen === t.key, info = S.tkInfo === t.key, last = pwLast(t);
@@ -1052,10 +1101,10 @@
         dayTkMsg(t) + brief + (info ? pwInfo(t) : "") + acts + "</div>";
     }
     var on = tkOpenOf(t.key), p = prioOf(t);
-    var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (o.noProj ? "" : '<span class="small muted">' + esc(t.group) + "</span>" + (t.proj && l3D() ? l3Tag(t.proj, "row") : "")) +
-      (cc.N ? '<span class="small num tk-cr' + (st !== "done" && cc.left > 0 ? " left" : " muted") + '">기준 ' + cc.n + "/" + cc.N + (st === "done" ? "" : cc.left > 0 ? " · " + cc.left + "개 남음" : " · 다 채움 ✓ 마무리 확인") + (cc.pend ? " · 반영 대기" : "") + "</span>" : "") + (typeof learnTaskPill === "function" ? learnTaskPill(t) : "");   /* 접어도 몇 개 남았는지 · 📒 학습 자료 수 */
-    var head = '<div class="tk-hr"><button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx"><b class="tk-t">' + esc(wtDisp(t)) + "</b>" +
-      (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + tkDestLine(t) + (o.pq && st !== "done" ? pqMini(t) : "") + dayTkMsg(t);
+    var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (!o.noProj && t.proj && l3D() ? l3Tag(t.proj, "row") : "") +
+      tkCount(st, cc) + (typeof learnTaskPill === "function" ? learnTaskPill(t) : "");   /* 접어도 몇 개 남았는지 · 📒 학습 자료 수 */
+    var head = '<div class="tk-hr"><button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx">' + tkCrumb(t) + '<b class="tk-t">' + esc(wtDisp(t)) + "</b>" +
+      (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + tkWayLine(t) + (o.pq && st !== "done" ? pqMini(t) : "") + dayTkMsg(t);
     var body = '<div class="fbody" id="' + t.id + '-d" role="region" aria-label="' + esc(t.title) + ' 자세히"><div class="fin">' + (meta ? '<p class="small muted tk-m">' + esc(meta) + "</p>" : "") + brief + '<div class="tk-ibr">' + ib + myBtn("t", t.key, "", noT(t.title), dayWhere(t)) + "</div>" + myMsgAt(myId("t", t.key)) + (info ? pwInfo(t) : "") + acts + "</div></div>";
     return '<div class="tk tk-c st-' + st + (on ? " open" : "") + '" id="' + t.id + '" data-k="' + esc(t.key) + '">' + head + body + "</div>";
   }
@@ -1233,7 +1282,7 @@
       var crs = i < ms.length ? ms[i].course || "" : "";   /* all 앞 ms.length 개 = 허브 미션 차례(G.groups) */
       if (!g.tasks.length) return crs ? '<div class="tkm-crs"><span class="tkm-n">🎯 ' + esc(g.name) + "</span>" + crsTag(crs) + '<span class="small muted">연결 태스크 없음</span>' + (typeof learnMisPill === "function" ? learnMisPill(name, g.name, false, []) : "") + crsLink(crs) + "</div>" + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.name, false, []) : "") : "";   /* 강의만 있는 미션 — 업무 판 강의의 학습 자료도 */   /* 빈 미션은 숨김 — 강의 미션은 강의 지도 길만 남긴다 */
       var o = bySt(g.tasks), n = g.tasks.length, def = wide || o.doing.length > 0 || (!hasDoing && i === firstOpen);
-      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + crsTag(crs) + '<span class="stc"><span class="pill">' + (n ? o.done.length + "/" + n + " 끝" : "0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + (typeof learnMisPill === "function" ? learnMisPill(name, g.none ? "" : g.name, g.am, g.tasks) : "") + "</span>" + (g.am ? "" : dcMisHead(g.tasks));
+      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + crsTag(crs) + '<span class="stc"><span class="pill">' + (n ? "업무 " + o.done.length + "/" + n + " 끝" : "업무 0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + (typeof learnMisPill === "function" ? learnMisPill(name, g.none ? "" : g.name, g.am, g.tasks) : "") + "</span>" + (g.am ? "" : dcMisHead(g.tasks));
       var body = (g.am ? "" : dcMisTop(g.tasks, name + ":" + (g.none ? "" : g.name))) + (crs ? '<p class="tkm-crsl">' + crsLink(crs) + "</p>" : "") + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.none ? "" : g.name, g.am, g.tasks) : "") + '<div class="tklist">' + misOrder(g.tasks).map(function (t) { return taskRow(t, ro); }).join("") + "</div>";
       return foldHtml("tkm:" + name + ":" + (g.none ? "__none" : g.am ? ARCH_M + g.name : g.name), head, body, { flat: true, open: def, cls: "tkm" + (g.none ? " tkm-none" : g.am ? " tkm-arch" : "") });
     }).join("") + "</div>";

@@ -32,3 +32,17 @@
 .dept-head { font-weight: 600; word-break: keep-all; overflow-wrap: anywhere; }
 #th-room .dept-head { display: none; }
 @media (max-width: 360px) { .dept-s { font-size: 12px; padding-inline: 8px; } .dept-fx { font-size: 12px; } }
+
+/* ✋ 정할 것(막지 않음) · 🧰 새 스킬 만들기 · 🔗 합치기 추천 (2026-12-30 · home-skillmake.js) */
+.dept-info { margin: 6px 0; padding: 6px 8px; border-radius: 8px; background: var(--chip, rgba(127,127,127,.08)); }
+.skm-d { margin: 10px 0 4px; border: 1px dashed var(--line, rgba(127,127,127,.35)); border-radius: 10px; padding: 6px 10px; }
+.skm-s { cursor: pointer; font-weight: 600; min-height: 44px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.skm-b { display: grid; gap: 6px; padding: 6px 0 4px; }
+.skm-pv { white-space: pre-wrap; word-break: break-word; font-size: 13px; line-height: 1.5; margin: 4px 0; padding: 8px; border-radius: 8px; background: var(--chip, rgba(127,127,127,.08)); max-height: 260px; overflow: auto; }
+.skm-acts { flex-wrap: wrap; gap: 6px; }
+.skm-msg.err { color: var(--warn, #b45309); }
+.skm-merge { margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line, rgba(127,127,127,.3)); }
+.skm-merge p { margin: 2px 0; }
+.skm-note { margin: 2px 0 6px; }
+.th-duetnote { flex-basis: 100%; margin: 4px 0 0; }
+.skm-acts .btn, .skm-merge .btn, .dept-info .btn, .dept-lock .btn { min-height: 44px; }

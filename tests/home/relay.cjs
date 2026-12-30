@@ -12,7 +12,7 @@ const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), m + " — " 
 /* 꾸민 일 · 설정 — 실제 이름 · 주소가 아니다 */
 const W = { wk: "wk-demo-1", project: "가상 프로젝트", title: "가짜 일 하나" };
 const W2 = { wk: "wk-demo-2", project: "가상 프로젝트", title: "가짜 일 둘" };
-const CFG = { rooms: { demoA: "https://claude.ai/duet/chan_DEMO0000", bad: "https://evil.example/duet/x" },
+const CFG = { syncVersion: 1, rooms: { demoA: "https://claude.ai/duet/chan_DEMO0000", bad: "https://evil.example/duet/x" },
   byWork: { "wk-demo-1": { project: "가상 프로젝트", title: "가짜 일 하나", room: "demoA" },
             "wk-demo-2": { project: "다른 프로젝트", title: "가짜 일 둘", room: "demoA" },
             "wk-demo-3": { project: "가상 프로젝트", title: "가짜 셋", room: "bad" } } };
@@ -47,7 +47,7 @@ t("duetText: 프로젝트 · 제목 · wk · 스킬/범위 · 적은 말 · 확�
   ok(!R.duetText(W, {}, "a").includes("자동화 스킬"), "스킬 안 고르면 줄 없음");
 });
 t("room: 등록 · 대조가 맞으면 그 방, 아니면 목록", () => {
-  eq(R.room(CFG, W), { url: "https://claude.ai/duet/chan_DEMO0000", matched: true, why: "" }, "맞음");
+  eq(R.room(CFG, W), { url: "https://claude.ai/duet/chan_DEMO0000", matched: true, why: "", key: "demoA" }, "맞음(논리키 같이)");
   eq(R.room(CFG, W2).url, R.DUET_LIST, "프로젝트 다름");
   eq(R.room(CFG, { wk: "wk-demo-3", project: "가상 프로젝트", title: "가짜 셋" }).url, R.DUET_LIST, "다른 도메인 주소");
   eq(R.room(CFG, { wk: "nope", project: "a", title: "b" }).url, R.DUET_LIST, "등록 없음");
@@ -117,6 +117,60 @@ t("team: 포함한 프로젝트에 주소가 있으면 막는다", async () => {
 t("duetText: 담당 전환 · 추천이 인계에 들어간다(일 번호 그대로)", () => {
   const d = R.duetText(Object.assign({}, W, { kindFrom: "script", kindTo: "dev", kindLabel: "개발", kindFromLabel: "대본", rec: { cls: "new", why: "반복 요청" } }), {}, "이어서");
   ok(d.includes("지금 담당: 개발 (원래 방: 대본") && d.includes("일 번호 그대로") && d.includes("새 업무스킬 후보") && d.includes("wk-demo-1"), d);
+});
+
+
+/* ---------- 한 줄 요약 기록 절차 (2026-12-30) — 듀엣 · 정확히 맞은 방일 때만 ---------- */
+t("duet: 맞은 방이면 인계문에 한 줄 기록 절차 — 논리키만 · 방 주소 · 실제 값 없음", async () => {
+  R._reset(); const io = fakeIO(); R._st("wk-demo-1").text = "초안 검토 이어서";
+  const r = await R.duet(W, CFG, io); eq(r.ok, true, "ok");
+  const s = io.copied[0];
+  ["[한 줄 기록 절차", "data.duet.syncVersion 이 1 인지", "맥 수신기 버전이 달라 기록 안 함", "public.docs", "INSERT", "taskwork/duet-sync-<새 소문자 UUID>", "coll = 'taskwork'", "id = 'duet-sync-<같은 UUID>'", '"kind":"duet-sync"', '"wk":"wk-demo-1"',
+   '"project":"가상 프로젝트"', '"task":"가짜 일 하나"', '"room":"demoA"', "110자 이내", '"synced":false', "기존 문서 수정 · 삭제 · 덮어쓰기 금지", "res.ok", "기록 확인 못 함", "대화 원문"].forEach((x) => ok(s.includes(x), "빠짐: " + x + "\n" + s));
+  ok(!s.includes("chan_DEMO0000") && !/https?:\/\//.test(s), "방 주소 · URL 없음");
+  ok(!/on conflict[^)]*do update/i.test(s) && !/\bupdate\s+docs\b/i.test(s), "갱신 문장 없음");
+  eq(R.check(s).filter((k) => k === "secret"), [], "절차 글이 비밀 검사에 안 걸림");
+});
+t("duet: 목록 · 닷 · 팀용 · 바꾼 담당 방 없음이면 절차를 안 붙인다", async () => {
+  R._reset(); R._st("wk-demo-2").text = "이어서"; const io = fakeIO(); await R.duet(W2, CFG, io);
+  ok(!io.copied[0].includes("한 줄 기록 절차"), "목록(대조 실패)");
+  R._st("wk-demo-1").text = "이어서"; const io2 = fakeIO(); await R.duet(W, CFG, io2, true);
+  ok(!io2.copied[0].includes("한 줄 기록 절차") && !io2.copied[0].includes("duet-sync"), "닷");
+  const io3 = fakeIO(); await R.team(W, io3); ok(!io3.copied[0].includes("duet-sync"), "팀용");
+  const C = { rooms: { a: "https://claude.ai/duet/chan_DEMO0000" }, byWork: { "wk-demo-1": { project: W.project, title: W.title, room: "a" } } };
+  const io4 = fakeIO(); await R.duet(Object.assign({}, W, { kindFrom: "script", kindTo: "dev" }), C, io4);
+  ok(!io4.copied[0].includes("한 줄 기록 절차"), "바꾼 담당 방 없음 → 목록");
+  eq(R.syncLines(W, "bad key!"), [], "이상한 논리키");
+  eq(R.syncLines({ project: "a", title: "b" }, "demoA"), [], "일 번호 없음");
+});
+t("duet: 설정의 syncVersion 이 1 이 아니면(없음 · 2 · 문자) 절차를 안 붙인다 — 방은 그대로 연다", async () => {
+  for (const v of [undefined, 2, "1"]) {
+    R._reset(); R._st("wk-demo-1").text = "이어서"; const io = fakeIO(); const C = Object.assign({}, CFG, { syncVersion: v });
+    const r = await R.duet(W, C, io); eq(r.ok, true, "ok " + v); eq(io.opened, ["https://claude.ai/duet/chan_DEMO0000"], "방 " + v);
+    ok(!io.copied[0].includes("한 줄 기록 절차") && !io.copied[0].includes("duet-sync"), "버전 " + v + " 인데 절차가 붙음");
+  }
+});
+t("syncLines: 원래 제목의 T- 를 뺀다", () => ok(R.syncLines(Object.assign({}, W, { title: "T-가짜 일 하나" }), "demoA").join("\n").includes('"task":"가짜 일 하나"'), "T- 뺌"));
+t("syncOf: 맥이 확인한 것만 성공 · 실패 — 그 밖엔 대기, 다른 일 · 모양 다른 문서 무시", () => {
+  const U = (n) => "duet-sync-" + ("0000000" + n).slice(-8) + "-aaaa-4bbb-8ccc-0123456789ab";
+  eq(R.syncOf({}, W), null, "없음");
+  eq(R.syncOf({ [U(1)]: { kind: "duet-sync", wk: "wk-demo-2", text: "x", updatedAt: "2026-12-30T10:00:00+09:00" } }, W), null, "다른 일");
+  eq(R.syncOf({ "du-abc": { kind: "duet-sync", wk: "wk-demo-1", updatedAt: "2026-12-30T10:00:00+09:00" } }, W), null, "id 모양 다름");
+  eq(R.syncOf({ [U(2)]: { kind: "duet-sync", wk: "wk-demo-1", text: "초안 확정", updatedAt: "2026-12-30T10:00:00+09:00", synced: false } }, W).st, "wait", "맥 답 전 = 대기");
+  eq(R.syncOf({ [U(3)]: { kind: "duet-sync", wk: "wk-demo-1", updatedAt: "2026-12-30T10:00:00+09:00", synced: true } }, W).st, "wait", "synced 만 있고 res 없음 = 성공 아님");
+  eq(R.syncOf({ [U(4)]: { kind: "duet-sync", wk: "wk-demo-1", updatedAt: "2026-12-30T10:00:00+09:00", synced: true, res: { ok: true } } }, W).st, "ok", "확인된 성공");
+  const f = R.syncOf({ [U(5)]: { kind: "duet-sync", wk: "wk-demo-1", updatedAt: "2026-12-30T10:00:00+09:00", synced: true, res: { ok: false, why: "같은 내용 이미 있음" } } }, W);
+  eq([f.st, f.why], ["fail", "같은 내용 이미 있음"], "확인된 실패 · 까닭");
+  const two = R.syncOf({ [U(6)]: { kind: "duet-sync", wk: "wk-demo-1", text: "옛", updatedAt: "2026-12-30T09:00:00+09:00", synced: true, res: { ok: true } },
+    [U(7)]: { kind: "duet-sync", wk: "wk-demo-1", text: "새", updatedAt: "2026-12-30T11:00:00+09:00", synced: false } }, W);
+  eq([two.st, two.text], ["wait", "새"], "가장 새 것 하나");
+});
+t("html: 기록 상태는 이스케이프해서 · 없으면 안 그림", () => {
+  R._reset();
+  ok(!R.html(W, {}).includes("relay-sync"), "없으면 줄 없음");
+  const h = R.html(W, { sync: { st: "fail", at: "2026-12-30 10:00", text: "<img src=x>", why: "<b>x</b>" } });
+  ok(h.includes('data-relay-sync="fail"') && !h.includes("<img") && !h.includes("<b>x</b>") && h.includes("&lt;img"), h);
+  ok(R.html(W, { sync: { st: "wait", at: "", text: "" } }).includes("맥 반영 확인 전"), "대기 문구");
 });
 
 (async () => {

@@ -122,7 +122,7 @@
     if (S.thSlack !== undefined || typeof TSLACK === "undefined") return;
     if (!S.db || !window.BRAINY || !window.BRAINY.fetch) return;
     S.thSlack = null;
-    window.BRAINY.fetch("marks/talkSlack").then(function (d) { S.thIntake = d && {team:d.team, domain:d.domain, intake:d.intake}; S.thDuet = d && d.duet; S.thSlack = TSLACK.parse(d, TALKHUB.table().order) || null; if (S.thSlack) softRender(); }, function () { S.thSlack = null; });
+    window.BRAINY.fetch("marks/talkSlack").then(function (d) { S.thIntake = d && {team:d.team, domain:d.domain, intake:d.intake}; S.thDuet = d && d.duet; S.thSlack = TSLACK.parse(d, TALKHUB.table().order) || null; if (S.thSlack || S.thDuet) softRender(); }, function () { S.thSlack = null; });
   }
 
   /* ---------- 처음 열 일 고르기 ----------
@@ -450,9 +450,9 @@
       "<li><b>사람이 검수</b> " + (a ? '<a href="' + esc(a.url) + '"' + (tabsOk() ? ' target="_blank" rel="noopener"' : "") + ">" + esc(rv.label || a.name) + "</a>" : esc(rv.label || "—")) + "</li></ol>" +
       (K.how ? '<p class="small">' + esc(K.how) + "</p>" : "") + (K.gate ? '<p class="small muted">지킬 선 · ' + esc(K.gate) + "</p>" : "") + "</details>";
   }
-  function thSlackBtn(href, label, note, cls, level) {
+  function thSlackBtn(href, label, note, cls, level, single) {
     var nat = thSlIOS() && S.thSlack ? TSLACK.native(S.thSlack, href) : null;   /* 📱 아이폰 · 아이패드 — 아래 thSlackIOS. 바꿀 수 없는 주소면 예전 그대로 */
-    if (nat) return thSlackIOS(nat, label, note, cls, level);
+    if (nat) return thSlackIOS(nat, label, note, cls, level, single);
     return '<a class="btn th-slack' + (cls ? " " + cls : "") + '" href="' + esc(href) + '" target="_blank" rel="noopener"' + (level ? ' data-level="' + esc(level) + '"' : "") + ' title="' + esc((note ? note + " — " : "") + (level === "post" ? "이 일의 원글 — 번호 · 프로젝트 · 제목이 맞는 것만. " : level ? "이 일 원글이 아니라 방 링크예요. " : "") + "Slack 에서 열기만 해요(보내지 않아요)") + '">' + esc(label) + "</a>";
   }
   /* 📱 아이폰 · 아이패드(터치 맥 포함) Slack 단추 (2026-12-29 — 아이폰에서 누르면 방이 안 열림).
@@ -462,10 +462,11 @@
        옆 「앱 채널」 = 그 원글이 있는 채널을 앱에서 · 「주소 복사」 = 원글 주소만.
      어떤 주소도 지어내지 않는다 — TSLACK.native 가 설정에 등록된 팀 · 채널 · 원글로 확인한 것만. 맥 · 웹은 손대지 않음. */
   function thSlIOS() { try { return typeof TSLACK !== "undefined" && !!TSLACK.isIOS && TSLACK.isIOS(window.navigator); } catch (e) { return false; } }
-  function thSlackIOS(n, label, note, cls, level) {
+  function thSlackIOS(n, label, note, cls, level, single) {
     var post = n.kind === "post", lv = level ? ' data-level="' + esc(level) + '"' : "";
     var tip = (note ? note + " — " : "") + (post ? "이 일의 원글 — 번호 · 프로젝트 · 제목이 맞는 것만. 이 창에서 원글 주소로 가요(Slack 앱이 있으면 앱으로). " : "Slack 앱에서 이 방을 바로 열어요. " + (level && level !== "post" ? "이 일 원글이 아니라 방 링크예요. " : "")) + "열기만 해요(보내지 않아요)";
     var main = '<a class="btn th-slack' + (cls ? " " + cls : "") + '" href="' + esc(post ? n.web : n.app) + '"' + (post ? " data-thsl-same" : "") + ' data-thsl="' + (post ? "post" : "app") + '"' + lv + ' title="' + esc(tip) + '">' + esc(label) + "</a>";
+    if (single) return main;
     var alt = post
       ? '<a class="btn quiet th-slk-alt" href="' + esc(n.app) + '" data-thsl="app" title="Slack 앱에서 이 원글이 있는 채널을 열어요(글 하나는 원글 단추로)">앱 채널</a>' +
         '<button type="button" class="btn quiet th-slk-alt" data-thsl-copy="' + esc(n.web) + '" title="원글 주소만 복사해요 — 제목 · 대화는 안 실어요">주소 복사</button>'
@@ -807,7 +808,7 @@
     var slk = '<div class="th-linkreq"><p class="th-hsub">🔗 Slack 글 연결 <span class="pill">연결 검증 전</span></p><p class="small muted">설정한 팀 · 채널의 원글이나 댓글 주소를 붙이면 검증 요청 초안만 만들어요 — 홈은 Slack 글을 자동으로 읽거나, 연결을 저장하거나, 보내지 않아요. 지금 원글 연결은 그대로예요.</p>' +
       '<div class="row"><input id="th-slu" type="url" inputmode="url" autocomplete="off" placeholder="https://…slack.com/…" aria-label="Slack 원글 · 댓글 주소"><button type="button" class="btn quiet" data-act="thslk" data-wk="' + esc(r.wk) + '">검증 요청 초안</button></div><div id="th-slo"></div></div>';
     var moreH = '<details class="th-more"' + (S.thMore === r.wk ? " open" : "") + ' data-wk="' + esc(r.wk) + '"><summary>⋯ 더보기<span class="th-ln"> · 협업</span> <span class="small muted th-lw">· 음성 · Slack · 듀엣 · 닷 · T3</span></summary><div class="row th-go th-go2">' + more.join("") + "</div>" +
-      (t && r.state.main !== "done" ? TIDY.box(t.key) : "") + (t ? '<p class="small muted">보류 · 완료 · 다시 열기는 작업실 그 태스크에서 · 검수는 결재 한 장에서 — 여기서는 열기만 해요.</p>' : "") + (relay ? RELAY.html(relay, { skills: chosen }) : "") + slk + "</details>";
+      (t && r.state.main !== "done" ? TIDY.box(t.key) : "") + (t ? '<p class="small muted">보류 · 완료 · 다시 열기는 작업실 그 태스크에서 · 검수는 결재 한 장에서 — 여기서는 열기만 해요.</p>' : "") + (relay ? RELAY.html(relay, { skills: chosen, sync: RELAY.syncOf(S.tw, relay) }) : "") + slk + "</details>";
     h = h.replace("<!--th-go-->", (go.length ? '<div class="row th-go">' + go.join("") + "</div>" : "") + moreH);
     /* 🚪 이어갈 곳 · 🏢 맡을 부서 · 팀 — 한 줄(펼치면 고르기 · home-talkopen.js). 컴퓨터는 대화 위 · 폰은 대화 바로 아래(쓰는 칸 · 보내기가 첫 화면에) */
     h += guide + '<div class="th-col">' + thOpenHtml(r, t) + brief + stb + (bits.length ? '<div class="th-bits">' + bits.join("") + "</div>" : "") + panel + '<p class="small th-msg" id="th-msg" role="status"></p>';
@@ -950,7 +951,7 @@
     else done(false);
   }
   function thAct(act, t) {
-    if (/^th(way|team)/.test(act)) return thOpenAct(act, t);   /* home-talkopen.js */
+    if (/^th(way|team|duetcopy$|skmnew$)/.test(act)) return thOpenAct(act, t);   /* home-talkopen.js */
     if (act === "thorg") { thOrgOpen(t); return true; }
     if (act === "thf") { S.thF = t.getAttribute("data-f") || "open"; if (t.hasAttribute("data-clear")) S.thQ = ""; render(); return true; }
     if (act === "thintake") {

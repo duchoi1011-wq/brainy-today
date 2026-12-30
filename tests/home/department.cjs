@@ -49,12 +49,33 @@ test("세부 → 상위로 돌아오면 재검증 줄 · 다시 세부로 가면
   ok(!D.setLevel(D.blank(ctx), "up").recheck, "처음부터 상위면 재검증 없음");
 });
 
-test("막기 — 답하는 중 · 승인 대기는 바꾸기만 막음 / 동명이인 · 보관 · 보류 · 끝 · 연결 부족은 적용 안 함", () => {
+test("막기 — 답하는 중 · 진짜 승인 카드는 바꾸기만 막음 / 일반 정할 것 · 업무판 결정은 안 막음 / 동명이인 · 보관 · 보류 · 끝 · 연결 부족은 적용 안 함", () => {
   const s = Object.assign(D.blank(ctx), { to: "dev" }), base = { linked: true, base: "doing" };
-  ok(D.effective(s, base) === s && !D.lock(base).hard && !D.lock(base).soft, "열린 일");
-  for (const [k, v] of [["busy", true], ["waitMine", true], ["mine", 1]]) { const c = Object.assign({}, base, { [k]: v }); ok(D.lock(c).soft && !D.lock(c).hard && D.effective(s, c) === s, "soft " + k); }
+  ok(D.effective(s, base) === s && !D.lock(base).hard && !D.lock(base).soft && !D.lock(base).info, "열린 일");
+  for (const [k, v] of [["busy", true], ["ap", true]]) { const c = Object.assign({}, base, { [k]: v }); ok(D.lock(c).soft && !D.lock(c).hard && D.effective(s, c) === s, "soft " + k); }
   for (const c of [{ linked: false }, { linked: true, twin: true }, { linked: true, arch: true }, { linked: true, base: "hold" }, { linked: true, base: "done" }]) ok(D.lock(c).hard && D.effective(s, c) === null, "hard " + JSON.stringify(c));
-  ok(/승인/.test(D.lock({ linked: true, mine: 1 }).soft) && /건너뛰지 않아요/.test(D.lock({ linked: true, mine: 1 }).soft), "승인 대기 글");
+  const ap = D.lock({ linked: true, ap: true, dec: 2, mine: 1 });
+  ok(ap.ap && /승인 카드/.test(ap.soft) && /건너뛰지 않아요/.test(ap.soft) && !/결재/.test(ap.soft) && !ap.info, "진짜 승인 — 막고 카드로(정할 것 줄은 겹쳐 안 보임)");
+  ok(!D.lock({ linked: true, busy: true, ap: true }).ap, "답하는 중엔 카드 단추 없음");
+});
+
+test("회귀 — 대화의 일반 정할 것(report+choices) · 업무판 decide 건은 승인 잠금이 아님(2026-12-30 「이 승인카드 이오류」)", () => {
+  const base = { linked: true, base: "doing" };
+  for (const c of [{ dec: 1 }, { mine: 2 }, { dec: 1, mine: 1 }, { waitMine: true }]) {
+    const L = D.lock(Object.assign({}, base, c));
+    ok(!L.hard && !L.soft && !L.ap && /정할 것이 있어요/.test(L.info) && /담당과 스킬은 지금 바꿀 수 있어요/.test(L.info) && !/결재/.test(L.info), "안 막음 " + JSON.stringify(c));
+  }
+  ok(/이 대화 1건 · 업무판 2건/.test(D.lock(Object.assign({}, base, { dec: 1, mine: 2 })).info), "건수");
+  ok(D.lock({ linked: true, base: "done", mine: 3 }).info === "" && D.lock({ linked: true, base: "hold", dec: 1 }).info === "", "끝 · 보류는 원래대로 잠금(정할 것 줄 없음)");
+  const s = Object.assign(D.blank(ctx), { to: "sales", skill: "email-ops" });
+  const L = D.rules(s, { from: info("script"), to: info("sales"), info: D.lock({ linked: true, mine: 1 }).info }).join("\n");
+  ok(/남은 정할 것\(승인 아님\)/.test(L) && !/지금 막힘/.test(L), "다음 요청 규칙 — 막힘이 아니라 정할 것");
+});
+
+test("스킬 설치 표시 글(markText) — 주어지면 그것만 · 「모름」은 한 번만 적으라는 줄", () => {
+  const s = Object.assign(D.blank(ctx), { to: "sales", skill: "email-ops" });
+  const L = D.rules(s, { from: info("script"), to: info("sales"), mark: () => "unknown", markText: () => "계정 공통으로 설치된 스킬 · 맥이 폴더 확인" }).join("\n");
+  ok(/email-ops \(계정 공통으로 설치된 스킬 · 맥이 폴더 확인\)/.test(L) && !/설치 확인 안 함/.test(L) && /답마다 되풀이하지 않는다/.test(L), "표시");
 });
 
 test("기존 방 먼저 — 같은 프로젝트 · 그 전문방의 열린 일 하나면 또렷, 여럿이면 후보, 보류 · 끝 · 다른 프로젝트 · 자기 자신 · 단독은 안 고름", () => {

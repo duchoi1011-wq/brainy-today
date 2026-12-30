@@ -115,7 +115,7 @@ await test(1, "펼친 줄 한눈에 — 프로젝트 목표 · 이 일의 목적
   const ord = await ev(`(() => { const B = ${row(KEY_A)}.querySelector('.tk-brief'), k = [...B.children]; return { ks: [...B.querySelectorAll(':scope > .tb-r > .tb-k')].map(x => x.textContent.trim()).join("|"), chat: k.findIndex(x => x.classList.contains('tk-chat')), crit: k.findIndex(x => x.classList.contains('tb-crit')) }; })()`);
   ok(ord.ks === "🏁 끝나면|📍 어디서 왔나|🧭 단계|🖊 지금 정할 것|🙋 지금 내가 할 일|🤖 AI가 한 일|진척|남은 기준" && ord.chat > 0 && ord.chat < ord.crit, "순서 · 대화 단추는 긴 기준 위: " + JSON.stringify(ord));
   ok(/열 곳: 강의 실습 — 같은 이름의 태스크/.test(b), "열 곳 근거: " + b);
-  ok(await ev(`/기준 1\\/3/.test(${row(KEY_A)}.querySelector('.tk-h').textContent)`), "한 줄 기준 수");
+  ok(await ev(`/기준 할 일 3 · 완료 1 · 남음 2/.test(${row(KEY_A)}.querySelector('.tk-h').textContent)`), "한 줄 기준 수");
 });
 
 await test(2, "「왜」 없으면 목적 비움(목표 한 줄만) · 광고 실습 과 근거 · 오늘 탭 접힌 줄에도", async () => {
@@ -171,7 +171,7 @@ await test(4, "다른 앱에서 누른 것 — 새로 안 읽어도 바로(반�
   ok(/앱에서 체크 · 볼트 반영 대기/.test(b), "반영 대기 표시: " + b);
   ok(/지금 내가 할 일\s*3\. CH3 확인 문제 \(남은 첫 완료 기준 · 앱에서 체크한 것 반영\)/.test(b), "다음 기준으로: " + b);
   ok(/CH2 끝냄 \(반영 대기\)/.test(b), "앱 로그: " + b);
-  ok(await ev(`/기준 2\\/3/.test(${row(KEY_A)}.querySelector('.tk-h').textContent)`), "한 줄 기준 수");
+  ok(await ev(`/기준 할 일 3 · 완료 2 · 남음 1/.test(${row(KEY_A)}.querySelector('.tk-h').textContent)`), "한 줄 기준 수");
   ok((await gets("pw.data/main")) === n0, "작업실 문서를 다시 읽음(받는 묶음만으로 돼야)");
   /* 다른 앱에서 완료로 — 끝 + 반영 대기(노트에 들어간 것처럼 보이지 않게) */
   await putDoc("taskwork/cr-x1", { task: "하위 일 하나", from: "강의 실습", status: "완료", steps: {}, log: [], synced: false, updatedAt: new Date().toISOString() });

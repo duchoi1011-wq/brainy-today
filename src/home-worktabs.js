@@ -18,7 +18,7 @@
     return T ? (T.u ? T.uLabel : T.dLabel) || "미정" : "미정";
   }
   function wtProjMis(t) { var p = t && t.proj ? t.proj : "", m = ""; try { m = t ? missionOf(t) || "" : ""; } catch (e) { m = ""; } return { proj: p, mis: m }; }
-  function wtWhere(proj, mis) { return proj ? esc(proj) + (mis ? ' <span aria-hidden="true">›</span> ' + esc(mis) : "") : "프로젝트 없음"; }
+  function wtWhere(proj, mis) { return proj ? "📁 " + esc(proj) + ' <span aria-hidden="true">›</span> ' + (mis ? "🎯 " + esc(mis) : '<span class="muted">미션 없음</span>') : "프로젝트 없음"; }   /* 업무파악 카드(tkCrumb)와 같은 말 — 미션이 없으면 「미션 없음」을 분명히 (2026-12-30) */
   /* 업무진행 목록 — 담은 일(끝 · 미룸 아님) + 진행 중 태스크 */
   function wtNow() {
     if (!S.main) return [];
@@ -126,17 +126,41 @@
     var wait = docs.filter(function (d) { return WTAB.memoState(d) === "wait"; }).length, unk = docs.filter(function (d) { return WTAB.memoState(d) === "unknown"; }).length;
     return '<p class="small wt-memo">내가 남긴 말 ' + docs.length + "건 · " + (wait ? '<b class="warn">' + WTAB.MEMO.wait + " " + wait + "</b>" : unk ? WTAB.MEMO.unknown : WTAB.MEMO.in) + "</p>";
   }
-  function wtWay(t) {
+  function wtWay(t, box) {
     var r = typeof thRowOf === "function" ? thRowOf(t.key) : null; if (!r || typeof twTask !== "function") return "";
     var X = twTask(r), sel = S.thWay[r.wk] || X.P.id, W = X.L.filter(function (w) { return w.id === sel; })[0] || X.L[0];
-    var go = W.id === "brainy" ? '<p class="small">위 💬 대화 칸에서 바로 말을 남겨요 · <a href="' + esc(thIdHref(r.wk)) + '">대화방 전체 보기 →</a></p>'
-      : W.st === "off" ? '<p class="small muted">' + esc(W.where) + "</p>"
-      : '<p class="small">' + esc(W.where) + '</p><button type="button" class="btn" data-act="wtroom" data-wk="' + esc(r.wk) + '" data-v="' + W.id + '">' + esc(W.icon + " " + W.label) + "로 이어가기 — 대화방에서 열기</button>";
+    /* Brainy 대화 칸(box)은 늘 장착 — 다른 길을 골랐으면 hidden(화면 · 읽기 프로그램 모두 빠짐)으로 두어 대화 읽기 · 승인 잠금은 그대로. 담당 · 목표의 카드로 갈 때만 wtRevealChat 이 연다 */
+    var show = W.id === "brainy" || S.wtChatShow === r.wk;
+    var chat = box ? '<div class="wt-ttwrap" data-wk="' + esc(r.wk) + '"' + (show ? "" : " hidden") + ">" + box + "</div>" : "";
+    var go = "";
+    if (W.st === "off" || W.st === "wait") go = '<p class="small muted">' + esc(W.where) + '</p>';
+    else if (W.id === "slack" && X.sl) {
+      go = thSlackBtn(X.sl.href, thSlackLabel(X.sl, X.K) + " 열기", X.sl.note, "primary", X.sl.level, true);
+    } else if (W.id === "t3" && X.res) {
+      go = X.res.href ? '<a class="btn primary" data-t3resume href="' + esc(X.res.href) + '">원래 T3 대화 열기</a>' : '<p class="small">' + esc(W.where) + '</p>';
+    } else if (W.id === "t3") {
+      go = S.t3Open === t.key ? t3Panel(t3ItTask(t)) : '<button type="button" class="btn primary" data-act="t3open" data-k="' + esc(t.key) + '">T3 초안 확인</button>';
+    } else if (W.id === "duet" && X.rm) {
+      go = '<button type="button" class="btn primary" data-act="thduetcopy" data-wk="' + esc(r.wk) + '">업무 내용 복사하고 듀엣 ' + (X.rm.matched ? "방" : "목록") + ' 열기</button>' +
+        '<p id="th-way-msg" class="small muted" role="status">듀엣에서 붙여 넣고 직접 보내세요.</p>';
+    } else if (W.id === "brainy" && !box) {
+      go = '<a class="btn" href="' + esc(thIdHref(r.wk)) + '">이 일의 대화방 열기</a>';
+    }
     return '<div class="wt-way"><p class="wt-h">대화 방법</p><div class="wt-ways" role="radiogroup" aria-label="대화 방법 — 고르기만, 보내지 않아요">' + X.L.map(function (w) {
-      var on = w.id === W.id;
-      return '<button type="button" role="radio" class="wt-wy' + (on ? " on" : "") + '" aria-checked="' + on + '" data-act="wtway" data-wk="' + esc(r.wk) + '" data-v="' + w.id + '"' + (w.st === "off" ? ' aria-disabled="true"' : "") + ">" + esc(w.icon + " " + w.label) + '<span class="wt-wys">' + esc(w.stLabel) + "</span></button>";
-    }).join("") + "</div>" + go + "</div>";
+      var on = w.id === W.id, hint = w.st === "alt" ? ({ brainy: "새 대화", t3: "초안 확인", slack: "방 열기", duet: "방 선택" })[w.id]
+        : w.st === "linked" ? ({ brainy: "이어서", t3: "이어서", slack: "원글", duet: "연결된 방" })[w.id] : w.stLabel;
+      return '<button type="button" role="radio" class="wt-wy' + (on ? " on" : "") + '" aria-checked="' + on + '" data-act="wtway" data-wk="' + esc(r.wk) + '" data-v="' + w.id + '"' + (w.st === "off" ? ' aria-disabled="true"' : "") + ">" + esc(w.icon + " " + w.label) + '<span class="wt-wys">' + esc(hint) + "</span></button>";
+    }).join("") + "</div>" + go + chat + "</div>";
   }
+  /* 담당 · 목표 안 카드(data-dept=card)로 갈 때 — 숨겨 둔 Brainy 대화 칸을 보이게 하고 그 칸을 돌려준다(없으면 null). 고른 길(S.thWay)은 안 바꾸고,
+     다른 길을 다시 고르면(wtway) 다시 숨는다. home-department.js 의 카드 이동이 이동 전에 부른다: if (typeof wtRevealChat === "function") wtRevealChat(태스크 이름) */
+  function wtRevealChat(name) {
+    var r = typeof thRowOf === "function" ? thRowOf(name) : null; if (!r || !r.wk) return null;
+    S.wtChatShow = r.wk;
+    var el = document.querySelector('.wt-ttwrap[data-wk="' + (window.CSS && CSS.escape ? CSS.escape(r.wk) : r.wk) + '"]'); if (el) el.hidden = false;
+    return el;
+  }
+  window.wtRevealChat = wtRevealChat;
   /* 🛰 자동 진행 — 이 일에 걸린 맥 업무 판 항목마다 기존 스위치(opsItemSw · pauseOne/resumeOne — 같은 확인 opsCan · 같은 ops.cmd 저장). 판에 없는 일은 대상이 아니라고만 */
   function wtOpsMsg(k) { var m = S.opsMsg && S.opsMsg[k]; return m && m.t ? '<p class="small wt-msg' + (m.err ? " err" : "") + '" role="status">' + esc(m.t) + "</p>" : ""; }
   function wtAuto(t) {
@@ -163,18 +187,19 @@
     var t = x.task ? taskByKey(x.task) : null;
     if (!t) return '<p class="small muted">태스크와 이어지지 않은 오늘 할 일이에요.' + (x.proj ? " (" + wtWhere(x.proj, x.mission) + ")" : "") + ' <a href="#today/run" data-act="secsub" data-h="#today/run">오늘 할 일에서 보기 →</a></p>';
     var pm = wtProjMis(t), f = frTask(t.key, pm.proj, pm.mis), cc = critCount(t), last = pwLast(t), ids = typeof learnTaskIds === "function" ? learnTaskIds(t) : [];
-    var box = typeof ttBox === "function" ? ttBox(t.key, "wn", true) : "";
-    return box + (box ? "" : '<p class="small muted">이 일의 대화 방을 아직 못 찾았어요 — <a href="' + esc(thIdHref((thRowOf(t.key) || {}).wk || "")) + '">대화방에서 보기</a></p>') +
+    var box = typeof ttBox === "function" ? ttBox(t.key, "wn", true) : "", dp = typeof dpBar === "function" ? dpBar(t.key) : "", way = wtWay(t, box);
+    /* 위 한 곳 — 담당 · 목표(dpBar) › 대화 방법 하나(고른 길만 · Brainy 면 그 아래 대화 칸 · 결재 카드). 아래 되풀이 없음 */
+    return dp + (way || box || '<p class="small muted">이 일의 대화 방을 아직 못 찾았어요 — <a href="' + esc(thIdHref((thRowOf(t.key) || {}).wk || "")) + '">대화방에서 보기</a></p>') +
       '<dl class="hf-dl fr-dl wt-ctx">' + hfRow("끝나면", f.res) + hfRow("어디서 왔나", f.from) + "</dl>" +
       '<div class="wt-prog"><p class="wt-h">진행 · 결과</p><p class="small">' + (cc.N ? "완료 기준 " + cc.n + "/" + cc.N + (cc.pend ? " · 반영 대기" : "") : "완료 기준 없음") + (last ? " · 마지막 기록 " + esc(md(last.d)) + " " + esc(clip(last.tx || "", 70)) : "") + "</p>" + wtMemo(t) + "</div>" +
       ('<details class="wt-learn"><summary class="wt-h">추천 단어 · 학습장</summary>' + learnBlock(ids, t.key) + "</details>") +
-      wtWay(t) + (x.inDay ? wtAuto(t) : "");
+      (x.inDay ? wtAuto(t) : "");
   }
   function wtNowRow(x) {
     var t = x.task ? taskByKey(x.task) : null, on = S.wtOpen === x.k, nx = t && typeof nextOf === "function" ? nextOf(t) : null;
     var desc = x.part || (nx && nx.tx && !nx.all ? noT(nx.tx) : "") || "";
     var st = x.state === "doing" ? '<span class="pill wt-st doing">진행</span>' : '<span class="pill wt-st">담음</span>';
-    return '<li class="wt-it' + (on ? " open" : "") + '"><button type="button" class="wt-ih" data-act="wtopen" data-k="' + esc(x.k) + '" aria-expanded="' + on + '"><span class="wt-it-t"><b>' + esc(x.title) + "</b>" + (desc ? '<span class="small muted wt-desc">' + esc(clip(desc, 90)) + "</span>" : "") + "</span>" + st + '<span class="fx" aria-hidden="true">' + (on ? "▴" : "▾") + "</span></button>" +
+    return '<li class="wt-it' + (on ? " open" : "") + '"><button type="button" class="wt-ih" data-act="wtopen" data-k="' + esc(x.k) + '" aria-expanded="' + on + '"><span class="wt-it-t"><b>' + esc(x.title) + "</b>" + (desc ? '<span class="small muted wt-desc">' + esc(clip(desc, 90)) + "</span>" : "") + (t && typeof tkCount === "function" ? tkCount(stLive(t), critCount(t)) : "") + "</span>" + st + '<span class="fx" aria-hidden="true">' + (on ? "▴" : "▾") + "</span></button>" +
       (x.inDay === false && t ? '<div class="wt-nd"><span class="small muted">자동 진행하려면 먼저 담으세요</span>' + dayTkBtn(t) + "</div>" + dayTkMsg(t) : "") +
       (on ? '<div class="wt-ib">' + wtNowBody_(x) + "</div>" : "") + "</li>";
   }
@@ -182,7 +207,7 @@
     var L = wtNow();
     if (!L.length) return '<p class="wt-empty">담은 일도 진행 중인 일도 없어요 — <a href="#work/sug" data-act="secsub" data-h="#work/sug">제안에서 담기 →</a></p>';
     return WTAB.group(L).map(function (g) {
-      return '<section class="wt-g"><h3 class="wt-gh">' + wtWhere(g.proj, g.mission) + ' <span class="small muted num">' + g.items.length + "</span></h3><ul class=\"wt-list\">" + g.items.map(wtNowRow).join("") + "</ul></section>";
+      return '<section class="wt-g"><h3 class="wt-gh">' + wtWhere(g.proj, g.mission) + ' <span class="small muted num">업무 ' + g.items.length + "</span></h3><ul class=\"wt-list\">" + g.items.map(wtNowRow).join("") + "</ul></section>";
     }).join("");
   }
 
@@ -198,8 +223,7 @@
     if (!/^wt(add|ref|open|way|room)$/.test(act || "")) return false;
     var k = t.getAttribute("data-k") || "";
     if (act === "wtopen") { S.wtOpen = S.wtOpen === k ? "" : k; S.ttKey = null; render(); return true; }
-    if (act === "wtway") { if (t.getAttribute("aria-disabled") === "true") return true; var wk = t.getAttribute("data-wk"), v = t.getAttribute("data-v"); S.thWay[wk] = v; toWaySave(wk, v); render(); return true; }
-    if (act === "wtroom") { var w2 = t.getAttribute("data-wk"), v2 = t.getAttribute("data-v"); if (!w2) return true; S.thWay[w2] = v2; toWaySave(w2, v2); S.thOpenD = w2; location.hash = thIdHref(w2); return true; }   /* 그 일 대화방의 「이어갈 곳」을 펴 둔 채 — 실제 열기는 거기 단추 */
+    if (act === "wtway") { if (t.getAttribute("aria-disabled") === "true") return true; var wk = t.getAttribute("data-wk"), v = t.getAttribute("data-v"); S.thWay[wk] = v; toWaySave(wk, v); S.wtChatShow = "";   /* 다시 고르면 카드 이동으로 연 대화 칸도 고른 길대로 */ render(); return true; }
     if (act === "wtref") {
       var R = wtRef(k); if (!R) return true;
       if (R.hard) { S.wtMsg = { t: R.hard, err: true }; render(); return true; }

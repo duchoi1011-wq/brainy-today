@@ -6,7 +6,8 @@
      · 다른 결과물의 기존 일이 같은 프로젝트에 또렷이 하나 있으면 그 일의 원래 대화(#work/talk/id/wk-…)로 가는 길을 먼저(기존 방 먼저) · 여럿이면 후보만 · 돌아오는 길(↩ 출발 일).
        대화 내용은 옮기지 않는다(링크만) · 새 대화 문서를 만들지 않는다.
      · 고른 것은 이 기기에만(localStorage brainy-dept:<wk>) — 일 번호(프로젝트 + 제목)로 묶여 다른 일 · 다른 프로젝트에 섞이지 않는다. 서버 · 설정은 쓰지 않는다.
-     · 막는 때: 답하는 중 · 승인 대기(바꾸기만 막음) / 같은 이름 다른 프로젝트 · 보관 · 보류 · 끝 · 과제 연결 부족(원래 담당으로 — 전환이 적용되지 않음).
+     · 막는 때: 답하는 중 · 이 대화의 진짜 승인 카드 대기(WT.state().ap — 바꾸기만 막음 · 그 카드로 가는 단추) / 같은 이름 다른 프로젝트 · 보관 · 보류 · 끝 · 과제 연결 부족(원래 담당으로 — 전환이 적용되지 않음).
+       안 막는 때(2026-12-30 동욱 「이 승인카드 이오류도 잡고」): 대화의 일반 「정할 것」(WT.state().dec) · 업무판 결정 건(r.state.mine) — 「정할 것이 있어요 · 답하러 가기」만 보이고 다음 작업용 담당 · 스킬은 고를 수 있다(원래 카드 · 승인 · 전송은 그대로).
      · 순수 계산(DEPT)은 node 시험에서도 돈다(tests/home/department.cjs). 화면 · 이벤트는 아래 dp*(홈 안에서만). ---------- */
   var DEPT = (function (root) {
     var NODE = typeof module === "object" && module.exports && typeof require === "function";
@@ -60,7 +61,8 @@
       o.level = lv; return o;
     }
 
-    /* 막기 — hard: 전환을 적용하지 않음(원래 담당) · soft: 지금 것은 두고 바꾸기만 막음 */
+    /* 막기 — hard: 전환을 적용하지 않음(원래 담당) · soft: 지금 것은 두고 바꾸기만 막음 · info: 막지 않고 알리기만(정할 것)
+       c.ap = 이 대화의 진짜 승인 카드 · c.dec = 이 대화의 일반 정할 것 수 · c.mine = 업무판 결정 건 수 · c.waitMine(옛 값) = 정할 것으로 본다 */
     function lock(c) {
       c = c || {};
       var hard = !c.linked ? "과제 연결이 부족해요 — 이 일의 작업실 방 · 분류를 찾지 못해 원래 담당으로 둬요."
@@ -69,8 +71,10 @@
         : c.base === "hold" ? "보류한 일이에요 — 다시 열기 전에는 원래 담당으로 둬요."
         : c.base === "done" ? "끝난 일이에요 — 원래 담당으로 둬요." : "";
       var soft = hard ? "" : c.busy ? "답하는 중이에요 — 끝난 뒤 바꿀 수 있어요."
-        : c.waitMine || c.mine ? "승인 · 답할 카드가 기다리는 중이에요 — 결재 · 카드에서 먼저 답해요. 전환으로 건너뛰지 않아요." : "";
-      return { hard: hard, soft: soft };
+        : c.ap ? "이 대화에 승인 카드가 기다리는 중이에요 — 그 카드에서 먼저 답해요. 담당을 바꿔 건너뛰지 않아요." : "";
+      var n = (+c.dec || 0) + (c.waitMine ? 1 : 0), m = +c.mine || 0;
+      var info = hard || soft ? "" : n || m ? "정할 것이 있어요" + (n ? " — 이 대화 " + n + "건" : "") + (m ? (n ? " · " : " — ") + "업무판 " + m + "건" : "") + ". 담당과 스킬은 지금 바꿀 수 있어요." : "";
+      return { hard: hard, soft: soft, info: info, ap: !hard && !!c.ap && !c.busy, dec: hard ? 0 : n, mine: hard ? 0 : m };
     }
     function effective(s, c) { return s && !lock(c).hard ? s : null; }
 
@@ -105,20 +109,21 @@
       /* 🏢 맡을 부서 · 팀(조직도) — 사람이 고른 것만(talk-open.js). 원래 방 · 일 번호는 그대로, 이 부서 · 팀의 방식으로 */
       if (s.team && o.team) L.push("- 맡을 부서 · 팀: " + o.team.label + (o.teamFrom && o.teamFrom !== o.team.label ? " (원래 소속 " + o.teamFrom + ")" : "") + " — 같은 대화 · 같은 일 번호다. 이 부서 · 팀의 일하는 방식 · 스킬로 진행하고, 개선은 방향 결정까지(스킬 · 지침 변경은 제안만 · 사용자가 「넣어」 한 뒤 /log).");
       if (s.level || s.what) L.push("- 개선 목표: " + (s.level ? LEVEL[s.level] + "(" + LEVEL_HOW[s.level] + ")" : "상위 · 세부 안 정함") + (s.what ? " — 「" + s.what + "」" : ""));
-      if (s.skill) L.push("- 보완할 스킬 · 절차: " + s.skill + " (" + (MARK[o.mark ? o.mark(s.skill) : "unknown"] || "설치 확인 안 함") + ")");
+      if (s.skill) L.push("- 보완할 스킬 · 절차: " + s.skill + " (" + (o.markText ? o.markText(s.skill) : MARK[o.mark ? o.mark(s.skill) : "unknown"] || "설치 확인 안 함") + ")");
       if (s.why) L.push("- 왜: " + s.why);
       L.push("- 다음 검수 기준: " + (s.check || (K.review && K.review.label ? "「" + K.review.label + "」에서 사람이 검수" : "사람이 검수")) + " — 이 기준으로 결과를 스스로 대조해 보고 블록에 맞음 · 안 맞음을 적는다.");
       if (s.recheck) L.push("- 상위 재검증: 방금 세부 「" + s.recheck.what + "」를 다뤘다 — 그 변경을 전체 절차(순서 · 단계 사이 인계 · 최종 검수)에 대조해 다시 검증하고, 어긋나는 단계를 적는다. 재검증 전에는 반복 개선으로 확정하지 않는다.");
       if (s.mode === "repeat") L.push("- 반복 개선: 같은 일을 다음에도 이렇게 하도록 무엇을 어떻게 바꿀지 제안(바꿀 줄 · 이유 · 검수 기준)까지만 — 스킬 파일 · 지침 · 자동화를 직접 고치거나 설치 · 등록하지 않는다(사용자 확인 뒤 /log).");
       else if (s.mode === "once") L.push("- 이번 수정: 이 태스크의 이번 결과에만 — 스킬 · 절차 · 지침 · 다른 일은 바꾸지 않는다.");
       else L.push("- 이번 수정인지 반복 개선인지 안 정함 — 이번 결과만 다루고, 반복할 만한 점은 후보로만 적는다.");
-      L.push("- 스킬 이름은 분류표 이름이다. 실제로 읽어 확인하기 전에는 그 스킬이 설치돼 있다 · 썼다고 말하지 않는다. 없으면 「없음 — 후보」로 적는다. 담당 에이전트를 실제로 불렀다고 말하지 않는다.");
+      L.push("- 스킬 이름은 분류표 이름이다. 실제로 읽어 확인하기 전에는 그 스킬이 설치돼 있다 · 썼다고 말하지 않는다. 없으면 「없음 — 후보」로 적는다. 담당 에이전트를 실제로 불렀다고 말하지 않는다." + (o.markText ? " 괄호 안 설치 표시는 맥이 폴더를 확인한 것이다 — 「모름」이면 한 번만 적고 답마다 되풀이하지 않는다." : ""));
       var g = [K.gate ? K.icon + " " + K.label + ": " + K.gate : ""].concat(sw && F.gate ? [F.icon + " " + F.label + "(원래 담당 · 계속 지킴): " + F.gate] : []).filter(Boolean);
       if (g.length) L.push("- 지킬 선(둘이 부딪치면 더 엄격한 쪽): " + g.join(" / "));
       L.push("- 전환은 발송 · 중지 · 승인 · 자동 실행이 아니다. 기존 게시 · 결제 · 광고 · 실습 승인 카드, 초안과 결과를 나누는 절차, 대화 · 첨부 · 일 번호 · 프로젝트 · Slack/T3 연결은 그대로다. 운영 설정을 바꾸지 않는다.");
       L.push("- 다른 결과물의 기존 일로 넘어가야 하면 그 일 번호를 적어 제안만 한다 — 이 대화에서 그 일을 대신 진행하거나 내용을 옮기지 않는다.");
       if (o.rec && REC[o.rec.cls]) L.push("- 업무스킬 추천(제안만 · 자동 적용 금지): " + REC[o.rec.cls] + " — " + o.rec.why + " / " + o.rec.check);
       if (o.soft) L.push("- 지금 막힘: " + o.soft);
+      else if (o.info) L.push("- 남은 정할 것(승인 아님): 담당 전환과 따로다 — 그 카드 · 질문은 그대로 두고 사용자가 답한다.");
       return L;
     }
     /* 원래 분류 맥락(TALKHUB.ctxLines — 원래 전문방 기준)을 지금 담당 것으로 바꿔 끼운다. 「자리」 줄은 원래 방 그대로(대화가 사는 곳) — 두 담당의 스킬 · 흐름이 한 글에 같이 서지 않게 */
@@ -164,10 +169,13 @@
   /* 이 태스크의 맥락 — 원래 분류(thRowOf = 업무 대화와 같은 대조: 광고 과 · 강의 자료 이름 › 제목 › 다음 걸음 › 프로젝트) · 막을 까닭 */
   function dpCtx0(name) {
     var r = typeof thRowOf === "function" ? thRowOf(name) : null, p = pwByName(name), t = taskByKey(name);
-    var mineCard = false; try { mineCard = WT.cur() && p && WT.cur() === TTR.doc(p) && WT.state({ turns: WT.turns() }, TTR.adId(p.ad) ? hprWait : TTR.wait).k === "mine"; } catch (e) {}
+    /* 이 대화의 마지막 답 — 진짜 승인(ap)만 막고, 일반 정할 것(dec)은 알리기만. 업무판 결정 건(r.state.mine)도 알리기만 */
+    var ws = null; try { if (WT.cur() && p && WT.cur() === TTR.doc(p)) ws = WT.state({ turns: WT.turns() }, TTR.adId(p.ad) ? hprWait : TTR.wait); } catch (e) {}
+    // 실습 자료를 묻는 ask는 일반 질문이고 approve만 승인 대기다.
+    var approve = !!(ws && ws.k === "mine" && ws.ap && ws.ai && TTR.wait(String(ws.ai.content || "")));
     var busy = false; try { busy = !!(WT.busy() && p && WT.cur() === TTR.doc(p)); } catch (e) {}
     return { r: r, p: p, t: t, wk: r ? r.wk : "", proj: r ? r.proj : "", title: r ? r.title : name, from: r ? r.kindId : "general",
-      lk: { linked: !!(r && p && t), twin: dpTwin(name), arch: !!(r && r.arch), base: r ? r.state.base : "", busy: busy, waitMine: !!mineCard, mine: r ? r.state.mine : 0 } };
+      lk: { linked: !!(r && p && t), twin: dpTwin(name), arch: !!(r && r.arch), base: r ? r.state.base : "", busy: busy, ap: approve, dec: ws && ws.k === "mine" && !approve ? ((ws.dec || []).length || (ws.ap ? 1 : 0)) : 0, mine: r ? r.state.mine : 0 } };
   }
   /* 같은 이름 · 다른 프로젝트 — 태스크 목록(tasksAll)은 이름 하나로 합치므로 받은 원재료(밤 목록 · 허브 · 작업실)에서 프로젝트를 센다. 줄임 이름은 같은 프로젝트(sameProj) · 프로젝트 없는 줄은 안 셈 */
   function dpTwin(name) {
@@ -179,7 +187,15 @@
   }
   function dpSel(c) { if (!c.wk) return null; return DEPT.norm(dpGet(DP_LS + c.wk, null), c) || DEPT.blank(c); }
   function dpSave(c, s) { s = Object.assign({}, s, { at: new Date().toISOString() }); dpPut(DP_LS + c.wk, DEPT.touched(s) ? s : null); return s; }
-  function dpMark(n) { return DEPT.skillMark(n, S.abCat); }
+  /* 스킬 있는 곳 — 맥 org.skillSt(skill-make.js) · 이 일의 팀(고른 팀 › 원래 소속) 먼저. 칸마다 「설치 확인 안 함」을 되풀이하지 않는다 */
+  function dpTeamPath(c, s) { var org = typeof thOrgD === "function" ? thOrgD() : null; if (!org || typeof TOPEN === "undefined") return ""; return (s && s.team && TOPEN.team(org, s.team) ? s.team : "") || (c && c.r ? TOPEN.ownTeam(org, c.r) : "") || ""; }
+  function dpMark(n, team) { return typeof skmMark === "function" ? skmMark(n, team) : DEPT.skillMark(n, S.abCat); }
+  /* 새 스킬 · 합치기 칸에 넘길 맥락 — 이 일 번호 · 팀 · 대화 문서만 */
+  function dpSkm(c, s, K, L) {
+    var tm = dpTeam(c, s), team = dpTeamPath(c, s);
+    return { where: (c.proj ? c.proj + " › " : "") + noT(c.title) + " (" + c.wk + ")" + (tm.team ? " · " + tm.team.label : ""), team: team, doc: c.p ? TTR.doc(c.p) : "",
+      skills: (K.skills || []).slice(), check: s.check || (K.review && K.review.label ? "「" + K.review.label + "」에서 사람이 검수" : ""), kindLabel: K.label, lock: L, base: c.lk.base };
+  }
   /* ttCfg.rules 가 보낼 때마다 부른다 — 지금 값으로 */
   function dpRecommend(c, K) {
     var doc = c.p && TTR.doc(c.p), msgs = [], repeat = false, fb = [];
@@ -201,12 +217,13 @@
     var a = dpRecommend(c, K);
     var purpose = c.r && c.r.state.mine ? "결과 검수 대기" : s.mode === "repeat" ? "스킬 개선 검토" : "검수 기준 확인";
     return '<b>' + esc(purpose) + ' · ' + esc(DEPT.REC[a.cls]) + '</b><br>' + esc(a.why) +
-      '<br>' + esc(s.check ? "검수 기준 · " + s.check : a.check) +
-      '<br><span class="muted">추천만 표시해요. 스킬 변경과 승인은 직접 결정해요.</span>';
+      '<br>' + esc(s.check ? "검수 기준 · " + s.check : a.check);
   }
+  function dpLkSig(L) { return [L.hard ? 1 : 0, L.soft ? 1 : 0, L.ap ? 1 : 0, L.dec, L.mine].join("."); }
   function dpRefresh() {
     var box = document.querySelector(".dept-d[open] .dept-rec"); if (!box) return;
     var e = dpWhere(box), c = e && dpCtx0(e.name); if (!c || e.wk !== c.wk) return;
+    var dv = box.closest(".dept"); if (dv && dv.getAttribute("data-dept-lk") !== dpLkSig(DEPT.lock(c.lk))) { dpRe(); return; }   /* 그린 뒤 대화가 와서 승인 · 정할 것이 바뀌었으면 — 막 펼친 때라 쓰던 글 없음 */
     var s = DEPT.effective(dpSel(c), c.lk) || DEPT.blank(c);
     var html = dpRecHtml(c, s, TALKHUB.kindInfo(s.to));
     if (box.innerHTML !== html) box.innerHTML = html;
@@ -216,7 +233,8 @@
     var rec = dpRecommend(c, TALKHUB.kindInfo(s.to));
     if (!DEPT.touched(s) && (rec.cls === "patch" || rec.cls === "new")) return "이전 대화 기준 제안만 · 이번 지시 우선 · 자동 적용 금지: " + DEPT.REC[rec.cls] + " — " + rec.why + " / " + rec.check;
     var tm = dpTeam(c, s);
-    var L = DEPT.rules(s, { rec: rec, from: TALKHUB.kindInfo(s.from), to: TALKHUB.kindInfo(s.to), mark: dpMark, soft: DEPT.lock(c.lk).soft, team: tm.team, teamFrom: tm.from });
+    var team = dpTeamPath(c, s), LK = DEPT.lock(c.lk);
+    var L = DEPT.rules(s, { rec: rec, from: TALKHUB.kindInfo(s.from), to: TALKHUB.kindInfo(s.to), mark: function (n) { return dpMark(n, team); }, markText: typeof skmMarkText === "function" ? function (n) { return skmMarkText(n, team); } : null, soft: LK.soft, info: LK.info, team: tm.team, teamFrom: tm.from });
     return L.join("\n");
   }
   /* 🏢 고른 부서 · 팀(조직도에 있을 때만)과 원래 소속 이름 — talk-open.js */
@@ -252,7 +270,9 @@
   }
   function dpBody(c, s, F, K, L) {
     var dis = L.hard || L.soft ? " disabled" : "", h = "";
-    if (L.hard || L.soft) h += '<p class="small dept-lock" role="status">🔒 ' + esc(L.hard || L.soft) + "</p>";
+    if (L.hard || L.soft) h += '<p class="small dept-lock" role="status">🔒 ' + esc(L.hard || L.soft) + (L.ap ? ' <button type="button" class="btn quiet" data-dept="card">승인 카드로 가기</button>' : "") + "</p>";
+    else if (L.info) h += '<p class="small dept-info" role="status">✋ ' + esc(L.info) + (L.dec ? ' <button type="button" class="btn quiet" data-dept="card">답하러 가기</button>' : "") +
+      (L.mine && c.r && c.r.opsId && typeof opsHref === "function" ? ' <a class="btn quiet" href="' + esc(opsHref(c.r.opsId)) + '">업무판에서 답하기</a>' : "") + "</p>";
     /* 담당 바꾸기 — 펼치면 맨 먼저(2026-12-29 「담당 변경 조작 명확히」) · 제안 한 곳 · 모든 부서는 펼칠 때만 */
     h += '<div class="dept-who-b"><span class="small"><b>담당 바꾸기</b> · 지금 ' + K.icon + " " + esc(K.label) + (s.to !== s.from ? " · 원래 " + F.icon + " " + esc(F.label) : " · 원래 분류") + '</span><span class="dept-sug" aria-live="polite">' + (dis ? "" : dpSugHtml(c, s.to)) + "</span></div>";
     if (!dis && S.dpPick[c.wk]) h += dpPickHtml(c, s, S.dpPick[c.wk]);
@@ -264,7 +284,7 @@
     h += '<div class="small"><b>' + esc(c.proj || "단독 업무") + ' › ' + esc(noT(c.title)) + '</b><br>원래 방 ' + esc(F.label) + ' · 지금 담당 ' + esc(K.label) +
       '<br>절차 · ' + esc(K.how || K.out || "결과 확인") + '<br>스킬 후보 · ' + esc(s.skill || (K.skills || []).join(" · ") || "아직 없음") +
       (c.r && c.r.next ? '<br>다음 · ' + esc(noT(c.r.next)) : "") + '</div><div class="dept-rec small">' + dpRecHtml(c, s, K) + '</div>';
-    h += '<p class="small muted dept-note">담당 이름표와 다음 요청의 기준만 바뀌어요 — 같은 대화 · 초안 · 일 번호 · 승인 그대로, 보내기 · 승인 · 자동 실행 아님. 그 부서 에이전트가 실제로 맡아 돈 것은 아니에요.</p>';
+    h += '<p class="small muted dept-note">추천 · 담당은 다음 요청의 기준만 바꿔요 — 같은 대화 · 초안 · 일 번호 · 승인 그대로, 보내기 · 승인 · 자동 실행 아님. 그 부서 에이전트가 실제로 맡아 돈 것은 아니에요.</p>';
     /* 개선 목표 — 업무 방식이 먼저 */
     var guess = DEPT.levelGuess([c.title, c.t && c.t.next].join(" ")), mg = DEPT.modeGuess([c.title, c.t && c.t.next].join(" "));
     h += '<fieldset class="dept-goal"' + dis + '><legend>🎯 무엇을 개선하나</legend><div class="dept-seg" role="group" aria-label="상위 · 세부">' +
@@ -272,21 +292,30 @@
       '<span class="small muted">' + esc(s.level ? DEPT.LEVEL_HOW[s.level] : guess ? "추천은 후보예요 — 눌러야 정해져요" : "상위 = 전체 절차 · 인계 · 최종 검수, 세부 = 작업 하나") + "</span></div>" +
       '<div class="dept-seg" role="group" aria-label="이번 수정 · 반복 개선">' + ["once", "repeat"].map(function (v) { return '<button type="button" class="chip" data-dept="mode" data-v="' + v + '" aria-pressed="' + (s.mode === v) + '">' + DEPT.MODE[v] + (mg === v && !s.mode ? " · 추천" : "") + "</button>"; }).join("") + "</div>";
     h += '<label class="dept-f"><span>무엇(절차 · 작업 이름)</span><input data-ime="1" data-dept-f="what" maxlength="120" value="' + esc(s.what) + '" placeholder="예: 주간 광고 보고 전체 흐름 · 문의 접수 누락 대조"></label>';
-    var sk = K.skills || [];
-    h += '<label class="dept-f"><span>보완할 스킬</span><select data-dept-f="skill"><option value="">스킬 없음 · 절차만</option>' + sk.map(function (n) { return '<option value="' + esc(n) + '"' + (s.skill === n ? " selected" : "") + ">" + esc(n) + " — " + esc(DEPT.MARK[dpMark(n)]) + "</option>"; }).join("") +
-      (s.skill && sk.indexOf(s.skill) < 0 ? '<option value="' + esc(s.skill) + '" selected>' + esc(s.skill) + " — 이 담당 표에 없음</option>" : "") + "</select></label>";
+    var sk = K.skills || [], team = dpTeamPath(c, s), skl = function (n) { var tg = typeof skmTag === "function" ? skmTag(n, team) : DEPT.MARK[dpMark(n, team)]; return (typeof skmName === "function" ? skmName(n) : n) + (tg ? " — " + tg : ""); };
+    h += '<label class="dept-f"><span>보완할 스킬</span><select data-dept-f="skill"><option value="">스킬 없음 · 절차만</option>' + sk.map(function (n) { return '<option value="' + esc(n) + '"' + (s.skill === n ? " selected" : "") + ">" + esc(skl(n)) + "</option>"; }).join("") +
+      (s.skill && sk.indexOf(s.skill) < 0 ? '<option value="' + esc(s.skill) + '" selected>' + esc(skl(s.skill)) + " · 이 담당 표에 없음</option>" : "") + "</select></label>" + (typeof skmNote === "function" && sk.length ? skmNote() : "");
     h += '<label class="dept-f"><span>왜</span><input data-ime="1" data-dept-f="why" maxlength="200" value="' + esc(s.why) + '" placeholder="예: 문의가 보고에서 빠짐"></label>';
     h += '<label class="dept-f"><span>다음 검수 기준</span><input data-ime="1" data-dept-f="check" maxlength="200" value="' + esc(s.check) + '" placeholder="' + esc(K.review && K.review.label ? "「" + K.review.label + "」에서 사람이 검수" : "사람이 검수") + '"></label>';
     if (s.recheck) h += '<p class="small dept-re">↺ 세부 「' + esc(clip(s.recheck.what, 40)) + '」 뒤 상위 재검증 — 다음 요청에 전체 절차 대조를 붙여요. <button type="button" class="btn quiet" data-dept="redone">재검증 줄 지우기</button></p>';
     h += "</fieldset>";
+    /* 🔗 합치기 추천(고침 · 실패 신호가 있을 때만) · ＋ 새 스킬 만들기 — home-skillmake.js. 끝 · 보류 · 보관 · 연결 부족엔 없음 */
+    if (!L.hard && typeof skmBoxHtml === "function") { var so = dpSkm(c, s, K, L); h += skmMergeHtml(c.wk, so) + (L.soft ? "" : skmBoxHtml(c.wk, so)); }
     return h;
+  }
+  /* 승인 카드 · 정할 것으로 — 이 일 대화 칸의 마지막 답(카드가 있는 곳)으로 옮기기만. 누르기 · 승인은 거기서 직접 */
+  function dpGoCard() {
+    var w = document.getElementById("wt"), ms = w ? w.querySelectorAll(".wt-msgs > *") : [], last = ms.length ? ms[ms.length - 1] : null;
+    if (!last) { dpToast("대화 칸을 열어 마지막 답의 카드를 봐 주세요."); return; }
+    try { last.scrollIntoView({ block: "center" }); } catch (e) {}
+    last.classList.add("th-hl"); setTimeout(function () { last.classList.remove("th-hl"); }, 1600);
   }
   /* ttBox 안 한 줄 — 펼친 칸(.tt.on)에서만 보임(home-department.css). 업무 · 강의 칸(태스크 없는 것)은 없음 */
   function dpBar(name) {
     var c = dpCtx0(name); if (!c.wk) return "";
     var s0 = dpSel(c), L = DEPT.lock(c.lk), s = L.hard ? DEPT.blank(c) : s0, F = TALKHUB.kindInfo(s.from), K = TALKHUB.kindInfo(s.to), open = !!S.dpOpen[c.wk];
     var back = dpGet(DP_BACK, null, true), bk = back && back.to === c.wk && back.from && back.from.wk !== c.wk ? '<a class="btn quiet dept-ret" href="' + esc(thIdHref(back.from.wk)) + '" data-dept="ret">↩ 출발 일 「' + esc(clip(back.from.title, 24)) + "」로</a>" : "";
-    return '<div class="dept" data-dept-wk="' + esc(c.wk) + '" data-dept-n="' + esc(name) + '">' + bk + '<details class="dept-d" data-dept-open="' + esc(c.wk) + '"' + (open ? " open" : "") + '><summary class="dept-s">' + dpLine(s, F, K) + (L.hard && DEPT.touched(s0) ? ' <span class="small muted">· 원래 담당으로 둠</span>' : "") + '<span class="dept-fx">' + (open ? "접기 ▴" : "담당·목표 바꾸기 ▾") + "</span></summary>" + '<div class="dept-b">' + dpBody(c, s, F, K, L) + "</div>" + "</details></div>";
+    return '<div class="dept" data-dept-wk="' + esc(c.wk) + '" data-dept-n="' + esc(name) + '" data-dept-lk="' + dpLkSig(L) + '">' + bk + '<details class="dept-d" data-dept-open="' + esc(c.wk) + '"' + (open ? " open" : "") + '><summary class="dept-s">' + dpLine(s, F, K) + (L.ap ? '<span class="pill">승인 대기</span>' : "") + (L.hard && DEPT.touched(s0) ? ' <span class="small muted">· 원래 담당으로 둠</span>' : "") + '<span class="dept-fx">' + (open ? "접기 ▴" : "담당·목표 바꾸기 ▾") + "</span></summary>" + '<div class="dept-b">' + dpBody(c, s, F, K, L) + "</div>" + "</details></div>";
   }
   function dpToast(m) { if (typeof ttToast === "function") ttToast(m); }
   function dpRe() { if (typeof softRender === "function") softRender(); else render(); }
@@ -295,6 +324,7 @@
     var a = t.getAttribute("data-dept"), w = dpWhere(t); if (!w) return;
     var c = dpCtx0(w.name); if (c.wk !== w.wk) return;
     if (a === "ret") { dpPut(DP_BACK, null, true); return; }   /* 링크가 옮긴다 */
+    if (a === "card") { if (t.closest(".wt-ib") && typeof wtRevealChat === "function") wtRevealChat(w.name); dpGoCard(); return; }   /* 잠겨 있어도 카드로 가는 길은 연다 */
     if (a === "go") { dpPut(DP_BACK, { from: { wk: c.wk, title: c.title }, to: t.getAttribute("data-wk"), at: Date.now() }, true); S.dpPick[c.wk] = ""; return; }   /* 출발 일 기억 — 이 탭에만 · 대화 내용은 안 옮김 */
     var L = DEPT.lock(c.lk), s = dpSel(c);
     if (a === "unpick") { S.dpPick[c.wk] = ""; dpRe(); return; }
@@ -331,7 +361,7 @@
     document.addEventListener("toggle", function (ev) {
       var d = ev.target; if (!d || !d.getAttribute) return;
       var k = d.getAttribute("data-dept-open"), a = d.getAttribute("data-dept-all");
-      if (k != null) { if (d.open) dpRefresh(); S.dpOpen[k] = d.open; var fx = d.querySelector(".dept-fx"); if (fx) fx.textContent = d.open ? "접기 ▴" : "담당·목표 바꾸기 ▾"; if (!d.open && S.dpPick[k]) { S.dpPick[k] = ""; var pk = d.querySelector(".dept-pick"); if (pk) pk.remove(); } }   /* 다시 그리지 않음 — 쓰던 글 · 한글 조합 그대로 */
+      if (k != null) { S.dpOpen[k] = d.open; if (d.open) dpRefresh(); var fx = d.querySelector(".dept-fx"); if (fx) fx.textContent = d.open ? "접기 ▴" : "담당·목표 바꾸기 ▾"; if (!d.open && S.dpPick[k]) { S.dpPick[k] = ""; var pk = d.querySelector(".dept-pick"); if (pk) pk.remove(); } }   /* 다시 그리지 않음 — 쓰던 글 · 한글 조합 그대로 */
       if (a != null) { S.dpAll[a] = d.open; var sa = d.querySelector("summary"); if (sa) sa.textContent = d.open ? "모든 부서 접기 ▴" : "모든 부서 ▸"; }
     }, true);
     document.addEventListener("change", function (ev) { var e = ev.target; if (e && e.getAttribute && e.getAttribute("data-dept-f") && app.contains(e)) dpField(e); });

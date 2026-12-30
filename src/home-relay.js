@@ -8,7 +8,11 @@
      담당을 바꾼 일은 byKind 의 그 담당 방만 — 없으면 원래 방이 아니라 목록. 팀용 「프로젝트·담당 포함」 · 「추천 분류」는 누를 때만(기본 꺼짐).
      등록이 없거나 프로젝트 · 제목이 지금 일과 안 맞으면 목록(https://claude.ai/duet)만 연다.
    · 적은 말은 이 페이지 메모리에만(일 번호별) — 저장소 · 서버에 남기지 않는다. 같은 일 다시 그리기 · 한글 조합 중 · 일 전환에서 지킨다.
-   · Slack 원글 열기는 기존 부모 단추를 쓴다(여기엔 없음). */
+   · Slack 원글 열기는 기존 부모 단추를 쓴다(여기엔 없음).
+   · 한 줄 요약 기록(2026-12-30) — 듀엣 인계문에만, 그 일이 등록된 듀엣 방과 정확히 맞을 때(room().matched)만 절차를 붙인다(닷 · Slack · 팀용 · 목록에는 없음).
+     듀엣이 public.docs 에 새 문서 taskwork/duet-sync-<소문자 UUID> 하나만 INSERT(기존 문서 수정 · 삭제 없음) → 맥 수신기가 노트에 넣고 synced · res 를 채운다.
+     홈의 듀엣 설정(marks/talkSlack.duet)의 syncVersion 이 맥 수신기와 같은 1 일 때만 붙이고, 듀엣에게도 쓰기 전에 그 값을 다시 확인하게 한다.
+     방은 논리키로만 적는다(방 주소 · 실제 값은 인계문 · 저장소에 넣지 않음). 홈은 taskwork 의 그 문서를 읽어 맥이 확인한 것(res.ok)만 성공 · 실패로 보인다(syncOf). */
 (function (root) {
   "use strict";
   var DUET_LIST = "https://claude.ai/duet";
@@ -54,6 +58,40 @@
     return head + "\n" + t;
   }
 
+  /* 한 줄 요약 기록 절차 — 듀엣 인계문에만(pick.room = 정확히 맞은 방의 논리키일 때). 줄 하나하나가 듀엣이 지킬 규칙 */
+  var SYNC_VER = 1, SYNC_MAX = 110, KEY_RE = /^[A-Za-z0-9_-]{1,60}$/;
+  function syncLines(work, key) {
+    var wk = wkOf(work);
+    if (!wk || !KEY_RE.test(String(key || ""))) return [];
+    return ["[한 줄 기록 절차 — 이 일의 듀엣 방에서만]",
+      "쓰기 전에 public.docs 의 marks/talkSlack 문서에서 data.duet.syncVersion 이 " + SYNC_VER + " 인지 읽어 확인하세요 — 다르거나 없으면 쓰지 말고 「맥 수신기 버전이 달라 기록 안 함」이라고만 말하세요.",
+      "이 일과 관련해 이번에 새로 정해진 결정 · 진행 · 결과가 있을 때만, 끝날 때 한 번 public.docs 에 새 문서 하나를 INSERT 하세요(기존 문서 수정 · 삭제 · 덮어쓰기 금지 · on conflict 갱신 없음).",
+      "열: path = 'taskwork/duet-sync-<새 소문자 UUID>', coll = 'taskwork', id = 'duet-sync-<같은 UUID>', data = 아래 JSON 한 덩어리.",
+      "data: {\"kind\":\"duet-sync\",\"wk\":" + JSON.stringify(wk) + ",\"project\":" + JSON.stringify(clean(work.project)) + ",\"task\":" + JSON.stringify(clean(work.title).replace(/^T-/, "")) + ",\"room\":" + JSON.stringify(String(key)) + ",\"text\":\"<결정·진행·결과·다음 행동 한 줄, " + SYNC_MAX + "자 이내>\",\"updatedAt\":\"<지금 ISO8601>\",\"synced\":false}",
+      "text 에는 요약 한 줄만 — 대화 원문 · 주소 · 경로 · 비밀번호 · 키 · 개인 정보는 넣지 마세요. 같은 내용을 두 번 쓰지 말고, 승인 없이 상태(완료 · 보류)를 바꾸지 마세요.",
+      "쓴 뒤 그 문서를 다시 읽어 synced 와 res.ok 를 확인하세요. synced:true · res.ok:true 일 때만 「기록 반영 확인」, res.ok:false 면 res.why 를 그대로, 확인이 안 되면 「기록 확인 못 함」이라고만 말하고 다시 쓰지 마세요."];
+  }
+
+  /* 홈이 보일 기록 상태 — taskwork 문서 중 이 일(wk)의 duet-sync 가장 새 것 하나. 맥이 답한 것(synced · res)만 성공 · 실패로 */
+  function syncOf(docs, work) {
+    var wk = wkOf(work), best = null;
+    if (!wk || !docs || typeof docs !== "object") return null;
+    Object.keys(docs).forEach(function (id) {
+      var d = docs[id];
+      if (!/^duet-sync-[0-9a-f-]{8,64}$/.test(id) || !d || d.kind !== "duet-sync" || String(d.wk == null ? "" : d.wk) !== wk) return;
+      if (!best || String(d.updatedAt || "") > String(best.updatedAt || "")) best = d;
+    });
+    if (!best) return null;
+    var res = best.res && typeof best.res === "object" ? best.res : null, at = String(best.updatedAt || "").slice(0, 16).replace("T", " ");
+    var st = best.synced === true && res && res.ok === true ? "ok" : res && res.ok === false ? "fail" : "wait";
+    return { st: st, at: at, text: clean(best.text).slice(0, SYNC_MAX), why: res && res.ok === false ? clean(res.why).slice(0, 120) : "" };
+  }
+  function syncHtml(sy) {
+    if (!sy) return "";
+    var head = sy.st === "ok" ? "✓ 듀엣 한 줄 기록 — 맥 반영 확인" : sy.st === "fail" ? "✗ 듀엣 한 줄 기록 — 맥이 넣지 않았어요" + (sy.why ? " (" + esc(sy.why) + ")" : "") : "듀엣 한 줄 기록 도착 — 맥 반영 확인 전";
+    return '<p class="small relay-sync" data-relay-sync="' + sy.st + '">' + head + (sy.at ? ' <span class="muted num">' + esc(sy.at) + "</span>" : "") + (sy.text ? '<br><span class="muted">' + esc(sy.text) + "</span>" : "") + "</p>";
+  }
+
   /* 개인용 듀엣 인계문 */
   function duetText(work, pick, text) {
     work = work || {}; pick = pick || {};
@@ -76,6 +114,7 @@
     lines.push("내가 쓴 말: " + (t || "(없음)"));
     lines.push("같은 일 번호 · 프로젝트 · 제목을 대조한 뒤 이번에 정해진 업무 변경만 기존 태스크에 바로 기록하고 반영 여부를 확인하세요. 단순 대화로 완료 처리하거나 새 일을 만들지 마세요. 방을 연 것만으로 동기화 · 실행된 것이 아니에요.");
     lines.push("원래 일과 대조하고, 실행하기 전에 승인된 범위를 확인하세요. 보류·완료·실행 중인 일은 다시 시작하지 마세요. 외부 발송과 계정 변경은 별도 확인이 필요해요.");
+    if (pick.room) lines = lines.concat(syncLines(work, pick.room));
     return lines.join("\n");
   }
 
@@ -95,7 +134,7 @@
     if (typeof key !== "string" || !key || key.length > 60) return { url: DUET_LIST, matched: false, why: "방 키 없음" };
     var u = cfg && cfg.rooms && own(cfg.rooms, key) ? cfg.rooms[key] : "";
     if (typeof u !== "string" || !ROOM_RE.test(u)) return { url: DUET_LIST, matched: false, why: "방 주소 없음·형식 다름" };
-    return { url: u, matched: true, why: "" };
+    return { url: u, matched: true, why: "", key: key };
   }
 
   /* 메모리만 — 일 번호별 적은 말 · 고른 칸 · 열림 */
@@ -123,7 +162,7 @@
       '<div class="small muted">팀용 미리보기</div><pre class="relay-pv" data-relay-pv aria-live="polite">' + esc(teamText(s.kind, work, s.text, tOpt(s, work)) || "(적은 말이 없어요)") + "</pre>" +
       '<div class="relay-row"><button type="button" class="btn" data-relay-act="team">📋 팀용 복사</button>' +
       '<button type="button" class="btn" data-relay-act="duet">듀엣으로 이어가기</button><button type="button" class="btn" data-relay-act="dot">닷으로 이어가기</button></div>' +
-      '<div class="small relay-msg" data-relay-msg role="status"></div>' +
+      '<div class="small relay-msg" data-relay-msg role="status"></div>' + syncHtml(opts.sync) +
       "</div></div></details>";
   }
 
@@ -142,7 +181,8 @@
     if (!t) return Promise.resolve({ ok: false, msg: "먼저 이어갈 말을 적어 주세요." });
     if (check(duetText(work, s, t)).indexOf("secret") >= 0) return Promise.resolve({ ok: false, msg: "비밀번호 · 키로 보이는 글이 있어 복사하지 않았어요." });
     var rm = dot ? {url:"https://chatgpt.com/", matched:true} : room(cfg, work);
-    return io.copy(duetText(work, { skill: s.skill, scope: s.scope }, t)).then(function () {
+    /* 한 줄 기록 절차는 듀엣 · 정확히 맞은 방일 때만(닷 · 목록에는 없음) */
+    return io.copy(duetText(work, { skill: s.skill, scope: s.scope, room: !dot && rm.matched && cfg && cfg.syncVersion === SYNC_VER ? rm.key : "" }, t)).then(function () {
       io.open(rm.url);
       return { ok: true, url: rm.url, msg: dot ? "닷에 붙여 넣어 주세요. 자동으로 보내지 않아요." : rm.matched ? "복사했어요. 듀엣 방에 붙여 넣고 직접 보내 주세요." : "복사했어요. 이 일의 듀엣 방이 확인되지 않아(" + rm.why + ") 듀엣 목록에서 방을 골라 붙여 넣어 주세요." };
     }, function () { return { ok: false, msg: "복사가 안 됐어요. 방은 열지 않았어요." }; });
@@ -197,7 +237,7 @@
     });
   }
 
-  var api = { REC: REC, check: check, teamText: teamText, duetText: duetText, room: room, roomKey: roomKey, html: html, team: team, duet: duet, bind: bind, busy: busy,
+  var api = { REC: REC, check: check, syncOf: syncOf, syncLines: syncLines, SYNC_MAX: SYNC_MAX, SYNC_VER: SYNC_VER, teamText: teamText, duetText: duetText, room: room, roomKey: roomKey, html: html, team: team, duet: duet, bind: bind, busy: busy,
     _reset: function () { mem = {}; composing = false; }, _st: st, DUET_LIST: DUET_LIST, ROOM_RE: ROOM_RE };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.RELAY = api;

@@ -20,7 +20,9 @@
   function ttBox(name, pl, auto) {
     var p = name && window.TTR && typeof WT !== "undefined" ? pwByName(name) : null; if (!p || !p.key) return "";
     var a = TTR.adId(p.ad), k = pl + "|" + tkey(name);
-    return '<section class="tt" data-tt="' + esc(k) + '" data-ttn="' + esc(name) + '"' + (auto ? " data-auto" : "") + ' aria-label="이 일 대화"><button type="button" class="tt-h" data-act="ttopen" data-k="' + esc(k) + '" aria-expanded="false"><b>💬 여기서 대화하며 진행</b><span class="small muted">' + esc(a ? "광고 실습 " + a + "과 같은 대화" : "작업실과 같은 대화") + '</span><span class="fx">펼치기 ▾</span></button>' + (pl !== "th" ? ttDest(name, a) : "") + (typeof dpBar === "function" ? dpBar(name) : "") + (pl !== "th" && typeof thSlackHtml === "function" ? thSlackHtml(name) : "") + '<div class="tt-b"></div></section>';   /* 다른 길(태스크 세부 · 결재 카드 …)에도 이 일의 Slack 링크 · 번호 복사(home-talkhub.js — 업무 대화 방은 자기 단추를 씀) */
+    return '<section class="tt" data-tt="' + esc(k) + '" data-ttn="' + esc(name) + '"' + (auto ? " data-auto" : "") + ' aria-label="이 일 대화"><button type="button" class="tt-h" data-act="ttopen" data-k="' + esc(k) + '" aria-expanded="false">' + (pl === "wn" ? "<b>✦ Brainy 대화</b>" : "<b>💬 여기서 대화하며 진행</b>" + '<span class="small muted">' + esc(a ? "광고 실습 " + a + "과 같은 대화" : "작업실과 같은 대화") + "</span>") + '<span class="fx">펼치기 ▾</span></button>' + (pl !== "th" && pl !== "wn" ? ttDest(name, a) : "") + (pl !== "wn" && typeof dpBar === "function" ? dpBar(name) : "") + (pl !== "th" && pl !== "wn" && typeof thSlackHtml === "function" ? thSlackHtml(name) : "") + '<div class="tt-b"></div></section>';
+    /* wn(업무진행 펼친 칸) — 대화 고르기(Brainy · Slack · T3 · 듀엣)는 위 한 곳(home-worktabs.js wtWay)에만. 이 칸은 Brainy 를 골랐을 때만 그 아래 놓이고,
+       「→ 이 칸의 대화」 · Slack 링크 줄 · 머리 설명은 되풀이하지 않는다. 담당 · 목표 바꾸기(dpBar)는 고르기 위에 한 번 (2026-12-30 동욱 「하나만 있으면 되는데 여러개있네」) */   /* 다른 길(태스크 세부 · 결재 카드 …)에도 이 일의 Slack 링크 · 번호 복사(home-talkhub.js — 업무 대화 방은 자기 단추를 씀) */
   }
   /* 🧭 이 칸이 여는 대화 — 「프로젝트 › 전문방 › 실제 대화」 글 한 줄(home-talkhub.js thDestHtml). 업무 대화 줄로 정해지지 않으면 대화 이름만(짐작 없음) */
   function ttDest(name, a) {

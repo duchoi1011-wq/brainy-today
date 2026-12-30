@@ -9,3 +9,5 @@
 .relay { width: 100%; min-width: 0; }
 .relay input[type="text"], .relay select, .relay textarea { min-height: 44px; font: inherit; font-size: 16px; max-width: 100%; }
 .relay .relay-msg a { display: inline-flex; min-height: 44px; align-items: center; }
+/* 접힘은 details 의 open 이 정본 — 다시 그려도 펼친 칸이 보이게(공통 .fold 는 .open 클래스로만 속을 보임) (2026-12-30) */
+details.fold.relay[open] > .fbody { display: block; }
