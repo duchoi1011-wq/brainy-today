@@ -187,7 +187,7 @@
 .op-list { border-top:1px solid var(--line); margin-top:10px; padding-top:10px; overflow-wrap:anywhere; }
 .op-actions .tho-team { color:var(--accent-ink); background:var(--accent); }
 @media(max-width:480px){.op-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }.op-grid button{padding:8px;gap:2px}.op-head{align-items:baseline}}
-.op-tree .op-parent { color:var(--accent); margin-top:8px; }
+.op-tree .op-parent { display:block; color:var(--accent); margin-top:8px; }
 
 .op-tree .op-list p { margin:8px 0; line-height:1.55; }
 .op-tree .op-actions { margin:8px 0; }

@@ -1,6 +1,17 @@
 #!/usr/bin/env node
 /* 🗂 부서별 조직도 계산 시험 (src/org-dept.js) — 꾸민 이름만. 돌리기: node tests/home/orgdept.cjs */
 const assert = require("assert"), D = require("../../src/org-dept.js"), HUB = require("../../src/talk-hub.js"), KINDS = require("../../src/work-kinds.json");
+const groups = {rules: [
+  {hubs:["기획"],any:["사과","홍옥"],to:"a/x",multiTo:"a/common"},
+  {hubs:["기획"],any:["포도"],to:"a/y",multiTo:"a/common"},
+  {hubs:["제작"],any:["포도"],to:"b/y",multiTo:"b/common"},
+  {hubs:["기획"],any:["영상"],to:"a/video"},
+  {hubs:["기획"],to:"a/common"}
+]};
+for (const [proj,title,want] of [["기획","사과 홍옥 영상","a/x"],["기획","포도와 홍옥 영상","a/common"],
+  ["기획","사과 / 포도","a/common"],["기획","영상","a/video"],["제작","사과 포도","b/y"]]) {
+  assert.strictEqual(D.ruleOf(groups,{proj,title}),want);
+}
 const org = { depts: [{ id: "a", name: "가부서", units: [{ id: "x", name: "가팀" }, { id: "y", name: "나팀" }] }, { id: "b", name: "나부서", units: [{ id: "z", name: "다팀" }] }],
   rules: [{ hubs: ["허브"], any: ["사과"], to: "a/x" }, { hubs: ["허브"], to: "a/y" }, { hubs: [""], any: ["촬영"], to: "b/z" }] };
 const row = (title, proj, main) => ({ title, proj, state: { main } });

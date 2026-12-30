@@ -4,7 +4,8 @@
    · 규칙은 위에서부터 처음 맞는 줄. 안 맞는 일은 「부서 미정」으로 보인다 — 짐작해 넣지 않고, 숨기지도 않는다. */
 (function (root) {
   var RANK = { mine: 0, direct: 1, doing: 2, todo: 3 };
-  var SKN = { "content-source": "소재 찾기", "content-production": "대본 쓰기", "content-check": "내보내기 전 검수", "video-editing": "영상 편집", mixer: "편집 믹서", "shorts-draft": "쇼츠 초안", "subtitle-review": "자막 검수",
+  var SKN = { "content-discovery": "주제 발굴", "content-recommend": "콘텐츠 추천", "mosol-team": "채널 제작 절차",
+    "content-source": "소재 찾기", "content-production": "대본 쓰기", "content-check": "내보내기 전 검수", "video-editing": "영상 편집", mixer: "편집 믹서", "shorts-draft": "쇼츠 초안", "subtitle-review": "자막 검수",
     "publish-run": "게시 순서", "youtube-channel-check": "유튜브 채널 점검", "course-practice": "강의 · 광고 실습 진행", "learn-log": "배운 것 기록", "marketing-campaign": "광고 캠페인", "email-ops": "메일 · 문자 보내기", "lead-intelligence": "고객 찾기",
     "browser-qa": "배포 화면 점검", "systematic-debugging": "오류 원인 찾기", "brainy-slack": "업무 대화 연결", "app-check": "앱 검증", "app-new": "새 앱 만들기", superpowers: "개발 순서", "health-log": "운동 · 건강 기록", "budget-update": "예산 정리", "decision-meeting": "갈림길 회의", "work-log": "작업 기록",
     "content-team": "팀 전체 흐름", script: "대본", "script-review": "대본 검수" };   /* 뒤 셋 — 조직도 설정의 팀 skills 로 오는 팀 절차(talk-open.js) */
@@ -14,14 +15,18 @@
   function id(x) { var h = 2166136261, s = title(x.title) + "\u0001" + (x.done || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return "k" + h.toString(36); }
   function valid(org) { return !!(org && Array.isArray(org.depts) && org.depts.length && org.depts.every(function (d) { return d && d.id && Array.isArray(d.units); }) && Array.isArray(org.rules)); }
   function ruleOf(org, x) {
-    var h = nfc(x.proj).trim(), t = title(x.title);
+    var h = nfc(x.proj).trim(), t = title(x.title), first = null;
     for (var i = 0; i < org.rules.length; i++) {
       var r = org.rules[i], hubs = r.hubs, any = r.any;
       if (hubs && hubs.length && !hubs.some(function (k) { return nfc(k) === h; })) continue;
       if (any && any.length && !any.some(function (w) { return t.indexOf(nfc(w)) >= 0; })) continue;
-      return r.to;
+      // 같은 묶음의 두 팀이 함께 나오면 공통 담당으로 보낸다. 다른 묶음은 기존 우선순위를 지킨다.
+      if (!first) {
+        if (!r.multiTo) return r.to;
+        first = r;
+      } else if (first.multiTo === r.multiTo && first.to !== r.to) return first.multiTo;
     }
-    return "";
+    return first ? first.to : "";
   }
   /* rows → { depts: [{ d, units: [{ u, open, hold }], open, mine, hold }], none: 부서 미정(열린 일), noneHold }. 끝난 줄은 뺀다(끝난 일 칸이 따로 묻는다) */
   function place(rows, org) {
