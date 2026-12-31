@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a288b251b8"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=a288b251b8"></script>
+<script>window.BRAINY_VERSION = "576692b564"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=576692b564"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -11384,9 +11384,16 @@ var TB = (function () {
   // 단계완료는 과 전체의 재개 조건이다. 날짜는 한국 시간, 선행 과는 검증된 완료만 쓴다.
   let adWakeAt = Infinity;
   function adWaiting(t,st) {
-    if (t.archived || adRunning(t) || adSt(t).k === "mine" || canFinishLesson(t)) return;
+    if (t.archived || adRunning(t) || canFinishLesson(t)) return;
     if (st === "할일" && tw(t.id)?.adResetAt) return;
-    const f = t.followUp, now = Date.now();
+    const f = t.followUp, now = Date.now(), chat = adSt(t);
+    // 단계완료 전에 남은 일반 질문은 검수 목록에만 둔다. 승인은 항상 우선한다.
+    if (chat.k === "mine") {
+      const last = t.log?.at(-1) || "";
+      const asked = adTime(chat.ai?.at || chat.at);
+      if (chat.ap || !asked || !f?.start || !last.startsWith("["+f.start+"] 단계완료 | ") ||
+          asked >= adTime(f.start+" 00:00")+86400000 || asked > adTime(DATA_AT)) return;
+    }
     if (f?.action && adTime(f.start+" 00:00") && now >= adTime(f.start+" 00:00")) {
       if (f.waitFor) return {when:f.waitFor+" 후에 확인해요.",todo:f.action};
       if (f.on) {
@@ -11665,7 +11672,7 @@ var TB = (function () {
   }
   function todayPick() {
     var L = lessonList();
-    var mine = L.filter(function (t) { return adSt(t).k === "mine"; })[0];   // Brainy 가 나를 기다리는 과가 먼저 — 「진행 중」이라고 하지 않는다 (검증 지침 §0-3)
+    var mine = L.filter(function (t) { return adSt(t).k === "mine" && stateOf(t.id) !== "기다림"; })[0];   // Brainy 가 나를 기다리는 과가 먼저 — 「진행 중」이라고 하지 않는다 (검증 지침 §0-3)
     if (mine) return { t: mine, doing: true, mine: true };
     var run = L.filter(function (t) { return adLive(t.id) || adSt(t).k === "run"; })[0];
     if (run) return { t: run, doing: true, run: true };
@@ -11748,7 +11755,7 @@ var TB = (function () {
     const waiting = TASKS.filter(t => stateOf(t.id) === "기다림").length;
     $("path-sum").textContent = "전체 " + done + "/" + TASKS.length + " 과" + (doing ? " · 진행 " + doing : "") + (waiting ? " · 기다림 " + waiting : "");
     function chip(t) {
-      var st = stateOf(t.id), mine = adSt(t).k === "mine", lock = baseOpen && isCh(t.track) && st === "할일";
+      var st = stateOf(t.id), mine = st !== "기다림" && adSt(t).k === "mine", lock = baseOpen && isCh(t.track) && st === "할일";
       var cls = "pc s-" + st + (t.id === today ? " today" : "") + (lock ? " lock" : "") + (mine ? " mine" : "");
       var lab = t.id + " " + name(t) + " · " + (mine ? "내 차례" : st) + (lock ? " · " + (base.name || "공통 기반") + " 뒤에 열림" : "") + (t.id === today ? " · 오늘 할 과" : "");
       return '<a class="' + cls + '" href="#book/' + esc(t.id) + '" title="' + esc(lab) + '" aria-label="' + esc(lab) + '">' + (st === "완료" ? "✓ " : mine ? "✋ " : "") + esc(t.id) + "</a>";

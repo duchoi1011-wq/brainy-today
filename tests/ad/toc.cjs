@@ -53,7 +53,13 @@ t.followUp={start:"2026-12-31",on:"2027-01-01",action:"사흘간 실적 대조"}
 state("기다림");assert.match(ctx.read(),/재개 조건.*1월 1일.*사흘간 실적 대조/);
 assert.doesNotMatch(ctx.read(),/막힌 부분|확인 필요/);
 live=true;state("진행");live=false;
-ctx.adSt=()=>({k:"mine"});state("진행");ctx.adSt=()=>({k:"done"});
+ctx.adSt=()=>({k:"mine"});state("진행");
+ctx.DATA_AT="2026-12-31 17:00";t.log=["[2026-12-31] 단계완료 | 2027-01-01 | 결과 대조"];
+ctx.adSt=()=>({k:"mine",at:"2026-12-31 16:00"});state("기다림");
+ctx.adSt=()=>({k:"mine",at:"2026-12-31 16:00",ap:true});state("진행");
+ctx.adSt=()=>({k:"mine",at:"2026-12-31 17:10"});state("진행");
+t.log.push("[2026-12-31] 대화 | 이후 질문");ctx.DATA_AT="2026-12-31 17:20";state("진행");
+ctx.adSt=()=>({k:"done"});
 t.status="보류";state("보류");t.status="할일";state("기다림");
 ctx.TW["ad-A"]={adResetAt:"2026-12-31 10:00"};state("할일");ctx.TW={};
 t.status="진행";now+=1000;state("진행");

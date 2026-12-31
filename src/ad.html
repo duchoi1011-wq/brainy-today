@@ -1038,7 +1038,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   }
   function todayPick() {
     var L = lessonList();
-    var mine = L.filter(function (t) { return adSt(t).k === "mine"; })[0];   // Brainy 가 나를 기다리는 과가 먼저 — 「진행 중」이라고 하지 않는다 (검증 지침 §0-3)
+    var mine = L.filter(function (t) { return adSt(t).k === "mine" && stateOf(t.id) !== "기다림"; })[0];   // Brainy 가 나를 기다리는 과가 먼저 — 「진행 중」이라고 하지 않는다 (검증 지침 §0-3)
     if (mine) return { t: mine, doing: true, mine: true };
     var run = L.filter(function (t) { return adLive(t.id) || adSt(t).k === "run"; })[0];
     if (run) return { t: run, doing: true, run: true };
@@ -1121,7 +1121,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     const waiting = TASKS.filter(t => stateOf(t.id) === "기다림").length;
     $("path-sum").textContent = "전체 " + done + "/" + TASKS.length + " 과" + (doing ? " · 진행 " + doing : "") + (waiting ? " · 기다림 " + waiting : "");
     function chip(t) {
-      var st = stateOf(t.id), mine = adSt(t).k === "mine", lock = baseOpen && isCh(t.track) && st === "할일";
+      var st = stateOf(t.id), mine = st !== "기다림" && adSt(t).k === "mine", lock = baseOpen && isCh(t.track) && st === "할일";
       var cls = "pc s-" + st + (t.id === today ? " today" : "") + (lock ? " lock" : "") + (mine ? " mine" : "");
       var lab = t.id + " " + name(t) + " · " + (mine ? "내 차례" : st) + (lock ? " · " + (base.name || "공통 기반") + " 뒤에 열림" : "") + (t.id === today ? " · 오늘 할 과" : "");
       return '<a class="' + cls + '" href="#book/' + esc(t.id) + '" title="' + esc(lab) + '" aria-label="' + esc(lab) + '">' + (st === "완료" ? "✓ " : mine ? "✋ " : "") + esc(t.id) + "</a>";

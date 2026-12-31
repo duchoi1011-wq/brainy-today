@@ -27,9 +27,16 @@
   // 단계완료는 과 전체의 재개 조건이다. 날짜는 한국 시간, 선행 과는 검증된 완료만 쓴다.
   let adWakeAt = Infinity;
   function adWaiting(t,st) {
-    if (t.archived || adRunning(t) || adSt(t).k === "mine" || canFinishLesson(t)) return;
+    if (t.archived || adRunning(t) || canFinishLesson(t)) return;
     if (st === "할일" && tw(t.id)?.adResetAt) return;
-    const f = t.followUp, now = Date.now();
+    const f = t.followUp, now = Date.now(), chat = adSt(t);
+    // 단계완료 전에 남은 일반 질문은 검수 목록에만 둔다. 승인은 항상 우선한다.
+    if (chat.k === "mine") {
+      const last = t.log?.at(-1) || "";
+      const asked = adTime(chat.ai?.at || chat.at);
+      if (chat.ap || !asked || !f?.start || !last.startsWith("["+f.start+"] 단계완료 | ") ||
+          asked >= adTime(f.start+" 00:00")+86400000 || asked > adTime(DATA_AT)) return;
+    }
     if (f?.action && adTime(f.start+" 00:00") && now >= adTime(f.start+" 00:00")) {
       if (f.waitFor) return {when:f.waitFor+" 후에 확인해요.",todo:f.action};
       if (f.on) {
