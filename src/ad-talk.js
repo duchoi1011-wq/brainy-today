@@ -5,7 +5,7 @@
        맥(practice_media.py)이 3초마다 미리보기를 ad.data/media 로 올린다(열쇠 = 과 번호) → 교과서 과 「진행·결과」와 대화 칸 답 아래에 뜬다.
      · 대화 칸은 교과서 과 화면 본문에 하나(ad.talk/<과 번호>). ▶ Brainy 진행(실행 화면·교과서)은 그 과를 열고 그 칸에서 바로 보낸다. ---------- */
   var ADM = {};   // ad.data/media works — 과 번호 → 미리보기 목록
-  function adPath(t) { return TTR.adPath(t.id, name(t)); }
+  function adPath(t) { return TTR.adPath(t.id, name(t,true)); }
   function adMedia(t, room) {
     var base = (adPath(t) + "/").normalize("NFC"), tag = room && "업무 " + WT.dirName(room.label);
     return (ADM[t.id] || []).filter(function (m) {
@@ -42,6 +42,7 @@
     if (s.k === "mine" && !(text && !s.ap && s.dec.every(function (d) { return d.do; }))) { adOpenTalk(t.id); adToast("먼저 답할 것이 있어요 — 답하면 바로 이어서 진행해요."); return; }
     var box = $("wt-in");
     if (text && view() === "book" && ui.lesson === t.id && box && box.value.trim()) { WT.fill(t.id, text, { append: true }); adToast("쓰던 글이 있어 그 뒤에 붙였어요 — 보고 ↑ 로 보내 주세요."); return; }
+    if (!text && !firstOpenCrit(t) && adHeldRows(t).length) { adOpenTalk(t.id); adToast("남은 기준은 보류 중이에요."); return; }
     adGo(t.id, text || sayRun(t));
   }
   /* 광고 한눈에 「▶ 바로 진행」으로 온 과 — 같은 창에만 남는 표시(ad.go)를 한 번 쓰고 지운다. 주소만으로는 시작하지 않는다(다른 사이트 링크로 일이 돌지 않게).
@@ -63,7 +64,7 @@
   /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 · 홈 프로젝트 방에서 같은 과 대화(ad.talk/<과>)로 보내도 같은 글 (2026-12-27) */
   function adRules(t) {
     var H = window.BRAINY_HOOK || {};
-    return TTR.ad({ id: t.id, name: name(t), crit: adCurrentCriteria(t), media: ER.mediaNote(adMedia(t)), rule: ER.RULE }).concat([adWorkLog.rule, adRoomRule(t), adCorrectionContext(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
+    return TTR.ad({ id: t.id, name: name(t,true), where:"광고 실습 앱 교과서 「"+t.id+" "+name(t)+"」 과 대화", crit: adCurrentCriteria(t), media: ER.mediaNote(adMedia(t)), rule: ER.RULE }).concat([adWorkLog.rule, adRoomRule(t), adCorrectionContext(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
   }
   /* 과 대화 지침에 위치 · 업무 대화 담당을 — 추천은 제안일 뿐, 스킬 설치 · 등록 · 전송 · 결재 없음 (2026-12-29) */
   function adRoomRule(t) {
@@ -71,6 +72,21 @@
     var c = adCard(t);
     return "- 위치: 광고 실습 #book/" + t.id + " 과 대화. 업무 대화는 같은 과 안의 방(#book/" + t.id + "/wk/<방>)이고, 지금 추천 방은 " + (c.r ? "「" + c.r.label + "」 · 담당 " + ADRV.deptName(c.r) : "없음(사용자가 직접 고름)") +
       ". 이번 건 추천: " + (c.it.kind ? ADRV.INTENT_LABEL[c.it.kind] + " — 근거 " + c.it.why : "근거 부족 — 추측하지 말고 사용자에게 고르게") + (adPicked(t) ? ". 광고 승인과 스킬 반영 절차는 분리한다." : ". 스킬을 설치 · 등록하거나 보내기 · 결재하지 않는다.");
+  }
+  function adHoldProposal(t) {
+    const rows = adHeldRows(t).filter(x => x.keep !== true);
+    if (!rows.length) return "";
+    const changes = rows.map(x => typeof x.proposal === "string" ? x.proposal.trim() : "");
+    const ready = changes.every(Boolean);
+    const old = rows.map(x => "「"+adPlainLabel(x.criterion)+"」").join(", ");
+    const draft = ready ? old+" 기준을 순서대로 "+changes.map(s=>"「"+s+"」").join(", ")+" 기준으로 바꿔 줘. 기존 작업은 재개하지 말고 새 기준은 근거를 다시 확인해 줘."
+      : old+" 대신 지금 방식에 맞는 업무 기준을 제안해 줘. 아직 적용하지 마.";
+    const button = (label,text) => '<button type="button" class="btn" data-ad-hold="'+esc(text)+'">'+label+'</button>';
+    return '<section class="ad-hold" aria-label="업무 기준 변경 제안"><b>보류한 '+rows.length+'개 항목의 업무 기준을 바꿀까요?</b>'+
+      '<ul>'+rows.map((x,i)=>'<li>'+esc(adPlainLabel(x.criterion))+(ready?' → <strong>'+esc(changes[i])+'</strong>':'')+'</li>').join("")+'</ul>'+
+      '<div>'+button(ready?"업무 기준 바꾸기":"새 기준 제안받기", draft)+
+      button("보류 유지",old+" 기준을 그대로 두고 보류를 유지해 줘. 다시 요청할 때까지 변경 제안은 접어 줘.")+'</div>'+
+      '<small>선택한 내용을 대화창에 넣어요. 보내야 반영을 요청해요.</small></section>';
   }
   function adCfg(t) {
     return { cls: "panel", skillInHead: true, title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
@@ -82,11 +98,11 @@
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
       prog: function () { return adSw("prog") + '<div class="au-links">' + adUnit.buttons(t) + '</div>' + adWorkLog.lesson(t) + adMapButton(t, true) + adTodo(t) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adPwk(t); },   // 🧭 실습 → 일로 — 맨 아래에. 남은 기준(모자란 것 · 할 것)이 흐름보다 먼저 (practice-work.js · 2026-12-29)
-      extra: function () { return (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
+      extra: function () { return adHoldProposal(t) + (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
-        return (done ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
+        return (done || (!firstOpenCrit(t) && adHeldRows(t).length) ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
           ["지금 어디까지?", "이 과 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false],
           ["보고서 써 줘", "지금까지 한 것으로 「" + t.id + " " + name(t) + "」 보고서를 결과 폴더에 써 줘.", "", !!done],
           ["더 쉽게 설명", "(" + t.id + " " + name(t) + ") 이 과를 더 쉽게 설명해 줘", "", true],
@@ -180,6 +196,7 @@
       return "막힌 원인을 직접 확인하고, 답 맨 위 「막힌 것」 카드에 원인과 지금 할 것 하나가 와요";
     if (me && !/진행|다음 단계|해 ?줘|만들|보고서|이어서|승인/.test(me.content || "") || me && /읽기만|만들지 말|설명|\?$/.test(String(me.content || "").trim()))   // 질문 — 파일이 생긴다고 약속하지 않는다
       return "질문이라 답만 와요 — 결과 폴더에 새 파일은 안 생겨요";
+    if (!k && adHeldRows(t).length) return "남은 기준은 보류 중이에요. 이번 요청에 맞춰 확인해요.";
     return k ? "완료 기준 「" + adClip(adPlain(adCheckText(t,k)), 48) + "」을 채울 표·초안이 결과 폴더에 생기고, 답 끝에 바로 갈 길 · 볼 것 · 정할 것 카드가 와요"
       : "완료 기준을 다 채웠어요 — 결과 폴더에 「보고서」가 생겨요";
   }
@@ -306,6 +323,18 @@
   function adBoardTick() { if (!document.hidden && PLAN && view() === "run" && (WT.busy() || TASKS.some(function (t) { return adSt(t).k === "run"; }))) adBoard(); }
   setInterval(adBoardTick, 1000); document.addEventListener("visibilitychange", adBoardTick);   /* 안 보이는 창은 쉬고 돌아오면 바로 (2026-12-28) */
   document.addEventListener("click", function (e) {
+    const pick = e.target.closest("[data-ad-hold]");
+    if (pick) {
+      const input = $("wt-in"), id = WT.cur();
+      if (!input || input.disabled || id !== ui.lesson) return adToast("과 대화가 준비되면 다시 골라 주세요.");
+      // 방금 넣은 선택만 교체한다. 직접 다듬은 글은 지우지 않는다.
+      const last = input._adHoldDraft;
+      if (last?.id === id && last.value === input.value) input.value = last.before;
+      const before = input.value;
+      WT.fill(id,pick.dataset.adHold,{append:true});
+      input._adHoldDraft = {id,before,value:input.value};
+      return;
+    }
     var lk = e.target.closest("[data-adlack]");
     if (lk) { var lt = taskBy(lk.dataset.adlack), lc = lt && (lt.crit || []).filter(function (k) { return String(k.box) === lk.dataset.lackbox; })[0]; if (lc && lk.dataset.did === "1") { WT.fill(lt.id, adLackSay(lt, lc, true), { append: true }); adToast("입력칸에 적어 뒀어요 — 정한 것이나 한 것을 덧붙이고 ↑ 로 보내 주세요."); } else if (lc) adRunNow(lt, adLackSay(lt, lc)); return; }
     var o = e.target.closest("[data-adopen]"); if (o) { adOpenTalk(o.getAttribute("data-adopen")); return; }

@@ -648,7 +648,11 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function $(id) { return document.getElementById(id); }
-  function name(t) { return t.title.replace(/^T-/, ""); }
+  function name(t, source) {
+    // 화면 제목을 바꿔도 원본 노트와 결과 폴더는 그대로 잇는다.
+    if (!source && typeof t.displayTitle === "string" && t.displayTitle.trim()) return t.displayTitle.trim();
+    return t.title.replace(/^T-/, "");
+  }
   // 노트 글의 **굵게**·`코드` 를 기호 없이 (이스케이프한 뒤 바꾼다)
   function md(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }
   function taskBy(id) { return TASKS.filter(function (t) { return t.id === id; })[0]; }
@@ -670,7 +674,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     return t.status === "완료" ? "진행" : (t.status || "할일");
   }
   function canFinishLesson(t) {
-    return !!t?.crit?.length && !firstOpenCrit(t);
+    return !!t?.crit?.length && t.crit.every(k => critDone(t.id,k));
   }
   function changeLessonStatus(id, status) {
     const t = taskBy(id);
@@ -691,7 +695,10 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     return !!k.done;
   }
   function critPending(id, k) { var p = pending(id); return !!(p && p.steps && typeof p.steps[k.box] === "boolean"); }
-  function firstOpenCrit(t) { return (t.crit || []).filter(function (k) { return !critDone(t.id, k); })[0]; }
+  function firstOpenCrit(t) {
+    const trace = adTrace(t);
+    return (t.crit || []).find(k => !critDone(t.id,k) && !adHold(t,k,trace));
+  }
   function canWrite(t) { return !!(DB && adChecklistReady && t && t.exists); }
 
   /* ---------- 화면 전환 ---------- */
@@ -771,7 +778,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     $("toc-sum").textContent = isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
-      cur ? cur.id + "|" + (ui.wk && ADRV.room(ui.wk) ? "wk:" + ui.wk + "|" : "") + JSON.stringify(cur.book || {}) + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
+      cur ? cur.id + "|" + name(cur) + "|" + (ui.wk && ADRV.room(ui.wk) ? "wk:" + ui.wk + "|" : "") + JSON.stringify(cur.book || {}) + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
     var want = cur ? (ui.wk && ADRV.room(ui.wk) ? ADRV.key(cur.id, ui.wk) : cur.id) : "";
     var typing = document.activeElement && document.activeElement.id === "wt-in" && (!want || WT.cur() === want);   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호) — 다른 대화로 옮겨 갈 때는 그린다(쓰던 글은 칸마다 WT 가 지킴 · 2026-12-29)
     if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">' + ((ui.rv || ui.wk) && ui.lesson ? "이 주소의 과를 찾지 못했어요 — 위 띠에서 목록으로 가요." : "아직 과가 없어요.") + "</p>"; WT.mount(); }
@@ -793,7 +800,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         (next ? '<a href="#book/' + esc(next.id) + '/text">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     }
     var wr = ui.wk && ADRV.room(ui.wk), wkey = wr && ADRV.key(t.id, wr.id);
-    h += PracticeSkill.slot(wkey || t.id, wkey ? adRoomCfg(t, wr) : adCfg(t), { scope: "ad.talk/" + (wkey || t.id), title: t.id + " " + name(t), linkedTask: () => adPwkTasks(t), lesson: t.id, taskName: name(t), room: wkey && { home: t.id, scope: "ad.talk/" + t.id, back: function () { location.hash = "#book/" + t.id; } } });   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
+    h += PracticeSkill.slot(wkey || t.id, wkey ? adRoomCfg(t, wr) : adCfg(t), { scope: "ad.talk/" + (wkey || t.id), title: t.id + " " + name(t), linkedTask: () => adPwkTasks(t), lesson: t.id, taskName: name(t,true), room: wkey && { home: t.id, scope: "ad.talk/" + t.id, back: function () { location.hash = "#book/" + t.id; } } });   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     // 한눈에 · 외울 것 · 더보기 · 확인 문제는 작업실 오른쪽 「교과서」(adBookSide) — 2026-12-05 UI·UX 설계 2차: 대화를 보면서 읽는다
     h += '<nav class="lnav" aria-label="앞뒤 과">' + (prev ? '<a href="#book/' + esc(prev.id) + '">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
@@ -851,7 +858,9 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       ((PLAN.glossary || []).length ? '<section class="panel box2"><h3>용어</h3><div class="glossary flat">' + PLAN.glossary.map(function (g) { return "<div><b>" + esc(g.term) + '</b><span class="muted">' + esc(g.desc) + "</span></div>"; }).join("") + "</div>" +
         TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: "glossary", chtitle: "용어 풀이", unit: "모음", what: "용어", f: "콘텐츠·마케팅", terms: PLAN.glossary.map(function (g) { return { t: g.term, d: g.desc }; }) }) + "</section>" : "");
   }
-  function runBtn(t) { return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
+  function runBtn(t) {
+    if (!firstOpenCrit(t) && adHeldRows(t).length) return '<a class="btn" href="#book/'+esc(t.id)+'">보류 기준 보기</a>';
+    return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
   /* ✨ 고른 글 바꿔 보기(pick-rewrite.js)의 자리 열쇠 — 실제 과 번호(#book 만 열어도 그때 보이는 과) · 참고서 크게 읽기는 따로 (2026-12-14 검수 1) */
   window.PX_PAGE = function () {
     if (!PLAN) return null;
@@ -949,7 +958,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (!t) { box.hidden = true; return; }
     box.hidden = false;
     var memo = ((t.book || {}).memo || []).length ? "<ul>" + t.book.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 적힌 것 없음</span>';
-    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + adSelectable(t,k.box,md(adCheckText(t,k))) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
+    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + adCheckLabel(t,k) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
     box.innerHTML = '<div class="sec-head"><h3>' + esc(t.id) + " " + esc(name(t)) + '</h3><span class="muted small">' + esc(track(t.track).name) + " · " + t.week + "주차" + (t.recurring ? "부터 매주" : "") + "</span></div>" +
       (t.exists ? "" : '<p class="warn small">볼트에 「' + esc(t.title) + '」 노트가 없어요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 생겨요.</p>') +
       '<dl class="kv"><dt>상품</dt><dd>' + t.products.map(prodChip).join(" ") + "</dd>" +
@@ -1018,6 +1027,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     var chNames = CH.map(function (ch) { return PLAN.channels[ch].short || PLAN.channels[ch].name; }).join(" · ");
     var why = p.mine ? "Brainy가 내 답을 기다려요 — 승인 · 정할 것은 위 「내 차례」나 작업실 대화에서 답해요."
       : p.run ? "Brainy가 지금 이 과를 하는 중이에요 — 위 「지금 하는 것」에서 단계를 봐요."
+      : !k && c.n < c.N ? "남은 기준은 보류 중이에요. 과 대화에서 업무 기준을 검토할 수 있어요."
       : p.prio ? "홈에서 " + p.prio + (p.prio === "A" ? "(중요 · 급함)" : "(중요 · 여유)") + "로 정한 과예요." + (p.doing ? " 진행 중이에요." : "") + (k ? " 다음 완료 기준: " + md(adCheckText(t,k)) : "")
       : p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(adCheckText(t,k)) : "")
       : t.track === base.id && baseLeft ? esc(base.name || "공통 기반") + " " + baseLeft + "과가 남았어요. 다 끝내야 " + esc(chNames) + " 트랙이 열려요. 이 과가 다음 차례예요."
@@ -1028,6 +1038,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
     var acts = p.mine ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">✋ 답하러 가기 →</button>'
       : p.run ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">● 보러 가기 →</button>'
+      : !k && c.n < c.N ? '<a class="btn primary" href="#book/' + esc(t.id) + '">대화에서 확인하기</a>'
       : p.doing ? '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ 바로 이어서 진행</button><a class="btn" href="#book/' + esc(t.id) + '">작업실 열기</a>'
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '/read">📖 먼저 읽기</a>';
     var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.prio ? p.prio + " · " + (p.doing ? "이어서 할 과" : "오늘 할 과") : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
@@ -1092,7 +1103,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function buildWeek(force) {
     var list = weekTasks();
     // 체크 칸 수·이름이 그대로면 다시 만들지 않는다 (쓰던 기록 칸이 사라지지 않게) — 값은 syncRows 가 맞춘다
-    var sig = ui.week + "|" + list.map(function (t) { return t.id + ":" + t.exists + ":" + (t.crit || []).map(function (k) { return k.box + adCriterion(t,k); }).join(",") + ":" + (t.log || []).join("¶"); }).join("|");
+    var sig = ui.week + "|" + list.map(function (t) { return t.id + ":" + name(t) + ":" + t.exists + ":" + (t.crit || []).map(function (k) { return k.box + adCriterion(t,k) + !!adHold(t,k); }).join(",") + ":" + (t.log || []).join("¶"); }).join("|");
     if (!force && sig === builtSig) { syncRows(); return; }
     var typing = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-note");
     if ((typing || pressing) && !force) { syncRows(); return; }
@@ -1197,7 +1208,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (!q.busy && !unsent["ad-"+id]) q.base = tw(id) || {};
     var cur = JSON.parse(JSON.stringify(tw(id) || {}));
     if (cur.synced !== false) { cur.steps = {}; cur.status = ""; cur.log = []; }   // 지난번 것은 이미 노트에 들어감 — 새로 시작 (지난 기록을 안고 가면 「넣는 중」 유령이 됨)
-    cur.task = name(t); cur.from = "광고 실습"; cur.steps = cur.steps || {}; cur.log = cur.log || [];
+    cur.task = name(t,true); cur.from = "광고 실습"; cur.steps = cur.steps || {}; cur.log = cur.log || [];
     mutate(cur, t);
     // 수동 해제와 근거 정정 모두 대기 중인 완료를 함께 취소한다.
     if ((cur.status || t.status) === "완료" && (t.crit || []).some(k => cur.steps[k.box] === false)) cur.status = "진행";
@@ -1270,6 +1281,11 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     var cb = e.target.closest("[data-crit]");
     if (cb) {
       var tid = cb.getAttribute("data-crit"), box = +cb.getAttribute("data-box");
+      const lesson = taskBy(tid), item = lesson?.crit?.find(k => k.box === box);
+      if (item && adHold(lesson,item)) {
+        adToast("보류 중인 기준이에요. 과 대화에서 재개하거나 기준을 바꿔 주세요.");
+        return;
+      }
       twChange(tid, function (cur, t) {
         var k = (t.crit || []).filter(function (x) { return x.box === box; })[0]; if (!k) return;
         var want = !critDone(tid, k);

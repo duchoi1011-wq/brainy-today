@@ -117,6 +117,7 @@
   function adLackCard(t, k) {
     var x = adLack(t, k), data = 'data-adlack="' + esc(t.id) + '" data-lackbox="' + k.box + '"', nm = esc(adPlainLabel(adCriterion(t,k))), when = x.until ? x.until.slice(5, 10).replace("-", "/") + " " + x.until.slice(11) : "";
     var row = function (label, text) { return text ? "<div><dt>" + label + "</dt><dd>" + esc(text) + "</dd></div>" : ""; };
+    if (adHold(t,k)) return '<div class="ad-lack"><dl>'+row("보류 이유",x.lack)+row("재개할 때",x.todo)+'</dl></div>';
     var who = x.who === "me" ? "내가 할 것" : x.who === "wait" ? (x.early ? "기다리는 중 · " + when + "부터" : x.until ? "이제 확인할 수 있어요" : "기다리는 중 · 언제부터인지 기록 없음") : "Brainy가 할 것";
     return '<div class="ad-lack al-' + x.who + '"><dl>' + (x.known ? row("모자란 것", x.lack) + row(who, x.todo) + row("그 뒤 새 기록", x.fact) : row("마지막 기록", x.fact || "아직 없어요") + row("할 것", "모자란 것을 아직 정리하지 않았어요. 진행을 누르면 Brainy가 확인하고 이어서 해요.")) + '</dl><div class="al-b">' +
       (x.who === "me" ? '<button type="button" class="btn primary" ' + data + ' data-did="1" aria-label="했어요 — 한 내용 적기 · ' + nm + '">했어요 — 한 내용 적기</button>' : "") +
@@ -145,6 +146,8 @@
       var records = refs[k.box] || [], latest = records[records.length-1];
       const action = !corrected && adActions.find(([pattern]) => pattern.test(k.t));
       const design = adC2Design(t,k), label = corrected || (design ? (t.crit.length > 1 ? "고객 행동 5가지 이벤트 설계표 확정" : "고객 행동 5가지 설계표") : action?.[1] || adPlainLabel(title));
+      const held = adHold(t,k);
+      if (held) return {design,box:k.box,title:"보류 · "+label,detail:held.lack,done:false,status:"보류",fact:held.lack};
       return { design, box:k.box, editKey:latest?.editKey, title:label, detail:action?.[2] || adCheckText(t,k), done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : "" };
     });
   }

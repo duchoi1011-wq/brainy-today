@@ -8,8 +8,8 @@
         ["click","고객 행동","방문·문의·구매"],"정의",["table","설계표","기록 시점·이름"],"설정",["chart","앰플리튜드","프로젝트·한도"]],
       C3: ["홈페이지에서 문의를 한 번 누르면 세 곳에 같은 신호가 도착할까요?",
         ["page","홈페이지","방문 경로"],"클릭",["click","문의 버튼","시각·시험 주소"],"분기",["chart","수신 비교","세 도구"]],
-      C4: ["스토어로 넘어간 클릭과 실제 주문을 어떻게 구분할까요?",
-        ["page","중간 페이지","이동 버튼 클릭"],"이동",["store","스토어","날짜별 주문"],"집계",["chart","앰플리튜드","클릭·주문 비교"]],
+      C4: ["어디에서 들어온 방문이 실제 결제로 이어졌을까요?",
+        ["store","스마트스토어","직접 연결"],"분석",["chart","비즈어드바이저","경로별 방문·결제"],"대조",["table","주문 내역","날짜별 주문"]],
       C5: ["들어온 문의가 계약과 이익으로 이어졌는지 어디에 남길까요?",
         ["mail","상담 채널","메일·카톡·DM"],"입력",["table","문의 기록표","유입·견적"],"갱신",["contract","계약·정산","계약액·이익"]],
       C6: ["세 광고 계정에서 나온 비용을 어디에서 비교할까요?",
@@ -77,11 +77,12 @@
       const steps = rows.map((r,i)=>'<button type="button" data-au-step="'+i+'" aria-pressed="'+(r===active)+'"><span>'+(r.done?'✓ ':'' )+(i+1)+'</span>'+esc(r.title)+'</button>').join("");
       return diagram(t,k)+(active ?
         '<div class="au-steps" role="group" aria-label="완료 기준 선택">'+steps+'</div>'+
-        '<div class="au-detail" aria-live="polite"><b>'+adSelectable(t,active.box,esc(active.title))+' · '+(active.done?'확인함':'확인 필요')+'</b><p>'+esc(adPlainLabel(active.result || active.detail))+'</p>'+
+        '<div class="au-detail" aria-live="polite"><b>'+adSelectable(t,active.box,esc(active.title))+' · '+(active.done?'확인함':active.status==='보류'?'재개 전':'확인 필요')+'</b>'+(active.status==='보류'?'':'<p>'+esc(adPlainLabel(active.result || active.detail))+'</p>')+
         (!active.done ? remaining(t,k) : '')+'</div>' : '<p>등록된 완료 기준이 없어요.</p>');
     }
     function remaining(t,k) {
       const x = adLack(t,k);
+      if (adHold(t,k)) return '<p><b>보류 이유</b> '+esc(x.lack)+'</p><p><b>재개할 때</b> '+esc(x.todo)+'</p>';
       return (x.known && x.lack ? '<p><b>막힌 부분</b> '+esc(x.lack)+'</p>' : '')+
         (x.known && x.todo ? '<p><b>다음 확인</b> '+esc(x.todo)+'</p>' : '')+
         (x.fact ? '<p><b>최근 기록</b> '+esc(x.fact)+'</p>' : '');
@@ -109,7 +110,7 @@
       if (!t || view()!=="book" || curLesson()?.id!==id) return close(false);
       position();
       const rows = adFlowRows(t);
-      if (!rows.some(r=>r.box===box)) box=(rows.find(r=>!r.done)||rows[0])?.box;
+      if (!rows.some(r=>r.box===box)) box=(rows.find(r=>!r.done && r.status!=="보류")||rows[0])?.box;
       $("au-title").textContent=id+" · "+name(t);
       const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+rows.filter(r=>r.done).length+' / '+rows.length+'</div>'+
         (mode==="flow" ? flow(t,rows) : monitor(t,rows));

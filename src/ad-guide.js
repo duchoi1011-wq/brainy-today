@@ -3,7 +3,7 @@
     C1: ["광고 채널별 결제 추적", "어떤 광고를 보고 온 사람이 결제했는지 확인할 수 있도록, 스토어의 주문 수와 광고 관리자의 구매 수를 비교해요.", "계정에 로그인하고 광고 순서와 예산을 정해요.", "채널별 방문과 결제를 비교하고 추적이 안 되는 곳을 찾아요."],
     C2: ["앰플리튜드 가입과 이벤트 설계", "앰플리튜드는 방문자가 페이지에서 무엇을 했는지 보여 주는 도구예요. 방문이나 문의 같은 행동 하나를 ‘이벤트’라고 해요. 이번에는 어떤 행동을 언제 기록할지 표로 정해요.", "앰플리튜드에 가입해 프로젝트를 만들고 요금제를 확인해요. 마지막에 표를 검토해요.", "행동 5개의 이름과 기록 시점, 페이지, 상품, 광고 출처를 표로 정리해요."],
     C3: ["문의 페이지의 광고 추적 설정", "문의 한 건을 보냈을 때 앰플리튜드, 메타, 구글에 같은 행동이 기록되는지 확인해요.", "페이지 접근 권한을 확인하고 휴대폰으로 시험 문의를 보내요.", "페이지에 측정 코드를 연결하고 세 곳의 기록을 대조해요."],
-    C4: ["스토어 방문과 주문 집계", "광고와 스토어 사이에 상품 안내 페이지를 둬요. 스토어로 넘어간 클릭과 날짜별 주문 수를 따로 비교해요.", "상품 설명을 검토하고 스토어 이동 버튼을 시험해요.", "안내 페이지를 만들고 클릭 기록과 날짜별 주문 집계를 연결해요."],
+    C4: ["스토어 방문과 주문 집계", "스토어에 들어온 경로별로 방문과 결제를 살펴보고 실제 주문 수와 비교해요.", "어떤 경로의 성과를 볼지 정해요.", "스토어 방문과 결제를 확인하고 날짜별 주문 수를 대조해요."],
     C5: ["문의부터 계약까지의 기록표", "어디서 들어온 문의가 계약으로 이어졌고 얼마가 남았는지 한 줄씩 기록해요.", "문의가 들어오는 곳을 정리하고 지난 문의로 시험해요.", "유입 경로, 견적, 계약, 이익을 적을 표와 주간 합계를 만들어요."],
     C6: ["광고 계정과 광고비 연결", "네이버·메타·구글의 광고 계정을 준비하고 세 곳의 비용을 한 화면에서 볼 수 있게 해요.", "계정과 결제 수단을 준비하고 연결할 권한을 확인해요.", "세 채널의 비용이 날짜별로 들어오는지 확인해요."],
     N1: ["네이버 검색광고 입찰가 조정", "검색해도 잘 보이지 않는 광고를 찾아 가격을 조정한 뒤, 실제로 노출과 클릭이 늘었는지 살펴봐요.", "목표 순위와 입찰가 변경안을 검토해요.", "검색어별 노출과 클릭, 예상 비용을 비교해 조정안을 만들어요."],
@@ -49,11 +49,14 @@
   }
   function adRoles(t) {
     const g = adGuides[t.id], trace = adTrace(t), remaining = (t.crit || []).filter(k => !critDone(t.id,k));
-    const rows = remaining.map(k=>adOpenItem(t,k,trace)).filter(Boolean);
+
     if (!remaining.length && t.crit?.length) return {me:"완료 기준을 모두 확인했어요.",ai:"남은 기준이 없어요."};
-    if (!rows.length) return {me:g?.[2],ai:g?.[3]};
-    const mine = rows.find(x=>adWho(x) === "me");
-    const ai = rows.find(x=>adWho(x) === "ai");
+    const pending = remaining.filter(k=>!adHold(t,k,trace));
+    const active = pending.map(k=>adOpenItem(t,k,trace)).filter(Boolean);
+    if (!pending.length && remaining.length) return {me:"남은 기준은 보류 중이에요.",ai:"재개 결정 전까지 기다려요."};
+    if (!active.length && pending.length === remaining.length) return {me:g?.[2],ai:g?.[3]};
+    const mine = active.find(x=>adWho(x) === "me");
+    const ai = active.find(x=>adWho(x) === "ai");
     return {me:mine?.todo || "지금 맡은 일이 없어요.",ai:ai?.todo || "지금 맡은 일이 없어요."};
   }
   function adGuideIntro(t, plan) {
@@ -69,6 +72,7 @@
     const lesson = rows.map(x => x.lesson).filter(Boolean).join(" ");
     const line = (title, value) => value ? '<div class="ag-note"><b>' + title + '</b><p>' + esc(adPlainLabel(value)) + '</p></div>' : "";
     if (r.plan) return (adC2(t) ? adPaths() : "") + line("확인한 결과",result) + line("배운 점",lesson);
+    if (r.status === "보류") return line("보류 이유",r.detail);
     const paths = r.design ? adPaths() : "";
     const detail = adPlainLabel(r.detail).replace(/^[⓪①-⑳]\s*/, "").split(" — ").slice(-1)[0].replace(/\[\[|\]\]/g,"");
     return paths + line("확인할 내용", !result && r.result ? "" : detail !== r.title ? detail : "") + (result ? '<div class="ag-mobile-result">' + line("확인한 결과",result) + "</div>" : "") +

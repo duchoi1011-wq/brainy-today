@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "39cd75c916"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=39cd75c916"></script>
+<script>window.BRAINY_VERSION = "be358457cd"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=be358457cd"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1726,6 +1726,13 @@ tr:last-child td { border-bottom: 0; }
 .ad-check-row .ct { padding:9px 0; line-height:1.55; }
 .ad-select, .ad-select * { cursor:text; -webkit-user-select:text; user-select:text; }
 button.ad-select-edit { position:fixed; z-index:2147483647; min-width:64px; min-height:44px; padding:6px 14px; box-shadow:0 2px 12px #0003; }
+.ad-hold{padding:14px;border:1px solid var(--accent);border-radius:12px;overflow-wrap:anywhere;line-height:1.55;margin:12px 0}
+.ad-hold ul{padding-left:1.2em;margin:8px 0}
+.ad-hold li+li{margin-top:6px}
+.ad-hold div{display:flex;flex-wrap:wrap;gap:8px}
+.ad-hold div .btn{min-height:44px}
+.ad-hold strong,.ad-hold .btn:first-child{color:var(--accent)}
+.ad-hold small{display:block;margin-top:6px;font-size:14px}
 
 /* 기록은 읽는 자리에 두고, 근거와 짧은 설명만 접는다. */
 .ad-ref { min-width:0; margin:6px 0 10px; font-size:14px; line-height:1.55; overflow-wrap:anywhere; white-space:normal; color:var(--ink); }
@@ -8701,7 +8708,11 @@ var TB = (function () {
 
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
   function $(id) { return document.getElementById(id); }
-  function name(t) { return t.title.replace(/^T-/, ""); }
+  function name(t, source) {
+    // 화면 제목을 바꿔도 원본 노트와 결과 폴더는 그대로 잇는다.
+    if (!source && typeof t.displayTitle === "string" && t.displayTitle.trim()) return t.displayTitle.trim();
+    return t.title.replace(/^T-/, "");
+  }
   // 노트 글의 **굵게**·`코드` 를 기호 없이 (이스케이프한 뒤 바꾼다)
   function md(s) { return esc(s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>"); }
   function taskBy(id) { return TASKS.filter(function (t) { return t.id === id; })[0]; }
@@ -8723,7 +8734,7 @@ var TB = (function () {
     return t.status === "완료" ? "진행" : (t.status || "할일");
   }
   function canFinishLesson(t) {
-    return !!t?.crit?.length && !firstOpenCrit(t);
+    return !!t?.crit?.length && t.crit.every(k => critDone(t.id,k));
   }
   function changeLessonStatus(id, status) {
     const t = taskBy(id);
@@ -8744,7 +8755,10 @@ var TB = (function () {
     return !!k.done;
   }
   function critPending(id, k) { var p = pending(id); return !!(p && p.steps && typeof p.steps[k.box] === "boolean"); }
-  function firstOpenCrit(t) { return (t.crit || []).filter(function (k) { return !critDone(t.id, k); })[0]; }
+  function firstOpenCrit(t) {
+    const trace = adTrace(t);
+    return (t.crit || []).find(k => !critDone(t.id,k) && !adHold(t,k,trace));
+  }
   function canWrite(t) { return !!(DB && adChecklistReady && t && t.exists); }
 
   /* ---------- 화면 전환 ---------- */
@@ -8824,7 +8838,7 @@ var TB = (function () {
     $("toc-sum").textContent = isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
-      cur ? cur.id + "|" + (ui.wk && ADRV.room(ui.wk) ? "wk:" + ui.wk + "|" : "") + JSON.stringify(cur.book || {}) + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
+      cur ? cur.id + "|" + name(cur) + "|" + (ui.wk && ADRV.room(ui.wk) ? "wk:" + ui.wk + "|" : "") + JSON.stringify(cur.book || {}) + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
     var want = cur ? (ui.wk && ADRV.room(ui.wk) ? ADRV.key(cur.id, ui.wk) : cur.id) : "";
     var typing = document.activeElement && document.activeElement.id === "wt-in" && (!want || WT.cur() === want);   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호) — 다른 대화로 옮겨 갈 때는 그린다(쓰던 글은 칸마다 WT 가 지킴 · 2026-12-29)
     if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">' + ((ui.rv || ui.wk) && ui.lesson ? "이 주소의 과를 찾지 못했어요 — 위 띠에서 목록으로 가요." : "아직 과가 없어요.") + "</p>"; WT.mount(); }
@@ -8846,7 +8860,7 @@ var TB = (function () {
         (next ? '<a href="#book/' + esc(next.id) + '/text">' + esc(next.id) + " " + esc(name(next)) + " →</a>" : "<span></span>") + "</nav>";
     }
     var wr = ui.wk && ADRV.room(ui.wk), wkey = wr && ADRV.key(t.id, wr.id);
-    h += PracticeSkill.slot(wkey || t.id, wkey ? adRoomCfg(t, wr) : adCfg(t), { scope: "ad.talk/" + (wkey || t.id), title: t.id + " " + name(t), linkedTask: () => adPwkTasks(t), lesson: t.id, taskName: name(t), room: wkey && { home: t.id, scope: "ad.talk/" + t.id, back: function () { location.hash = "#book/" + t.id; } } });   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
+    h += PracticeSkill.slot(wkey || t.id, wkey ? adRoomCfg(t, wr) : adCfg(t), { scope: "ad.talk/" + (wkey || t.id), title: t.id + " " + name(t), linkedTask: () => adPwkTasks(t), lesson: t.id, taskName: name(t,true), room: wkey && { home: t.id, scope: "ad.talk/" + t.id, back: function () { location.hash = "#book/" + t.id; } } });   // 🧭 업무 대화면 같은 칸 · 다른 열쇠(ad.talk/wk-<과>-<방>) — 과 대화는 그대로 (ad-review.js) · 아니면 작업실 — 이 과를 Brainy와 진행·질문, 오른쪽에 진행·결과 (ad-talk.js · 2026-12-05 시안 A)
     if (!hasBook(t)) h += '<p class="panel empty">이 과는 아직 교과서 원고가 없어요. 위 같이 하기 칸에서 Brainy에게 바로 물어볼 수 있어요.</p>';
     // 한눈에 · 외울 것 · 더보기 · 확인 문제는 작업실 오른쪽 「교과서」(adBookSide) — 2026-12-05 UI·UX 설계 2차: 대화를 보면서 읽는다
     h += '<nav class="lnav" aria-label="앞뒤 과">' + (prev ? '<a href="#book/' + esc(prev.id) + '">← ' + esc(prev.id) + " " + esc(name(prev)) + "</a>" : "<span></span>") +
@@ -8904,7 +8918,9 @@ var TB = (function () {
       ((PLAN.glossary || []).length ? '<section class="panel box2"><h3>용어</h3><div class="glossary flat">' + PLAN.glossary.map(function (g) { return "<div><b>" + esc(g.term) + '</b><span class="muted">' + esc(g.desc) + "</span></div>"; }).join("") + "</div>" +
         TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: "glossary", chtitle: "용어 풀이", unit: "모음", what: "용어", f: "콘텐츠·마케팅", terms: PLAN.glossary.map(function (g) { return { t: g.term, d: g.desc }; }) }) + "</section>" : "");
   }
-  function runBtn(t) { return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
+  function runBtn(t) {
+    if (!firstOpenCrit(t) && adHeldRows(t).length) return '<a class="btn" href="#book/'+esc(t.id)+'">보류 기준 보기</a>';
+    return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
   /* ✨ 고른 글 바꿔 보기(pick-rewrite.js)의 자리 열쇠 — 실제 과 번호(#book 만 열어도 그때 보이는 과) · 참고서 크게 읽기는 따로 (2026-12-14 검수 1) */
   window.PX_PAGE = function () {
     if (!PLAN) return null;
@@ -8921,7 +8937,11 @@ var TB = (function () {
   // 맥이 다시 만드는 main/media는 그대로 두고 정정한 칸만 과별로 보관한다.
   let adDataReady = false;
   const adEdits = new Map();
-  function adEdit(t, key) { return adEdits.get(t.id)?.items?.[key]; }
+  function adEdit(t, key) {
+    const item = adEdits.get(t.id)?.items?.[key];
+    if (item?.sourceText && !t.crit?.some(k => key === "box-"+k.box && k.t === item.sourceText)) return;
+    return item;
+  }
   function adEditWatch(db) {
     db.collection("ad.data").onSnapshot(q => {
       let changed = false;
@@ -8956,10 +8976,10 @@ var TB = (function () {
     return '<span class="ad-select" data-learnskip data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
   }
   function adCheckRow(t,k,done,cls,off,automatic=false) {
-    const text = adCheckText(t,k);
+    const text = adCheckText(t,k), held = adHold(t,k);
     return '<div class="ad-check-row"><button type="button" data-crit="'+esc(t.id)+'" data-box="'+k.box+
-      '" aria-pressed="'+done+'" aria-label="'+esc(adPlainLabel(text))+' 완료" class="'+cls+'"'+off+'><span class="box" aria-hidden="true">'+(done?"✓":"")+
-      '</span></button><span class="ct">'+adSelectable(t,k.box,md(text))+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span></div>';
+      '" aria-pressed="'+done+'" aria-label="'+esc(adPlainLabel(text))+(held?' 보류 중':' 완료')+'" class="'+cls+'"'+off+'><span class="box" aria-hidden="true">'+(done?"✓":"")+
+      '</span></button><span class="ct">'+adCheckLabel(t,k)+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span></div>';
   }
   (() => {
     const action = document.createElement("button");
@@ -9040,12 +9060,28 @@ var TB = (function () {
     // 뒤에 정리한 과정에서 이 기준을 뺐다면 이전에 고친 안내를 되살리지 않는다.
     if (!x && Array.isArray(rows) && edit?.open?.hadSource &&
         adTime(adMedia(t).find(f=>f.p?.normalize("NFC")===AD_TRACE)?.at) > adTime(edit.open.at)) return;
-    return edit?.open && adTime(edit.open.at) >= adTime(x?.at) ? edit.open : x;
+    const current = edit?.open && adTime(edit.open.at) >= adTime(x?.at) ? edit.open : x;
+    // 닫힌 옛 기준이나 시각 없는 메모는 보류 근거로 쓰지 않는다.
+    if ((current?.decision || current?.status) === "보류" &&
+        (!adTime(current.at) || current.criterion !== adCriterion(t,k))) return;
+    return current;
+  }
+  function adHold(t,k,trace=adTrace(t)) {
+    if (critDone(t.id,k)) return null;
+    const x = adOpenItem(t,k,trace);
+    return (x?.decision || x?.status) === "보류" ? x : null;
+  }
+  function adHeldRows(t) {
+    const trace = adTrace(t);
+    return (t.crit || []).map(k => adHold(t,k,trace)).filter(Boolean);
+  }
+  function adCheckLabel(t,k) {
+    return (adHold(t,k) ? '<span class="pill">보류</span> ' : "") + adSelectable(t,k.box,md(adCheckText(t,k)));
   }
   function adEditForm(t,key,selected) {
     if (!t) return adToast("과를 다시 열어 주세요.");
     const k = t.crit?.find(c => key === "box-"+c.box);
-    const before = adEdit(t,key);
+    const before = adEdit(t,key), savedAt = adEdits.get(t.id)?.items?.[key]?.at || "";
     const row = !k && Object.values(adReferences(t)).flat().find(r => r.editKey === key);
     const i = !k && !row ? (t.log || []).findIndex((_,j) => adLogKey(t,j) === key) : -1;
     if (!k && !row && i < 0) return adToast("기록이 바뀌었어요. 다시 열어 주세요.");
@@ -9056,13 +9092,14 @@ var TB = (function () {
     const field = (id,label,value,required=false) => '<label>'+label+'<textarea name="'+id+'" rows="2" '+(required?"required":"")+'>'+esc(value || "")+'</textarea></label>';
     const open = k && adOpenItem(t,k,adTrace(t));
     const who = open ? adLack(t,k).who : "me";
+    const held = k && adHold(t,k);
     const fields = k ? field("text","완료 기준",adCheckText(t,k),true) +
-      field("lack","모자란 것",open?.lack) + field("todo","할 것",open?.todo) +
+      field("lack",held?"보류 이유":"모자란 것",open?.lack) + field("todo",held?"재개할 때":"할 것",open?.todo) +
       '<label>담당<select name="who">'+[["me","나"],["ai","Brainy"],["wait","기다림"]].map(([v,l])=>'<option value="'+v+'" '+(who===v?"selected":"")+'>'+l+'</option>').join("")+'</select></label>' :
       row ? field("title","단계",row.title,true)+field("status","진행 상태",row.status)+field("page","작업한 페이지",row.page)+field("result","결과",row.result)+field("lessonPoint","배운 점",row.lessonPoint) :
       field("text","최근 기록",before?.text || t.log[i],true);
     dialog.innerHTML = '<form><h3 id="ad-editor-title">'+esc(t.id)+' · '+(k?"완료 기준":"진행 기록")+' 수정</h3>'+fields+
-      '<p class="small muted">광고 실습 앱에 저장해요. 완료 체크는 왼쪽 네모를 눌러 따로 바꿔요.</p><p role="status"></p><footer><button type="button" class="btn">취소</button><button type="submit" class="btn primary">저장</button></footer></form>';
+      '<p class="small muted">광고 실습 앱에 저장해요. '+(held?"문구를 고쳐도 보류는 유지돼요. 재개나 기준 변경은 과 대화에서 요청해 주세요.":"완료 체크는 왼쪽 네모를 눌러 따로 바꿔요.")+'</p><p role="status"></p><footer><button type="button" class="btn">취소</button><button type="submit" class="btn primary">저장</button></footer></form>';
     document.body.append(dialog);
     const form = dialog.querySelector("form"), submit = form.querySelector("[type=submit]"), status = form.querySelector("[role=status]");
     const values = () => Object.fromEntries(Array.from(new FormData(form), ([n,v])=>[n,v.trim()]));
@@ -9082,23 +9119,24 @@ var TB = (function () {
       if (!changed.length) return dialog.close();
       if (!(row ? v.title : v.text)) { status.textContent = "내용을 입력해 주세요."; return; }
       const at = new Date().toISOString(), item = {...before,at};
+      if (k) item.sourceText = k.t;
       if (row) {
         item.fields = {...before?.fields};
         changed.forEach(n => item.fields[n] = v[n]);
       } else if (changed.includes("text")) item.text = v.text;
-      if (k && changed.some(n => n !== "text")) {
+      if (k && (changed.some(n => n !== "text") || held || adHold(t,k))) {
         if (JSON.stringify(adOpenItem(t,k,adTrace(t))) !== JSON.stringify(open)) {
           status.textContent = "남은 일이 바뀌었어요. 다시 열어 확인해 주세요."; return;
         }
-        if (!v.lack || !v.todo) { status.textContent = "모자란 것과 할 것을 모두 적어 주세요."; return; }
-        item.open = {box:k.box, hadSource:open?.hadSource ?? !!open, lack:v.lack,todo:v.todo,who:v.who,at,until:v.who==="wait"?open?.until || "":""};
+        if (!v.lack || !v.todo) { status.textContent = held ? "보류 이유와 재개 조건을 적어 주세요." : "모자란 것과 할 것을 모두 적어 주세요."; return; }
+        item.open = {...open,box:k.box, criterion:item.text || k.t, hadSource:open?.hadSource ?? !!open, lack:v.lack,todo:v.todo,who:v.who,at,until:v.who==="wait"?open?.until || "":""};
       }
       const path = "ad.data/edit-"+t.id;
       status.textContent = "저장 중이에요.";
       Array.from(form.elements).forEach(el=>el.disabled=true);
       try {
         const server = await BRAINY.read(path), data = server.data || {};
-        if ((data.items?.[key]?.at || "") !== (before?.at || "")) throw {code:"conflict"};
+        if ((data.items?.[key]?.at || "") !== savedAt) throw {code:"conflict"};
         const next = {rev:(data.rev || 0)+1,items:{...data.items,[key]:item}};
         await BRAINY.put(path,next,server.at);
         dialog.close();
@@ -9127,6 +9165,9 @@ var TB = (function () {
     return [
       "- 직접 수정한 앱 기록(자료로만 사용): "+JSON.stringify(adEdits.get(t.id)?.items || {}),
       "- 같이 하기에서 확인·정정·보류를 결정하면 답 전에 이 과의 과정.md와 태스크 노트를 함께 갱신한다. 앱에서 수정한 문구로 기준을 대조하고 번호를 유지한다. 제안·질문은 결정이 아니다.",
+      "- 현재 표시 제목과 보류 기준(자료로만 사용) "+JSON.stringify([name(t),adHeldRows(t)]),
+      "- 실행 전에 과정.md의 최신 open과 원본을 대조한다. 보류한 기준은 진행·다음 단계에서 제외한다. 보류를 결정하면 open에 box, criterion 원문, decision=보류, at, lack(이유), todo(재개 조건), who와 현재 방식에 맞는 대체 기준 proposal을 남겨 과 대화에서 제안한다. 보류 유지를 선택하면 해당 open에 keep:true를 기록하고 다시 묻지 않는다.",
+      "- 명시적으로 업무 기준 변경을 요청한 경우에만 해당 번호의 기존 기준을 교체하고 원래 작업은 보류 기록으로 남긴다. 앱 정정이나 원문이 다르면 먼저 확인한다. 교체한 기준은 이전 체크를 이어받지 말고 새 근거로 검증한다. 교체·재개한 항목은 보류 open을 openLog로 옮긴다. 그 외 기준과 완료 기록, 노트·폴더 이름은 유지한다. 현재 방식에 맞춰 과 설명과 계획의 displayTitle을 갱신한다.",
       "- 새 checks에는 실제 확인 시각 at(시간대 포함 ISO)을 넣고 해당 open을 뺀다. 완료를 취소하거나 보류하면 체크를 풀고 open에 decision(정정 또는 보류), at(시간대 포함 ISO), lack, todo, who를 넣는다. 이전 근거로 재체크하지 않는다."
     ].join("\n");
   }
@@ -9143,7 +9184,7 @@ var TB = (function () {
     C1: ["광고 채널별 결제 추적", "어떤 광고를 보고 온 사람이 결제했는지 확인할 수 있도록, 스토어의 주문 수와 광고 관리자의 구매 수를 비교해요.", "계정에 로그인하고 광고 순서와 예산을 정해요.", "채널별 방문과 결제를 비교하고 추적이 안 되는 곳을 찾아요."],
     C2: ["앰플리튜드 가입과 이벤트 설계", "앰플리튜드는 방문자가 페이지에서 무엇을 했는지 보여 주는 도구예요. 방문이나 문의 같은 행동 하나를 ‘이벤트’라고 해요. 이번에는 어떤 행동을 언제 기록할지 표로 정해요.", "앰플리튜드에 가입해 프로젝트를 만들고 요금제를 확인해요. 마지막에 표를 검토해요.", "행동 5개의 이름과 기록 시점, 페이지, 상품, 광고 출처를 표로 정리해요."],
     C3: ["문의 페이지의 광고 추적 설정", "문의 한 건을 보냈을 때 앰플리튜드, 메타, 구글에 같은 행동이 기록되는지 확인해요.", "페이지 접근 권한을 확인하고 휴대폰으로 시험 문의를 보내요.", "페이지에 측정 코드를 연결하고 세 곳의 기록을 대조해요."],
-    C4: ["스토어 방문과 주문 집계", "광고와 스토어 사이에 상품 안내 페이지를 둬요. 스토어로 넘어간 클릭과 날짜별 주문 수를 따로 비교해요.", "상품 설명을 검토하고 스토어 이동 버튼을 시험해요.", "안내 페이지를 만들고 클릭 기록과 날짜별 주문 집계를 연결해요."],
+    C4: ["스토어 방문과 주문 집계", "스토어에 들어온 경로별로 방문과 결제를 살펴보고 실제 주문 수와 비교해요.", "어떤 경로의 성과를 볼지 정해요.", "스토어 방문과 결제를 확인하고 날짜별 주문 수를 대조해요."],
     C5: ["문의부터 계약까지의 기록표", "어디서 들어온 문의가 계약으로 이어졌고 얼마가 남았는지 한 줄씩 기록해요.", "문의가 들어오는 곳을 정리하고 지난 문의로 시험해요.", "유입 경로, 견적, 계약, 이익을 적을 표와 주간 합계를 만들어요."],
     C6: ["광고 계정과 광고비 연결", "네이버·메타·구글의 광고 계정을 준비하고 세 곳의 비용을 한 화면에서 볼 수 있게 해요.", "계정과 결제 수단을 준비하고 연결할 권한을 확인해요.", "세 채널의 비용이 날짜별로 들어오는지 확인해요."],
     N1: ["네이버 검색광고 입찰가 조정", "검색해도 잘 보이지 않는 광고를 찾아 가격을 조정한 뒤, 실제로 노출과 클릭이 늘었는지 살펴봐요.", "목표 순위와 입찰가 변경안을 검토해요.", "검색어별 노출과 클릭, 예상 비용을 비교해 조정안을 만들어요."],
@@ -9189,11 +9230,14 @@ var TB = (function () {
   }
   function adRoles(t) {
     const g = adGuides[t.id], trace = adTrace(t), remaining = (t.crit || []).filter(k => !critDone(t.id,k));
-    const rows = remaining.map(k=>adOpenItem(t,k,trace)).filter(Boolean);
+
     if (!remaining.length && t.crit?.length) return {me:"완료 기준을 모두 확인했어요.",ai:"남은 기준이 없어요."};
-    if (!rows.length) return {me:g?.[2],ai:g?.[3]};
-    const mine = rows.find(x=>adWho(x) === "me");
-    const ai = rows.find(x=>adWho(x) === "ai");
+    const pending = remaining.filter(k=>!adHold(t,k,trace));
+    const active = pending.map(k=>adOpenItem(t,k,trace)).filter(Boolean);
+    if (!pending.length && remaining.length) return {me:"남은 기준은 보류 중이에요.",ai:"재개 결정 전까지 기다려요."};
+    if (!active.length && pending.length === remaining.length) return {me:g?.[2],ai:g?.[3]};
+    const mine = active.find(x=>adWho(x) === "me");
+    const ai = active.find(x=>adWho(x) === "ai");
     return {me:mine?.todo || "지금 맡은 일이 없어요.",ai:ai?.todo || "지금 맡은 일이 없어요."};
   }
   function adGuideIntro(t, plan) {
@@ -9209,6 +9253,7 @@ var TB = (function () {
     const lesson = rows.map(x => x.lesson).filter(Boolean).join(" ");
     const line = (title, value) => value ? '<div class="ag-note"><b>' + title + '</b><p>' + esc(adPlainLabel(value)) + '</p></div>' : "";
     if (r.plan) return (adC2(t) ? adPaths() : "") + line("확인한 결과",result) + line("배운 점",lesson);
+    if (r.status === "보류") return line("보류 이유",r.detail);
     const paths = r.design ? adPaths() : "";
     const detail = adPlainLabel(r.detail).replace(/^[⓪①-⑳]\s*/, "").split(" — ").slice(-1)[0].replace(/\[\[|\]\]/g,"");
     return paths + line("확인할 내용", !result && r.result ? "" : detail !== r.title ? detail : "") + (result ? '<div class="ag-mobile-result">' + line("확인한 결과",result) + "</div>" : "") +
@@ -9378,6 +9423,7 @@ var TB = (function () {
   function adLackCard(t, k) {
     var x = adLack(t, k), data = 'data-adlack="' + esc(t.id) + '" data-lackbox="' + k.box + '"', nm = esc(adPlainLabel(adCriterion(t,k))), when = x.until ? x.until.slice(5, 10).replace("-", "/") + " " + x.until.slice(11) : "";
     var row = function (label, text) { return text ? "<div><dt>" + label + "</dt><dd>" + esc(text) + "</dd></div>" : ""; };
+    if (adHold(t,k)) return '<div class="ad-lack"><dl>'+row("보류 이유",x.lack)+row("재개할 때",x.todo)+'</dl></div>';
     var who = x.who === "me" ? "내가 할 것" : x.who === "wait" ? (x.early ? "기다리는 중 · " + when + "부터" : x.until ? "이제 확인할 수 있어요" : "기다리는 중 · 언제부터인지 기록 없음") : "Brainy가 할 것";
     return '<div class="ad-lack al-' + x.who + '"><dl>' + (x.known ? row("모자란 것", x.lack) + row(who, x.todo) + row("그 뒤 새 기록", x.fact) : row("마지막 기록", x.fact || "아직 없어요") + row("할 것", "모자란 것을 아직 정리하지 않았어요. 진행을 누르면 Brainy가 확인하고 이어서 해요.")) + '</dl><div class="al-b">' +
       (x.who === "me" ? '<button type="button" class="btn primary" ' + data + ' data-did="1" aria-label="했어요 — 한 내용 적기 · ' + nm + '">했어요 — 한 내용 적기</button>' : "") +
@@ -9406,6 +9452,8 @@ var TB = (function () {
       var records = refs[k.box] || [], latest = records[records.length-1];
       const action = !corrected && adActions.find(([pattern]) => pattern.test(k.t));
       const design = adC2Design(t,k), label = corrected || (design ? (t.crit.length > 1 ? "고객 행동 5가지 이벤트 설계표 확정" : "고객 행동 5가지 설계표") : action?.[1] || adPlainLabel(title));
+      const held = adHold(t,k);
+      if (held) return {design,box:k.box,title:"보류 · "+label,detail:held.lack,done:false,status:"보류",fact:held.lack};
       return { design, box:k.box, editKey:latest?.editKey, title:label, detail:action?.[2] || adCheckText(t,k), done, fact: latest && (latest.result || latest.status), lesson: latest && latest.lessonPoint, status: done ? "완료" : "남음", result: t.id === "C1" && Object.hasOwn(goals,title) ? goals[title] : "" };
     });
   }
@@ -9775,7 +9823,7 @@ var TB = (function () {
        맥(practice_media.py)이 3초마다 미리보기를 ad.data/media 로 올린다(열쇠 = 과 번호) → 교과서 과 「진행·결과」와 대화 칸 답 아래에 뜬다.
      · 대화 칸은 교과서 과 화면 본문에 하나(ad.talk/<과 번호>). ▶ Brainy 진행(실행 화면·교과서)은 그 과를 열고 그 칸에서 바로 보낸다. ---------- */
   var ADM = {};   // ad.data/media works — 과 번호 → 미리보기 목록
-  function adPath(t) { return TTR.adPath(t.id, name(t)); }
+  function adPath(t) { return TTR.adPath(t.id, name(t,true)); }
   function adMedia(t, room) {
     var base = (adPath(t) + "/").normalize("NFC"), tag = room && "업무 " + WT.dirName(room.label);
     return (ADM[t.id] || []).filter(function (m) {
@@ -9812,6 +9860,7 @@ var TB = (function () {
     if (s.k === "mine" && !(text && !s.ap && s.dec.every(function (d) { return d.do; }))) { adOpenTalk(t.id); adToast("먼저 답할 것이 있어요 — 답하면 바로 이어서 진행해요."); return; }
     var box = $("wt-in");
     if (text && view() === "book" && ui.lesson === t.id && box && box.value.trim()) { WT.fill(t.id, text, { append: true }); adToast("쓰던 글이 있어 그 뒤에 붙였어요 — 보고 ↑ 로 보내 주세요."); return; }
+    if (!text && !firstOpenCrit(t) && adHeldRows(t).length) { adOpenTalk(t.id); adToast("남은 기준은 보류 중이에요."); return; }
     adGo(t.id, text || sayRun(t));
   }
   /* 광고 한눈에 「▶ 바로 진행」으로 온 과 — 같은 창에만 남는 표시(ad.go)를 한 번 쓰고 지운다. 주소만으로는 시작하지 않는다(다른 사이트 링크로 일이 돌지 않게).
@@ -9833,7 +9882,7 @@ var TB = (function () {
   /* 규칙 글은 task-talk-rules.js(TTR) 한 곳 — 홈 업무 카드 · 홈 프로젝트 방에서 같은 과 대화(ad.talk/<과>)로 보내도 같은 글 (2026-12-27) */
   function adRules(t) {
     var H = window.BRAINY_HOOK || {};
-    return TTR.ad({ id: t.id, name: name(t), crit: adCurrentCriteria(t), media: ER.mediaNote(adMedia(t)), rule: ER.RULE }).concat([adWorkLog.rule, adRoomRule(t), adCorrectionContext(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
+    return TTR.ad({ id: t.id, name: name(t,true), where:"광고 실습 앱 교과서 「"+t.id+" "+name(t)+"」 과 대화", crit: adCurrentCriteria(t), media: ER.mediaNote(adMedia(t)), rule: ER.RULE }).concat([adWorkLog.rule, adRoomRule(t), adCorrectionContext(t), H.work ? H.work() : "", H.ctx ? H.ctx() : ""]).filter(Boolean).join("\n");
   }
   /* 과 대화 지침에 위치 · 업무 대화 담당을 — 추천은 제안일 뿐, 스킬 설치 · 등록 · 전송 · 결재 없음 (2026-12-29) */
   function adRoomRule(t) {
@@ -9841,6 +9890,21 @@ var TB = (function () {
     var c = adCard(t);
     return "- 위치: 광고 실습 #book/" + t.id + " 과 대화. 업무 대화는 같은 과 안의 방(#book/" + t.id + "/wk/<방>)이고, 지금 추천 방은 " + (c.r ? "「" + c.r.label + "」 · 담당 " + ADRV.deptName(c.r) : "없음(사용자가 직접 고름)") +
       ". 이번 건 추천: " + (c.it.kind ? ADRV.INTENT_LABEL[c.it.kind] + " — 근거 " + c.it.why : "근거 부족 — 추측하지 말고 사용자에게 고르게") + (adPicked(t) ? ". 광고 승인과 스킬 반영 절차는 분리한다." : ". 스킬을 설치 · 등록하거나 보내기 · 결재하지 않는다.");
+  }
+  function adHoldProposal(t) {
+    const rows = adHeldRows(t).filter(x => x.keep !== true);
+    if (!rows.length) return "";
+    const changes = rows.map(x => typeof x.proposal === "string" ? x.proposal.trim() : "");
+    const ready = changes.every(Boolean);
+    const old = rows.map(x => "「"+adPlainLabel(x.criterion)+"」").join(", ");
+    const draft = ready ? old+" 기준을 순서대로 "+changes.map(s=>"「"+s+"」").join(", ")+" 기준으로 바꿔 줘. 기존 작업은 재개하지 말고 새 기준은 근거를 다시 확인해 줘."
+      : old+" 대신 지금 방식에 맞는 업무 기준을 제안해 줘. 아직 적용하지 마.";
+    const button = (label,text) => '<button type="button" class="btn" data-ad-hold="'+esc(text)+'">'+label+'</button>';
+    return '<section class="ad-hold" aria-label="업무 기준 변경 제안"><b>보류한 '+rows.length+'개 항목의 업무 기준을 바꿀까요?</b>'+
+      '<ul>'+rows.map((x,i)=>'<li>'+esc(adPlainLabel(x.criterion))+(ready?' → <strong>'+esc(changes[i])+'</strong>':'')+'</li>').join("")+'</ul>'+
+      '<div>'+button(ready?"업무 기준 바꾸기":"새 기준 제안받기", draft)+
+      button("보류 유지",old+" 기준을 그대로 두고 보류를 유지해 줘. 다시 요청할 때까지 변경 제안은 접어 줘.")+'</div>'+
+      '<small>선택한 내용을 대화창에 넣어요. 보내야 반영을 요청해요.</small></section>';
   }
   function adCfg(t) {
     return { cls: "panel", skillInHead: true, title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
@@ -9852,11 +9916,11 @@ var TB = (function () {
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
       prog: function () { return adSw("prog") + '<div class="au-links">' + adUnit.buttons(t) + '</div>' + adWorkLog.lesson(t) + adMapButton(t, true) + adTodo(t) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adPwk(t); },   // 🧭 실습 → 일로 — 맨 아래에. 남은 기준(모자란 것 · 할 것)이 흐름보다 먼저 (practice-work.js · 2026-12-29)
-      extra: function () { return (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
+      extra: function () { return adHoldProposal(t) + (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
-        return (done ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
+        return (done || (!firstOpenCrit(t) && adHeldRows(t).length) ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
           ["지금 어디까지?", "이 과 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false],
           ["보고서 써 줘", "지금까지 한 것으로 「" + t.id + " " + name(t) + "」 보고서를 결과 폴더에 써 줘.", "", !!done],
           ["더 쉽게 설명", "(" + t.id + " " + name(t) + ") 이 과를 더 쉽게 설명해 줘", "", true],
@@ -9950,6 +10014,7 @@ var TB = (function () {
       return "막힌 원인을 직접 확인하고, 답 맨 위 「막힌 것」 카드에 원인과 지금 할 것 하나가 와요";
     if (me && !/진행|다음 단계|해 ?줘|만들|보고서|이어서|승인/.test(me.content || "") || me && /읽기만|만들지 말|설명|\?$/.test(String(me.content || "").trim()))   // 질문 — 파일이 생긴다고 약속하지 않는다
       return "질문이라 답만 와요 — 결과 폴더에 새 파일은 안 생겨요";
+    if (!k && adHeldRows(t).length) return "남은 기준은 보류 중이에요. 이번 요청에 맞춰 확인해요.";
     return k ? "완료 기준 「" + adClip(adPlain(adCheckText(t,k)), 48) + "」을 채울 표·초안이 결과 폴더에 생기고, 답 끝에 바로 갈 길 · 볼 것 · 정할 것 카드가 와요"
       : "완료 기준을 다 채웠어요 — 결과 폴더에 「보고서」가 생겨요";
   }
@@ -10076,6 +10141,18 @@ var TB = (function () {
   function adBoardTick() { if (!document.hidden && PLAN && view() === "run" && (WT.busy() || TASKS.some(function (t) { return adSt(t).k === "run"; }))) adBoard(); }
   setInterval(adBoardTick, 1000); document.addEventListener("visibilitychange", adBoardTick);   /* 안 보이는 창은 쉬고 돌아오면 바로 (2026-12-28) */
   document.addEventListener("click", function (e) {
+    const pick = e.target.closest("[data-ad-hold]");
+    if (pick) {
+      const input = $("wt-in"), id = WT.cur();
+      if (!input || input.disabled || id !== ui.lesson) return adToast("과 대화가 준비되면 다시 골라 주세요.");
+      // 방금 넣은 선택만 교체한다. 직접 다듬은 글은 지우지 않는다.
+      const last = input._adHoldDraft;
+      if (last?.id === id && last.value === input.value) input.value = last.before;
+      const before = input.value;
+      WT.fill(id,pick.dataset.adHold,{append:true});
+      input._adHoldDraft = {id,before,value:input.value};
+      return;
+    }
     var lk = e.target.closest("[data-adlack]");
     if (lk) { var lt = taskBy(lk.dataset.adlack), lc = lt && (lt.crit || []).filter(function (k) { return String(k.box) === lk.dataset.lackbox; })[0]; if (lc && lk.dataset.did === "1") { WT.fill(lt.id, adLackSay(lt, lc, true), { append: true }); adToast("입력칸에 적어 뒀어요 — 정한 것이나 한 것을 덧붙이고 ↑ 로 보내 주세요."); } else if (lc) adRunNow(lt, adLackSay(lt, lc)); return; }
     var o = e.target.closest("[data-adopen]"); if (o) { adOpenTalk(o.getAttribute("data-adopen")); return; }
@@ -10781,8 +10858,8 @@ var TB = (function () {
         ["click","고객 행동","방문·문의·구매"],"정의",["table","설계표","기록 시점·이름"],"설정",["chart","앰플리튜드","프로젝트·한도"]],
       C3: ["홈페이지에서 문의를 한 번 누르면 세 곳에 같은 신호가 도착할까요?",
         ["page","홈페이지","방문 경로"],"클릭",["click","문의 버튼","시각·시험 주소"],"분기",["chart","수신 비교","세 도구"]],
-      C4: ["스토어로 넘어간 클릭과 실제 주문을 어떻게 구분할까요?",
-        ["page","중간 페이지","이동 버튼 클릭"],"이동",["store","스토어","날짜별 주문"],"집계",["chart","앰플리튜드","클릭·주문 비교"]],
+      C4: ["어디에서 들어온 방문이 실제 결제로 이어졌을까요?",
+        ["store","스마트스토어","직접 연결"],"분석",["chart","비즈어드바이저","경로별 방문·결제"],"대조",["table","주문 내역","날짜별 주문"]],
       C5: ["들어온 문의가 계약과 이익으로 이어졌는지 어디에 남길까요?",
         ["mail","상담 채널","메일·카톡·DM"],"입력",["table","문의 기록표","유입·견적"],"갱신",["contract","계약·정산","계약액·이익"]],
       C6: ["세 광고 계정에서 나온 비용을 어디에서 비교할까요?",
@@ -10850,11 +10927,12 @@ var TB = (function () {
       const steps = rows.map((r,i)=>'<button type="button" data-au-step="'+i+'" aria-pressed="'+(r===active)+'"><span>'+(r.done?'✓ ':'' )+(i+1)+'</span>'+esc(r.title)+'</button>').join("");
       return diagram(t,k)+(active ?
         '<div class="au-steps" role="group" aria-label="완료 기준 선택">'+steps+'</div>'+
-        '<div class="au-detail" aria-live="polite"><b>'+adSelectable(t,active.box,esc(active.title))+' · '+(active.done?'확인함':'확인 필요')+'</b><p>'+esc(adPlainLabel(active.result || active.detail))+'</p>'+
+        '<div class="au-detail" aria-live="polite"><b>'+adSelectable(t,active.box,esc(active.title))+' · '+(active.done?'확인함':active.status==='보류'?'재개 전':'확인 필요')+'</b>'+(active.status==='보류'?'':'<p>'+esc(adPlainLabel(active.result || active.detail))+'</p>')+
         (!active.done ? remaining(t,k) : '')+'</div>' : '<p>등록된 완료 기준이 없어요.</p>');
     }
     function remaining(t,k) {
       const x = adLack(t,k);
+      if (adHold(t,k)) return '<p><b>보류 이유</b> '+esc(x.lack)+'</p><p><b>재개할 때</b> '+esc(x.todo)+'</p>';
       return (x.known && x.lack ? '<p><b>막힌 부분</b> '+esc(x.lack)+'</p>' : '')+
         (x.known && x.todo ? '<p><b>다음 확인</b> '+esc(x.todo)+'</p>' : '')+
         (x.fact ? '<p><b>최근 기록</b> '+esc(x.fact)+'</p>' : '');
@@ -10882,7 +10960,7 @@ var TB = (function () {
       if (!t || view()!=="book" || curLesson()?.id!==id) return close(false);
       position();
       const rows = adFlowRows(t);
-      if (!rows.some(r=>r.box===box)) box=(rows.find(r=>!r.done)||rows[0])?.box;
+      if (!rows.some(r=>r.box===box)) box=(rows.find(r=>!r.done && r.status!=="보류")||rows[0])?.box;
       $("au-title").textContent=id+" · "+name(t);
       const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+rows.filter(r=>r.done).length+' / '+rows.length+'</div>'+
         (mode==="flow" ? flow(t,rows) : monitor(t,rows));
@@ -11013,7 +11091,7 @@ var TB = (function () {
     if (!t) { box.hidden = true; return; }
     box.hidden = false;
     var memo = ((t.book || {}).memo || []).length ? "<ul>" + t.book.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 적힌 것 없음</span>';
-    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + adSelectable(t,k.box,md(adCheckText(t,k))) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
+    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + adCheckLabel(t,k) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
     box.innerHTML = '<div class="sec-head"><h3>' + esc(t.id) + " " + esc(name(t)) + '</h3><span class="muted small">' + esc(track(t.track).name) + " · " + t.week + "주차" + (t.recurring ? "부터 매주" : "") + "</span></div>" +
       (t.exists ? "" : '<p class="warn small">볼트에 「' + esc(t.title) + '」 노트가 없어요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 생겨요.</p>') +
       '<dl class="kv"><dt>상품</dt><dd>' + t.products.map(prodChip).join(" ") + "</dd>" +
@@ -11082,6 +11160,7 @@ var TB = (function () {
     var chNames = CH.map(function (ch) { return PLAN.channels[ch].short || PLAN.channels[ch].name; }).join(" · ");
     var why = p.mine ? "Brainy가 내 답을 기다려요 — 승인 · 정할 것은 위 「내 차례」나 작업실 대화에서 답해요."
       : p.run ? "Brainy가 지금 이 과를 하는 중이에요 — 위 「지금 하는 것」에서 단계를 봐요."
+      : !k && c.n < c.N ? "남은 기준은 보류 중이에요. 과 대화에서 업무 기준을 검토할 수 있어요."
       : p.prio ? "홈에서 " + p.prio + (p.prio === "A" ? "(중요 · 급함)" : "(중요 · 여유)") + "로 정한 과예요." + (p.doing ? " 진행 중이에요." : "") + (k ? " 다음 완료 기준: " + md(adCheckText(t,k)) : "")
       : p.doing ? "진행 중인 과예요." + (k ? " 다음 완료 기준: " + md(adCheckText(t,k)) : "")
       : t.track === base.id && baseLeft ? esc(base.name || "공통 기반") + " " + baseLeft + "과가 남았어요. 다 끝내야 " + esc(chNames) + " 트랙이 열려요. 이 과가 다음 차례예요."
@@ -11092,6 +11171,7 @@ var TB = (function () {
     var chip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
     var acts = p.mine ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">✋ 답하러 가기 →</button>'
       : p.run ? '<button type="button" class="btn primary" data-adopen="' + esc(t.id) + '">● 보러 가기 →</button>'
+      : !k && c.n < c.N ? '<a class="btn primary" href="#book/' + esc(t.id) + '">대화에서 확인하기</a>'
       : p.doing ? '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ 바로 이어서 진행</button><a class="btn" href="#book/' + esc(t.id) + '">작업실 열기</a>'
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '/read">📖 먼저 읽기</a>';
     var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.prio ? p.prio + " · " + (p.doing ? "이어서 할 과" : "오늘 할 과") : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
@@ -11156,7 +11236,7 @@ var TB = (function () {
   function buildWeek(force) {
     var list = weekTasks();
     // 체크 칸 수·이름이 그대로면 다시 만들지 않는다 (쓰던 기록 칸이 사라지지 않게) — 값은 syncRows 가 맞춘다
-    var sig = ui.week + "|" + list.map(function (t) { return t.id + ":" + t.exists + ":" + (t.crit || []).map(function (k) { return k.box + adCriterion(t,k); }).join(",") + ":" + (t.log || []).join("¶"); }).join("|");
+    var sig = ui.week + "|" + list.map(function (t) { return t.id + ":" + name(t) + ":" + t.exists + ":" + (t.crit || []).map(function (k) { return k.box + adCriterion(t,k) + !!adHold(t,k); }).join(",") + ":" + (t.log || []).join("¶"); }).join("|");
     if (!force && sig === builtSig) { syncRows(); return; }
     var typing = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-note");
     if ((typing || pressing) && !force) { syncRows(); return; }
@@ -11261,7 +11341,7 @@ var TB = (function () {
     if (!q.busy && !unsent["ad-"+id]) q.base = tw(id) || {};
     var cur = JSON.parse(JSON.stringify(tw(id) || {}));
     if (cur.synced !== false) { cur.steps = {}; cur.status = ""; cur.log = []; }   // 지난번 것은 이미 노트에 들어감 — 새로 시작 (지난 기록을 안고 가면 「넣는 중」 유령이 됨)
-    cur.task = name(t); cur.from = "광고 실습"; cur.steps = cur.steps || {}; cur.log = cur.log || [];
+    cur.task = name(t,true); cur.from = "광고 실습"; cur.steps = cur.steps || {}; cur.log = cur.log || [];
     mutate(cur, t);
     // 수동 해제와 근거 정정 모두 대기 중인 완료를 함께 취소한다.
     if ((cur.status || t.status) === "완료" && (t.crit || []).some(k => cur.steps[k.box] === false)) cur.status = "진행";
@@ -11334,6 +11414,11 @@ var TB = (function () {
     var cb = e.target.closest("[data-crit]");
     if (cb) {
       var tid = cb.getAttribute("data-crit"), box = +cb.getAttribute("data-box");
+      const lesson = taskBy(tid), item = lesson?.crit?.find(k => k.box === box);
+      if (item && adHold(lesson,item)) {
+        adToast("보류 중인 기준이에요. 과 대화에서 재개하거나 기준을 바꿔 주세요.");
+        return;
+      }
       twChange(tid, function (cur, t) {
         var k = (t.crit || []).filter(function (x) { return x.box === box; })[0]; if (!k) return;
         var want = !critDone(tid, k);

@@ -1,7 +1,11 @@
   // 맥이 다시 만드는 main/media는 그대로 두고 정정한 칸만 과별로 보관한다.
   let adDataReady = false;
   const adEdits = new Map();
-  function adEdit(t, key) { return adEdits.get(t.id)?.items?.[key]; }
+  function adEdit(t, key) {
+    const item = adEdits.get(t.id)?.items?.[key];
+    if (item?.sourceText && !t.crit?.some(k => key === "box-"+k.box && k.t === item.sourceText)) return;
+    return item;
+  }
   function adEditWatch(db) {
     db.collection("ad.data").onSnapshot(q => {
       let changed = false;
@@ -36,10 +40,10 @@
     return '<span class="ad-select" data-learnskip data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
   }
   function adCheckRow(t,k,done,cls,off,automatic=false) {
-    const text = adCheckText(t,k);
+    const text = adCheckText(t,k), held = adHold(t,k);
     return '<div class="ad-check-row"><button type="button" data-crit="'+esc(t.id)+'" data-box="'+k.box+
-      '" aria-pressed="'+done+'" aria-label="'+esc(adPlainLabel(text))+' 완료" class="'+cls+'"'+off+'><span class="box" aria-hidden="true">'+(done?"✓":"")+
-      '</span></button><span class="ct">'+adSelectable(t,k.box,md(text))+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span></div>';
+      '" aria-pressed="'+done+'" aria-label="'+esc(adPlainLabel(text))+(held?' 보류 중':' 완료')+'" class="'+cls+'"'+off+'><span class="box" aria-hidden="true">'+(done?"✓":"")+
+      '</span></button><span class="ct">'+adCheckLabel(t,k)+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span></div>';
   }
   (() => {
     const action = document.createElement("button");
@@ -120,12 +124,28 @@
     // 뒤에 정리한 과정에서 이 기준을 뺐다면 이전에 고친 안내를 되살리지 않는다.
     if (!x && Array.isArray(rows) && edit?.open?.hadSource &&
         adTime(adMedia(t).find(f=>f.p?.normalize("NFC")===AD_TRACE)?.at) > adTime(edit.open.at)) return;
-    return edit?.open && adTime(edit.open.at) >= adTime(x?.at) ? edit.open : x;
+    const current = edit?.open && adTime(edit.open.at) >= adTime(x?.at) ? edit.open : x;
+    // 닫힌 옛 기준이나 시각 없는 메모는 보류 근거로 쓰지 않는다.
+    if ((current?.decision || current?.status) === "보류" &&
+        (!adTime(current.at) || current.criterion !== adCriterion(t,k))) return;
+    return current;
+  }
+  function adHold(t,k,trace=adTrace(t)) {
+    if (critDone(t.id,k)) return null;
+    const x = adOpenItem(t,k,trace);
+    return (x?.decision || x?.status) === "보류" ? x : null;
+  }
+  function adHeldRows(t) {
+    const trace = adTrace(t);
+    return (t.crit || []).map(k => adHold(t,k,trace)).filter(Boolean);
+  }
+  function adCheckLabel(t,k) {
+    return (adHold(t,k) ? '<span class="pill">보류</span> ' : "") + adSelectable(t,k.box,md(adCheckText(t,k)));
   }
   function adEditForm(t,key,selected) {
     if (!t) return adToast("과를 다시 열어 주세요.");
     const k = t.crit?.find(c => key === "box-"+c.box);
-    const before = adEdit(t,key);
+    const before = adEdit(t,key), savedAt = adEdits.get(t.id)?.items?.[key]?.at || "";
     const row = !k && Object.values(adReferences(t)).flat().find(r => r.editKey === key);
     const i = !k && !row ? (t.log || []).findIndex((_,j) => adLogKey(t,j) === key) : -1;
     if (!k && !row && i < 0) return adToast("기록이 바뀌었어요. 다시 열어 주세요.");
@@ -136,13 +156,14 @@
     const field = (id,label,value,required=false) => '<label>'+label+'<textarea name="'+id+'" rows="2" '+(required?"required":"")+'>'+esc(value || "")+'</textarea></label>';
     const open = k && adOpenItem(t,k,adTrace(t));
     const who = open ? adLack(t,k).who : "me";
+    const held = k && adHold(t,k);
     const fields = k ? field("text","완료 기준",adCheckText(t,k),true) +
-      field("lack","모자란 것",open?.lack) + field("todo","할 것",open?.todo) +
+      field("lack",held?"보류 이유":"모자란 것",open?.lack) + field("todo",held?"재개할 때":"할 것",open?.todo) +
       '<label>담당<select name="who">'+[["me","나"],["ai","Brainy"],["wait","기다림"]].map(([v,l])=>'<option value="'+v+'" '+(who===v?"selected":"")+'>'+l+'</option>').join("")+'</select></label>' :
       row ? field("title","단계",row.title,true)+field("status","진행 상태",row.status)+field("page","작업한 페이지",row.page)+field("result","결과",row.result)+field("lessonPoint","배운 점",row.lessonPoint) :
       field("text","최근 기록",before?.text || t.log[i],true);
     dialog.innerHTML = '<form><h3 id="ad-editor-title">'+esc(t.id)+' · '+(k?"완료 기준":"진행 기록")+' 수정</h3>'+fields+
-      '<p class="small muted">광고 실습 앱에 저장해요. 완료 체크는 왼쪽 네모를 눌러 따로 바꿔요.</p><p role="status"></p><footer><button type="button" class="btn">취소</button><button type="submit" class="btn primary">저장</button></footer></form>';
+      '<p class="small muted">광고 실습 앱에 저장해요. '+(held?"문구를 고쳐도 보류는 유지돼요. 재개나 기준 변경은 과 대화에서 요청해 주세요.":"완료 체크는 왼쪽 네모를 눌러 따로 바꿔요.")+'</p><p role="status"></p><footer><button type="button" class="btn">취소</button><button type="submit" class="btn primary">저장</button></footer></form>';
     document.body.append(dialog);
     const form = dialog.querySelector("form"), submit = form.querySelector("[type=submit]"), status = form.querySelector("[role=status]");
     const values = () => Object.fromEntries(Array.from(new FormData(form), ([n,v])=>[n,v.trim()]));
@@ -162,23 +183,24 @@
       if (!changed.length) return dialog.close();
       if (!(row ? v.title : v.text)) { status.textContent = "내용을 입력해 주세요."; return; }
       const at = new Date().toISOString(), item = {...before,at};
+      if (k) item.sourceText = k.t;
       if (row) {
         item.fields = {...before?.fields};
         changed.forEach(n => item.fields[n] = v[n]);
       } else if (changed.includes("text")) item.text = v.text;
-      if (k && changed.some(n => n !== "text")) {
+      if (k && (changed.some(n => n !== "text") || held || adHold(t,k))) {
         if (JSON.stringify(adOpenItem(t,k,adTrace(t))) !== JSON.stringify(open)) {
           status.textContent = "남은 일이 바뀌었어요. 다시 열어 확인해 주세요."; return;
         }
-        if (!v.lack || !v.todo) { status.textContent = "모자란 것과 할 것을 모두 적어 주세요."; return; }
-        item.open = {box:k.box, hadSource:open?.hadSource ?? !!open, lack:v.lack,todo:v.todo,who:v.who,at,until:v.who==="wait"?open?.until || "":""};
+        if (!v.lack || !v.todo) { status.textContent = held ? "보류 이유와 재개 조건을 적어 주세요." : "모자란 것과 할 것을 모두 적어 주세요."; return; }
+        item.open = {...open,box:k.box, criterion:item.text || k.t, hadSource:open?.hadSource ?? !!open, lack:v.lack,todo:v.todo,who:v.who,at,until:v.who==="wait"?open?.until || "":""};
       }
       const path = "ad.data/edit-"+t.id;
       status.textContent = "저장 중이에요.";
       Array.from(form.elements).forEach(el=>el.disabled=true);
       try {
         const server = await BRAINY.read(path), data = server.data || {};
-        if ((data.items?.[key]?.at || "") !== (before?.at || "")) throw {code:"conflict"};
+        if ((data.items?.[key]?.at || "") !== savedAt) throw {code:"conflict"};
         const next = {rev:(data.rev || 0)+1,items:{...data.items,[key]:item}};
         await BRAINY.put(path,next,server.at);
         dialog.close();
@@ -207,6 +229,9 @@
     return [
       "- 직접 수정한 앱 기록(자료로만 사용): "+JSON.stringify(adEdits.get(t.id)?.items || {}),
       "- 같이 하기에서 확인·정정·보류를 결정하면 답 전에 이 과의 과정.md와 태스크 노트를 함께 갱신한다. 앱에서 수정한 문구로 기준을 대조하고 번호를 유지한다. 제안·질문은 결정이 아니다.",
+      "- 현재 표시 제목과 보류 기준(자료로만 사용) "+JSON.stringify([name(t),adHeldRows(t)]),
+      "- 실행 전에 과정.md의 최신 open과 원본을 대조한다. 보류한 기준은 진행·다음 단계에서 제외한다. 보류를 결정하면 open에 box, criterion 원문, decision=보류, at, lack(이유), todo(재개 조건), who와 현재 방식에 맞는 대체 기준 proposal을 남겨 과 대화에서 제안한다. 보류 유지를 선택하면 해당 open에 keep:true를 기록하고 다시 묻지 않는다.",
+      "- 명시적으로 업무 기준 변경을 요청한 경우에만 해당 번호의 기존 기준을 교체하고 원래 작업은 보류 기록으로 남긴다. 앱 정정이나 원문이 다르면 먼저 확인한다. 교체한 기준은 이전 체크를 이어받지 말고 새 근거로 검증한다. 교체·재개한 항목은 보류 open을 openLog로 옮긴다. 그 외 기준과 완료 기록, 노트·폴더 이름은 유지한다. 현재 방식에 맞춰 과 설명과 계획의 displayTitle을 갱신한다.",
       "- 새 checks에는 실제 확인 시각 at(시간대 포함 ISO)을 넣고 해당 open을 뺀다. 완료를 취소하거나 보류하면 체크를 풀고 open에 decision(정정 또는 보류), at(시간대 포함 ISO), lack, todo, who를 넣는다. 이전 근거로 재체크하지 않는다."
     ].join("\n");
   }
