@@ -1,32 +1,18 @@
-/* 답·완료 기준 안에서 읽는다. 펼쳐도 대화와 입력칸은 제자리에 둔다. */
-details.ad-ref { min-width:0; margin:6px 0 10px; font-size:14px; line-height:1.55; overflow-wrap:anywhere; white-space:normal; color:var(--ink); }
-.ad-ref summary { list-style:none; display:flex; flex-wrap:wrap; align-items:center; gap:2px 8px; min-height:44px; cursor:pointer; padding:8px 10px; border-radius:9px; background:var(--sunk); font-weight:600; color:var(--accent); }
-.ad-ref summary::-webkit-details-marker { display:none; }
-.ad-ref summary::before { content:""; flex:none; width:7px; height:7px; margin:0 4px 0 2px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(-45deg); }
-.ad-ref details[open]>summary::before, .ad-ref[open]>summary::before { transform:rotate(45deg); }
-.ad-ref small,.ad-ref .ae-page { display:block; color:var(--muted); font-size:13px; font-weight:400; }
-.ad-ref summary small { flex-basis:100%; min-width:0; padding-left:21px; white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
-.ad-ref[open]>summary small { display:none; }
-.ad-ref>small { margin:6px 0; }
-.ad-ref ol { list-style:none; padding:0; margin:0; }
-.ad-ref ol>li,.ad-ref .ae-ad { min-width:0; padding:2px 0; border-bottom:1px solid var(--line); }
-.ad-ref .ae-ad { border-left:3px solid var(--accent); padding-left:6px; }
-.ad-ref p { margin:0; font-size:14px; line-height:1.6; }
+/* 기록은 읽는 자리에 두고, 근거와 짧은 설명만 접는다. */
+.ad-ref { min-width:0; margin:6px 0 10px; font-size:14px; line-height:1.55; overflow-wrap:anywhere; white-space:normal; color:var(--ink); }
+.ad-ref small { display:block; color:var(--muted); font-size:13px; font-weight:400; }
+.ad-ref ol { list-style:none; margin:0; padding:0; }
+.ad-ref:not(.ae-reply)>ol:has(>li:nth-child(5)) { max-height:min(52dvh,440px); overflow:auto; }
+.ad-ref li,.ad-ref .ae-ad { padding:8px 2px; border-bottom:1px solid var(--line); }
+.ad-ref .ae-ad,.ae-reply { border-left:2px solid var(--line); padding-left:10px; }
+.ad-ref p { margin:4px 0 8px; font-size:14px; line-height:1.6; }
+.ae-proof>summary { list-style:none; display:flex; align-items:center; gap:6px; min-height:44px; cursor:pointer; color:var(--accent); font-size:13px; font-weight:600; }
+.ae-proof>summary::-webkit-details-marker { display:none; }
+.ae-proof>summary::before { content:""; flex:none; width:6px; height:6px; margin:0 3px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(-45deg); }
+.ae-proof[open]>summary::before { transform:rotate(45deg); }
+.ae-toggle { flex:none; font-weight:500; }
+.ae-proof:not([open]) .ae-toggle>span:last-child, .ae-proof[open] .ae-toggle>span:first-child { display:none; }
 .ad-ref .ae-files { display:grid; gap:6px; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); }
 .ad-ref .ae-files button, .crit .ad-ref .ae-files button, .ad-todo .crit .ad-ref button, .ad-ref button.ae-replay { display:flex; flex-direction:column; justify-content:center; gap:4px; min-height:44px; padding:7px; border:1px solid var(--line); border-radius:8px; align-items:stretch; text-align:left; background:var(--surface); font:inherit; color:var(--accent); overflow-wrap:anywhere; }
 .ad-ref .ae-files img { width:100%; max-height:220px; object-fit:contain; }
 .ad-ref button.ae-replay { margin-top:8px; }
-#wt .tm .ad-ref { margin-bottom:0; }
-#wt .tm .ad-ref summary { width:100%; max-width:100%; background:transparent; padding:4px 0; }
-#wt .tm .ad-ref[open] { border-left:2px solid var(--line); padding-left:12px; }
-#wt .tm .ad-ref ol>li { padding-top:5px; }
-
-.ad-ref .ae-label { min-width:0; flex:1; }
-.ad-ref details:not([open])>summary .ae-label { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.ad-ref .ae-toggle { flex:none; font-size:12px; font-weight:500; }
-.ad-ref .ae-toggle>span:last-child, .ad-ref[open]>summary .ae-toggle>span:first-child,
-.ad-ref details[open]>summary .ae-toggle>span:first-child { display:none; }
-.ad-ref[open]>summary .ae-toggle>span:last-child, .ad-ref details[open]>summary .ae-toggle>span:last-child { display:inline; }
-.ad-ref .ae-item>summary { background:transparent; padding:6px 4px; color:var(--ink); }
-.ad-ref .ae-item[open] { padding-bottom:8px; }
-.ad-ref .ae-item>p, .ad-ref .ae-item>.ae-files { margin-top:5px; }

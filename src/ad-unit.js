@@ -77,7 +77,7 @@
       const steps = rows.map((r,i)=>'<button type="button" data-au-step="'+i+'" aria-pressed="'+(r===active)+'"><span>'+(r.done?'✓ ':'' )+(i+1)+'</span>'+esc(r.title)+'</button>').join("");
       return diagram(t,k)+(active ?
         '<div class="au-steps" role="group" aria-label="완료 기준 선택">'+steps+'</div>'+
-        '<div class="au-detail" aria-live="polite"><b>'+esc(active.title)+' · '+(active.done?'확인함':'확인 필요')+'</b><p>'+esc(adPlainLabel(active.result || active.detail))+'</p>'+
+        '<div class="au-detail" aria-live="polite"><b>'+adSelectable(t,active.box,esc(active.title))+' · '+(active.done?'확인함':'확인 필요')+'</b><p>'+esc(adPlainLabel(active.result || active.detail))+'</p>'+
         (!active.done ? remaining(t,k) : '')+'</div>' : '<p>등록된 완료 기준이 없어요.</p>');
     }
     function remaining(t,k) {
@@ -88,7 +88,7 @@
     }
     function monitor(t,rows) {
       const pending = rows.filter(r=>!r.done);
-      const todo = pending.map(r=>'<div><strong>'+esc(r.title)+'</strong>'+remaining(t,t.crit.find(c=>c.box===r.box))+'</div>').join("");
+      const todo = pending.map(r=>'<div><strong>'+adSelectable(t,r.box,esc(r.title))+'</strong>'+remaining(t,t.crit.find(c=>c.box===r.box))+'</div>').join("");
       return '<h3>지금 어디까지 했나요?</h3><div class="au-detail">'+
         (todo ? '<b>남은 기준 '+pending.length+'개</b>'+todo : (rows.length?'모든 기준을 확인했어요.':'등록된 완료 기준이 없어요.'))+
         '</div><h3>이 단원에서 한 일과 근거</h3>'+adWorkLog.lesson(t,true);

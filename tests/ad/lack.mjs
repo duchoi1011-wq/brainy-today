@@ -158,7 +158,9 @@ await test(5, "폰 320 · 390 — 가로 넘침 없음 · 누를 곳 44", async 
 
 await test(7, "완료 기준 수정 실패 후 재시도 · 재접속 · 늦은 사본과 새 노트 구분", async () => {
   await size(1280); await C7();
-  await ev(`document.querySelector('#wt-side [data-ad-edit="box-1"]').click();
+  await ev(`getSelection().selectAllChildren(document.querySelector('#wt-side .ad-select[data-edit-box="1"]'))`);
+  await waitFor('document.querySelector(".ad-select-edit")');
+  await ev(`document.querySelector('.ad-select-edit').click();
     localStorage.setItem('__fail', JSON.stringify({insert:'ad.data/edit-C7'}));
     document.querySelector('.ad-editor textarea').value='정정한 기준';
     document.querySelector('.ad-editor form').requestSubmit()`);

@@ -31,6 +31,62 @@
   function adEditButton(t,key,label) {
     return '<button type="button" class="btn ad-edit" data-ad-edit="' + esc(key) + '" data-lesson="' + esc(t.id) + '">' + label + '</button>';
   }
+  // 문장 선택과 완료 체크는 서로 다른 동작이다. 텍스트는 버튼 밖에 둔다.
+  function adSelectable(t,box,html) {
+    return '<span class="ad-select" data-learnskip data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
+  }
+  function adCheckRow(t,k,done,cls,off,automatic=false) {
+    const text = adCheckText(t,k);
+    return '<div class="ad-check-row"><button type="button" data-crit="'+esc(t.id)+'" data-box="'+k.box+
+      '" aria-pressed="'+done+'" aria-label="'+esc(adPlainLabel(text))+' 완료" class="'+cls+'"'+off+'><span class="box" aria-hidden="true">'+(done?"✓":"")+
+      '</span></button><span class="ct">'+adSelectable(t,k.box,md(text))+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span></div>';
+  }
+  (() => {
+    const action = document.createElement("button");
+    action.className = "btn primary ad-select-edit";
+    action.type = "button";
+    action.textContent = "수정";
+    let target, selected = "";
+    function hide() { action.remove(); target = null; }
+    function open(el,text) {
+      hide();
+      if (!el?.isConnected) return;
+      window.getSelection()?.removeAllRanges();
+      adEditForm(taskBy(el.dataset.lesson), "box-"+el.dataset.editBox, text);
+    }
+    function show() {
+      const selection = window.getSelection();
+      if (!selection?.rangeCount || selection.isCollapsed || !selection.toString().trim()) return hide();
+      const range = selection.getRangeAt(0);
+      const node = range.commonAncestorContainer;
+      const el = (node.nodeType===1 ? node : node.parentElement)?.closest(".ad-select");
+      if (!el || !el.isConnected) return hide();
+      const r = range.getBoundingClientRect();
+      if (!r.width || r.bottom < 0 || r.top > innerHeight) return hide();
+      target = el;
+      selected = selection.toString().trim();
+      const host = el.closest("dialog") || document.body;
+      if (action.parentNode !== host) host.append(action);
+      const below = r.top < 60 || matchMedia("(pointer: coarse)").matches;
+      const top = below && r.bottom+56 < innerHeight ? r.bottom+6 : r.top-action.offsetHeight-6;
+      action.style.top = Math.max(6,Math.min(innerHeight-action.offsetHeight-6,top))+"px";
+      action.style.left = Math.max(6,Math.min(innerWidth-action.offsetWidth-6,r.right-action.offsetWidth))+"px";
+    }
+    action.addEventListener("mousedown", e=>e.preventDefault());
+    action.addEventListener("click", ()=>open(target,selected));
+    document.addEventListener("selectionchange",show);
+    document.addEventListener("pointerup",e=>{ if(e.target!==action) show(); });
+    document.addEventListener("pointerdown",e=>{ if(e.target!==action) hide(); },true);
+    document.addEventListener("keydown",e=>{
+      if (e.key==="Escape" && target) { hide(); window.getSelection()?.removeAllRanges(); e.preventDefault(); return; }
+      const el = e.target.closest(".ad-select");
+      if (el && (e.key==="F2" || e.key==="Enter") && !e.target.closest("a,button")) { e.preventDefault(); open(el,""); }
+    });
+    document.addEventListener("scroll",hide,true);
+    document.addEventListener("close",hide,true);
+    window.addEventListener("resize",hide);
+    window.addEventListener("hashchange",hide);
+  })();
   function adLogKey(t,i) {
     const line = t.log[i];
     return JSON.stringify(["log",line,t.log.slice(0,i).filter(l => l === line).length]);
@@ -66,7 +122,7 @@
         adTime(adMedia(t).find(f=>f.p?.normalize("NFC")===AD_TRACE)?.at) > adTime(edit.open.at)) return;
     return edit?.open && adTime(edit.open.at) >= adTime(x?.at) ? edit.open : x;
   }
-  function adEditForm(t,key) {
+  function adEditForm(t,key,selected) {
     if (!t) return adToast("과를 다시 열어 주세요.");
     const k = t.crit?.find(c => key === "box-"+c.box);
     const before = adEdit(t,key);
@@ -86,7 +142,7 @@
       row ? field("title","단계",row.title,true)+field("status","진행 상태",row.status)+field("page","작업한 페이지",row.page)+field("result","결과",row.result)+field("lessonPoint","배운 점",row.lessonPoint) :
       field("text","최근 기록",before?.text || t.log[i],true);
     dialog.innerHTML = '<form><h3 id="ad-editor-title">'+esc(t.id)+' · '+(k?"완료 기준":"진행 기록")+' 수정</h3>'+fields+
-      '<p class="small muted">광고 실습 앱에 저장해요. 완료 체크는 기준을 눌러 따로 바꿔요.</p><p role="status"></p><footer><button type="button" class="btn">취소</button><button type="submit" class="btn primary">저장</button></footer></form>';
+      '<p class="small muted">광고 실습 앱에 저장해요. 완료 체크는 왼쪽 네모를 눌러 따로 바꿔요.</p><p role="status"></p><footer><button type="button" class="btn">취소</button><button type="submit" class="btn primary">저장</button></footer></form>';
     document.body.append(dialog);
     const form = dialog.querySelector("form"), submit = form.querySelector("[type=submit]"), status = form.querySelector("[role=status]");
     const values = () => Object.fromEntries(Array.from(new FormData(form), ([n,v])=>[n,v.trim()]));
@@ -134,6 +190,11 @@
       }
     };
     dialog.showModal();
+    if (k && selected) {
+      const input = form.elements.text, start = input.value.indexOf(selected);
+      if (start >= 0 && input.value.lastIndexOf(selected) === start)
+        input.setSelectionRange(start,start+selected.length);
+    }
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-ad-edit]");

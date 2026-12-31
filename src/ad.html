@@ -157,7 +157,7 @@ section { display: grid; gap: 12px; }
 .crit button:hover { background: var(--sunk); }
 .crit .box { flex: 0 0 18px; width: 18px; height: 18px; margin: 2px 1px 0; border: 1.5px solid var(--muted); border-radius: 4px; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
 .crit button[aria-pressed="true"] .box { background: var(--ok); border-color: var(--ok); color: var(--on-color); }
-.crit button[aria-pressed="true"] .ct { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.crit button[aria-pressed="true"] + .ct { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
 .crit .pend .box { border-style: dashed; }
 .logs { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
 .logs .p { color: var(--doing); }
@@ -198,7 +198,7 @@ tr:last-child td { border-bottom: 0; }
 .ad-todo h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
 .ad-todo .meter { margin-bottom: 6px; }
 .ad-todo .crit button { font-size: 14px; min-height: 40px; }
-.ad-todo .crit button.now .ct { font-weight: 700; }
+.ad-todo .crit button.now + .ct { font-weight: 700; }
 .ad-todo .crit button.now .box { border-color: var(--doing); border-width: 2px; }
 .ad-todo .lstate { display: grid; gap: 6px; margin-top: 10px; }
 .ad-todo .stateseg button { padding: 8px 10px; }
@@ -949,7 +949,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (!t) { box.hidden = true; return; }
     box.hidden = false;
     var memo = ((t.book || {}).memo || []).length ? "<ul>" + t.book.memo.map(function (x) { return "<li>" + inl(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 적힌 것 없음</span>';
-    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + md(adCheckText(t,k)) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
+    var crit = (t.crit || []).length ? "<ul>" + t.crit.map(function (k) { return "<li>" + (critDone(t.id, k) ? "☑ " : "☐ ") + adSelectable(t,k.box,md(adCheckText(t,k))) + "</li>"; }).join("") + "</ul>" : '<span class="muted">노트에 완료 기준 칸이 없음</span>';
     box.innerHTML = '<div class="sec-head"><h3>' + esc(t.id) + " " + esc(name(t)) + '</h3><span class="muted small">' + esc(track(t.track).name) + " · " + t.week + "주차" + (t.recurring ? "부터 매주" : "") + "</span></div>" +
       (t.exists ? "" : '<p class="warn small">볼트에 「' + esc(t.title) + '」 노트가 없어요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 생겨요.</p>') +
       '<dl class="kv"><dt>상품</dt><dd>' + t.products.map(prodChip).join(" ") + "</dd>" +
@@ -1108,7 +1108,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
       var off = canWrite(t) ? "" : " disabled";
       var crit = (t.crit || []).map(function (k) {
-        return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(adCheckText(t,k)) + "</span></button>" + adEditButton(t,"box-"+k.box,"기준 수정");
+        return adCheckRow(t,k,false,"",off);
       }).join("");
       return '<div class="trow2" data-row="' + esc(t.id) + '"><div class="info"><div class="head"><span class="tid">' + esc(t.id) + "</span>" + trackChip + t.products.map(prodChip).join("") +
         '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '/text">📘 참고서</a>' + runBtn(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +

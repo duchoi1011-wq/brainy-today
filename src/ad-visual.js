@@ -181,7 +181,7 @@
     if (!r) { pane.textContent = "아직 남긴 진행 기록이 없어요."; return; }
     var t = taskBy(adMap.dataset.lesson);
     if (adMap.dataset.ref === "") {
-      const html = adGuideDetail(t,r) + (r.plan ? "" : adEditButton(t,"box-"+r.box,"기준 수정") +
+      const html = adGuideDetail(t,r) + (r.plan ? "" : '<p>'+adSelectable(t,r.box,esc(adPlainLabel(adCheckText(t,t.crit.find(k=>k.box===r.box)))))+'</p>' +
         (r.editKey ? adEditButton(t,r.editKey,"진행 기록 수정") : ""));
       if (pane._guide !== html) { pane.innerHTML = html; pane._guide = html; }
       pane.hidden = !html;
@@ -249,7 +249,7 @@
     var ref = adMap.dataset.ref;
     const plan = !ref && adGuidePlan(t);
     const current = t.crit?.find(k => String(k.box) === ref);
-    if (current) adMap.querySelector("h2").textContent = t.id + " · " + adPlainLabel(adCheckText(t,current));
+    if (current) adMap.querySelector("h2").innerHTML = esc(t.id) + " · " + adSelectable(t,current.box,esc(adPlainLabel(adCheckText(t,current))));
     adMap.querySelector(".ad-map-scene")._guide = null;
     adMapItems = ref ? adFirstImage(adReferences(t)[ref] || [], t) : plan ? plan.map(([owner,title,body]) => ({plan:true,owner,title,body})) : adFlowRows(t);
     adMap.querySelector(".ag-intro-box").innerHTML = ref ? "" : adGuideIntro(t,plan);

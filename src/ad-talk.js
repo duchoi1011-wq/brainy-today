@@ -93,7 +93,7 @@
           ["복습 문제 풀기", "(" + t.id + " " + name(t) + ") 복습 문제 하나 내 줘. 채점용 정답과 근거는 quiz 안에만 넣어 줘.", "", true]]);
       },
       sideName: "진행",
-      turnLog: adWorkLog.turn,
+      turnLog: (...args) => adWorkLog.turn(...args,adTrace(t).steps || []),
       made: function () { return adMedia(t); },
       hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 이어서 직접 하고(승인 · 로그인 · 내가 정할 것 · 확인 질문에서만 멈춰요), 완료 기준 체크·상태와 지금 단계는 오른쪽 「진행」(폰은 진행 탭), 교과서 내용은 오른쪽 「교과서」(폰은 교과서 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
       foot: "완료 기준 체크·상태는 오른쪽 「진행」, 한눈에·외울 것·확인 문제는 오른쪽 「교과서」에서 봐요(폰은 위 탭). 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
@@ -129,12 +129,13 @@
     var rows = (t.crit || []).map(function (k) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t.id, k) ? "pend" : "") + (k === nx ? " now" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + md(adCheckText(t,k)) + (automatic ? '<small class="muted"> · 근거 확인</small>' : "") + "</span></button>" + adEditButton(t,"box-"+k.box,"기준 수정") + (d ? "" : adLackCard(t, k)) + adReferenceButton(t, k.box, refs[k.box]);
+      return adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic) +
+        (d ? "" : adLackCard(t,k)) + adReferenceButton(t,k.box,refs[k.box]);
     }).join("");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + ' <span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></h3>' +
       adRetryButton(t) + (c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : "") +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
-      (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 누르면 볼트 노트에 체크">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
+      (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 네모를 누르면 체크, 글을 선택하면 수정">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
       adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "") + '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div>";
   }
   function adRich(text, t, room) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t, room) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
@@ -157,8 +158,8 @@
         el.closest("[data-row]").querySelectorAll("[data-crit]").forEach(function (button) {
           var key = button.dataset.box, html = adReferenceButton(t, key, refs[key]);
           if (button._ref === html) return;
-          if (button.nextElementSibling?.matches(".ad-ref")) button.nextElementSibling.remove();
-          if (html) button.insertAdjacentHTML("afterend", html);
+          if (button.parentElement.nextElementSibling?.matches(".ad-ref")) button.parentElement.nextElementSibling.remove();
+          if (html) button.parentElement.insertAdjacentHTML("afterend", html);
           button._ref = html;
         });
       }
