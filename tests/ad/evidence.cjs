@@ -79,9 +79,29 @@ const popup=log.lesson({...task,ads:[]},true,0);
 assert.match(popup,/작업 화면 2.png · 크게 보기[\s\S]*증거.md 읽기[\s\S]*수치 일치/);
 assert.match(popup,/href="https:\/\/example.org\/detail" target="_blank" rel="noopener noreferrer"/);
 assert.doesNotMatch(popup,/결제 화면|소재.png|<details|href="javascript:|data-crit=|data-wt-send/);
+assert.match(popup,/<h3>조정<\/h3><button[^>]+ae-screen[\s\S]*<h3>대조<\/h3><button[^>]+ae-doc/);
 assert.deepEqual(Array.from(ctx.WM.lists["focus|unit|A|0"],f=>f.p),[next.p,old.p]);
 assert.equal(ctx.WM.lists["focus|unit|A|0|doc"][0].x,"확인 기록");
 assert.doesNotMatch(log.lesson(task,true,1),/ae-screen|ae-doc|실제 화면/);
 assert.doesNotMatch(log.lesson(task,true,2),/ae-screen|ae-origin|<details/);
 assert.match(log.rule,/screens.*소재 사진 제외/);
 console.log("작업 화면 순서·서면 자료·원본 링크와 민감 화면 분리 통과");
+
+ctx.adReferences=()=>({0:[
+  {time:at,by:"동욱",title:"선택",action:"두 문구 중 하나를 골랐어요",files:[old.p,"증거.md"]},
+  {time:"2025-03-02 12:00",by:"Brainy",title:"비교",action:"<설정>을 비교했어요",files:[next.p,"증거.md"]}
+]});
+const pair=log.lesson(task,true,0).split("</section>")[0];
+assert.match(pair,/Brainy[\s\S]*<h3>&lt;설정>을 비교했어요<\/h3><button[^>]+ae-screen[\s\S]*ae-doc/);
+assert.equal((pair.match(/ae-doc/g)||[]).length,1);
+assert.doesNotMatch(pair,/내가 한 일|ae-also/);
+assert.match(ctx.WM.lists["focus|unit|A|0"][1].n,/내가 한 일 · 두 문구 중 하나를 골랐어요/);
+assert.match(pair,/이 기준 전체 2장/);
+assert.doesNotMatch(pair,/Brainy · .* · 화면 2장/);
+assert.equal(old.n,undefined);
+ctx.adReferences=()=>({0:[{by:"동욱",title:"확정",action:"조건을 골랐어요",files:["증거.md"]}]});
+assert.match(log.lesson(task,true,0),/내가 한 일[\s\S]*<h3>조건을 골랐어요<\/h3>[\s\S]*ae-doc/);
+ctx.adReferences=()=>({0:[{title:"화면 확인",time:at,files:[old.p,"증거.md"]},{title:"다시 작성",time:"2025-03-02 12:00",files:["증거.md"]}]});
+const shared=log.lesson(task,true,0).split("</section>")[0];
+assert.equal((shared.match(/ae-doc/g)||[]).length,1);
+assert.match(shared,/화면 확인[\s\S]*ae-screen[\s\S]*다시 작성[\s\S]*ae-doc/);

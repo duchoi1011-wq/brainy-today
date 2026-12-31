@@ -212,7 +212,11 @@
   }
   function adRecord(t,r) {
     const key = adRecordKey(r);
-    return {...r,...adEdit(t,key)?.fields,editKey:key};
+    const fields = adEdit(t,key)?.fields;
+    const row = {...r,...fields,editKey:key};
+    // 수치·결과가 들어간 설명은 결과 정정 후에도 이전 값을 주장할 수 있어 원래 단계명으로 돌아간다.
+    if (fields && (row.title!==r.title || row.result!==r.result)) delete row.action;
+    return row;
   }
   function adCriterion(t,k) { return adEdit(t,"box-"+k.box)?.text || k.t; }
   function adOpenItem(t,k,trace) {
@@ -248,7 +252,7 @@
     const fields = k ? field("text","완료 기준",adCheckText(t,k),true) +
       field("lack",held?"보류 이유":"모자란 것",open?.lack) + field("todo",held?"재개할 때":"할 것",open?.todo) +
       '<label>담당<select name="who">'+[["me","나"],["ai","Brainy"],["wait","기다림"]].map(([v,l])=>'<option value="'+v+'" '+(who===v?"selected":"")+'>'+l+'</option>').join("")+'</select></label>' :
-      row ? field("title","단계",row.title,true)+field("status","진행 상태",row.status)+field("page","작업한 페이지",row.page)+field("result","결과",row.result)+field("lessonPoint","배운 점",row.lessonPoint) :
+      row ? field("title","단계",row.title,true)+(row.action ? '<small>단계나 결과를 고치면 작업 모니터에도 위 단계명이 표시돼요.</small>' : '')+field("status","진행 상태",row.status)+field("page","작업한 페이지",row.page)+field("result","결과",row.result)+field("lessonPoint","배운 점",row.lessonPoint) :
       field("text","최근 기록",before?.text || t.log[i],true);
     dialog.innerHTML = '<form><h3 id="ad-editor-title">'+esc(t.id)+' · '+(k?"완료 기준":"진행 기록")+' 수정</h3>'+fields+
       '<p class="small muted">광고 실습 앱에 저장해요. '+(held?"문구를 고쳐도 보류는 유지돼요. 재개나 기준 변경은 과 대화에서 요청해 주세요.":"완료 체크는 왼쪽 네모를 눌러 따로 바꿔요.")+'</p><p role="status"></p><footer><button type="button" class="btn">취소</button><button type="submit" class="btn primary">저장</button></footer></form>';

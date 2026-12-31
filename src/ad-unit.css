@@ -60,11 +60,14 @@
 /* 모니터의 근거는 단계 아래에서 바로 연다. 긴 목록도 창 안에서 한 번만 스크롤한다. */
 #ad-unit .ad-ref>ol {max-height:none;overflow:visible}
 #ad-unit .ae-focus {margin:0 0 14px}
-#ad-unit .ae-focus h3 {display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
+#ad-unit .ae-focus h3 {margin:3px 0 8px;font-size:17px;line-height:1.4;text-wrap:pretty}
+#ad-unit .ae-focus small {margin:0;color:var(--muted)}
+#ad-unit .ae-focus p {margin:7px 0 4px}
+#ad-unit .ae-also {border-top:1px solid var(--line);padding-top:10px;margin-top:12px}
+body:has(#ad-unit:not([hidden])) #lb .cap {order:-1;margin:0 0 10px}
 #ad-unit .ae-screen,#ad-unit .ae-doc {width:100%;padding:8px;overflow-wrap:anywhere}
 #ad-unit .ae-screen {display:flex;flex-direction:column;background:var(--sunk)}
 .ae-screen img {width:100%;max-height:min(24dvh,220px);object-fit:contain}
-.ae-focus>small {margin:5px 0}
 #ad-unit .ae-doc {margin-top:4px}
 #ad-unit .ae-files button {min-width:0;align-items:stretch;text-align:left}
 #ad-unit .ae-files img {max-height:145px}
