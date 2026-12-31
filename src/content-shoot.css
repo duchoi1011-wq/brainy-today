@@ -20,3 +20,9 @@
 .sh-copy{line-height:1.7}
 .sh-board button:focus-visible,.sh-board summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media(max-width:820px){.sh-columns{grid-template-columns:minmax(0,1fr)}.sh-filters button{padding:7px 10px}.sh-board .card-h{flex-wrap:wrap}.sh-board .btn{white-space:normal}}
+#shoot-select{display:none}
+@media(max-width:700px){
+  .sh-board .sh-filters{display:none}
+  #shoot-select{display:block;width:100%;min-width:0;min-height:46px;border:1px solid var(--line);background:var(--surface-2);border-radius:10px;color:var(--ink);font:inherit;font-weight:650;padding:6px 10px}
+  .sh-board>.card{padding-block:10px 2px}
+}

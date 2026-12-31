@@ -1085,6 +1085,7 @@ document.addEventListener("keyup", function(e){
 });
 document.addEventListener("keydown", function(e){ if(e.key === "Escape" && tplOpenNow()){ tplAct("tr-close"); return } if(e.key === "Escape" && ui.set){ setClose() } });   // ⚙ 설정 창 — Esc 로 닫기
 document.addEventListener("change", function(e){
+  if(e.target.id === "shoot-select"){ shootFilter(e.target.value); return }
   if(e.target.dataset.nbq != null){ nbChange(e.target); return }   // 칸을 떠나면 저장
   if(e.target.id === "nb-doc"){ var dv = e.target.value.slice(0, 60000); setTimeout(function(){ nbSave({ doc: dv }); ui.nbDocDraft = null; render() }, 0); return }
   if(e.target.id === "hsel"){ if(e.target.value) histOpen(e.target.value, true); else histClose(); return }   // 🕘 이 탭 결과 기록 고르기

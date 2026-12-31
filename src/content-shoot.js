@@ -82,9 +82,13 @@ function viewShoot(){
   ui.shootSel = shootSelected();
   var current = groups.find(function(g){ return g.id === ui.shootSel }) || groups[0];
   var all = current === groups[0], info = current.info;
+  function label(g){ return esc(g.name) + (g.old ? ' · 이전 컨셉' : g.info && g.info.on === false ? ' · 꺼짐' : '') }
+  var picker = '<select id="shoot-select" aria-label="촬영 컨셉 선택">' + groups.map(function(g){
+    return '<option value="' + esc(g.id) + '"' + (current === g ? ' selected' : '') + '>' + label(g) + '</option>';
+  }).join("") + '</select>';
   var filters = groups.map(function(g){
     return '<button data-act="shootFilter" data-v="' + esc(g.id) + '" aria-pressed="' + (current === g) + '">' +
-      esc(g.name) + (g.old ? ' · 이전 컨셉' : g.info && g.info.on === false ? ' · 꺼짐' : '') + '</button>';
+      label(g) + '</button>';
   }).join("");
   var desc = info ? (info.dir || info.shoot || "") : all ? "브랜드에서 정한 컨셉별로 대본과 추천을 모았어요." :
     current.old ? "예전에 쓰던 컨셉으로 만든 결과예요." : "컨셉이 명확하게 기록되지 않은 결과예요.";
@@ -98,7 +102,8 @@ function viewShoot(){
   }
   var scripts = section('대본',current.scripts,shootScriptRow), recs = section('추천 콘텐츠',current.recs,shootRecRow);
   return '<div class="sh-board"><section class="card"><div class="card-h"><h3>촬영 컨셉</h3><button class="btn" data-tab="brand">컨셉 관리</button></div>' +
-    '<div class="sh-filters" role="group" aria-label="컨셉별로 보기">' + filters + '</div>' + tplUnlinkedHtml() + (desc ? '<p>' + txt(desc) + '</p>' : '') +
-    (info && info.shoot && info.dir ? '<details><summary>촬영 방식</summary><p>' + txt(info.shoot) + '</p></details>' : '') +
+    picker + '<div class="sh-filters" role="group" aria-label="컨셉별로 보기">' + filters + '</div>' + tplUnlinkedHtml() +
+    (desc ? '<details><summary>컨셉 안내' + (info && info.shoot ? ' · 촬영 방식' : '') + '</summary><p>' + txt(desc) + '</p>' +
+      (info && info.shoot && info.dir ? '<p>' + txt(info.shoot) + '</p>' : '') + '</details>' : '') +
     '</section><div class="sh-columns">' + (current.scripts.length ? scripts + recs : recs + scripts) + '</div></div>';
 }
