@@ -19,6 +19,36 @@
   }
   function wtProjMis(t) { var p = t && t.proj ? t.proj : "", m = ""; try { m = t ? missionOf(t) || "" : ""; } catch (e) { m = ""; } return { proj: p, mis: m }; }
   function wtWhere(proj, mis) { return proj ? "📁 " + esc(proj) + ' <span aria-hidden="true">›</span> ' + (mis ? "🎯 " + esc(mis) : '<span class="muted">미션 없음</span>') : "프로젝트 없음"; }   /* 업무파악 카드(tkCrumb)와 같은 말 — 미션이 없으면 「미션 없음」을 분명히 (2026-12-30) */
+  /* 태스크 전체와 오늘 처리한 단계를 구분한다. 대화 문장에서 날짜나 승인을 추측하지 않는다. */
+  function wtStage(t) {
+    if (!t || !S.pw) return null;
+    var p = pwOf(t);
+    if (!p || p.archived || /^(done|hold)$/.test(stLive(t)) || nfKey(p.project) !== nfKey(t.raw || t.proj)) return null;
+    var link = p.t3, f = p.followUp;
+    if (link && link.pick && (!f || link.pick >= f.start)) {
+      var v = T3R.picked(link, { wk: TALKHUB.handKey({ title: t.key, proj: t.proj || "" }) });
+      if (!v) return null;
+      if (v.questions.length) return { decision: true, start: link.pick };
+      f = link.followUp || (f && link.pick === f.start ? f : null);
+    }
+    if (!f || !f.action || !f.start || f.start > TODAY) return null;
+    if (f.on) return { start: f.start, ready: TODAY >= f.on, why: f.on, action: f.action };
+    if (Array.isArray(f.after) && f.after.length && typeof f.ready === "boolean")
+      return { start: f.start, ready: f.ready, why: f.after.join(" · ") + " 완료 후", action: f.action };
+    return null;
+  }
+  function wtFinished() {
+    if (!S.pw) return "";
+    var rows = [];
+    tasksAll().forEach(function (t) {
+      var f = wtStage(t);
+      if (!f || f.decision || f.ready) return;
+      rows.push('<li><a href="#work/tasks/' + esc(encodeURIComponent(t.key)) + '"><b>' + esc(wtDisp(t)) +
+        '</b></a><p class="small">' + esc(f.why) + ' · ' + esc(f.action) + '</p></li>');
+    });
+    return rows.length ? '<details class="wt-decisions"><summary>이번 단계 완료 · 다시 제안할 일 ' + rows.length +
+      '</summary><ul>' + rows.join("") + '</ul></details>' : "";
+  }
   /* 업무진행 목록 — 담은 일(끝 · 미룸 아님) + 진행 중 태스크 */
   function wtNow() {
     if (!S.main) return [];
@@ -27,18 +57,36 @@
       var t = x.task ? taskByKey(x.task) : null, pm = wtProjMis(t), ts = t ? stLive(t) : "";
       return Object.assign({}, x, { state: ts === "done" || ts === "hold" ? ts : x.state, proj: t ? pm.proj : x.proj || "", mission: t ? pm.mis : x.mission || "", text: t ? wtDisp(t) : noT(x.text || "") });
     });
-    var doing = tasksAll().filter(function (t) { return stLive(t) === "doing"; }).map(function (t) { var pm = wtProjMis(t); return { key: t.key, title: wtDisp(t), proj: pm.proj, mission: pm.mis }; });
-    return WTAB.nowList(day, doing);
+    var doing = tasksAll().filter(function (t) { return stLive(t) === "doing" && !wtStage(t); }).map(function (t) { var pm = wtProjMis(t); return { key: t.key, title: wtDisp(t), proj: pm.proj, mission: pm.mis }; });
+    return WTAB.nowList(day, doing).filter(function (x) {
+      var f = x.task && wtStage(taskByKey(x.task));
+      return !f || !f.decision;
+    });
   }
-  function wtNowCount() { try { return S.main ? wtNow().length : null; } catch (e) { return null; } }
+  function wtOutstanding() {
+    return tasksAll().filter(function (t) {
+      var f = wtStage(t);
+      if (!f || !f.decision) return false;
+      var x = dayItems().find(function (r) { return r.task === t.key; });
+      return !x || !(x.state === "later" || (x.pickDay === TODAY && f.start !== TODAY) || (x.state === "done" && f.start !== TODAY));
+    });
+  }
+  function wtNowCount() { try { return S.main ? wtNow().length + wtOutstanding().length : null; } catch (e) { return null; } }
   /* 제안 목록 — 근거(생성 줄)가 있는 열린 일 + 끝난 일 뒤 맥이 낸 다음 태스크 후보 */
   function wtSug() {
     if (!S.main) return { list: [], skipped: 0, wait: false };
     var inNow = {}; wtNow().forEach(function (x) { if (x.task) inNow[x.task] = 1; });
     dayItems().forEach(function (x) { if (x.task) inNow[x.task] = 1; });   /* 오늘 미룸 · 끝냄으로 둔 일도 다시 권하지 않는다 */
     var wait = !S.pw;
+    var resume = [];
     var rows = tasksAll().map(function (t) {
       var x = pwByName(t.key), m = x ? FR.made(x.origin ? [x.origin] : x.log) : null, pm = wtProjMis(t), n = typeof nextOf === "function" ? nextOf(t) : null;
+      var f = wtStage(t);
+      if (f) {
+        var sameDay = dayItems().some(function (x) { return x.task === t.key && x.stageDone; });
+        if (f.ready && (!inNow[t.key] || sameDay)) resume.push({ reopen: sameDay, key: t.key, title: wtDisp(t), proj: pm.proj, mission: pm.mis, need: f.action, basis: "resume", ref: f.why });
+        return null;
+      }
       return { key: t.key, title: wtDisp(t), proj: pm.proj, mission: pm.mis, st: stLive(t), made: m ? m.text : "", next: n && n.tx && !n.all ? noT(n.tx) : "", prio: prioOf(t) };
     });
     var R = WTAB.sugList(rows, inNow, function (nm) { var r = taskByName(nm); return !!r && stLive(r) === "done"; });
@@ -46,6 +94,7 @@
       var p = projOf(o.project || ""), cd = FR.cand(o.text, o.ask && o.ask.q);
       return { key: "ops:" + o.id, opsId: o.id, title: (cd && cd.name) || o.title || o.id, proj: p ? p.name : o.project || "", mission: o.mission || "", need: cd && cd.res ? cd.res : String(o.next || "").trim(), basis: "next", ref: String((o.context.done || [])[0] || "") };
     });
+    R.list = resume.concat(R.list);
     var shown = new Set(R.list.map(function (x) { return tkey(x.title); }));
     cand = cand.filter(function (x) {
       var key = tkey(x.title);
@@ -75,8 +124,8 @@
   function wtSugCard(x) {
     var t = x.opsId ? null : taskByKey(x.key);
     var need = x.need ? esc(clip(x.need, 120)) : esc(x.title);
-    var why = x.basis === "ask" ? WTAB.LABEL.ask : (x.basis === "next" ? WTAB.LABEL.next : WTAB.LABEL.follow) + (x.ref ? " · " + esc(clip(noT(x.ref), 40)) : "");
-    var add = t && adBlock(t) ? dayTkBtn(t) : wtAddButton(x);
+    var why = x.basis === "resume" ? "다시 제안 · " + esc(x.ref) : x.basis === "ask" ? WTAB.LABEL.ask : (x.basis === "next" ? WTAB.LABEL.next : WTAB.LABEL.follow) + (x.ref ? " · " + esc(clip(noT(x.ref), 40)) : "");
+    var add = x.reopen ? '<a class="btn primary" href="#work/tasks/' + esc(encodeURIComponent(x.key)) + '">이어서 보기</a>' : t && adBlock(t) ? dayTkBtn(t) : wtAddButton(x);
     return '<li class="wt-sug" data-k="' + esc(x.key) + '"><p class="wt-need"><b>' + need + "</b></p>" + (x.need ? '<p class="small wt-tt">' + esc(x.title) + "</p>" : "") +
       '<p class="small muted wt-where">' + wtWhere(x.proj, x.mission) + ' · <span class="wt-why">' + why + "</span></p>" +
       '<div class="wt-row">' + (t ? '<span class="small wt-team">🏢 ' + esc(wtTeam(t.key)) + "</span>" + wtRefBtn(t.key) : "") + add + "</div></li>";
@@ -108,7 +157,7 @@
     if (typeof dcTurn !== "function") return "";
     if (!S.opsRead || S.opsErr) return '<p role="status" class="small muted">' + (S.opsErr ? '담당 정보를 받지 못했어요.' : '담당 확인 중…') + '</p>';
     var by = { me: [], ai: [] };
-    list.forEach(function (t) { var k = dcTurn(t); if (by[k]) by[k].push(t); });
+    list.forEach(function (t) { var f = wtStage(t); if (f && !f.ready) return; var k = dcTurn(t); if (by[k]) by[k].push(t); });
     if (!by.me.length && !by.ai.length) return "";
     var row = function (t) {
       var nx = nextOf(t), tx = nx && nx.tx ? String(nx.tx) : "", a = WTAB.act(tx), p = prioOf(t);
@@ -125,7 +174,7 @@
     var h = secBar(secCur()) + headView(v === "sug" ? "제안" : "업무진행", "", "", true) + statusNotice();
     if (!S.main) return h + emptyMain();
     pwLoad();
-    return h + '<section class="wt wt-' + v + '" id="wt-' + v + '" role="tabpanel" aria-labelledby="sv-' + (v === "sug" ? "sug" : "go") + '">' + wtMsg() + (v === "sug" ? wtBriefs() + wtSay() + wtSugBody() : wtDecisions() + wtAutoBar() + wtNowBody()) + wtMore(v) + "</section>";
+    return h + '<section class="wt wt-' + v + '" id="wt-' + v + '" role="tabpanel" aria-labelledby="sv-' + (v === "sug" ? "sug" : "go") + '">' + wtMsg() + (v === "sug" ? wtBriefs() + wtSay() + wtSugBody() : wtDecisions() + wtAutoBar() + wtNowBody() + wtFinished()) + wtMore(v) + "</section>";
   }
   /* 내가 말로 일을 내기 — 기존 「＋ 새 일 말하기 · 적기」(#today/day · 말로 추가 → 확인 뒤 오늘 할 일)로. 입력칸은 그 칸에서만 연다 */
   function wtSay() { return '<div class="wt-say"><a class="btn wt-sayb" href="#today/day" data-act="secsub" data-h="#today/day">＋ 새 일 말하기 · 적기</a><span class="small muted">확인 후에만 담겨요</span></div>'; }
@@ -232,13 +281,11 @@
   function wtDecisions() {
     if (!S.pw) return "";
     var rows = [], count = 0;
-    tasksAll().forEach(function (t) {
+    wtOutstanding().forEach(function (t) {
       var p = pwOf(t), link = p && p.t3;
       if (!link || p.archived || !Array.isArray(link.decide) || !link.decide.length || /^(done|hold)$/.test(stLive(t))) return;
       var v = T3R.picked(link, { wk: TALKHUB.handKey({ title: t.key, proj: t.proj || "" }), touch: t3Touch() });
       if (!v || !v.questions.length) return;
-      var today = dayItems().find(function (x) { return x.task === t.key; });
-      if (today && (!dayPend(today) || (today.pickDay === TODAY && link.pick !== TODAY))) return;
       count += v.questions.length;
       var questions = v.questions.map(function (d) {
         return '<p><strong>' + esc(d.q) + '</strong>' + (typeof d.why === "string" && d.why ? '<span class="small muted">' + esc(d.why) + '</span>' : "") + '</p>';
@@ -287,6 +334,7 @@
   }
   function wtNowBody() {
     var L = wtNow();
+    if (!L.length && wtOutstanding().length) return "";
     if (!L.length) return '<p class="wt-empty">담은 일도 진행 중인 일도 없어요 — <a href="#work/sug" data-act="secsub" data-h="#work/sug">제안에서 담기 →</a></p>';
     return WTAB.group(L).map(function (g) {
       return '<section class="wt-g"><h3 class="wt-gh">' + wtWhere(g.proj, g.mission) + ' <span class="small muted num">업무 ' + g.items.length + "</span></h3><ul class=\"wt-list\">" + g.items.map(wtNowRow).join("") + "</ul></section>";
@@ -315,7 +363,8 @@
     }
     if (act === "wtadd") {
       var tk = taskByKey(k); if (!tk) { S.wtMsg = { t: "그 일을 목록에서 찾지 못했어요 — 새로 고친 뒤 다시 눌러 주세요", err: true }; render(); return true; }
-      if (stLive(tk) === "done" || stLive(tk) === "hold" || ymd(new Date()) !== TODAY) {
+      var stage = wtStage(tk);
+      if ((stage && !stage.ready) || stLive(tk) === "done" || stLive(tk) === "hold" || ymd(new Date()) !== TODAY) {
         S.wtMsg = { t: "날짜나 업무 상태가 바뀌어 담지 않았어요. 새로고침해 주세요.", err: true }; render(); return true;
       }
       var nm = wtDisp(tk), saved, undo, saving = { t: "담는 중…" };
