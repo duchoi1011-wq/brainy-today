@@ -310,6 +310,7 @@ details.more > .prose { padding: 0 16px 16px; }
 /*@include textbook.css*/
 /*@include explain-rich.css*/
 /*@include ad-review.css*/
+/*@include story-view.css*/
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:16px}
 /* 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 맡긴 것 · 도구 (2026-12-05 검증 지침 §0) */
@@ -501,6 +502,8 @@ body.work .book { gap: 16px; }
     <section aria-label="오늘 할 과">
       <div class="panel today" id="today"><p class="small muted">볼트 태스크 읽는 중…</p></div>
     </section>
+    <!-- 📖 한 일 이야기 (2026-12-30) — 그리기 story-view.js(공용) · 이 앱 맞춤 ad-story.js · 내용은 모두 ad.data/story(맥 ad_story.py). 자료가 없으면 안 보인다 -->
+    <section id="ad-story" aria-label="한 일 이야기" hidden></section>
     <div id="ad-asks"></div>
 
     <!-- 4주 길 — 트랙 × 주차 (2026-12-05 UI·UX 설계 2차 · 레퍼런스 Duolingo 길): 트랙 막대 5줄을 대신. 칸을 누르면 그 과 작업실 -->
@@ -610,6 +613,7 @@ body.work .book { gap: 16px; }
 /*@include ad-room.js*/
 window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include talk-hub.js*/
+/*@include story-view.js*/
 /*@include practice-work.js*/
 /*@include to-vocab.js*/
 /*@include tb-photo.js*/
@@ -832,6 +836,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include ad-talk.js*/
 /*@include ad-review.js*/
 /*@include ad-explain.js*/
+/*@include ad-story.js*/
 
   /* ---------- 학습 전략 ---------- */
   function renderLearn() {
@@ -995,7 +1000,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   /* ---------- 실행: 요약 (입력칸 없음, 언제든 다시 그림) ---------- */
   function renderSummary() {
     renderToday(); adBoard();
-    renderPath();
+    renderPath(); adStoryPaint();
 
     var base = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};   // 채널이 아닌 첫 트랙 = 공통 기반
     var commonLeft = TASKS.filter(function (t) { return t.track === base.id && stateOf(t.id) !== "완료"; });
@@ -1288,7 +1293,8 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
         TALKS = o; SEENS = sn; adFromAds(); if (PLAN) { renderToday(); adBoard(); adRvBar(); }
       }, function () {});
-      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); if (view() === "book") renderBook(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
+      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adStoryPaint(); adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); if (view() === "book") renderBook(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
+      db.doc("ad.data/story").onSnapshot(function (s) { STORYD = s.exists ? s.data() : null; adStoryPaint(); }, function () {});   // 한 일 이야기 (맥 ad_story.py)
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;
         if (apply(v)) { clearTimeout(timer); adApplyProofs(); }

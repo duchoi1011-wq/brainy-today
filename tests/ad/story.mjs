@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+/* 한 일 이야기 — 첫 화면 큰 그림 · 재생 · 날짜 막대 · 장면 · 카드 (2026-12-30). 틀은 tests/ad/lack.mjs 와 같다. 꾸민 자료 · 가짜 서버만.
+   돌리기: python3 build.py && node tests/ad/story.mjs [번호,…] · 캡처 SHOTS=<폴더> */
+import http from "node:http";
+import { readFileSync, existsSync, statSync, writeFileSync, mkdirSync } from "node:fs";
+import { join, extname, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { launch, openPage, sleep } from "../px/cdp.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, "..", "..");
+const FAKE = readFileSync(join(HERE, "..", "px", "fake-supabase.js"), "utf8");
+const ONLY = (process.argv[2] || "").split(",").filter(Boolean), SHOTS = process.env.SHOTS || "";
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
+const server = http.createServer((q, s) => {
+  let p = decodeURIComponent(new URL(q.url, "http://x").pathname); if (p.endsWith("/")) p += "index.html";
+  if (p === "/__blank") { s.writeHead(200, { "content-type": "text/html; charset=utf-8" }); s.end("<!doctype html><title>blank</title>"); return; }
+  const f = join(ROOT, p);
+  if (!f.startsWith(ROOT + "/") || !existsSync(f) || statSync(f).isDirectory()) { s.writeHead(404); s.end(); return; }
+  s.writeHead(200, { "content-type": TYPES[extname(f)] || "application/octet-stream", "cache-control": "no-store" }); s.end(readFileSync(f));
+});
+await new Promise(r => server.listen(0, "127.0.0.1", r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+
+/* ---------- 꾸민 자료 — 실명 · 브랜드 · 원문 없음 ---------- */
+const kst = (ms = 0) => new Date(Date.now() + 9 * 3600e3 + ms).toISOString().slice(0, 16).replace("T", " ");
+const crit = ["① 꾸민 기준 가", "② 꾸민 기준 나", "③ 꾸민 기준 다"];
+const task = (id, title, o) => Object.assign({ id, title: "T-" + title, week: 1, track: "base", products: ["p1"], status: "진행", exists: true, estimate: "1시간", crit: crit.map((t, box) => ({ box, t, done: box === 0 })), book: { glance: "꾸민 한눈에", memo: [], more: "", quiz: [] } }, o);
+const PLAN = { title: "광고 실습", subtitle: "시험", channels: { n: { short: "매체가", name: "매체가 검색" } }, order: { channels: ["n"], products: ["p1"] }, products: { p1: { name: "상품 A", full: "상품 A", goal: "목표", metric: "비용" } },
+  weeks: [{ week: 1, label: "첫 주" }], tracks: [{ id: "base", name: "공통 기반" }, { id: "n", name: "매체가" }], principles: [], budgetShare: { note: "", p1: {} }, glossary: [], metrics: {}, metricSlots: [], learningLinks: [], boards: [], tools: [] };
+const TASKS = [task("C1", "꾸민 과 하나"), task("C2", "꾸민 과 둘"), task("G2", "상태만 끝난 과", { status: "완료", crit: crit.map((t, box) => ({ box, t, done: false })) })];
+const FUTURE = kst(3 * 3600e3), op = (box, o) => Object.assign({ box, criterion: crit[box], lack: "꾸민 막힌 것 " + box, todo: "꾸민 할 것 " + box, who: "동욱", at: "2026-01-04 10:00" }, o);
+const trace = (id, open) => ({ p: "과정.md", k: "md", at: new Date().toISOString(), x: "```json\n" + JSON.stringify({ version: 1, lesson: id, steps: [], checks: [], open }) + "\n```" });
+const v = o => Object.assign({ at: "2026-01-04 10:00", l: "꾸민 막힌 것 1", d: "꾸민 할 것 1", who: "동욱", y: "꾸민 까닭", src: "C1 과정 기록", by: "", u: "" }, o);
+const tile = (c, b, s, k, at) => ({ c, b, t: crit[b], s, k, at: at || "" });
+const scene = (n, c, s, at, o) => Object.assign({ c, b: 0, s, at, t: "꾸민 장면 " + n, w: "왜 " + n, d: "한 일 " + n, l: "알게 " + n, n: "지금 " + n, e: [{ c, at, t: "꾸민 단계 " + n, r: "꾸민 결과 <b>" + n }], x: false, auto: false }, o);
+const STORY = { asof: "2026-01-05 09:00", stations: [["ad", "자리 하나"], ["page", "자리 둘"], ["buy", "자리 셋"], ["num", "자리 넷"], ["plan", "자리 다섯"]].map(x => ({ id: x[0], n: x[1], d: "꾸민 풀이" })),
+  courses: { C1: { n: "꾸민 과 하나", done: false }, C2: { n: "꾸민 과 둘", done: false }, G2: { n: "상태만 끝난 과", done: true } },
+  tiles: [tile("C1", 0, "ad", "참", "2026-01-01 09:00"), tile("C1", 1, "page", "빔"), tile("C1", 2, "buy", "반", "2026-01-03 09:00"), tile("C2", 0, "num", "참", "2026-01-02 09:00"), tile("C2", 1, "plan", "빔"), tile("C2", 2, "ad", "빔"), ...[0, 1, 2].map(b => tile("G2", b, "plan", "빔"))],
+  scenes: [scene(1, "C1", "ad", "2026-01-01 09:00"), scene(2, "C2", "num", "2026-01-02 09:00", { x: true }), scene(3, "C1", "buy", "2026-01-03 09:00", { auto: true })],
+  cards: [{ c: "C1", b: 1, t: crit[1], done: "", old: { c: "C2", at: "2026-01-05 08:00", t: "새 단계", n: 2 }, v: [v({ at: "2026-01-02 08:00", l: "옛 막힌 것", d: "옛 할 것", who: "Brainy" }), v()] },
+    { c: "C2", b: 1, t: crit[1], done: "", old: null, v: [v({ who: "기다림", u: FUTURE, l: "기다리는 것", d: "기다렸다 볼 것", src: "C2 과정 기록" })] },
+    { c: "C2", b: 0, t: crit[0], done: "2026-01-02 09:00", old: null, v: [v({ at: "2026-01-01 08:00", l: "풀린 것", d: "" })] }], updatedAt: "x" };
+const SEED = { "ad.data/main": { plan: PLAN, tasks: TASKS, updatedAt: new Date().toISOString() }, "ad.data/story": STORY,
+  "ad.data/media": { works: { C1: [trace("C1", [op(1)])], C2: [trace("C2", [op(1, { who: "기다림", until: FUTURE, lack: "기다리는 것", todo: "기다렸다 볼 것" })])] } } };
+
+const chrome = await launch({ width: 1280, height: 900 });
+const P = await openPage(chrome.port);
+let logs = [];
+P.on("Runtime.consoleAPICalled", e => { if (e.type === "error") logs.push(e.args.map(x => x.value || x.description || "").join(" ")); });
+P.on("Runtime.exceptionThrown", e => logs.push("예외: " + (e.exceptionDetails.exception && e.exceptionDetails.exception.description || e.exceptionDetails.text)));
+P.on("Fetch.requestPaused", e => {
+  const url = e.request.url;
+  if (/supabase(\.min)?\.js/.test(url)) P.send("Fetch.fulfillRequest", { requestId: e.requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: "text/javascript" }], body: Buffer.from(FAKE).toString("base64") }).catch(() => {});
+  else if (url.startsWith(BASE)) P.send("Fetch.continueRequest", { requestId: e.requestId }).catch(() => {});
+  else P.send("Fetch.failRequest", { requestId: e.requestId, errorReason: "BlockedByClient" }).catch(() => {});
+});
+await P.send("Page.enable"); await P.send("Runtime.enable"); await P.send("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+await P.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(SEED)};
+  try { const pt = JSON.parse(sessionStorage.getItem("__seedPatch") || "null"); if (pt) Object.keys(pt).forEach(k => { if (pt[k] === null) delete window.__SEED[k]; else window.__SEED[k] = pt[k]; }); } catch (e) {}` });
+const ev = x => Promise.race([P.evaluate(x), sleep(15000).then(() => { throw new Error("페이지가 15초 넘게 멈춤"); })]);
+async function waitFor(expr, ms = 10000, what = expr) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(`!!(${expr})`)) return; } catch (e) {} await sleep(80); } throw new Error("기다려도 안 됨: " + what); }
+async function size(w, h) { h = h || (w < 700 ? 844 : 900); await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 }); await P.send("Emulation.setTouchEmulationEnabled", { enabled: w < 700 }); }
+let PATCH = null;
+async function open(hash, ready) {
+  await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(120);
+  await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), ${PATCH ? `sessionStorage.setItem("__seedPatch", ${JSON.stringify(JSON.stringify(PATCH))}),` : ""} true`);
+  await P.send("Page.navigate", { url: BASE + "/ad/index.html" + hash }); await sleep(200);
+  await waitFor(ready || `document.getElementById("ad-review") && !/불러오는 중/.test(document.getElementById("ad-review").textContent)`, 12000, "광고 실습 첫 화면 내 검수");
+  await sleep(200);
+}
+const text = sel => ev(`(document.querySelector(${JSON.stringify(sel)}) || {}).textContent || ""`);
+const docs = () => ev(`Object.keys(window.__fakeDocs())`);
+const docOf = p => ev(`(window.__fakeDocs()[${JSON.stringify(p)}] || {}).data || null`);
+const ok = (c, m) => { if (!c) throw new Error(m); };
+async function shot(name) { if (!SHOTS) return; mkdirSync(SHOTS, { recursive: true }); const r = await P.send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(SHOTS, name + ".png"), Buffer.from(r.data, "base64")); }
+const results = [];
+async function test(no, name, fn) {
+  if (ONLY.length && !ONLY.includes(String(no))) return;
+  logs = []; const t0 = Date.now();
+  try { await fn(); if (logs.length) throw new Error("콘솔 오류: " + logs.slice(0, 4).join(" / ")); results.push([no, name, "통과", Date.now() - t0]); console.log(`✓ ${no}. ${name}`); }
+  catch (e) { results.push([no, name, "실패: " + e.message, Date.now() - t0]); console.log(`✗ ${no}. ${name}\n   ${e.message}${logs.length ? "\n   콘솔: " + logs.slice(0, 5).join(" / ") : ""}`); }
+}
+const overflow = () => ev(`document.documentElement.scrollWidth - innerWidth`);
+const small = sel => ev(`[...document.querySelectorAll(${JSON.stringify(sel)})].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.textContent.trim().slice(0, 20) + " " + Math.round(e.getBoundingClientRect().height))`);
+
+const S = "#ad-story", T = q => ev(`(document.querySelector(${JSON.stringify(S + " " + q)}) || {}).innerText || ""`), click = q => ev(`document.querySelector(${JSON.stringify(S + " " + q)}).click()`);
+const home = p => { PATCH = p || null; return open("#run", p && "ad.data/story" in p ? `document.querySelector("#path a")` : `document.querySelector("#ad-story:not([hidden]) .sv-scene h3")`); };
+const cardOf = k => ev(`(document.querySelector('#ad-story [data-svcard="${k}"]') || {}).textContent || ""`);
+
+await test(1, "첫 화면 — 색은 확인한 기준만 · 반만 된 칸 · 상태만 완료는 빈칸 △ · 보기만으로 아무것도 안 씀", async () => {
+  await size(1280); await home(); await sleep(700);
+  ok(await T('[data-sv="sum"]') === "2 / 9", "셈 " + await T('[data-sv="sum"]'));
+  ok(await ev(`document.querySelectorAll("#ad-story .sv-tile.full").length`) === 2 && await ev(`document.querySelectorAll("#ad-story .sv-tile.half").length`) === 1, "칸 색");
+  ok(/G2 상태만 끝난 과.*0\/3/.test(await T('[data-sv="flags"]')), "△ " + await T('[data-sv="flags"]'));
+  ok(await T(".sv-scene h3") === "꾸민 장면 3" && /저절로 만든/.test(await T(".sv-scene")), "마지막 장면");
+  const w = (await docs()).filter(k => !(k in SEED) && /^(ai\/|taskwork|ad\.|cmd|vault)/.test(k)); ok(!w.length, "씀 " + w); await shot("story-top-1280");
+});
+await test(2, "날짜 막대 · 앞뒤 · 재생과 멈춤 — 색 · 장면 · 카드가 그때로", async () => {
+  await size(1280); await home(); await click('[data-sv="prev"]'); ok(await T(".sv-scene h3") === "꾸민 장면 2" && /다시 봐야/.test(await T(".sv-scene")), "앞 장면");
+  ok(/옛 막힌 것/.test(await cardOf("C1-1")) && !/꾸민 막힌 것 1/.test(await cardOf("C1-1")), "그때 카드: " + await cardOf("C1-1"));
+  await ev(`(() => { const r = document.querySelector('#ad-story [data-sv="range"]'); r.value = 0; r.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  ok(await T('[data-sv="sum"]') === "1 / 9" && await ev(`document.querySelector('#ad-story [data-sv="prev"]').disabled`), "처음 " + await T('[data-sv="sum"]'));
+  await click('[data-sv="play"]'); ok(await T('[data-sv="play"]') === "멈춤", "재생 글"); await waitFor(`document.querySelector("#ad-story .sv-scene h3").textContent === "꾸민 장면 2"`, 9000, "저절로 다음 장면");
+  await click('[data-sv="play"]'); ok(await T('[data-sv="play"]') === "재생", "멈춤 글");
+});
+await test(3, "근거 펼치기 · 과로 가는 단추 · 자리 창 — 글은 글로만 그림", async () => {
+  await size(1280); await home(); await click('[data-sv="ev"]'); ok(/꾸민 결과 <b>3/.test(await T(".sv-ev")), "근거 " + await T(".sv-ev"));
+  await click(".sv-stop"); ok(await ev(`document.querySelector("#ad-story dialog").open`) && /자리 하나/.test(await T("dialog")) && /확인/.test(await T("dialog")), "창"); await click('dialog [data-sv="close"]'); ok(!await ev(`document.querySelector("#ad-story dialog").open`), "닫기");
+  await click(".sv-scene a.sv-btn"); await waitFor(`location.hash === "#book/C1" && !document.getElementById("view-book").hidden`, 4000, "C1 과"); ok(await ev(`!document.querySelector("#ad-story").offsetParent`), "과 화면에 겹침");
+});
+await test(4, "카드 — 지금 글은 「남은 기준 카드」와 같음 · 새로 고쳐지면 지난 글로 · 다시 볼 때 · 풀린 것", async () => {
+  await size(1280); await home(); let c = await cardOf("C1-1"); ok(/꾸민 막힌 것 1/.test(c) && /지난 글 1개/.test(c) && /다시 볼 때/.test(c) && /C2에 새 기록 2개/.test(c), c); ok(/풀렸어요/.test(await cardOf("C2-0")), "풀린 것");
+  await home({ "ad.data/media": { works: { C1: [trace("C1", [op(1, { at: "2026-01-06 10:00", lack: "새 막힌 것", todo: "새 할 것", why: { text: "꾸민 새 까닭", by: "말" } })])], C2: SEED["ad.data/media"].works.C2 } } });
+  c = await cardOf("C1-1"); ok(/지금 막힌 것새 막힌 것/.test(c) && /지난 글 2개/.test(c) && /꾸민 새 까닭/.test(c) && /새로 말해서/.test(c) && !/다시 볼 때/.test(c), "먼저 온 새 글: " + c);
+});
+await test(5, "기다리던 시각 — 미리 보기 단추 · 지나면 「대조할 차례」 · 결과는 지어내지 않음", async () => {
+  await size(1280); await home(); await ev(`document.querySelectorAll("#ad-story .sv-side details").forEach(d => d.open = true)`); let c = await cardOf("C2-1"); ok(/기다리는 중/.test(c) && !/대조할 차례/.test(c), c);
+  await click("[data-svdue]"); c = await cardOf("C2-1"); ok(/대조할 차례/.test(c) && /아직 확인하지 않았어요/.test(c), "됐을 때 " + c);
+  const M = JSON.parse(JSON.stringify(SEED["ad.data/media"])); M.works.C2 = [trace("C2", [op(1, { who: "기다림", until: "2026-01-04 12:00", lack: "기다리는 것", todo: "기다렸다 볼 것" })])];
+  await home({ "ad.data/media": M }); c = await cardOf("C2-1"); ok(/대조할 차례/.test(c), "지난 시각 " + c);
+});
+await test(6, "자료가 없거나 깨지면 자리를 숨기고 나머지 화면은 그대로", async () => {
+  for (const d of [null, { scenes: [] }, { scenes: "x" }]) { await size(1280); await home({ "ad.data/story": d }); await sleep(300); ok(await ev(`document.getElementById("ad-story").hidden && !!document.querySelector("#path a")`), "숨김 " + JSON.stringify(d)); }
+});
+await test(7, "폰 320 · 390 · 컴퓨터 1280 — 가로 넘침 없음 · 누를 곳 44 · 어두운 화면 · 움직임 줄이기", async () => {
+  for (const w of [320, 390, 1280]) { await size(w); await home(); ok(await overflow() <= 0, w + " 넘침 " + await overflow()); await ev(`document.querySelectorAll("#ad-story details").forEach(d => d.open = true)`); await sleep(100); ok(await overflow() <= 0, w + " 펼친 뒤 넘침");
+    const s = await small("#ad-story button, #ad-story a, #ad-story summary, #ad-story input"); ok(!s.length, w + " 작은 단추 " + s); await ev(`document.querySelector("#ad-story").scrollIntoView()`); await shot("story-" + w); }
+  await P.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "dark" }, { name: "prefers-reduced-motion", value: "reduce" }] }); await size(390); await home(); await ev(`document.querySelector("#ad-story").scrollIntoView()`); await sleep(200);
+  ok(await ev(`getComputedStyle(document.querySelector("#ad-story .sv-body")).animationName`) === "none", "움직임 줄이기"); await shot("story-dark-390"); await P.send("Emulation.setEmulatedMedia", { features: [] });
+});
+
+await test(8, "내가 할 것은 접지 않음 · 글이 없던 때의 안내 · 미리 보는 모습 표시 · 재생 중 폰에서 장면이 한 화면에 · 끝에서 초점", async () => {
+  const one = { ...STORY, cards: [{ c: "C1", b: 1, t: crit[1], done: "", old: null, v: [v()] }, STORY.cards[1]] };
+  await size(390); await home({ "ad.data/story": one }); ok(await ev(`!!document.querySelector('#ad-story [data-svcard="C1-1"]').offsetParent`) && await T('[data-sv="mine"]') === "내가 할 것 1개", "내가 할 것 접힘 " + await T('[data-sv="mine"]'));
+  await ev(`document.querySelectorAll("#ad-story .sv-side details").forEach(d => d.open = true)`); await click("[data-svdue]"); ok(/미리 보는 모습/.test(await cardOf("C2-1")) && !/기다리던/.test(await cardOf("C2-1")), await cardOf("C2-1"));
+  await ev(`(() => { const r = document.querySelector('#ad-story [data-sv="range"]'); r.value = 0; r.dispatchEvent(new Event("input", { bubbles: true })); })()`); ok(/첫 글은 1\/4 10:00/.test(await T('[data-sv="cards"]')) && !await T('[data-sv="flags"]'), "빈 때 " + await T('[data-sv="cards"]'));
+  await click('[data-sv="play"]'); await sleep(900); const y = await ev(`document.querySelector("#ad-story .sv-scene dl").getBoundingClientRect().bottom`); ok(y < 844 - 60, "재생 중 장면 아래 끝 " + y); ok(await overflow() <= 0, "재생 중 넘침"); await shot("story-play-390"); const top = () => ev(`document.querySelector("#ad-story .sv-scene").getBoundingClientRect().top`), y0 = await top(); await click('[data-sv="play"]'); await sleep(500); ok(Math.abs(await top() - y0) < 3, "멈출 때 글이 튐 " + y0 + " → " + await top());
+  await click('[data-sv="next"]'); await click('[data-sv="play"]'); await waitFor(`document.querySelector("#ad-story .sv-scene h3").textContent === "꾸민 장면 3"`, 9000, "마지막 장면"); ok(await T('[data-sv="play"]') === "멈춤", "마지막 장면에서 바로 멈춤"); await waitFor(`document.querySelector('#ad-story [data-sv="play"]').textContent === "처음부터"`, 9000, "끝"); ok(await ev(`document.querySelector("#ad-story .sv-scene dl").getBoundingClientRect().bottom`) < 844 - 60, "끝난 뒤 글이 가림");
+  await click('[data-sv="prev"]');
+  await ev(`document.querySelector('#ad-story [data-sv="next"]').focus()`); while (!await ev(`document.querySelector('#ad-story [data-sv="next"]').disabled`)) await click('[data-sv="next"]'); ok(await ev(`document.activeElement.getAttribute("data-sv")`) === "play", "초점");
+});
+
+console.log("\n" + results.map(r => `${r[0]}. ${r[2] === "통과" ? "✓" : "✗"} ${r[1]} — ${r[2]} (${r[3]}ms)`).join("\n"));
+chrome.close(); server.close();
+process.exit(results.some(r => r[2] !== "통과") ? 1 : 0);
