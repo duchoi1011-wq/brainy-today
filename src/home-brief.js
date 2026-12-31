@@ -88,6 +88,28 @@
     var live = morning && morning.live;
     return !!(morning && (morning.date === today || (live && live.date === today && (live.plan || []).length)));
   }
+  /* 표만 있는 결산은 머리글과 구분선을 빼고 첫 자료 행을 읽는다. */
+  function previewLine(value) {
+    var text = String(value || "").trim();
+    if (text[0] === "{") {
+      try {
+        var obj = JSON.parse(text);
+        text = typeof obj.text === "string" ? obj.text : "";
+      } catch (e) { /* 일반 문장으로 읽는다. */ }
+    }
+    var rows = text.split("\n").map(function (s) { return s.trim(); });
+    var rule = function (s) { return !!s && /^[|:\s-]*---[|:\s-]*$/.test(s); };
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      if (!row || /^#/.test(row) || rule(row)) continue;
+      if (row.includes("|") && rule(rows[i + 1])) continue;
+      if (row.startsWith("|") || row.endsWith("|") || rule(rows[i - 1])) {
+        row = row.split("|").map(function (s) { return s.trim(); }).filter(Boolean).join(" · ");
+      }
+      if (row) return row;
+    }
+    return "";
+  }
   function preview(tab, reports, morning, today, dayend) {
     if (tab === "morning" && hasMorning(morning, today)) {
       var live = morning && morning.live;
@@ -103,11 +125,10 @@
     var group = byTab(reports, tab, today, 1);
     var r = tab === "morning" ? group.past[0] : group.latest;
     var cloud = tab === "daily" && newerDay(dayend, r);
-    if (cloud) return { date: cloud.date, line: cloud.summary || cloud.lines[0], cloud: true };
+    if (cloud) return { date: cloud.date, line: previewLine(cloud.summary) || previewLine((cloud.lines || []).join("\n")) || "하루 결산 보기", cloud: true };
     if (!r) return null;
-    var summary = (r.lines || []).find(function (s) { return typeof s === "string" && s.trim(); });
-    var body = !summary && String(r.body || "").split("\n").find(function (s) { return s.trim() && !/^\s*#/.test(s); });
-    return { date: r.date, line: summary || body || (r.items && r.items[0] || {}).text || r.title || "결과 보기" };
+    var line = previewLine((r.lines || []).join("\n")) || previewLine(r.body) || previewLine((r.items && r.items[0] || {}).text);
+    return { date: r.date, line: line || r.title || "결과 보기" };
   }
 
   function tabState(reports, morning, today, confirmN) {

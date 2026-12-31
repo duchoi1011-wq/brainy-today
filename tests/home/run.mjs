@@ -1098,6 +1098,7 @@ await test(25, "옛 한눈에 주소(#work/tree) → 단계별 보기 · 멈춘 
   ok(await ev(`document.querySelector('.ol-quick [data-g="pr"][data-v="C"]').getAttribute('aria-pressed') === "true"`), "새로고침 뒤 거르기가 풀림");
   await click('.ol-fnow [data-act="olfclear"]'); await sleep(250);
   ok(await ev(`!document.querySelector('.ol-fnow [data-act="olfclear"]') && document.querySelector('.ol-quick [data-g="pr"][data-v="all"]').getAttribute('aria-pressed') === "true"`), "거르기 풀기");
+  ok(await ev(`document.activeElement === document.querySelector('.ol-quick [data-g="pr"][data-v="all"]')`), "풀고 나면 중요도 전체로 초점 이동");
   await shot("25-outline-pc");
   /* 오늘 탭 한 줄 알림 → #work/tree(옛 주소 그대로) */
   await home("#today/run");

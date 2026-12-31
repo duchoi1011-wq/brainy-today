@@ -86,8 +86,11 @@
     return '<nav class="wt-briefs" aria-label="아침 제안과 결산">' + BRIEF.SUBS.map(function (tab) {
       var to = BRIEF.hashFor(tab.id), item = BRIEF.preview(tab.id, S.reports, S.morning, TODAY, S.dayend);
       var date = item && /^\d{4}-\d\d-\d\d$/.test(item.date) ? md(item.date) : "";
+      var morning = tab.id === "morning", daily = tab.id === "daily";
+      var failed = S.repError || (morning && S.moError) || (daily && S.deReadError);
+      var ready = S.repRead && (!morning || S.moRead) && (!daily || S.deLive);
       var line = item ? noT(item.line).replace(/\*\*|\x60/g, "").replace(/^\s*[-•]\s+/, "").trim()
-        : tab.id === "morning" ? "오늘 제안 대기 중" : S.repRead ? "표시할 결산이 없어요" : "자료 확인 중…";
+        : failed ? "읽기 실패 · 동기화해 주세요" : !ready ? "자료 확인 중…" : morning ? "오늘 제안이 아직 없어요" : "표시할 결산이 없어요";
       if (item && tab.id === "morning" && item.date !== TODAY) line = "지난 제안 · " + line;
       if (item && item.cloud) line = "클라우드 · " + line;
       return '<a href="' + to + '" data-act="secsub" data-h="' + to + '"><span><b>' + esc(tab.full) + '</b> <span class="small muted">' + date + '</span></span>' +

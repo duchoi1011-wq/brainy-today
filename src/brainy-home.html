@@ -4055,7 +4055,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       softRender();
     }, fail);
     db.doc("day/" + ymd(new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - 1))).onSnapshot(function (s) { S.dayYd = s.exists ? s.data() : null; softRender(); }, function () {});
-    db.collection("dayend").onSnapshot(function (q) { var sp = splitDayend(q.docs.map(function (d) { return { id: d.id, data: d.data() }; })), o = sp.live; S.deArch = sp.arch; Object.keys(S.deBusy).forEach(function (k) { if (S.deBusy[k] && S.dayend[k] && !sp.arch[k]) o[k] = S.dayend[k]; }); S.dayend = o; if (!q.metadata || !q.metadata.fromCache) S.deLive = true; softRender(); }, fail);
+    db.collection("dayend").onSnapshot(function (q) { var sp = splitDayend(q.docs.map(function (d) { return { id: d.id, data: d.data() }; })), o = sp.live; S.deArch = sp.arch; Object.keys(S.deBusy).forEach(function (k) { if (S.deBusy[k] && S.dayend[k] && !sp.arch[k]) o[k] = S.dayend[k]; }); S.dayend = o; S.deReadError = false; if (!q.metadata || !q.metadata.fromCache) S.deLive = true; softRender(); }, function (e) { S.deReadError = true; fail(e); });
     db.doc("garmin/main").onSnapshot(function (s) { S.garmin = s.exists ? s.data() : { metrics: [], activities: [], sleepDays: [] }; softRender(); }, fail);
     db.collection("garminup").onSnapshot(function (q) { S.gups = q.docs.map(function (d) { return d.data(); }); softRender(); }, fail);
     db.doc("vocab/main").onSnapshot(function (s) { S.vocab = s.exists ? s.data() : null; softRender(); }, fail);
@@ -4065,7 +4065,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     db.collection("proj").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var x = JSON.parse(JSON.stringify(d.data())); (x.tasks || []).forEach(function (t) { if (!/^\d{4}-\d{2}-\d{2}$/.test(t.due || "")) t.due = ""; }); o[d.id] = x; }); S.proj = o; S.projLoaded = true; softRender(); }, function (e) { S.projLoaded = true; fail(e); });
     db.doc("fin/" + BUDGET.ym(NOW)).onSnapshot(function (s) { S.fin = s.exists ? s.data() : null; S.finLoaded = true; softRender(); }, function () { S.finLoaded = true; });   // 💰 예산안 요약 (맥 budget_app.py)
     db.doc("ledger/main").onSnapshot(function (s) { S.ledger = s.exists ? ledgerView(s.data()) : null; if (!(s.metadata && s.metadata.fromCache)) S.lgRead = true; softRender(); }, fail);
-    db.doc("morning/main").onSnapshot(function (s) { S.morning = s.exists ? s.data() : null; softRender(); }, fail);
+    db.doc("morning/main").onSnapshot(function (s) { S.morning = s.exists ? s.data() : null; S.moError = false; if (!(s.metadata && s.metadata.fromCache)) S.moRead = true; softRender(); }, function (e) { S.moError = true; fail(e); });
     db.collection("cal").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); S.cal = o; softRender(); }, fail);
     db.collection("insta").orderBy("createdAt", "desc").limit(10).onSnapshot(function (q) { S.insta = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); S.igSig = S.igSig || {}; S.insta.forEach(function (d) { var sig = JSON.stringify([d.slides, d.foot]); if (S.igSig[d.id] && S.igSig[d.id] !== sig) delete S.igThumb["d:" + d.id]; S.igSig[d.id] = sig; }); softRender(); }, function () {});
     db.collection("chat").onSnapshot(function (q) { S.threads = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).sort(function (a, b) { return (b.updatedAt || "") < (a.updatedAt || "") ? -1 : 1; });
@@ -4078,7 +4078,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     db.collection("twchat").onSnapshot(function (q) { q.docs.forEach(function (d) { var x = d.data(), r = S.twRun[x.task]; if (!x.task || (r && (r.busy || (r.at || "") >= (x.updatedAt || "")))) return; S.twRun[x.task] = { turns: x.turns || [], at: x.updatedAt }; }); softRender(); }, fail);
     db.collection("taskwork").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { o[d.id] = d.data(); }); Object.keys(S.tw).forEach(function (k) { if (o[k] && (o[k].updatedAt || "") < (S.tw[k].updatedAt || "")) o[k] = S.tw[k]; }); S.tw = o; TIDY.docs(o); tidySync(); softRender(); if (typeof WT !== "undefined" && WT.cur()) WT.paint(); }, fail);
     db.collection("tasklog").orderBy("createdAt", "desc").limit(60).onSnapshot(function (q) { S.tasklog = q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }); softRender(); }, fail);
-    db.collection("reports").orderBy("createdAt", "desc").onSnapshot(function (q) { S.reports = liveReports(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); if (!(q.metadata && q.metadata.fromCache)) S.repRead = true; softRender(); }, fail);
+    db.collection("reports").orderBy("createdAt", "desc").onSnapshot(function (q) { S.reports = liveReports(q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); })); S.repError = false; if (!(q.metadata && q.metadata.fromCache)) S.repRead = true; softRender(); }, function (e) { S.repError = true; fail(e); });
     // 답할 Claude 모델 — 대화창 위 버튼 줄은 공통 부품(brainy-parts.js)이 config/ai 의 model 을 읽고 쓴다 (모든 앱이 공유)
     connectRoles(db);
     db.doc("config/main").onSnapshot(function (s) { S.cfg = s.exists ? s.data() : {}; softRender(); }, fail);

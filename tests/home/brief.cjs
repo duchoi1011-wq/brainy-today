@@ -156,5 +156,28 @@ t("첫 화면에서 세부와 겹치지 않고 각 자료를 한 번씩 연다",
   ok(html.includes("지난 제안 · 회의 준비") && html.includes("최신 결산") && !html.includes("이전 결산") && html.includes("주간 정리") && html.includes("표시할 결산이 없어요"), "최신 결과와 빈 상태");
 });
 
+t("표가 먼저인 결산과 본문을 감싼 자료에서 내용만 읽는다", () => {
+  const report = { kind: "weekly", date: "2026-12-27", body: "## 주간\n| 항목 | 값 |\n|:---|---:|\n| 진행 | 2 |" };
+  eq(BRIEF.preview("weekly", [report]).line, "진행 · 2");
+  const cloud = { "2026-12-31": { date: "2026-12-31", status: "끝", summary: JSON.stringify({ text: "하루 정리" }) } };
+  eq(BRIEF.preview("daily", [], null, null, cloud).line, "하루 정리");
+});
+
+t("아침과 하루 자료가 도착하기 전, 비어 있을 때, 읽기 실패를 구별한다", () => {
+  const code = src("home-worktabs.js");
+  const render = new Function("S", "TODAY", "BRIEF", "md", "esc", "noT", "clip",
+    code.slice(code.indexOf("  function wtBriefs("), code.indexOf("  /* ③ 업무파악")) + "return wtBriefs();");
+  const state = { repRead: true, reports: [] };
+  const count = text => render(state, "2026-12-31", BRIEF, String, String, String, String).split(text).length - 1;
+  eq(count("자료 확인 중"), 2);
+  state.moRead = state.deLive = true;
+  eq(count("오늘 제안이 아직 없어요"), 1);
+  eq(count("표시할 결산이 없어요"), 3);
+  state.moError = state.deReadError = true;
+  eq(count("읽기 실패"), 2);
+  state.repError = true;
+  eq(count("읽기 실패"), 4);
+});
+
 console.log("\n총", pass, "통과 /", fail, "실패");
 process.exit(fail ? 1 : 0);
