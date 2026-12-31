@@ -33,3 +33,14 @@ const row=run('pwStoryRow({key:"t",name:"a/b",pending:true,status:"보류",crit:
 assert.deepEqual([row.done,row.total,row.wait,row.next,row.href,row.records[0].note],[1,2,true,"","#t/a%2Fb","자료"]);
 assert.equal(run('pwStoryRow({name:"a",archived:true,next:"예전"}).next'),"");
 console.log("진행 그림 집계·대기·제외·주소·기록 통과");
+
+// 새 프로젝트의 한글 이름은 파일 시스템과 노트에서 서로 다른 유니코드 표현일 수 있다.
+run(pw.slice(pw.indexOf("function projectName("),pw.indexOf("\n  }",pw.indexOf("function projectTasks("))+4));
+run('var PROJ=[{name:"새 프로젝트".normalize("NFD")}], TASKS=[{project:"새 프로젝트 2"}, {project:""}]');
+assert.ok(run('proj("새 프로젝트")'));
+assert.equal(run('projectTasks(PROJ[0].name).length'),0);
+run('TASKS.push({project:"새 프로젝트",crit:[{done:true},{done:false}]})');
+assert.equal(run('projectTasks(PROJ[0].name).length'),1);
+assert.equal(run('projectTasks("").length'),0);
+assert.equal(run('proj("없는 프로젝트")'),null);
+console.log("새 프로젝트와 첫 태스크 연결·이름 구분 통과");

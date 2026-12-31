@@ -222,8 +222,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "da122957e9"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=da122957e9"></script>
+<script>window.BRAINY_VERSION = "11e38d15c0"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=11e38d15c0"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1630,6 +1630,9 @@ body.work .top .back { display: inline-flex; align-items: center; min-height: 32
 .phead .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .pcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }   /* 320: 카드 최소 300 이 288 칸을 12px 넘던 것 (2026-12-19) */
 .pcard { padding: 14px 16px; display: grid; gap: 8px; text-decoration: none; color: var(--ink); align-content: start; }
+.pw-story-start { display:flex; gap:14px; align-items:center; padding:16px; margin:14px 0; }
+.pw-story-start svg { flex:none; color:var(--accent); }
+.pw-story-start p { margin:4px 0 0; line-height:1.5; }
 .pcard:hover { border-color: var(--accent); }
 .pcard .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
 .pcard p { font-size: 14px; color: var(--muted); }
@@ -6509,7 +6512,12 @@ var TB = (function () {
   function tByName(n) { var hit = tByName1(n); if (!hit && /\/(note|prog|made)$/.test(String(n || ""))) hit = tByName1(String(n).replace(/\/(note|prog|made)$/, "")); return hit; }   // 설계 주소 #t/<이름>/note 도 받는다
   function tByName1(n) { n = String(n || "").replace(/^T-/, "").normalize("NFC"); return TASKS.filter(function (t) { return t.name.normalize("NFC") === n; })[0] || null; }   // 홈 링크는 「T-」를 뗀 이름 — 남아 있어도 받는다
   function tByKey(k) { return TASKS.filter(function (t) { return t.key === k; })[0] || null; }
-  function proj(n) { return PROJ.filter(function (p) { return p.name === n; })[0] || null; }
+  function projectName(n) { return String(n || "").normalize("NFC"); }
+  function proj(n) { return PROJ.find(p => projectName(p.name) === projectName(n)) || null; }
+  function projectTasks(n) {
+    const key = projectName(n);
+    return TASKS.filter(t => key && projectName(t.project) === key);
+  }
   function today() { var d = new Date(), p = function (x) { return (x < 10 ? "0" : "") + x; }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()); }
   function days(a, b) { return Math.round((new Date(a + "T00:00:00") - new Date(b + "T00:00:00")) / 864e5); }
 
@@ -6617,10 +6625,10 @@ var TB = (function () {
   }
   function renderGroups() {
     $("filt").innerHTML = FILT.map(function (f) { var n = TASKS.filter(function (t) { var o = ui.filt; ui.filt = f[0]; var r = passF(t); ui.filt = o; return r; }).length; return '<button type="button" class="chip' + (ui.filt === f[0] ? " on" : "") + '" aria-pressed="' + (ui.filt === f[0]) + '" data-filt="' + f[0] + '">' + f[1] + " " + n + "</button>"; }).join("");
-    var names = projOrder().map(function (p) { return p.name; });
-    TASKS.forEach(function (t) { if (names.indexOf(t.project) < 0) names.push(t.project); });
+    var names = projOrder().map(function (p) { return projectName(p.name); });
+    TASKS.forEach(function (t) { const n = projectName(t.project); if (names.indexOf(n) < 0) names.push(n); });
     var shown = 0, h = names.map(function (n) {
-      var all = TASKS.filter(function (t) { return t.project === n; }), L = sortT(all.filter(passF)); if (!L.length) return "";
+      var all = TASKS.filter(function (t) { return projectName(t.project) === n; }), L = sortT(all.filter(passF)); if (!L.length) return "";
       shown += L.length;
       var p = proj(n), op = all.filter(isOpen).length, dn = all.filter(function (t) { return stateOf(t) === "진행"; }).length, mine = all.filter(function (t) { return pwSt(t).k === "mine"; }).length;
       return '<details class="panel pgroup" data-pg="' + esc(n) + '"' + (ui.open[n] ? " open" : "") + '><summary><span class="pn"><span class="chev" aria-hidden="true">▸</span>' + esc(n || "프로젝트 없음") + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" : "") + (mine ? '<span class="st mine">✋ ' + mine + "</span>" : "") + "</span>" +
@@ -6637,18 +6645,26 @@ var TB = (function () {
     var n = parse().arg, p = proj(n), el = $("pbox"), h;
     if (!n) {
       h = '<section><div class="sec-head"><h2>프로젝트 ' + PROJ.length + '</h2><span class="small muted">볼트 3_Action/31_프로젝트 — 핵심 먼저</span></div><div class="pcards">' + projOrder().map(function (p) {
-        var L = TASKS.filter(function (t) { return t.project === p.name; }), op = L.filter(isOpen), dn = op.filter(function (t) { return stateOf(t) === "진행"; });
-        return '<a class="panel pcard" href="#p/' + enc(p.name) + '"><div class="meta"><span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "—") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.about || p.deliverable || "") + '</p><span class="small num">열린 태스크 ' + op.length + (dn.length ? " · 진행 " + dn.length : "") + (L.length ? " · 한 일 이야기 →" : "") + "</span></a>";
+        var L = projectTasks(p.name), op = L.filter(isOpen), dn = op.filter(function (t) { return stateOf(t) === "진행"; });
+        return '<a class="panel pcard" href="#p/' + enc(p.name) + '"><div class="meta"><span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "—") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.about || p.deliverable || "") + '</p><span class="small num">열린 태스크 ' + op.length + (dn.length ? " · 진행 " + dn.length : "") + " · 한 일 이야기 →</span></a>";
       }).join("") + "</div></section>";
     } else {
-      var L = sortT(TASKS.filter(function (t) { return t.project === n; }));
+      var L = sortT(projectTasks(n));
       h = '<article class="panel phead"><div class="meta">' + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + (p.status ? '<span class="pill plain">' + esc(p.status) + "</span>" : "") : "") + "</div><h2>" + esc(n) + "</h2>" +
         (p && p.about ? '<p class="small">' + esc(p.about) + "</p>" : "") + (p && p.deliverable ? '<p class="small muted"><b>끝났다고 말할 결과</b> ' + esc(p.deliverable) + "</p>" : "") +
         '<p class="small muted">정본: 볼트 <code>3_Action/31_프로젝트/' + esc(n) + '.md</code> · 새 태스크는 아무 태스크 작업실에서 「/task-next 로 이 프로젝트 다음 태스크 만들어 줘」</p></article>' +
         '<div id="pw-story"></div><section><div class="sec-head"><h2>태스크 ' + L.length + '</h2><span class="small muted">진행 → 할일 → 보류 → 끝남(14일)</span></div><div class="panel trows" style="border-top:1px solid var(--line)">' + (L.length ? L.map(trow).join("") : '<p class="empty">이 프로젝트에 열린 태스크가 없어요.</p>') + "</div></section>" + bkProjHtml(n);
     }
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
-    if (n) WorkStory.mount($("pw-story"), n, L.map(pwStoryRow), false);
+    if (n) {
+      const slot = $("pw-story");
+      WorkStory.mount(slot, n, L.map(pwStoryRow), false);
+      if (p && !L.length) {
+        slot.className = "panel pw-story-start";
+        slot.innerHTML = '<svg width="68" height="60" viewBox="0 0 68 60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-dasharray="4 3"><path d="M5 53V24L20 12L35 24V53ZM35 53V17H60V53ZM16 53V40H25V53M13 28H19V34H13ZM42 26H52V33H42ZM42 39H52V46H42Z"/></svg>' +
+          '<div><h3>한 일 이야기</h3><p class="small muted">이 작업실에 태스크가 연결되면 여기에 표시돼요. 완료 기준을 체크하면 건물에 색이 채워져요.</p></div>';
+      }
+    }
   }
   function pwStoryRow(t) {
     const checks = t.crit || [], first = checks.find(k => !k.done);
@@ -6677,7 +6693,7 @@ var TB = (function () {
       WT.mount();
     }
     put("t-meta", projChip(t.project) + (t.estimate ? '<span class="num">예상 ' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (t.owner ? "<span>담당 " + esc(t.owner) + "</span>" : "") + (t.archived ? '<span class="pill plain">보관됨</span>' : ""));
-    var L = sortT(TASKS.filter(function (x) { return x.project === t.project && isOpen(x); })), i = L.indexOf(t), nx = i >= 0 ? L[i + 1] : L[0];
+    var L = sortT(TASKS.filter(function (x) { return projectName(x.project) === projectName(t.project) && isOpen(x); })), i = L.indexOf(t), nx = i >= 0 ? L[i + 1] : L[0];
     put("t-nav", '<a href="#p/' + enc(t.project) + '">← ' + esc(t.project || "프로젝트") + " 태스크 모두</a>" + (nx && nx !== t ? '<a href="' + tHref(nx) + '">' + esc(nx.name) + " →</a>" : "<span></span>"));
     put("tday-slot", canToday(t) ? '<div class="tdaybox"><div class="row">' + tdayLink(t) + '<a class="hl" href="../home/#today/run">홈에서 오늘 하루 보기 →</a></div><p>홈에서 이름을 확인한 뒤 담아요.</p></div>' : "");   // 상태가 바뀌어도(보류 · 완료) 대화는 다시 그리지 않고 이 칸만 갱신
     put("t-tidy", t.archived ? "" : TIDY.box(t.name));   // 🗑 지우기 · 합치기 (task-tidy.js)
@@ -7580,7 +7596,7 @@ const WorkStory = (() => {
   TIDY.setup({
     from: "프로젝트 작업실", can: function () { return !!DB; }, write: function (id, doc) { return DB.collection("taskwork").doc(id).set(doc); },
     find: function (n) { var t = tByName1(n); return t && !t.archived ? { name: t.name, status: t.status || "", ad: t.ad } : null; },
-    names: function (n) { var me = tByName1(n), P = me && me.project; return TASKS.filter(function (x) { return x !== me && isOpen(x); }).sort(function (a, b) { return (b.project === P) - (a.project === P) || a.name.localeCompare(b.name, "ko"); }).map(function (x) { return x.name; }); },
+    names: function (n) { var me = tByName1(n), P = me && projectName(me.project); return TASKS.filter(function (x) { return x !== me && isOpen(x); }).sort(function (a, b) { return (projectName(b.project) === P) - (projectName(a.project) === P) || a.name.localeCompare(b.name, "ko"); }).map(function (x) { return x.name; }); },
     paint: function () { render(); }
   });
   function save(id) {
