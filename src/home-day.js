@@ -30,7 +30,7 @@
         var old = Object.values(S.pw.by).filter(function (r) { return (r.oldNames || []).indexOf(x.task) >= 0; });
         done = old.length === 1 && old[0].status === "완료";
       }
-      if (!done && !(f && (f.start >= d.date || carried))) return x;
+      if (!done && !(f && (f.start >= d.date || (carried && !f.ready)))) return x;
       return Object.assign({}, x, { state: "done", stageDone: true });
     });
   }

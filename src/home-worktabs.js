@@ -28,7 +28,14 @@
     if (link && link.pick && (!f || link.pick >= f.start)) {
       var v = T3R.picked(link, { wk: TALKHUB.handKey({ title: t.key, proj: t.proj || "" }) });
       if (!v) return null;
-      if (v.questions.length) return { decision: true, start: link.pick };
+      if (v.questions.length) {
+        // 새 요청의 응답이 오기 전에는 이전 질문 대신 새 실행 대기 줄을 남긴다.
+        var picked = S.day && S.day.date === TODAY && (S.day.items || []).some(function (x) {
+          return x.task === t.key && x.pickDay === TODAY;
+        });
+        if (picked && link.pick !== TODAY) return null;
+        return { decision: true, start: link.pick };
+      }
       f = link.followUp || (f && link.pick === f.start ? f : null);
     }
     if (!f || !f.action || !f.start || f.start > TODAY) return null;
@@ -68,7 +75,7 @@
       var f = wtStage(t);
       if (!f || !f.decision) return false;
       var x = dayItems().find(function (r) { return r.task === t.key; });
-      return !x || !(x.state === "later" || (x.pickDay === TODAY && f.start !== TODAY) || (x.state === "done" && f.start !== TODAY));
+      return !x || !(x.state === "later" || (x.state === "done" && f.start !== TODAY));
     });
   }
   function wtNowCount() { try { return S.main ? wtNow().length + wtOutstanding().length : null; } catch (e) { return null; } }
