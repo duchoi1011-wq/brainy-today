@@ -132,7 +132,13 @@
       const scroll = reset ? 0 : body.scrollTop;
       const expanded = new Set(Array.from(body.querySelectorAll("details[open]"),el=>el.dataset.foldKey));
       const focus = document.activeElement?.dataset.auStep;
+      body.dataset.pxscope = ["unit",id,mode,box].join(":");
       body.innerHTML=html; last=html;
+      // 과 전체에서 같은 그림과 광고 상태는 기준을 바꿔도 그대로 보여 준다.
+      const common = mode==="flow" && id!=="C1" ? ".au-status,:scope > h3,.au-path,.au-fork" : ".au-status,.au-wide";
+      body.querySelectorAll(common).forEach(el=>{ el.dataset.pxscope="unit:"+id+":"+mode+":shared"; });
+      const heading=body.querySelector(".au-current b");
+      if (heading) heading.dataset.source=heading.textContent;
       body.querySelectorAll("details").forEach(el=>{if(expanded.has(el.dataset.foldKey)) el.open=true;});
       if (focus!=null) body.querySelectorAll("[data-au-step]")[+focus]?.focus({preventScroll:true});
       body.scrollTop=scroll;
@@ -201,7 +207,7 @@
       const area = mode==="flow" ? "정보 흐름도" : "작업 모니터";
       const shared = el===body || el.closest(".au-wide,.au-status") ||
         (mode==="flow" && id!=="C1" && el.closest(".au-path,.au-fork,h3"));
-      const title = shared ? "단원 공통" : body.querySelector(".au-current b")?.textContent;
+      const title = shared ? "단원 공통" : body.querySelector(".au-current b")?.dataset.source;
       return [area,title].filter(Boolean).join(" · ");
     }
     function makeRoom() {

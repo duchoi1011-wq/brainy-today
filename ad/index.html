@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "78c31d22f8"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=78c31d22f8"></script>
+<script>window.BRAINY_VERSION = "3b392b2b35"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=3b392b2b35"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1877,11 +1877,13 @@ tr:last-child td { border-bottom: 0; }
 .ad-track button span[aria-hidden] {white-space:nowrap}
 #ad-unit .au-steps button[aria-pressed=true],#ad-unit .au-steps button:hover {border-color:var(--accent);color:var(--accent);background:var(--sunk)}
 .au-current {display:flex;justify-content:space-between;align-items:start;gap:10px;font-size:15px;color:var(--accent);margin:0 0 10px}
+.au-current>b,.ad-check-row .ct {min-width:0;overflow-wrap:anywhere}
+.au-current:has(.px-new) {flex-wrap:wrap}
 .au-current>span {flex:none;font-size:13px;border:1px solid currentColor;border-radius:16px;padding:1px 8px}
 .au-body,.au-body p,.au-body .au-path {-webkit-user-select:text;user-select:text}
 .au-detail {padding:13px 14px;border-radius:12px;background:var(--sunk);line-height:1.55;font-size:14px;margin-bottom:14px}
 .au-detail b {color:var(--accent)}
-.au-detail>div {padding:8px 0;border-top:1px solid var(--line);margin-top:7px}
+.au-detail>div:not(.px-new) {padding:8px 0;border-top:1px solid var(--line);margin-top:7px}
 .au-detail p {margin:6px 0 0}
 #ad-unit .ae-files button {flex-direction:column;max-width:100%}
 @media(max-width:760px){
@@ -3709,6 +3711,10 @@ var LN = window.LN && window.LN.addPick ? window.LN : (function () {
   return API;
 })();
 
+// 단원 전용 메뉴도 공통 바꿔 보기 동작을 쓴다. 글을 찾는 범위만 넓혀 공통 메뉴가 겹쳐 뜨지 않게 한다.
+const adPickAreas = "#ad-unit .au-body,#wt-side .ad-todo,#wt-side .ad-ref";
+const adPickActions = new Map();
+(function (LN) {
 /* ───────── ✨ 고른 글 바꿔 보기 — 모든 Brainy 웹앱 공통 (pick-rewrite.js · PX · 2026-12-14 · 모든 앱 기본 2026-12-19) ─────────
    · 고른 글 줄(learn-note.js LN.addPick)에 「✨ 쉬운 말로 · 📊 표로 · 🖼 그림으로」. 누르면 작은 창에서 「더 바라는 것(선택)」을 적고 만들기.
    · 만들기 = 맥 AI(받침 shim 의 sample → ai/<id> → 맥 ai_runner, 구독 사용한도) — 유료 API 키를 부르지 않는다.
@@ -4652,6 +4658,15 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
   return { apply: apply, safeSvg: safeSvg, anchorOf: anchorOf, locate: locate, page: page, savePos: savePos, spliceText: spliceText, spanInfo: spanInfo, mdLine: mdLine, _ED: function () { return ED; }, _GONE: GONE, _SUB: SUB };
 })();
 
+  window.PX = PX;
+})({
+  ...LN,
+  PICK_IN: LN.PICK_IN + "," + adPickAreas,
+  addPick(item) {
+    LN.addPick(item);
+    adPickActions.set(item.key, item.run);
+  }
+});
 /* 만든 자료 미리보기 — 일하는 앱 공통 (앱 규칙 「만들 때」 9 · 콘텐츠 관제에서 만들어 2026-12-05 강의·광고 실습과 같이 쓰려고 나눔).
    맥이 결과 폴더를 보고 올린 목록(<앱>.data/media — 볼트 .claude/scripts/cw_media.py · practice_media.py)의 한 줄
    i = {p 파일, n 이름, k 종류(img·vid·pdf·html·md), at 바뀐 때, size, url 줄인 그림, t 글 몇 줄, x 글 전부(실습 보고서)}.
@@ -9009,7 +9024,7 @@ var TB = (function () {
   }
   // 문장 선택과 완료 체크는 서로 다른 동작이다. 텍스트는 버튼 밖에 둔다.
   function adSelectable(t,box,html) {
-    return '<span class="ad-select" data-learnskip data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
+    return '<span class="ad-select" data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
   }
   function adCheckRow(t,k,done,cls,off,automatic=false) {
     const text = adCheckText(t,k), held = adHold(t,k);
@@ -9050,6 +9065,24 @@ var TB = (function () {
       b.textContent=b===learn ? "학습 노트로" : "단어장으로";
       b.addEventListener("click",()=>study(b===vocab));
     }
+    const rewrites = [["px-easy","쉽게 설명하기"],["px-visual","그림으로 보기"]].map(([key,label])=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.className="btn";
+      b.dataset.adRewrite=key;
+      b.textContent=label;
+      b.addEventListener("click",()=>{
+        const t=curLesson(), sel=window.getSelection();
+        if (!target?.isConnected || !source || !t || lesson!==t.id || view()!=="book" || !sel?.rangeCount || sel.isCollapsed) return hide();
+        const range=sel.getRangeAt(0).cloneRange();
+        if (!target.contains(range.commonAncestorContainer)) return hide();
+        const run=adPickActions.get(key);
+        hide();
+        if (!run) return adToast("설명 기능을 불러오지 못했어요. 새로고침해 주세요.");
+        run({txt:selected, title:t.id+" · "+name(t)+" · "+source, range});
+      });
+      return b;
+    });
     function quoteIntoChat() {
       const t=curLesson();
       if (!target?.isConnected || !source || !t || lesson!==t.id || WT.cur()!==t.id || view()!=="book") return hide();
@@ -9096,7 +9129,7 @@ var TB = (function () {
       const node = range.commonAncestorContainer;
       const root = node.nodeType===1 ? node : node.parentElement;
       const edit = root?.closest(".ad-select");
-      const area = root?.closest("#ad-unit .au-body,#wt-side .ad-todo,#wt-side .ad-ref");
+      const area = root?.closest(adPickAreas);
       const blocked = "textarea,input,select,button,[contenteditable],[data-private],.ad-selection";
       if ((!edit && !area) || !root?.isConnected || root.closest(blocked)) return hide();
       const popup=area?.matches(".au-body");
@@ -9118,11 +9151,11 @@ var TB = (function () {
       if (bar.parentNode !== host) host.append(bar);
       if (source && WT.cur()===lesson) { if (quote.parentNode!==bar) bar.prepend(quote); }
       else quote.remove();
-      if (source && learn.parentNode!==bar) bar.append(learn,vocab);
-      if (!source) { learn.remove(); vocab.remove(); }
+      if (source && learn.parentNode!==bar) bar.append(...rewrites,learn,vocab);
+      if (!source) { rewrites.forEach(b=>b.remove()); learn.remove(); vocab.remove(); }
       if (edit && action.parentNode!==bar) bar.append(action);
       if (!edit) action.remove();
-      const below = r.top < 60 || matchMedia("(pointer: coarse)").matches;
+      const below = r.top < bar.offsetHeight+12 || matchMedia("(pointer: coarse)").matches;
       const top = below && r.bottom+bar.offsetHeight+12 < innerHeight ? r.bottom+6 : r.top-bar.offsetHeight-6;
       bar.style.top = Math.max(6,Math.min(innerHeight-bar.offsetHeight-6,top))+"px";
       bar.style.left = Math.max(6,Math.min(innerWidth-bar.offsetWidth-6,r.right-bar.offsetWidth))+"px";
@@ -11090,7 +11123,13 @@ var TB = (function () {
       const scroll = reset ? 0 : body.scrollTop;
       const expanded = new Set(Array.from(body.querySelectorAll("details[open]"),el=>el.dataset.foldKey));
       const focus = document.activeElement?.dataset.auStep;
+      body.dataset.pxscope = ["unit",id,mode,box].join(":");
       body.innerHTML=html; last=html;
+      // 과 전체에서 같은 그림과 광고 상태는 기준을 바꿔도 그대로 보여 준다.
+      const common = mode==="flow" && id!=="C1" ? ".au-status,:scope > h3,.au-path,.au-fork" : ".au-status,.au-wide";
+      body.querySelectorAll(common).forEach(el=>{ el.dataset.pxscope="unit:"+id+":"+mode+":shared"; });
+      const heading=body.querySelector(".au-current b");
+      if (heading) heading.dataset.source=heading.textContent;
       body.querySelectorAll("details").forEach(el=>{if(expanded.has(el.dataset.foldKey)) el.open=true;});
       if (focus!=null) body.querySelectorAll("[data-au-step]")[+focus]?.focus({preventScroll:true});
       body.scrollTop=scroll;
@@ -11159,7 +11198,7 @@ var TB = (function () {
       const area = mode==="flow" ? "정보 흐름도" : "작업 모니터";
       const shared = el===body || el.closest(".au-wide,.au-status") ||
         (mode==="flow" && id!=="C1" && el.closest(".au-path,.au-fork,h3"));
-      const title = shared ? "단원 공통" : body.querySelector(".au-current b")?.textContent;
+      const title = shared ? "단원 공통" : body.querySelector(".au-current b")?.dataset.source;
       return [area,title].filter(Boolean).join(" · ");
     }
     function makeRoom() {

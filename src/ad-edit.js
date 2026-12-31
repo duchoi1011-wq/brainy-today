@@ -38,7 +38,7 @@
   }
   // 문장 선택과 완료 체크는 서로 다른 동작이다. 텍스트는 버튼 밖에 둔다.
   function adSelectable(t,box,html) {
-    return '<span class="ad-select" data-learnskip data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
+    return '<span class="ad-select" data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
   }
   function adCheckRow(t,k,done,cls,off,automatic=false) {
     const text = adCheckText(t,k), held = adHold(t,k);
@@ -79,6 +79,24 @@
       b.textContent=b===learn ? "학습 노트로" : "단어장으로";
       b.addEventListener("click",()=>study(b===vocab));
     }
+    const rewrites = [["px-easy","쉽게 설명하기"],["px-visual","그림으로 보기"]].map(([key,label])=>{
+      const b=document.createElement("button");
+      b.type="button";
+      b.className="btn";
+      b.dataset.adRewrite=key;
+      b.textContent=label;
+      b.addEventListener("click",()=>{
+        const t=curLesson(), sel=window.getSelection();
+        if (!target?.isConnected || !source || !t || lesson!==t.id || view()!=="book" || !sel?.rangeCount || sel.isCollapsed) return hide();
+        const range=sel.getRangeAt(0).cloneRange();
+        if (!target.contains(range.commonAncestorContainer)) return hide();
+        const run=adPickActions.get(key);
+        hide();
+        if (!run) return adToast("설명 기능을 불러오지 못했어요. 새로고침해 주세요.");
+        run({txt:selected, title:t.id+" · "+name(t)+" · "+source, range});
+      });
+      return b;
+    });
     function quoteIntoChat() {
       const t=curLesson();
       if (!target?.isConnected || !source || !t || lesson!==t.id || WT.cur()!==t.id || view()!=="book") return hide();
@@ -125,7 +143,7 @@
       const node = range.commonAncestorContainer;
       const root = node.nodeType===1 ? node : node.parentElement;
       const edit = root?.closest(".ad-select");
-      const area = root?.closest("#ad-unit .au-body,#wt-side .ad-todo,#wt-side .ad-ref");
+      const area = root?.closest(adPickAreas);
       const blocked = "textarea,input,select,button,[contenteditable],[data-private],.ad-selection";
       if ((!edit && !area) || !root?.isConnected || root.closest(blocked)) return hide();
       const popup=area?.matches(".au-body");
@@ -147,11 +165,11 @@
       if (bar.parentNode !== host) host.append(bar);
       if (source && WT.cur()===lesson) { if (quote.parentNode!==bar) bar.prepend(quote); }
       else quote.remove();
-      if (source && learn.parentNode!==bar) bar.append(learn,vocab);
-      if (!source) { learn.remove(); vocab.remove(); }
+      if (source && learn.parentNode!==bar) bar.append(...rewrites,learn,vocab);
+      if (!source) { rewrites.forEach(b=>b.remove()); learn.remove(); vocab.remove(); }
       if (edit && action.parentNode!==bar) bar.append(action);
       if (!edit) action.remove();
-      const below = r.top < 60 || matchMedia("(pointer: coarse)").matches;
+      const below = r.top < bar.offsetHeight+12 || matchMedia("(pointer: coarse)").matches;
       const top = below && r.bottom+bar.offsetHeight+12 < innerHeight ? r.bottom+6 : r.top-bar.offsetHeight-6;
       bar.style.top = Math.max(6,Math.min(innerHeight-bar.offsetHeight-6,top))+"px";
       bar.style.left = Math.max(6,Math.min(innerWidth-bar.offsetWidth-6,r.right-bar.offsetWidth))+"px";

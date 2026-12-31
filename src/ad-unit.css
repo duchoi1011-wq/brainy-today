@@ -27,11 +27,13 @@
 .ad-track button span[aria-hidden] {white-space:nowrap}
 #ad-unit .au-steps button[aria-pressed=true],#ad-unit .au-steps button:hover {border-color:var(--accent);color:var(--accent);background:var(--sunk)}
 .au-current {display:flex;justify-content:space-between;align-items:start;gap:10px;font-size:15px;color:var(--accent);margin:0 0 10px}
+.au-current>b,.ad-check-row .ct {min-width:0;overflow-wrap:anywhere}
+.au-current:has(.px-new) {flex-wrap:wrap}
 .au-current>span {flex:none;font-size:13px;border:1px solid currentColor;border-radius:16px;padding:1px 8px}
 .au-body,.au-body p,.au-body .au-path {-webkit-user-select:text;user-select:text}
 .au-detail {padding:13px 14px;border-radius:12px;background:var(--sunk);line-height:1.55;font-size:14px;margin-bottom:14px}
 .au-detail b {color:var(--accent)}
-.au-detail>div {padding:8px 0;border-top:1px solid var(--line);margin-top:7px}
+.au-detail>div:not(.px-new) {padding:8px 0;border-top:1px solid var(--line);margin-top:7px}
 .au-detail p {margin:6px 0 0}
 #ad-unit .ae-files button {flex-direction:column;max-width:100%}
 @media(max-width:760px){

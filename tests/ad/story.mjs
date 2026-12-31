@@ -367,6 +367,19 @@ await test(15,"접힌 완료 기준 → 기준별 모니터 → 선택한 글을
     await select(".au-path .au-node strong");await tap(".ad-quote");await sleep(280);
     ok((await val()).includes("> "+await text(".au-path .au-node strong")),"그림의 사이트 이름 인용");
     if(await ev('document.querySelector("#au-main").hidden'))await tap("[data-au-fold]");
+    for(const [kind,caption] of [["easy","쉽게 설명하기"],["visual","그림으로 보기"]]) {
+      await select(".au-detail p");
+      const pick='[data-ad-rewrite="px-'+kind+'"]';
+      ok(await text(pick)===caption && await ev('!document.querySelector(".ln-pickbar:not([hidden])") && [...document.querySelectorAll(".ad-selection button")].every(b=>{const r=b.getBoundingClientRect();return r.height>=44 && r.left>=0 && r.right<=innerWidth && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b})'),w+" 선택 메뉴 "+kind);
+      const chosen=await ev("getSelection().toString().trim()");
+      await tap(pick);
+      ok(await text(".px-dlg[open] .px-q")===chosen && await ev('document.querySelector(".px-dlg[open]")._seed.kind==="'+kind+'" && document.querySelector(".px-dlg[open]")._seed.pk.startsWith("ad|s:unit:M2:flow:")'),w+" 고른 구절과 단원 "+kind);
+      await tap(".px-dlg[open] [data-pxx]");
+    }
+    await select(".au-path");
+    await tap('[data-ad-rewrite="px-visual"]');
+    ok(await ev('document.querySelector(".px-dlg[open]")._seed.pk==="ad|s:unit:M2:flow:shared" && document.querySelector(".px-dlg[open] .px-q").textContent.includes("↔")'),"여러 칸을 고른 단원 공통 그림");
+    await tap(".px-dlg[open] [data-pxx]");
     await select(".au-current .ad-select");
     ok(await ev('!!document.querySelector(".ad-select-edit")'),"수정과 인용 함께");
     await ev('getSelection().removeAllRanges()');await sleep(100);
@@ -374,7 +387,11 @@ await test(15,"접힌 완료 기준 → 기준별 모니터 → 선택한 글을
     await tap("[data-au-close]");
     if(w<760)await tap('[data-wt-tab=side]');
     await tap(summary);
-    await select("#wt-side [data-ad-criterion='2'] .ad-select");await tap(".ad-quote");await sleep(400);
+    const stepText="#wt-side [data-ad-criterion='2'] .ad-select";
+    await select(stepText);await tap('[data-ad-rewrite="px-easy"]');
+    ok(await text(".px-dlg[open] .px-q")==="이동" && await ev('!!document.querySelector(".px-dlg[open] [data-pxgo]")'),"진행 칸에서 설명");
+    await tap(".px-dlg[open] [data-pxx]");
+    await select(stepText);await tap(".ad-quote");await sleep(400);
     ok((await val()).includes("완료 기준 2]"),"진행 칸에서 기준 번호 인용");
     ok(before===await ev("JSON.stringify(__fakeDocs())"),"인용으로 저장 또는 전송");
   }

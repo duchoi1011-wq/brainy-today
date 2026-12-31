@@ -618,7 +618,20 @@ body.work .book { gap: 16px; }
 /*@include next-one.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
+// 단원 전용 메뉴도 공통 바꿔 보기 동작을 쓴다. 글을 찾는 범위만 넓혀 공통 메뉴가 겹쳐 뜨지 않게 한다.
+const adPickAreas = "#ad-unit .au-body,#wt-side .ad-todo,#wt-side .ad-ref";
+const adPickActions = new Map();
+(function (LN) {
 /*@include pick-rewrite.js*/
+  window.PX = PX;
+})({
+  ...LN,
+  PICK_IN: LN.PICK_IN + "," + adPickAreas,
+  addPick(item) {
+    LN.addPick(item);
+    adPickActions.set(item.key, item.run);
+  }
+});
 /*@include work-media.js*/
 /*@include explain-rich.js*/
 /*@include work-talk.js*/
