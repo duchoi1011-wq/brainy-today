@@ -137,7 +137,7 @@
       up ? "- 상위 방이다: 세부 방에서 보완한 것이 오면 전체 절차에 넣어 순서 · 인계 · 최종 검수를 다시 검증하고 결과를 보고한다." : "- 세부 방이다: 이 작업이 끝나면 「상위 절차에 넣어 다시 검증할까요?」를 decide 로 묻는다(사용자가 ↑ 상위로 재검증을 누른다).",
       "- 만든 것은 볼트 「" + adPath(t) + "/」에 둔다. 글은 이 폴더 바로 아래 「업무 " + r.label + " - 이름.md」로 두고 review.file에는 앞말까지 포함한 파일 이름을 쓴다. 사진·영상·PDF는 「업무 " + r.label + "/」 안에 둔다. 과의 완료 기준 체크 · 과정.md · 보고서.md 는 바꾸지 않는다.",
       "- 답은 한국어 해요체로 짧게. 일을 했거나 정할 것 · 검토할 파일이 있으면 맨 끝에 아래 블록을 붙인다.\n```report\n{\"say\":\"한 줄\",\"done\":[],\"review\":[{\"file\":\"파일 이름\",\"look\":\"볼 것\"}],\"ways\":[{\"go\":\"지금 바로 할 행동 하나\",\"gain\":\"무엇이 풀리나\"}],\"next\":\"\",\"decide\":[{\"q\":\"정할 것\",\"pick\":[\"고를 것\"]}]}\n```\n정할 것 · 검토할 것은 앱 첫 화면 「내 검수」에 오른다.",
-      TTR.SOLVE.join("\n"), TALK_WAYS.rule, "- [이 방] 승인이 필요한 일은 위 규칙의 승인 블록 대신 decide 로 「원래 과 대화에서 승인 요청하기」를 묻는다.",
+      adMonitor.capture, TTR.SOLVE.join("\n"), TALK_WAYS.rule, "- [이 방] 승인이 필요한 일은 위 규칙의 승인 블록 대신 decide 로 「원래 과 대화에서 승인 요청하기」를 묻는다.",
       H.ctx ? H.ctx() : ""].filter(Boolean).join("\n");
   }
   function adRoomDeco(text, last, t, r) {   // 승인 블록이 와도 단추 없이 — 원래 과로 안내
@@ -168,7 +168,7 @@
       head: function () { var g = adGoalOf(t, r) || {}; return '<span class="wt-k">🧭 업무 대화 · <a href="#book/' + esc(t.id) + '">← ' + esc(t.id) + " 과</a></span><b class=\"wt-t\">" + esc((g.level === "up" ? "상위 · " : "세부 · ") + adRoomLabel(t, r)) + '</b><span class="pill plain">담당 ' + esc(ADRV.deptName(r)) + "</span>"; },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adRoomDeco(tx, last, t, r); }, wait: function () { return false; }, expect: function () { return "답 끝에 바로 갈 길 · 볼 것 · 정할 것 카드가 와요 — 과 체크는 바뀌지 않아요"; }, tool: adToolName,
-      prog: function () { return adRoomSide(t, r); }, extra: function () { return ""; },
+      prog: function () { return adMonitor.shortcut(t) + adRoomSide(t, r); }, extra: function () { return ""; },
       folder: adPath(t) + "/", reportHint: "「업무 " + r.label + "」로 시작하는 파일과 폴더를 봐요",
       chips: function () { return [["지금 어디까지?", "이 업무 대화 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false]]; },
       made: function () { return adMedia(t, r); },
