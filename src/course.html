@@ -302,9 +302,16 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 .tl{display:flex;flex-direction:column}
 .tr{display:flex;flex-direction:column;gap:2px;padding:10px 0;border-top:1px solid var(--line)}
 .tr:first-child{border-top:0}
-.nowcell .chg{margin:4px 0 12px;color:var(--muted)}
-.nowcell .chg b{color:var(--ink)}
-.nowcell .btns a.btn{text-decoration:none}
+.nowcell{overflow-wrap:anywhere}
+.nowcell .btns .btn,#wt .cf-st .btn{min-height:44px}
+.cf-count{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 12px;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.cf-count progress{width:100%;height:10px;accent-color:var(--accent)}
+.cf-action{padding:12px 14px;background:var(--surface-2);border-radius:10px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.cf-action p{margin:0}
+.cf-action p+p{margin-top:5px}
+.cf-action b{color:var(--accent);margin-right:5px}
+.nowcell .cf-action{margin:12px 0}
+.nowcell .cf-action p:nth-child(2){font-size:16px;font-weight:600}
 .nowtalk>summary{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 18px}
 .nowtalk>summary{display:flex;align-items:center;gap:8px;min-height:52px;color:var(--muted);font-size:14px}
 .nowtalk>summary .ask1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -561,6 +568,13 @@ function render(){
   if (/^#task\//.test(location.hash || "") && loaded && DATA.courses.length) taskFromHash();
   if (/^#course\//.test(location.hash || "") && loaded && DATA.courses.length) courseFromHash();
   let v = view();
+  /* 강의별 지금 탭 링크. 강의를 고른 뒤에는 평소와 같이 선택을 바꿀 수 있다. */
+  if (v === "now" && loaded && DATA.courses.length && location.hash.startsWith("#now/")) {
+    const target = DATA.courses.find(o => "#now/" + encodeURIComponent(o.id) === location.hash);
+    if (target) { S.cid = target.id; S.focus = null; lsPut("cr.cid", S.cid); }
+    else toast("해당 강의를 찾지 못해 현재 강의를 열었어요.");
+    history.replaceState(history.state, "", "#now");
+  }
   if (v === "cell") cellFromHash();
   const c = course();
   if (v === "cell" && !(c && cellBy(c, S.cell))) v = loaded ? "map" : "cell";
@@ -576,6 +590,19 @@ function render(){
   if (v !== "cell") { S.lastV = v; S.lastHash = location.hash.slice(1) || v; }
   if (v === "cell") { paintMemoState(); studyLoad(c); }
   WT.mount();   // 같이 하기 칸을 이 화면 자리로 (course-talk.js)
+  if (S.openTab) {
+    const target = S.openTab; S.openTab = null;
+    if (v === "cell" && target.cid === c.id && target.key === S.cell && !S.wk) {
+      main.querySelector(`#wt .wt-tabs [data-wt-tab="${target.tab}"]`)?.click();
+      /* 첫 카드에서 직접 연 경우에만 공통 스크롤 복원을 멈춘다. 지난번 읽던 곳에 머리와 질문이 가리지 않게. */
+      const old = window.BRAINY_OWN_RESTORE;
+      window.BRAINY_OWN_RESTORE = true;
+      try { window.ANAV?.restore(); } finally { window.BRAINY_OWN_RESTORE = old; }
+      window.scrollTo({ top: 0, behavior: "instant" });
+      main.querySelector("#wt-side")?.scrollTo(0, 0);
+      if (target.compare) WT.fill(placeCell(c, cellBy(c, S.cell)), "이 칸에서 만든 결과를 교안 요구와 대조하고, 확인한 근거와 아직 모자란 점을 알려 줘.", { append: true });
+    }
+  }
   if (S.backTo) { const el = main.querySelector(`[data-cell="${CSS.escape(S.backTo)}"]`); S.backTo = ""; if (el) el.scrollIntoView({ block: "center" }); }
 }
 /* 장·단원으로 건너뛰기 — 위에 붙은 머리 칸(강의 고르기·숫자) 아래에 제목이 보이게 (11-24 검증 중간 4) */
@@ -612,7 +639,10 @@ document.addEventListener("click", e => {
   if (d.do !== undefined) { const x = cellBy(c, d.do); if (x) goCell(c, x, sayDo(c, x)); return; }   // 그 칸 화면을 열고 그 칸의 같이 하기 칸에서 바로 진행
   if (d.listen !== undefined) { const x = cellBy(c, d.listen); if (x) goCell(c, x, sayListen(c, x)); return; }
   if (d.newtask !== undefined) { S.nowOpen = true; if (view() === "now") render(); brainyGo(sayTask(c), placeNow(c), view() === "now" ? null : () => { location.hash = "now"; }); return; }
-  if (d.cell !== undefined) return openCell(d.cell);
+  if (d.cell !== undefined) {
+    if (d.crTab) S.openTab = { cid: c.id, key: d.cell, tab: d.crTab, compare: d.crCompare !== undefined };
+    return openCell(d.cell);
+  }
   if (d.back !== undefined) { S.backTo = S.cell; location.hash = S.fromHash || S.from || "map"; return; }
   if (d.sum) { S.filt = d.sum; if (view() === "map") render(); else location.hash = "map"; return; }
   if (d.filt) { S.filt = d.filt; render(); return; }

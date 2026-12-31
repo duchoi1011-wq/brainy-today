@@ -1,23 +1,43 @@
-/* ── 「지금」 탭 — 내 차례 · 지금 하는 것 · 이어서 할 칸 · 맡긴 것(course-jobs.js) + 지금 태스크의 완료 기준 (build.py 가 course.html 에 끼움) ──
+/* ── 「지금」 탭 — 이어서 할 칸 · 내 차례 · 지금 하는 것 · 맡긴 것(course-jobs.js) + 지금 태스크의 완료 기준 (build.py 가 course.html 에 끼움) ──
    지금 태스크 = 볼트 32_태스크 중 이 강의 지도를 잇는 것 (동기화가 진행 → 할일 순으로 보냄). 기준 줄마다 맞는 지도 칸(crit.cell)이 붙어 온다.
    기준 줄 체크(☑)와 상태 버튼은 course-task.js — 누르면 taskwork/cr-… 로 가서 맥이 볼트 태스크 노트에 적는다. 화면은 노트 그대로(그 사이엔 누른 대로). */
+/* 직접 지정한 태스크는 유지한다. 평소에는 광고 실습처럼 실제 대화가 있는 칸부터. */
+function crTodayCell(c, jobs, sel){
+  if (sel?.how === "focus") return nextCell(c);
+  let running = null, review = null;
+  const seen = new Set();
+  for (const j of jobs) {
+    const x = j.w.x;
+    if (!x || seen.has(j.id) || isListen(x) || ["skip", "merged"].includes(x.st)) continue;
+    seen.add(j.id);
+    const local = WT.busy() && WT.cur() === j.id;
+    if (local || WT.state(TALKS[j.id], null).k === "run") { running ||= x; continue; }
+    const items = crWaitMe(j.id);
+    if (items.some(it => !["볼 것", "대조"].includes(it.k))) return x;
+    if (items.length) review ||= x;
+  }
+  return running || review || nextCell(c);
+}
 function renderNow(c){
   NX.marks();   // 홈에서 바꾼 A~D — 2분에 한 번까지 다시 읽음
-  const sel = taskSel(c), t = sel && sel.t, x = nextCell(c), keys = nowKeys(c), jobs = crJobs(c);
-  /* 순서 (검증 지침 §0 · UI·UX 기준 §3 「현황 앱 첫 화면」·「첫 카드 하나」): 내 차례 → 지금 하는 것 → 이어서 하기 → 맡긴 것 → 지금 태스크 → 쓰는 스킬·도구 → 묻기(접힘) */
-  let h = crMineCard(c, jobs) + crRunCard(c, jobs);
+  const sel = taskSel(c), t = sel && sel.t, jobs = crJobs(c), x = crTodayCell(c, jobs, sel), keys = nowKeys(c);
+  /* 광고 실습처럼 한 칸의 위치 · 실제 결과 · 다음 행동이 다른 칸의 자료보다 먼저 보인다. */
+  let h = "";
   if (x) {
-    const place = placeCell(c, x), T = ((TALKS[place] || {}).turns) || [], la = T.slice().reverse().find(z => z.role === "assistant" && !z.wait);
-    const resume = T.length > 0, seen = CR_SEEN[crDir(c, x)] || "", nNew = crMedia(c, x).filter(i => !WM.isLog(i) && String(i.at) > seen).length, nMe = crWaitMe(place).length;
-    const m = missingOf(c, x);
-    h += `<section class="card nowcell"><h2>${resume ? "이어서 할 칸" : "지금 할 칸"}</h2>
-      <div class="meta">${esc(partOf(c, x))}${keys.has(x.key) ? ` · <span class="pill now">지금 태스크</span>` : ""} ${pill(x.st)}${m.has && (resume || !m.n) ? ` <span>${m.n ? "빠진 것 " + missWord(m) : "빠진 것 없음"}</span>` : ""}</div>
+    const F = crFlow(c, x), resume = !!TALKS[F.place]?.turns?.length, n = crCount(c, x);
+    const m = missingOf(c, x), action = crAction(F), path = [c.name, partOf(c, x)].filter(Boolean).join(" › ");
+    const open = (tab, label, primary) => `<button type="button" class="btn${primary ? " primary" : ""}" data-cell="${esc(x.key)}" data-cr-tab="${tab}"${primary && action.compare ? " data-cr-compare" : ""}>${label}</button>`;
+    const start = !resume && ["idle", "empty"].includes(F.mode) && !F.report && !F.ev.real && F.focus?.kind !== "chk";
+    const bar = (label, v, max) => max ? `<span>${label} ${v}/${max}</span><progress aria-label="${label}" value="${v}" max="${max}"></progress>` : "";
+    h += `<section class="card nowcell"><h2>${F.mode === "me" ? "내 차례" : F.mode === "run" ? "지금 하는 실습" : resume ? "이어서 할 칸" : "지금 할 칸"}</h2>
+      <div class="meta">${esc(path)}${keys.has(x.key) ? ' <span class="pill now">지금 태스크</span>' : ""} ${crHeadPill(c, x, cellOn(c, x) ? "done" : x.st, F)}</div>
       <h3>${esc(x.title)}</h3>
-      ${crFlowMini(c, x, { banner: false })}
-      ${resume ? `<p class="small chg">${la ? `<b>Brainy ${esc(hhmm(la.done || la.at))}</b> — ${esc(cut(firstLine(la.content), 90))}` : "Brainy가 답하는 중이에요"}${nNew ? ` · <b>새 파일 ${nNew}</b>` : ""}${nMe ? ` · <b>내 차례 ${nMe}</b>` : ""}</p>`
-        : m.has && m.n ? `<div class="remain"><span class="lbl">빠진 것 — ${missWord(m)}</span>${m.req.concat(m.chk).slice(0, 3).map(it => esc(crStepParts(it.q || it.t).name)).join("<br>")}${m.n > 3 ? `<br><span class="muted">… 외 ${m.n - 3}개 — 칸을 열면 전부</span>` : ""}</div>`
-        : x.remain ? `<div class="remain"><span class="lbl">남은 것</span>${remainHtml(x.remain)}</div>` : x.desc ? `<p class="small muted">${inline(x.desc)}</p>` : ""}
-      <div class="btns">${resume ? `<a class="btn primary" href="${esc(cellHref(c, x))}">▶ 이어서 하기</a>` : doBtn(x) + `<a class="btn" href="${esc(cellHref(c, x))}">칸 열기</a>`}</div>
+      <div class="cf-count">${bar("교안 요구", n.r, n.R)}${bar("확인 질문", n.q, n.Q)}</div>
+      ${m.n ? `<p class="small muted">빠진 것 · ${missWord(m)}</p>` : ""}
+      ${crActionHtml(F, action)}
+      <div class="btns">${start ? doBtn(x) : open(action.tab, action.label, true)}
+        ${action.tab === "side" || (start && !F.steps.length) ? open("chat", "대화 열기") : F.steps.length ? open("side", "전체 흐름 보기") : ""}
+        ${start && c.study?.some(t => t.part != null && t.part === partNo(c, x)) ? open("book", "먼저 읽기") : ""}</div>
       ${crPartPath(c, x)}
       ${crPeek(c, x)}
     </section>`;
@@ -36,7 +56,7 @@ function renderNow(c){
   } else {
     h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">남은 실습 칸이 없어요. 이 강의는 실습을 다 끝냈어요.</p></section>`;
   }
-  h += crJobsCard(c, jobs);
+  h += crMineCard(c, jobs) + crRunCard(c, jobs) + crJobsCard(c, jobs);
   if (t) {
     const done = t.crit.filter(k => critOn(t, k)).length;
     const tag = sel.how === "focus" ? `<span class="pill">직접 연 태스크</span> <button type="button" class="btn" data-unfocus style="min-height:32px;padding:0 10px">추천 순서로</button>` : sel.how === "ab" ? `<span class="pill">홈에서 ${esc(sel.prio)} 로 정한 일</span>` : "";

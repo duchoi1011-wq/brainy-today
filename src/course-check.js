@@ -21,9 +21,10 @@ function cellOn(c, x){
 }
 const naItem = it => /해당 없음/.test((it.note || "") + " " + (it.t || ""));
 /* 빠진 것 — 교안 요구·확인 항목 중 아직 체크 안 된 것 (☑ 충족 · ⏭ 넘김 · 「해당 없음」은 뺀다). 셈은 여기 한 곳 */
+const crRequired = it => it.id && it.t && !it.skip && !naItem(it);
 function missingOf(c, x){
-  const req = (x.req || []).filter(it => it.id && !it.skip && !naItem(it) && !itemOn(c, x, "req", it));
-  const chk = (x.chk || []).filter(it => it.id && it.t && !it.skip && !itemOn(c, x, "chk", it));
+  const req = (x.req || []).filter(it => crRequired(it) && !itemOn(c, x, "req", it));
+  const chk = (x.chk || []).filter(it => crRequired(it) && !itemOn(c, x, "chk", it));
   return { req, chk, n: req.length + chk.length, has: (x.req || []).some(it => it.id) || (x.chk || []).some(it => it.id && it.t) };
 }
 

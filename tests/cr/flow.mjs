@@ -29,13 +29,14 @@ const crMedia = (c, x) => CRM[x.key] || [];
 function crWaitMe(id){ const T = ((TALKS[id] || {}).turns) || [], a = T[T.length - 1]; return a && a.role === "assistant" && !a.wait && !a.err && /\`\`\`ask/.test(a.content) ? [{ k: "확인", t: "캘린더 로그인했나요" }] : []; }
 function crLive(j){ return (LIVE[j.id]) || (j.a && j.a.live && j.a.live.doing) || ""; }
 const WT = { busy: () => !!BUSY, cur: () => BUSY, live: () => null, RUN_MAX: 24 * 3600000,
-  state(v){ const L = v.turns || []; let mi = -1; for (let i = L.length - 1; i >= 0; i--) if (L[i].role === "user") { mi = i; break; }
+  state(v = {}){ const L = v.turns || []; let mi = -1; for (let i = L.length - 1; i >= 0; i--) if (L[i].role === "user") { mi = i; break; }
     if (mi < 0) return { k: "none" }; const ai = L.slice(mi + 1).find(t => t.role === "assistant");
     if (!ai) return { k: "stop", why: "답이 없어요" };
     if (ai.wait) return Date.now() - Date.parse(ai.at) < this.RUN_MAX ? { k: "run", ai } : { k: "stop", why: "답을 받기 전에 화면이 닫혔어요", ai };
     if (ai.err) return { k: "stop", why: "오류로 멈췄어요", ai };
     return { k: "done", ai }; } };
 `, ctx);
+vm.runInContext(src("course-check.js").match(/const crRequired = .*;/)[0], ctx);
 vm.runInContext(src("course-flow.js"), ctx);
 const run = s => vm.runInContext(s, ctx);
 const set = (k, v) => { ctx.__v = v; run(k + " = __v"); };
@@ -225,3 +226,38 @@ x.title = '<img src=x onerror="1">'; x.req[0].t = '"<b>따옴표</b>": 확인'; 
 h = H(); m = run("crFlowMini")(c, x, { more: true });
 assert.ok(!/<b>따옴표|<i>결과|<img/.test(h + m) && /&lt;i&gt;결과&lt;\/i&gt; &amp; &quot;따옴표&quot;/.test(h), "근거 · 이름 이스케이프");
 console.log("⑧ 시작 카드 · 지금 탭 · 머리 · 이스케이프 통과");
+
+/* 첫 카드의 대화와 교안 진척을 구별한다. */
+x = mk();
+set("CRM", { p7: [{ ...log, x: "12/22 11:00 · [r1] 연결 시험을 마침 · 만든 파일: 1 순서.md · 다음: 결과 확인" }, { p: "1 순서.md", k: "md" }] });
+f = F();
+assert.equal(f.focus.files.length, 1);
+assert.equal(f.focus.done, false);
+const action = run("crAction"), card = run("crActionHtml");
+assert.equal(action(f).tab, "chat");
+assert.match(card(f, action(f)), /대조해 달라고/);
+f.mode = "me"; f.me = [{ k: "정할 것", t: "기록에 넣을까요?", opts: ["넣기", "<보류>"] }];
+assert.equal(action(f).tab, "chat");
+const first = card(f, action(f));
+for (const word of [x.title + " → 대화", "기록에 넣을까요?", "넣기 / &lt;보류&gt;", "연결 시험을 마침"]) assert.ok(first.includes(word));
+f.mode = "run"; f.me = []; f.doing = "표를 만드는 중";
+assert.match(card(f, action(f)), /표를 만드는 중/);
+set("CRM", {});
+assert.match(action(F()).text, /무로그인/);
+console.log("⑨ 첫 카드 · 실제 질문과 결과 · 체크 전 기록 · 실행과 교안 구분 통과");
+
+vm.runInContext(src("course-now.js"), ctx);
+vm.runInContext("const nextCell = c => c.first;", ctx);
+c.first = {key: "p1"};
+const recent = {id: "cc-cp7", w: {x}}, other = {id: "cc-cp8", w: {x: { ...x, key: "p8" }}};
+const today = sel => run("crTodayCell")(c, [other, recent], sel).key;
+const talk = a => ({turns: [{role: "user"}, {role: "assistant", at: now, ...a}]});
+set("TALKS", {"cc-cp7": talk({content: "```ask"}), "cc-cp8": talk({wait: true})});
+assert.equal(today(), "p7");
+assert.equal(today({how:"focus"}), "p1");
+set("TALKS", {"cc-cp7": talk({content: "답함"}), "cc-cp8": talk({wait: true})});
+assert.equal(today(), "p8");
+assert.equal(run("crHeadPill")(c, other.w.x, "todo"), '<span class="pill doing">doing</span>');
+set("TALKS", {});
+assert.equal(today(), "p1");
+console.log("⑩ 다른 칸에 내 답 대기 → 실행 중 → 추천 순서 및 직접 연 태스크 통과");

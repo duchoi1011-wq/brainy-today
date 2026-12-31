@@ -63,7 +63,7 @@ function crPlaces(c){
 /* 내 말 짧게 — 앱이 붙인 앞말(/course-practice 강의 — · (교과서 …))은 뺀다 */
 const crShort = (c, s) => cut(String(s || "").replace(new RegExp("^/course-practice\\s+" + c.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*—\\s*"), "").replace(/^\((교과서|[A-Z]?\d)[^)]*\)\s*/, ""), 70);
 function jobSt(a, last){
-  if (!a) return "stop";
+  if (!a || WT.unsent(a)) return "stop";
   if (a.wait) return Date.now() - (WM.toDate(a.at) || 0) < RUN_MAX ? "run" : "stop";
   if (a.err) return "stop";
   return last && crMine(a.content).length ? "me" : "done";
@@ -103,7 +103,7 @@ function crMineRows(c, jobs){
   });
   practice(c).forEach(x => {
     const L = crMedia(c, x).filter(i => !WM.isLog(i)), rep = WM.report(L), dir = crDir(c, x), seen = CR_SEEN[dir] || "";
-    if (rep && !cellOn(c, x)) rows.push({ at: rep.at, html: `<div class="mi"><span class="mk">검토</span><div class="mb"><b>「${esc(x.title)}」 보고서를 읽고, 맞으면 끝 표시를 해요</b><span class="small muted">요구 대조와 확인 질문 답이 들어 있어요 · ${esc(ago(rep.at))}</span>${WM.cards([rep], "crme|" + x.key, 1)}</div><a class="btn mini" href="${esc(cellHref(c, x))}">칸 열기 →</a></div>` });
+    if (rep && !cellOn(c, x)) rows.push({ at: rep.at, html: `<div class="mi"><span class="mk">검토</span><div class="mb"><b>「${esc(x.title)}」 보고서와 교안 요구를 대조해요</b><span class="small muted">요구 대조와 확인 질문 답이 들어 있어요 · ${esc(ago(rep.at))}</span>${WM.cards([rep], "crme|" + x.key, 1)}</div><a class="btn mini" href="${esc(cellHref(c, x))}">칸 열기 →</a></div>` });
     const wk = Date.now() - 7 * 864e5, fresh = L.filter(i => i !== rep && WM.toDate(i.at) > wk && String(i.at) > seen);
     if (fresh.length) rows.push({ at: fresh[0].at, html: `<div class="mi"><span class="mk">볼 것</span><div class="mb"><b>「${esc(x.title)}」에서 새로 만든 것 ${fresh.length}개</b><span class="small muted">Brainy가 결과 폴더에 둔 파일 — 눌러서 크게 봐요</span>${WM.cards(fresh.slice().sort((a, b) => String(b.at).localeCompare(String(a.at))), "crnew|" + x.key, 3)}</div><a class="btn mini" href="${esc(cellHref(c, x))}">칸 열기 →</a></div>` });
   });
@@ -112,7 +112,7 @@ function crMineRows(c, jobs){
 function crMineCard(c, jobs){
   const rows = crMineRows(c, jobs), run = jobs.some(j => j.st === "run");
   return `<section class="card mine${rows.length ? "" : " empty"}" aria-labelledby="mine-h"><h2 id="mine-h">✋ 내 차례${rows.length ? " · " + rows.length : ""}</h2>${rows.length ? rows.map(r => r.html).join("")
-    : `<p class="small muted">지금 내가 답하거나 정할 것이 없어요.${run ? " Brainy가 하는 중이에요 — 아래 「지금 하는 것」." : " 다음 칸을 시작해요 — 아래 「지금 할 칸」."}</p>`}</section>`;
+    : `<p class="small muted">지금 내가 답하거나 정할 것이 없어요.${run ? " Brainy가 하는 중이에요 — 아래 「지금 하는 것」." : " 맨 위에서 실습 위치를 확인해요."}</p>`}</section>`;
 }
 
 /* ── 「지금 하는 것」 — 하는 중인 일마다 사람 말로 ── */
@@ -120,12 +120,12 @@ function crRunCard(c, jobs){
   const run = jobs.filter(j => j.st === "run"), lastA = jobs.find(j => j.a && !j.a.wait);
   if (!run.length) return `<section class="card run idle"><h2>지금 하는 것</h2><p class="small muted">Brainy가 지금 하는 일은 없어요.${lastA ? ` 마지막 답 ${esc(hhmm(lastA.a.done || lastA.a.at))} · ${esc(lastA.w.label)}` : ""}</p></section>`;
   return `<section class="card run"><h2>지금 하는 것 · ${run.length}</h2>${run.map(j => {
-    const x = j.w.kind === "cell" ? j.w.x : null, st = x ? WM.steps(crMedia(c, x)) : [], last = st[st.length - 1], live = crLive(j);
+    const x = j.w.kind === "cell" ? j.w.x : null, st = x ? WM.steps(crMedia(c, x)) : [], live = crLive(j);
     const row = (cls, a, b) => `<li class="${cls}"><span class="sd" aria-hidden="true">${cls === "ok" ? "✓" : ""}</span><div><span class="sa">${esc(a)}</span>${b ? `<span class="sb">${esc(b)}</span>` : ""}</div></li>`;
     let li = st.slice(-3).map(s => row("ok", s.step, s.time)).join("");
     if (st.length > 3) li = `<li class="more">앞 단계 ${st.length - 3}개 끝</li>` + li;
     const na = (j.a && (j.a.nsteps || (j.a.steps || []).length)) || 0;   // 맥이 보낸 동작 수 (공용 work-talk 가 5초마다 문서에 남김)
-    li += row("now", live || (last && last.next) || (x ? "이 칸의 다음 단계를 하는 중" : "질문에 답하는 중"), "● 지금 · " + (live ? "맥에서 하는 동작" : last && last.next ? "진행 기록에 적힌 다음 단계" : "맥에서 일하는 중") + (na ? ` · 동작 ${na}개째` : ""));
+    li += row("now", live || "아직 세부 동작을 받지 못했어요", "● 지금 · 맥에서 일하는 중" + (na ? ` · 동작 ${na}개째` : ""));
     const out = x ? ((x.out || []).length ? x.out.map(o => cut(o, 40)).join(" · ") + " → 끝나면 보고서" : "단계마다 만든 파일 → 끝나면 보고서") : "이 자리 답 한 번";
     li += row("todo", "끝나면 나오는 것: " + out, "");
     return `<div class="rj"><div class="rh"><b>${esc(j.w.label)}</b><span class="pill job doing" data-since="${esc(j.at)}">● ${mins(j.at)}분째</span></div><p class="small muted">맡긴 말: ${esc(j.text)}</p><ol class="ws-steps">${li}</ol><a class="btn mini" href="${esc(j.w.href)}">작업실에서 보기 →</a></div>`;
