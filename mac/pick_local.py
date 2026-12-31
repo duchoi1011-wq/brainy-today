@@ -66,6 +66,7 @@ def bundle() -> str:
         "  window.PX = PX;",
         "  })(); } finally { if (had) window.claude = before; else delete window.claude; }",
         "})(PICK_LOCAL.claude);",
+        read("prompt-actions.js"),
     ])
 
 
@@ -113,22 +114,34 @@ def handle(handler, app_key: str, allow_tailnet: bool = True) -> None:
         return _json(handler, 400, {"error": "바꿀 글이 없어요"})
     if len(prompt) > MAX_PROMPT:
         return _json(handler, 413, {"error": "고른 글이 너무 길어요 — 조금 짧게 골라 주세요"})
+    profile = data.get("draftProfile")
+    if profile is not None and profile not in ("quick", "default", "complex"):
+        return _json(handler, 400, {"error": "지원하지 않는 성능 설정이에요"})
     if not _slots.acquire(blocking=False):
         return _json(handler, 429, {"error": "다른 바꾸기가 끝난 뒤 다시 눌러 주세요"})
     try:
-        code, body = _ask(handler, app_key, prompt)
+        code, body = _ask(handler, app_key, prompt, profile) if profile else _ask(handler, app_key, prompt)
     finally:
         _slots.release()
     if code is not None:
         _json(handler, code, body)
 
 
-def _argv(app_key: str, prompt: str) -> list[str]:
+def _argv(app_key: str, prompt: str, profile=None) -> list[str]:
     cmd = [CLAUDE, "-p", prompt, "--model", "sonnet", "--output-format", "json", "--append-system-prompt", SYSTEM,
            "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--permission-mode", "default"]
     try:
-        return ai_provider.route(app_key, cmd)   # 앱 AI 선택 · 되풀이 막기
+        args = ai_provider.route(app_key, cmd)
+        if profile:
+            # 이미 선택된 엔진과 실행 보호는 유지하고 이번 초안의 성능만 바꾼다.
+            if args[2] != "--route-profile":
+                raise ValueError("AI 연결 버전을 확인해 주세요")
+            args[4] = profile
+            args[args.index("--model") + 1] = ai_provider.CLAUDE_PROFILES[profile]
+        return args   # 앱 AI 선택 · 되풀이 막기
     except Exception as e:  # 설정 저장소에 못 닿으면 기본(Claude 구독)으로 — 도구 없음은 그대로
+        if profile:
+            raise OSError("AI 연결을 확인해 주세요") from e
         print(f"[pick_local] AI 선택을 못 읽어 Claude 로 — {type(e).__name__}", flush=True)
         return cmd
 
@@ -152,11 +165,11 @@ def _gone(conn) -> bool:
         return True
 
 
-def _ask(handler, app_key: str, prompt: str):
+def _ask(handler, app_key: str, prompt: str, profile=None):
     """(상태, 본문) — 화면이 끊고 떠났으면 (None, None)."""
     tmp = tempfile.mkdtemp(prefix="pick-local-")
     try:
-        proc = subprocess.Popen(_argv(app_key, prompt), cwd=tmp, env=_env(), stdin=subprocess.DEVNULL,
+        proc = subprocess.Popen(_argv(app_key, prompt, profile), cwd=tmp, env=_env(), stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     except OSError:
         shutil.rmtree(tmp, ignore_errors=True)

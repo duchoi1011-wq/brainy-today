@@ -514,7 +514,7 @@ function tfHtml(){
       "<button role=\"tab\" class=\"" + (f.pane === "gal" ? "on" : "") + "\" aria-selected=\"" + (f.pane === "gal") + "\" data-act=\"tf-pane\" data-v=\"gal\">" + esc(tplT("tfPaneGal", "🖼 템플릿 고르기")) + "</button></div>" +
     "<div class=\"tf-body\">" + tfPanelHtml(f) + tfGalHtml(f) + "</div>" +
     "<div class=\"tf-foot\"><small id=\"tf-dirty\">" + esc(tfDirty() ? tplT("tfDirtyOn", "적용 전 변경 있음") : tplT("tfDirtyOff", "바뀐 것 없음")) + "</small><button class=\"btn\" data-act=\"tr-close\">" + esc(tplT("cancel", "취소")) + "</button>" +
-      "<button class=\"btn primary\" data-act=\"tf-save\">" + esc(tplT("tfSave", "✓ 이 대본에 적용")) + "</button></div></div>";
+      "<button class=\"bp-entry\" data-prompt-owner data-act=\"tf-prompt\">✦ 프롬프트</button><button class=\"btn primary\" data-act=\"tf-save\">" + esc(tplT("tfSave", "✓ 이 대본에 적용")) + "</button></div></div>";
 }
 /* 대본 카드 위 — 눈에 띄는 입구 한 줄: 지금 적용한 그림 · 요약 · 열기 */
 function tfBarHtml(x){
@@ -528,11 +528,39 @@ function tfBarHtml(x){
     "<span class=\"tf-btw\"><b>" + esc(tplT("tfBarTitle", "🎛 템플릿 워크플로우 — 그림 보고 고르고 소재 · 지시 넣기")) + "</b><small>" + esc(bits.length ? bits.join(" · ") : tplT("tfBarEmpty", "아직 적용 없음 — 대본 · 연출 템플릿과 내 소재를 합쳐 결과를 봐요")) + "</small></span><span class=\"tf-bgo\">" + esc(tplT("tfBarOpen", "열기 →")) + "</span></button>";
 }
 /* ── 단추 ── */
+function tfPrompt(f, anchor){
+  const before = JSON.stringify(f.d), d = f.d;
+  const fields = {
+    prompt: { label: "전체 대본과 연출 지침", value: d.prompt, max: 2000 },
+    mat: { label: "내 소재", value: d.mat.text, max: 2000 },
+    dir: { label: "템플릿 조합 방법", value: d.dir, max: 600 }
+  };
+  for(const side of ["script","story"]){
+    const choices = Object.fromEntries(tfList({...f, slot:"all-"+side}).filter(o => tplOpt(o.id)).map(o => [o.id, tplName(o)]));
+    if(Object.keys(choices).length) fields[side] = {label:side === "script" ? "대본 템플릿" : "연출 템플릿", value:d[side], choices};
+  }
+  d.parts.forEach((p,i) => {
+    for(const [key,label] of Object.entries({sayHow:"대본",how:"연출",mat:"소재"}))
+      fields[i+"."+key] = {label:(p.part || (i+1)+"구간")+" "+label, value:p[key], max:600};
+  });
+  window.BrainyPrompt.open({anchor, task:f.title+" · 대본과 연출 조합", fields, applyLabel:"내 조합에 넣기",
+    valid:() => ui.tplFlow === f && JSON.stringify(f.d) === before,
+    apply(patch){
+      for(const [k,v] of Object.entries(patch)){
+        if(k === "script" || k === "story"){ tplComboSet(d,k,v); f.t.all = true }
+        else if(k.includes(".")){ const [i,key] = k.split("."); tfIn("p:"+key,v,+i); f.open[i] = true }
+        else tfIn(k,v);
+      }
+      f.pane = "panel"; tplRender();
+    }
+  });
+}
 function tfAct(name, el){
   if(!/^tf-/.test(name)) return false;
   var d = (el || {}).dataset || {}, f = ui.tplFlow;
   if(name === "tf-open"){ tfStart(d.key, d.label); return true }
   if(!f) return true;
+  if(name === "tf-prompt"){ tfPrompt(f, el); return true }
   if(name === "tf-save"){ tfSave(); return true }
   if(name === "tf-reload"){ tfReload(); return true }
   if(name === "tf-copy"){ tfCopyBrief(); return true }

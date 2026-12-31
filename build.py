@@ -247,7 +247,7 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     page = HEAD.format(engine=ENGINE, anav=ANAV, ghost=GHOST, dict=DICT, title=title, short=short, theme_light=theme[0], theme_dark=theme[1], icons=icons,
                        gate_vars=gate_vars, css=px_css(body, key) + css, app=app, up=up)
     b = body  # 공개 저장소에 올라가는 코드 — 실명은 원본에도 넣지 않는다
-    page = page + b + px_inject(out_dir, b, key) + tail + "\n" + PFIT + "\n</body>\n</html>\n"
+    page = page + b + px_inject(out_dir, b, key) + tail + "\n" + PFIT + "\n<script>" + (root / "src/prompt-actions.js").read_text(encoding="utf-8") + "</script>\n</body>\n</html>\n"
     if post:   # 앱 하나만의 마지막 손질(지금은 L3 관제 public_scrub) — 없으면 그대로
         page = post(page)
     ver = hashlib.sha1((page + SHIM).encode("utf-8")).hexdigest()[:10]

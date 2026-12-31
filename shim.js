@@ -460,6 +460,10 @@
         if (choice.profile !== "auto") req.tier = choice.profile;
         else if (opts.model) req.model = opts.model;
         req.modelProfile = choice.profile;
+        if (json && ["quick", "default", "complex"].includes(opts.draftProfile)) {
+          req.askOnly = true;
+          req.tier = req.modelProfile = opts.draftProfile;
+        }
         if (opts.agent) { req.agent = String(opts.agent); if (opts.agentName) req.agentName = String(opts.agentName); }   // 받는 사람 — 맥이 ~/agents/<폴더> 에서 답한다 (전체 현황 · 2026-11-28)
         req.engine = choice.engine; req.appKey = APP.key;   // 엔진 claude · gpt · gemini — 맥 ai_runner 가 고른다 (맥으로만 갈 때만 뜻이 있다)
         /* opts.pin = { engine, model, effort } — 이 요청 하나만 모델·강도를 직접 고른다(큰바위 훈련기 상황극 · 2026-12-14). 앱 · 전체 AI 설정은 그대로.
