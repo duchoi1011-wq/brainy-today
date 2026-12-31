@@ -20,7 +20,7 @@ var DESK = (function () {
   var L3m = typeof L3 !== "undefined" ? L3 : (typeof require === "function" ? require("./home-l3.js") : null);
   var MIS = typeof MISSION !== "undefined" ? MISSION : (typeof require === "function" ? require("./home-mission.js") : null);
   var PAGES = [
-    { id: "biz", l3: "사업운영", name: "사업 운영", tab: "사업", icon: "🤝",
+    { id: "biz", l3: "사업운영", name: "사업 운영", tab: "사업", icon: "🤝", focus: /직접 거래처/,
       measure: "직접 사고파는 거래처 확정 수",
       why: "거래처 장부(사업 운영 정본)가 아직 없어요 — /log 로 확인한 뒤에 생겨요. 그전에는 몇 곳인지 세지 않고, 후보와 확정도 나누지 않아요.",
       more: [{ t: "사업체별 이번 달 매출", why: "이 앱은 매출을 읽지 않아요 — 연결 상태와 숫자는 광고 한눈에서 봐요.", href: "../ads/", app: "광고 한눈에" }],
@@ -110,7 +110,7 @@ var DESK = (function () {
     var live = hubs.filter(function (h) { return !h.arch; }), arch = hubs.filter(function (h) { return h.arch; });
     var where = {}, aim = {}; live.forEach(function (h) { h.missions.forEach(function (m) { m.tasks.forEach(function (t) { where[t.key] = m.name; if (m.focus) aim[t.key] = 1; }); }); });
     var open = [].concat.apply([], live.map(function (h) { return h.missions.reduce(function (a, m) { return a.concat(m.tasks); }, []).concat(h.none); }));
-    var next = open.filter(function (t) { return rank(t.status) <= 1; }).sort(function (a, b) { return (aim[b.key] ? 1 : 0) - (aim[a.key] ? 1 : 0) || byNext(a, b); }).slice(0, 3)
+    var actions = open.filter(function (t) { return rank(t.status) <= 1; }).sort(function (a, b) { return (aim[b.key] ? 1 : 0) - (aim[a.key] ? 1 : 0) || byNext(a, b); })
       .map(function (t) { return Object.assign({ mission: where[t.key] || "", focus: !!aim[t.key] }, t); });
     var yes = [], no = [], note = [];   // note = 참고(판단하지 않음) — 미션을 적지 않은 진행 허브
     var gi = ext && ext.goal;
@@ -134,7 +134,7 @@ var DESK = (function () {
     if (pg) pg.more.forEach(function (x) { no.push({ t: x.t, why: x.why, href: x.href, app: x.app }); });
     var nMis = live.reduce(function (a, h) { return a + h.missions.length; }, 0);
     return { key: key, goal: String(info.goal || ""), role: String(info.role || ""), period: String(d.period || ""), at: String(d.at || ""), tasksAt: String((main && main.tasksUpdatedAt) || ""),
-      hubs: live, archived: arch, next: next, yes: yes, no: no, note: note,
+      hubs: live, archived: arch, next: actions.slice(0,3), otherNext: actions.filter(t=>!t.focus).slice(0,3), yes: yes, no: no, note: note,
       stats: { hubs: live.length, missions: nMis, open: open.length, doing: open.filter(function (t) { return rank(t.status) === 0; }).length } };
   }
 

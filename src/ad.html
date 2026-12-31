@@ -687,13 +687,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   }
   // 「넣는 중」은 노트 사본과 비교하지 않고 보낸 값이 있는지로 정한다 — 사본(ad.data)이 늦으면 표시가 일찍 꺼진다 (11-28 검증 F9)
   function statePending(id) { var p = pending(id); return !!(p && STATES.indexOf(p.status) >= 0); }
-  function critDone(id, k) {
-    const mark = tw(id)?.adChecks?.[k.box], step = pending(id)?.steps?.[k.box];
-    if (typeof step === "boolean") return step;
-    // 맥이 보낸 새 노트가 도착할 때까지만 내 체크를 먼저 보여 준다.
-    if (mark && adTime(DATA_AT) <= adTime(mark.sourceAt || mark.at)) return mark.done;
-    return !!k.done;
-  }
+  function critDone(id,k) { return adChecked(k,tw(id),DATA_AT); }
   function critPending(id, k) { var p = pending(id); return !!(p && p.steps && typeof p.steps[k.box] === "boolean"); }
   function firstOpenCrit(t) {
     const trace = adTrace(t);
@@ -874,6 +868,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     criteria: adCurrentCriteria, logs: adLogLines,
     state: function (id) { return stateOf(id); }, open: function (id) { location.hash = "#book/" + id; }
   };
+/*@include ad-checks.js*/
 /*@include ad-edit.js*/
 /*@include ad-guide.js*/
 /*@include ad-visual.js*/

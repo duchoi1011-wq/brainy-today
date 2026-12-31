@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "1758523272"; window.BRAINY_APP = {key: "desk", name: "L3 관제", icon: "l3-icon-192.png", sub: "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", colls: ["snapshot", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "desk"}, "tb.req": {app: "pk", host: "desk"}, "tb.edit": {app: "pk", host: "desk"}, "px.edit": {app: "desk"}}};</script>
-<script src="../shim.js?v=1758523272"></script>
+<script>window.BRAINY_VERSION = "0e7910d4a3"; window.BRAINY_APP = {key: "desk", name: "L3 관제", icon: "l3-icon-192.png", sub: "사업 운영 · 학습 워크숍 · 관계 성장 — 미션과 다음 행동, 근거와 미확인", colls: ["snapshot", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "desk"}, "tb.req": {app: "pk", host: "desk"}, "tb.edit": {app: "pk", host: "desk"}, "px.edit": {app: "desk"}}};</script>
+<script src="../shim.js?v=0e7910d4a3"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1715,6 +1715,37 @@ textarea.ln-field { resize: vertical; }
 .ln-csheet label > span { font-size: 14px; color: var(--g-mut, #555); }
 @media (max-width: 520px) { .ln-dests { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; } .ln-dest { padding: 0 8px; } }   /* 폰 — 탭 네 개가 잘리지 않게 2×2 (o.dests 를 쓰는 창만) */
 
+#biz-sales,#biz-inquiry {order:2;overflow-wrap:anywhere;word-break:keep-all}
+.biz-line {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.biz-line h2 {margin:0;font-size:16px;color:var(--ink);letter-spacing:0}
+.biz-badge {padding:3px 9px;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:14px;font-weight:600}
+#biz-sales p,#biz-inquiry p {font-size:14px;margin:7px 0}
+.biz-tasks {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-top:12px}
+.biz-tasks>div {background:var(--surface-2);border-radius:12px;padding:0 12px;display:flex;flex-direction:column}
+.biz-tasks a {padding:12px 0;display:grid;flex:1;gap:6px;align-content:start;text-decoration:none}
+.biz-tasks .biz-today {flex:none;min-height:44px;font-size:14px;border-top:1px solid var(--line)}
+.biz-tasks a:hover {text-decoration:underline}
+.biz-tasks b {font-size:16px}
+.biz-tasks small {font-size:14px;color:var(--muted)}
+.biz-tasks span {font-size:14px;color:var(--ink)}
+.biz-stages {display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:4px;margin:14px 0}
+.biz-stages i {font-style:normal;color:var(--muted)}
+.biz-stages b {text-align:center;background:var(--surface-2);padding:10px 2px;color:var(--accent);font-size:14px;border-radius:9px}
+.biz-stages small {display:block;color:var(--muted);font-size:12px;font-weight:400}
+#biz-inquiry summary,#biz-inquiry a,#biz-inquiry button {display:flex;align-items:center;min-height:44px;gap:6px;font-size:14px;color:var(--accent);font-weight:600;cursor:pointer}
+#biz-inquiry summary::before {content:"›";font-size:20px}
+#biz-inquiry summary::-webkit-details-marker {display:none}
+#biz-inquiry details[open]>summary::before {transform:rotate(90deg)}
+#biz-inquiry details {border-top:1px solid var(--line)}
+#biz-inquiry button {background:none;border:0;padding:0}
+#biz-inquiry ol {list-style:none;margin:0 0 8px;padding:0 0 0 14px;border-left:2px solid var(--line)}
+#biz-inquiry li {margin:8px 0 16px;font-size:14px}
+#biz-inquiry time {display:block;color:var(--muted);font-size:12px}
+#biz-inquiry .biz-proof {display:flex;justify-content:space-between;text-decoration:none}
+#biz-inquiry .biz-proof span {color:var(--muted);font-size:14px;flex:none}
+#biz-inquiry .biz-open {justify-content:center;background:var(--accent);color:var(--accent-ink);border-radius:10px;text-decoration:none;margin-top:10px}
+@media(min-width:1000px){.two>.col>#biz-sales,.two>.col>#biz-inquiry {order:0}}
+
 /* L3 관제 — 틀은 전체 현황과 같다(고정 머리말 · 카드 · 폰 아래 탭 줄 · 컴퓨터 두 칸). 글 크기 12 · 14 · 16 · 20 네 단계.
    확인 상태 표시 한 벌: ✓ 근거(실선) · ? 미확인(점선) — 색만으로 말하지 않고 글이 같이 있다(사업 운영 UI·UX 설계 §5 출처 알약). */
 :root{
@@ -2719,7 +2750,7 @@ var DESK = (function () {
   var L3m = typeof L3 !== "undefined" ? L3 : (typeof require === "function" ? require("./home-l3.js") : null);
   var MIS = typeof MISSION !== "undefined" ? MISSION : (typeof require === "function" ? require("./home-mission.js") : null);
   var PAGES = [
-    { id: "biz", l3: "사업운영", name: "사업 운영", tab: "사업", icon: "🤝",
+    { id: "biz", l3: "사업운영", name: "사업 운영", tab: "사업", icon: "🤝", focus: /직접 거래처/,
       measure: "직접 사고파는 거래처 확정 수",
       why: "거래처 장부(사업 운영 정본)가 아직 없어요 — /log 로 확인한 뒤에 생겨요. 그전에는 몇 곳인지 세지 않고, 후보와 확정도 나누지 않아요.",
       more: [{ t: "사업체별 이번 달 매출", why: "이 앱은 매출을 읽지 않아요 — 연결 상태와 숫자는 광고 한눈에서 봐요.", href: "../ads/", app: "광고 한눈에" }],
@@ -2809,7 +2840,7 @@ var DESK = (function () {
     var live = hubs.filter(function (h) { return !h.arch; }), arch = hubs.filter(function (h) { return h.arch; });
     var where = {}, aim = {}; live.forEach(function (h) { h.missions.forEach(function (m) { m.tasks.forEach(function (t) { where[t.key] = m.name; if (m.focus) aim[t.key] = 1; }); }); });
     var open = [].concat.apply([], live.map(function (h) { return h.missions.reduce(function (a, m) { return a.concat(m.tasks); }, []).concat(h.none); }));
-    var next = open.filter(function (t) { return rank(t.status) <= 1; }).sort(function (a, b) { return (aim[b.key] ? 1 : 0) - (aim[a.key] ? 1 : 0) || byNext(a, b); }).slice(0, 3)
+    var actions = open.filter(function (t) { return rank(t.status) <= 1; }).sort(function (a, b) { return (aim[b.key] ? 1 : 0) - (aim[a.key] ? 1 : 0) || byNext(a, b); })
       .map(function (t) { return Object.assign({ mission: where[t.key] || "", focus: !!aim[t.key] }, t); });
     var yes = [], no = [], note = [];   // note = 참고(판단하지 않음) — 미션을 적지 않은 진행 허브
     var gi = ext && ext.goal;
@@ -2833,7 +2864,7 @@ var DESK = (function () {
     if (pg) pg.more.forEach(function (x) { no.push({ t: x.t, why: x.why, href: x.href, app: x.app }); });
     var nMis = live.reduce(function (a, h) { return a + h.missions.length; }, 0);
     return { key: key, goal: String(info.goal || ""), role: String(info.role || ""), period: String(d.period || ""), at: String(d.at || ""), tasksAt: String((main && main.tasksUpdatedAt) || ""),
-      hubs: live, archived: arch, next: next, yes: yes, no: no, note: note,
+      hubs: live, archived: arch, next: actions.slice(0,3), otherNext: actions.filter(t=>!t.focus).slice(0,3), yes: yes, no: no, note: note,
       stats: { hubs: live.length, missions: nMis, open: open.length, doing: open.filter(function (t) { return rank(t.status) === 0; }).length } };
   }
 
@@ -2849,6 +2880,71 @@ var DESK = (function () {
   return { PAGES: PAGES, ELSEWHERE: ELSEWHERE, UNITS: UNITS, page: page, pageOfL3: pageOfL3, model: model, overview: overview, tkey: tkey, metricHas: metricHas };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = DESK;
+
+// 광고 실습과 사업 관제에서 같은 원본·정정·동기화 대기·보류를 판정한다.
+  function adTime(s) {
+    if (!s) return 0;
+    return Date.parse(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d$/.test(s) ? s.replace(" ","T")+":00+09:00" : s) || 0;
+  }
+  function adRecordKey(r) {
+    return r.id ? JSON.stringify(["step",r.id,r.box]) : JSON.stringify(["step",r.time || "",r.box ?? "",r.title,r.time ? "" : r.files || []]);
+  }
+  function adChecked(k, work, dataAt) {
+    const mark = work?.adChecks?.[k.box], step = work?.synced===false ? work.steps?.[k.box] : undefined;
+    if (typeof step === "boolean") return step;
+    // 맥이 보낸 새 노트가 도착할 때까지만 내 체크를 먼저 보여 준다.
+    if (mark && adTime(dataAt) <= adTime(mark.sourceAt || mark.at)) return mark.done;
+    return !!k.done;
+  }
+  function adCurrentOpen(k,trace,edit,fileTime) {
+    const rows = trace.open;
+    const x = (Array.isArray(rows) ? rows : []).filter(o => o && o.box === k.box &&
+      (!o.criterion || o.criterion === k.t || o.criterion === edit?.text) &&
+      ["lack","todo"].every(f => typeof o[f] === "string" && o[f].trim())).sort((a,b)=>adTime(a.at)-adTime(b.at)).pop();
+    // 뒤에 정리한 과정에서 이 기준을 뺐다면 이전에 고친 안내를 되살리지 않는다.
+    if (!x && Array.isArray(rows) && edit?.open?.hadSource &&
+        adTime(fileTime()) > adTime(edit.open.at)) return;
+    const current = edit?.open && adTime(edit.open.at) >= adTime(x?.at) ? edit.open : x;
+    // 닫힌 옛 기준이나 시각 없는 메모는 보류 근거로 쓰지 않는다.
+    if ((current?.decision || current?.status) === "보류" &&
+        (!adTime(current.at) || current.criterion !== (edit?.text || k.t))) return;
+    return current;
+  }
+
+// 사업 탭 전용. 문의 기록표를 준비한 일과 실제로 거래한 곳 수는 별개다.
+const BIZ = (() => {
+  function summary(data, work, edits, trace) {
+    const t = Array.isArray(data?.tasks) && data.tasks.find(x => x?.id === "C5");
+    if (!t || !Array.isArray(t.products) || !t.products.includes("event") || !Array.isArray(t.crit)) return null;
+    const notes = data.plan?.systemNotes || {};
+    const checks = t.crit.filter(k => k && Number.isInteger(k.box) && k.box >= 0 && typeof k.t === "string").map(k => {
+      const item = edits?.items?.["box-"+k.box];
+      const edit = !item?.sourceText || item.sourceText === k.t ? item : null;
+      const done = adChecked(k,work,data.updatedAt);
+      const x = !done && trace && adCurrentOpen(k,trace,edit,()=>trace.fileTime);
+      const label = done ? "✓ 완료" : (x?.decision || x?.status)==="보류" ? "보류" : trace ? "확인 필요" : "상태 확인 중";
+      return {box:k.box,t:edit?.text || k.t,done,label};
+    });
+    return { name:data.plan?.products?.event?.name || "C5", checks, inbox: notes.inbox, sheet: notes.sheet };
+  }
+  function traceOf(data) {
+    const files = data?.works?.C5;
+    const file = Array.isArray(files) && files.find(f => f?.k === "md" && String(f.p || "").normalize("NFC") === "과정.md");
+    const block = file && /^\s*```json\s*\n([\s\S]*?)\n```\s*$/m.exec(file.x || "");
+    if (!block) return null;
+    let trace;
+    try { trace = JSON.parse(block[1]); } catch { return null; }
+    if (trace?.version !== 1 || trace.lesson !== "C5" || !Array.isArray(trace.steps)) return null;
+    return {steps:trace.steps,open:trace.open,fileTime:file.at};
+  }
+  // 원본 작업 모니터처럼 예정은 빼고, 정정한 내용까지 반영한다.
+  function history(trace, edits) {
+    return trace.steps.filter(r => r && typeof r.title === "string" && r.title.trim())
+      .map(r=>({...r,...edits?.items?.[adRecordKey(r)]?.fields}))
+      .filter(r=>r.status!=="planned" && !/^(cancelled|canceled|취소|제외)$/i.test(r.status || "")).reverse().sort((a,b)=>adTime(b.time)-adTime(a.time));
+  }
+  return {summary,traceOf,history};
+})();
 
 /* 운동 세트 기록 — Brainy 홈 「운동」 칸과 운동 자세 앱이 같이 쓴다 (2026-12-11).
    하루 기록 checks/<날짜>.notes.workout = { sets: 운동별 글(밤 결산이 읽음), log: 세트마다 {ex · kg · rep · at(시:분)} (읽지 못한 줄은 {raw · at}) }.
@@ -3896,6 +3992,101 @@ function hubBlock(h, open) {
   return `<details class="hub" data-hub="${esc(h.name)}"${open ? " open" : ""}><summary><span class="nm"><b>${esc(h.name)}</b><span>${esc(line)}</span>${h.goal ? `<span>결과: ${esc(h.goal)}</span>` : ""}</span></summary>`
     + `<div class="hubin">${mis}${none}${empty}</div></details>`;
 }
+let bizDB, bizDocs, bizSummary, bizTrace, bizOpen = false;
+function jumpInquiry() {
+  if (location.hash !== "#biz/inquiry" || jumped === location.hash || bizSummary === undefined || !$("biz-inquiry")) return;
+  jumped = location.hash;
+  requestAnimationFrame(() => {
+    if (location.hash !== "#biz/inquiry" || !$("biz-inquiry")) return;
+    const gap = document.querySelector("header").getBoundingClientRect().bottom + 12;
+    window.scrollTo(0, matchMedia("(min-width:1000px)").matches ? 0 : scrollY + $("biz-inquiry").getBoundingClientRect().top - gap);
+  });
+}
+function businessSales(m) {
+  const tasks = m.hubs.flatMap(h => h.missions.filter(x => x.focus).flatMap(x => x.tasks));
+  const steps = tasks.map(t => `<div><a href="${esc(pwHref(t))}"><small>${esc(t.status)} · ${t.total ? "완료 기준 "+t.done+"/"+t.total : "기준 미등록"}</small><b>${esc(t.title)} ↗</b>${t.next ? `<span>${esc(t.next)}</span>` : ""}</a><a class="biz-today" href="${esc(dayHref(t))}">오늘에 담기 →</a></div>`).join("");
+  return `<section id="biz-sales" class="card"><div class="biz-line"><h2>오프라인 거래처</h2><span class="biz-badge">확정 수 미확인</span></div>
+    <p>직접 대화하고 실제로 사고판 곳을 한 번씩 세요. 문의나 견적만 받은 곳은 후보로 둬요.</p>
+    ${steps ? `<div class="biz-tasks">${steps}</div>` : '<p class="muted">거래처 확인에 연결된 열린 일이 없어요. 아래 미션에서 지난 진행을 확인하세요.</p>'}</section>`;
+}
+function businessInquiry() {
+  const d = bizSummary;
+  const fact = note => typeof note?.fact === "string" ? `<p>${esc(note.fact)} <small class="muted">${esc(note.at)}</small></p>` : "";
+  const status = !bizDB && loaded ? "로그인 연결을 확인하세요" : d === undefined ? "기록표를 읽고 있어요…" :
+    !d ? (bizDocs?.error ? "기록표 연결 실패" : "연결된 문의 실습 없음") :
+    d.checks.length ? "준비 기준 "+d.checks.filter(k => k.done === true).length+"/"+d.checks.length : "준비 기준 미등록";
+  return `<div class="biz-line"><h2>문의부터 계약까지</h2><span class="biz-badge">${esc(status)}</span></div>
+    <div class="biz-stages"><b>상담<small>받은 곳</small></b><i>→</i><b>견적<small>유입·금액</small></b><i>→</i><b>계약<small>정산·이익</small></b></div>
+    ${d ? `<h3>${esc(d.name)} · 문의 기록표</h3>${fact(d.inbox)}${fact(d.sheet)}
+      <p class="muted">한 행사에 한 줄로 적고, 계약과 실제 매출 확인을 구분해요.</p>
+      ${d.checks.map(k => `<a class="biz-proof" href="../ad/#book/C5/log/${k.box}">${esc(k.t)}<span>${esc(!k.done && bizTrace === null ? "보류 여부 미확인" : k.label)} ↗</span></a>`).join("")}
+      <details id="biz-history"${bizOpen ? " open" : ""}><summary>날짜별 작업 기록</summary><div id="biz-records"></div></details>` :
+      bizDocs?.error ? '<button type="button" data-biz-retry>다시 읽기</button>' : ""}
+    <a class="biz-open" href="../ad/#book/C5/flow">정보 흐름도와 작업 모니터 열기 ↗</a>`;
+}
+function paintHistory() {
+  const box = $("biz-records");
+  if (!box || !bizOpen) return;
+  if (!bizTrace) {
+    box.innerHTML = bizTrace === null ? '작업 기록을 확인하지 못했어요.<button type="button" data-biz-history>다시 읽기</button>' : "기록을 읽고 있어요…";
+    return;
+  }
+  const rows = BIZ.history(bizTrace,bizDocs.edits);
+  box.innerHTML = !rows.length ? "아직 작업 기록이 없어요." : `<ol>${rows.map(r => {
+    const k = bizSummary.checks.find(k=>k.box===r.box);
+    const state = ({blocked:"막힘",waiting:"확인 대기",pending:"대기",done:"완료"})[r.status] || r.status || "기록";
+    const link = k ? `<a href="../ad/#book/C5/log/${k.box}">${esc(k.t)} ↗</a>` : "";
+    return `<li><time>${esc(r.time || "시각 미확인")} · ${esc(state)}</time><b>${esc(r.title)}</b><p>${esc(r.result)}</p>${link}</li>`;
+  }).join("")}</ol>`;
+}
+function updateBusiness() {
+  if (!bizDocs) return;
+  const {main,work,edits,error} = bizDocs;
+  const ready = [main,work,edits].every(x=>x!==undefined);
+  bizSummary = error ? null : ready ? BIZ.summary(main,work,edits,bizTrace) : undefined;
+  if ($("biz-inquiry")) { $("biz-inquiry").innerHTML = businessInquiry(); paintHistory(); jumpInquiry(); }
+  // 18과의 자료 전체를 상시 받지 않는다. 보류 판정이나 기록을 펼칠 때만 읽는다.
+  if (bizSummary && (bizOpen || bizSummary.checks.some(k=>!k.done)) && bizTrace === undefined && !bizDocs.busy) {
+    const session = bizDocs;
+    session.busy=true;
+    Promise.resolve().then(()=>window.BRAINY.read("ad.data/media")).then(r=>BIZ.traceOf(r.data)).catch(()=>null).then(trace=>{
+      if (session!==bizDocs) return;
+      session.busy=false; session.readAt=Date.now(); bizTrace=trace; updateBusiness();
+    });
+  }
+}
+function watchBusiness(retry=false) {
+  const active = route().v === "biz";
+  if (!active || retry) {
+    bizDocs?.stops.forEach(stop=>stop());
+    bizDocs = bizSummary = bizTrace = undefined; bizOpen = false;
+  }
+  if (!active || !bizDB || bizDocs) return;
+  if (!bizDB.watch) { bizSummary=null; bizDocs={error:true,stops:[]}; return; }
+  const session = bizDocs = {stops:[]};
+  for (const [key,path] of Object.entries({main:"ad.data/main",work:"taskwork/ad-C5",edits:"ad.data/edit-C5"})) {
+    session.stops.push(bizDB.watch(path,s=>{
+      if (session!==bizDocs) return;
+      const next=s.exists ? s.data() : null;
+      if (key==="main" && session.main && session.main.updatedAt!==next?.updatedAt) bizTrace=undefined;
+      if (key==="edits" && next && !(next.rev>0)) { session[key]=null; }
+      else session[key]=next;
+      updateBusiness();
+    },()=>{ if (session===bizDocs) { session.error=true; updateBusiness(); } }));
+  }
+}
+$("view").addEventListener("toggle", e => {
+  if (e.target.id!=="biz-history" || !e.target.isConnected || bizOpen===e.target.open) return;
+  bizOpen=e.target.open;
+  if (bizOpen) {
+    if (bizDocs && Date.now()-bizDocs.readAt>60000) bizTrace=undefined;
+    if (bizTrace===undefined) updateBusiness(); else paintHistory();
+  }
+},true);
+$("view").addEventListener("click", e => {
+  if (e.target.closest("[data-biz-retry]")) watchBusiness(true);
+  if (e.target.closest("[data-biz-history]")) { bizTrace=undefined; updateBusiness(); }
+});
 function renderDesk(r) {
   const m = DESK.model(MAIN, r.key, meetExt(r.key)), pg = DESK.pageOfL3(r.key);
   if (!m) return emptyCard();
@@ -3911,6 +4102,10 @@ function renderDesk(r) {
   const apps = pg && pg.apps.length ? `<section class="card apps-card"><h2>이어지는 앱 — 여기서 다시 만들지 않아요</h2><div class="apps">${pg.apps.map(a => `<a href="${esc(a.href)}"><b>${esc(a.name)} →</b><span>${esc(a.does)}</span></a>`).join("")}</div></section>` : "";
   $("title").textContent = name;
   document.title = name + " · L3 관제";
+  if (r.v === "biz") {
+    const rest = {...m,next:m.otherNext};
+    return `<div class="two"><div class="col">${head}${businessSales(m)}${rest.next.length ? nextCard(rest) : ""}${hubs}</div><div class="col"><section class="card" id="biz-inquiry">${businessInquiry()}</section>${evCard(m)}${apps}</div></div>`;
+  }
   return `<div class="two"><div class="col">${head}${pg && pg.meet ? meetCard() : ""}${nextCard(m)}${pg && pg.workout ? woCard() : ""}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
 }
 function renderNow() {
@@ -3944,6 +4139,7 @@ function render() {
   const ae = document.activeElement, fid = ae && ae.id && $("view").contains(ae) ? ae.id : "";
   let sel = null; try { sel = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null; } catch (e) { sel = null; }
   $("view").innerHTML = (!MAIN ? emptyCard() : r.v === "now" ? renderNow() : renderDesk(r)) + foot;
+  if (r.v === "biz") { paintHistory(); jumpInquiry(); }
   if (fid) { const el = $(fid); if (el) { el.focus({ preventScroll: true }); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
   const re = $("wo-re"); if (re) re.onclick = () => loadWorkout(true);
   if (r.hub) {
@@ -4024,7 +4220,7 @@ $("view").addEventListener("compositionend", () => { meetIme = false; if (MEET.p
 $("view").addEventListener("focusout", e => { if (e.target.dataset && e.target.dataset.mi) meetIme = false; });
 $("view").addEventListener("toggle", e => { const c = e.target.classList; if (!c) return; if (c.contains("mt-set")) MUI.set = e.target.open; else if (c.contains("mt-old")) MUI.old = e.target.open; }, true);
 let lastV = route().v;
-window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); loadWorkout(false); loadMeet(false); });
+window.addEventListener("hashchange", () => { const v = route().v; jumped = ""; if (v !== lastV) window.scrollTo(0, 0); lastV = v; watchBusiness(); render(); loadWorkout(false); loadMeet(false); });
 setInterval(() => { renderFresh(); meetTick(); }, 30000);
 (function () {
   const put = () => { const b = $("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
@@ -4040,7 +4236,7 @@ async function init() {
   if (!cl || !cl.use) { loaded = true; render(); loadWorkout(true); loadMeet(true); return; }
   const db = await cl.use("db").catch(() => null);
   if (!db) { loaded = true; render(); loadWorkout(true); loadMeet(true); return; }
-  HAVE_DB = true; loadWorkout(true); loadMeet(true);
+  HAVE_DB = true; bizDB = db; watchBusiness(); loadWorkout(true); loadMeet(true);
   db.doc("snapshot/main").onSnapshot(s => { loaded = true; MAIN = s.exists ? s.data() : null; render(); }, () => { loaded = true; render(); });
 }
 init();

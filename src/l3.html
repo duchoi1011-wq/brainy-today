@@ -7,6 +7,7 @@
 /*@include theme.css*/
 /*@include word-help.css*/
 /*@include learn-note.css*/
+/*@include l3-business.css*/
 /* L3 관제 — 틀은 전체 현황과 같다(고정 머리말 · 카드 · 폰 아래 탭 줄 · 컴퓨터 두 칸). 글 크기 12 · 14 · 16 · 20 네 단계.
    확인 상태 표시 한 벌: ✓ 근거(실선) · ? 미확인(점선) — 색만으로 말하지 않고 글이 같이 있다(사업 운영 UI·UX 설계 §5 출처 알약). */
 :root{
@@ -203,6 +204,8 @@ details.mt-set>summary:focus-visible,details.mt-old>summary:focus-visible{outlin
 /*@include home-l3.js*/
 /*@include home-mission.js*/
 /*@include l3-desk.js*/
+/*@include ad-checks.js*/
+/*@include l3-business.js*/
 /*@include workout-log.js*/
 /*@include workout-plan.js*/
 /*@include home-routine.js*/
@@ -486,6 +489,101 @@ function hubBlock(h, open) {
   return `<details class="hub" data-hub="${esc(h.name)}"${open ? " open" : ""}><summary><span class="nm"><b>${esc(h.name)}</b><span>${esc(line)}</span>${h.goal ? `<span>결과: ${esc(h.goal)}</span>` : ""}</span></summary>`
     + `<div class="hubin">${mis}${none}${empty}</div></details>`;
 }
+let bizDB, bizDocs, bizSummary, bizTrace, bizOpen = false;
+function jumpInquiry() {
+  if (location.hash !== "#biz/inquiry" || jumped === location.hash || bizSummary === undefined || !$("biz-inquiry")) return;
+  jumped = location.hash;
+  requestAnimationFrame(() => {
+    if (location.hash !== "#biz/inquiry" || !$("biz-inquiry")) return;
+    const gap = document.querySelector("header").getBoundingClientRect().bottom + 12;
+    window.scrollTo(0, matchMedia("(min-width:1000px)").matches ? 0 : scrollY + $("biz-inquiry").getBoundingClientRect().top - gap);
+  });
+}
+function businessSales(m) {
+  const tasks = m.hubs.flatMap(h => h.missions.filter(x => x.focus).flatMap(x => x.tasks));
+  const steps = tasks.map(t => `<div><a href="${esc(pwHref(t))}"><small>${esc(t.status)} · ${t.total ? "완료 기준 "+t.done+"/"+t.total : "기준 미등록"}</small><b>${esc(t.title)} ↗</b>${t.next ? `<span>${esc(t.next)}</span>` : ""}</a><a class="biz-today" href="${esc(dayHref(t))}">오늘에 담기 →</a></div>`).join("");
+  return `<section id="biz-sales" class="card"><div class="biz-line"><h2>오프라인 거래처</h2><span class="biz-badge">확정 수 미확인</span></div>
+    <p>직접 대화하고 실제로 사고판 곳을 한 번씩 세요. 문의나 견적만 받은 곳은 후보로 둬요.</p>
+    ${steps ? `<div class="biz-tasks">${steps}</div>` : '<p class="muted">거래처 확인에 연결된 열린 일이 없어요. 아래 미션에서 지난 진행을 확인하세요.</p>'}</section>`;
+}
+function businessInquiry() {
+  const d = bizSummary;
+  const fact = note => typeof note?.fact === "string" ? `<p>${esc(note.fact)} <small class="muted">${esc(note.at)}</small></p>` : "";
+  const status = !bizDB && loaded ? "로그인 연결을 확인하세요" : d === undefined ? "기록표를 읽고 있어요…" :
+    !d ? (bizDocs?.error ? "기록표 연결 실패" : "연결된 문의 실습 없음") :
+    d.checks.length ? "준비 기준 "+d.checks.filter(k => k.done === true).length+"/"+d.checks.length : "준비 기준 미등록";
+  return `<div class="biz-line"><h2>문의부터 계약까지</h2><span class="biz-badge">${esc(status)}</span></div>
+    <div class="biz-stages"><b>상담<small>받은 곳</small></b><i>→</i><b>견적<small>유입·금액</small></b><i>→</i><b>계약<small>정산·이익</small></b></div>
+    ${d ? `<h3>${esc(d.name)} · 문의 기록표</h3>${fact(d.inbox)}${fact(d.sheet)}
+      <p class="muted">한 행사에 한 줄로 적고, 계약과 실제 매출 확인을 구분해요.</p>
+      ${d.checks.map(k => `<a class="biz-proof" href="../ad/#book/C5/log/${k.box}">${esc(k.t)}<span>${esc(!k.done && bizTrace === null ? "보류 여부 미확인" : k.label)} ↗</span></a>`).join("")}
+      <details id="biz-history"${bizOpen ? " open" : ""}><summary>날짜별 작업 기록</summary><div id="biz-records"></div></details>` :
+      bizDocs?.error ? '<button type="button" data-biz-retry>다시 읽기</button>' : ""}
+    <a class="biz-open" href="../ad/#book/C5/flow">정보 흐름도와 작업 모니터 열기 ↗</a>`;
+}
+function paintHistory() {
+  const box = $("biz-records");
+  if (!box || !bizOpen) return;
+  if (!bizTrace) {
+    box.innerHTML = bizTrace === null ? '작업 기록을 확인하지 못했어요.<button type="button" data-biz-history>다시 읽기</button>' : "기록을 읽고 있어요…";
+    return;
+  }
+  const rows = BIZ.history(bizTrace,bizDocs.edits);
+  box.innerHTML = !rows.length ? "아직 작업 기록이 없어요." : `<ol>${rows.map(r => {
+    const k = bizSummary.checks.find(k=>k.box===r.box);
+    const state = ({blocked:"막힘",waiting:"확인 대기",pending:"대기",done:"완료"})[r.status] || r.status || "기록";
+    const link = k ? `<a href="../ad/#book/C5/log/${k.box}">${esc(k.t)} ↗</a>` : "";
+    return `<li><time>${esc(r.time || "시각 미확인")} · ${esc(state)}</time><b>${esc(r.title)}</b><p>${esc(r.result)}</p>${link}</li>`;
+  }).join("")}</ol>`;
+}
+function updateBusiness() {
+  if (!bizDocs) return;
+  const {main,work,edits,error} = bizDocs;
+  const ready = [main,work,edits].every(x=>x!==undefined);
+  bizSummary = error ? null : ready ? BIZ.summary(main,work,edits,bizTrace) : undefined;
+  if ($("biz-inquiry")) { $("biz-inquiry").innerHTML = businessInquiry(); paintHistory(); jumpInquiry(); }
+  // 18과의 자료 전체를 상시 받지 않는다. 보류 판정이나 기록을 펼칠 때만 읽는다.
+  if (bizSummary && (bizOpen || bizSummary.checks.some(k=>!k.done)) && bizTrace === undefined && !bizDocs.busy) {
+    const session = bizDocs;
+    session.busy=true;
+    Promise.resolve().then(()=>window.BRAINY.read("ad.data/media")).then(r=>BIZ.traceOf(r.data)).catch(()=>null).then(trace=>{
+      if (session!==bizDocs) return;
+      session.busy=false; session.readAt=Date.now(); bizTrace=trace; updateBusiness();
+    });
+  }
+}
+function watchBusiness(retry=false) {
+  const active = route().v === "biz";
+  if (!active || retry) {
+    bizDocs?.stops.forEach(stop=>stop());
+    bizDocs = bizSummary = bizTrace = undefined; bizOpen = false;
+  }
+  if (!active || !bizDB || bizDocs) return;
+  if (!bizDB.watch) { bizSummary=null; bizDocs={error:true,stops:[]}; return; }
+  const session = bizDocs = {stops:[]};
+  for (const [key,path] of Object.entries({main:"ad.data/main",work:"taskwork/ad-C5",edits:"ad.data/edit-C5"})) {
+    session.stops.push(bizDB.watch(path,s=>{
+      if (session!==bizDocs) return;
+      const next=s.exists ? s.data() : null;
+      if (key==="main" && session.main && session.main.updatedAt!==next?.updatedAt) bizTrace=undefined;
+      if (key==="edits" && next && !(next.rev>0)) { session[key]=null; }
+      else session[key]=next;
+      updateBusiness();
+    },()=>{ if (session===bizDocs) { session.error=true; updateBusiness(); } }));
+  }
+}
+$("view").addEventListener("toggle", e => {
+  if (e.target.id!=="biz-history" || !e.target.isConnected || bizOpen===e.target.open) return;
+  bizOpen=e.target.open;
+  if (bizOpen) {
+    if (bizDocs && Date.now()-bizDocs.readAt>60000) bizTrace=undefined;
+    if (bizTrace===undefined) updateBusiness(); else paintHistory();
+  }
+},true);
+$("view").addEventListener("click", e => {
+  if (e.target.closest("[data-biz-retry]")) watchBusiness(true);
+  if (e.target.closest("[data-biz-history]")) { bizTrace=undefined; updateBusiness(); }
+});
 function renderDesk(r) {
   const m = DESK.model(MAIN, r.key, meetExt(r.key)), pg = DESK.pageOfL3(r.key);
   if (!m) return emptyCard();
@@ -501,6 +599,10 @@ function renderDesk(r) {
   const apps = pg && pg.apps.length ? `<section class="card apps-card"><h2>이어지는 앱 — 여기서 다시 만들지 않아요</h2><div class="apps">${pg.apps.map(a => `<a href="${esc(a.href)}"><b>${esc(a.name)} →</b><span>${esc(a.does)}</span></a>`).join("")}</div></section>` : "";
   $("title").textContent = name;
   document.title = name + " · L3 관제";
+  if (r.v === "biz") {
+    const rest = {...m,next:m.otherNext};
+    return `<div class="two"><div class="col">${head}${businessSales(m)}${rest.next.length ? nextCard(rest) : ""}${hubs}</div><div class="col"><section class="card" id="biz-inquiry">${businessInquiry()}</section>${evCard(m)}${apps}</div></div>`;
+  }
   return `<div class="two"><div class="col">${head}${pg && pg.meet ? meetCard() : ""}${nextCard(m)}${pg && pg.workout ? woCard() : ""}${hubs}</div><div class="col">${evCard(m)}${apps}</div></div>`;
 }
 function renderNow() {
@@ -534,6 +636,7 @@ function render() {
   const ae = document.activeElement, fid = ae && ae.id && $("view").contains(ae) ? ae.id : "";
   let sel = null; try { sel = fid && ae.selectionStart != null ? [ae.selectionStart, ae.selectionEnd] : null; } catch (e) { sel = null; }
   $("view").innerHTML = (!MAIN ? emptyCard() : r.v === "now" ? renderNow() : renderDesk(r)) + foot;
+  if (r.v === "biz") { paintHistory(); jumpInquiry(); }
   if (fid) { const el = $(fid); if (el) { el.focus({ preventScroll: true }); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {} } }
   const re = $("wo-re"); if (re) re.onclick = () => loadWorkout(true);
   if (r.hub) {
@@ -614,7 +717,7 @@ $("view").addEventListener("compositionend", () => { meetIme = false; if (MEET.p
 $("view").addEventListener("focusout", e => { if (e.target.dataset && e.target.dataset.mi) meetIme = false; });
 $("view").addEventListener("toggle", e => { const c = e.target.classList; if (!c) return; if (c.contains("mt-set")) MUI.set = e.target.open; else if (c.contains("mt-old")) MUI.old = e.target.open; }, true);
 let lastV = route().v;
-window.addEventListener("hashchange", () => { const v = route().v; if (v !== lastV) window.scrollTo(0, 0); lastV = v; render(); loadWorkout(false); loadMeet(false); });
+window.addEventListener("hashchange", () => { const v = route().v; jumped = ""; if (v !== lastV) window.scrollTo(0, 0); lastV = v; watchBusiness(); render(); loadWorkout(false); loadMeet(false); });
 setInterval(() => { renderFresh(); meetTick(); }, 30000);
 (function () {
   const put = () => { const b = $("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); };
@@ -630,7 +733,7 @@ async function init() {
   if (!cl || !cl.use) { loaded = true; render(); loadWorkout(true); loadMeet(true); return; }
   const db = await cl.use("db").catch(() => null);
   if (!db) { loaded = true; render(); loadWorkout(true); loadMeet(true); return; }
-  HAVE_DB = true; loadWorkout(true); loadMeet(true);
+  HAVE_DB = true; bizDB = db; watchBusiness(); loadWorkout(true); loadMeet(true);
   db.doc("snapshot/main").onSnapshot(s => { loaded = true; MAIN = s.exists ? s.data() : null; render(); }, () => { loaded = true; render(); });
 }
 init();

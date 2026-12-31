@@ -61,3 +61,5 @@
 #ad-unit .af-icon.ad,#ad-unit .af-icon.click,#ad-unit .af-icon.mail {background:#ffefcb;color:#9a4b05}
 #ad-unit .af-icon.table,#ad-unit .af-icon.chart,#ad-unit .af-icon.mac {background:#ece7ff;color:#6044ab}
 #ad-unit .af-icon.meta,#ad-unit .af-icon.page,#ad-unit .af-icon.tag {background:#e1f1ff;color:#235e9c}
+
+.au-business {display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600}

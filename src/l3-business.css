@@ -1,0 +1,30 @@
+#biz-sales,#biz-inquiry {order:2;overflow-wrap:anywhere;word-break:keep-all}
+.biz-line {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.biz-line h2 {margin:0;font-size:16px;color:var(--ink);letter-spacing:0}
+.biz-badge {padding:3px 9px;border-radius:8px;background:var(--surface-2);color:var(--muted);font-size:14px;font-weight:600}
+#biz-sales p,#biz-inquiry p {font-size:14px;margin:7px 0}
+.biz-tasks {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px;margin-top:12px}
+.biz-tasks>div {background:var(--surface-2);border-radius:12px;padding:0 12px;display:flex;flex-direction:column}
+.biz-tasks a {padding:12px 0;display:grid;flex:1;gap:6px;align-content:start;text-decoration:none}
+.biz-tasks .biz-today {flex:none;min-height:44px;font-size:14px;border-top:1px solid var(--line)}
+.biz-tasks a:hover {text-decoration:underline}
+.biz-tasks b {font-size:16px}
+.biz-tasks small {font-size:14px;color:var(--muted)}
+.biz-tasks span {font-size:14px;color:var(--ink)}
+.biz-stages {display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:4px;margin:14px 0}
+.biz-stages i {font-style:normal;color:var(--muted)}
+.biz-stages b {text-align:center;background:var(--surface-2);padding:10px 2px;color:var(--accent);font-size:14px;border-radius:9px}
+.biz-stages small {display:block;color:var(--muted);font-size:12px;font-weight:400}
+#biz-inquiry summary,#biz-inquiry a,#biz-inquiry button {display:flex;align-items:center;min-height:44px;gap:6px;font-size:14px;color:var(--accent);font-weight:600;cursor:pointer}
+#biz-inquiry summary::before {content:"›";font-size:20px}
+#biz-inquiry summary::-webkit-details-marker {display:none}
+#biz-inquiry details[open]>summary::before {transform:rotate(90deg)}
+#biz-inquiry details {border-top:1px solid var(--line)}
+#biz-inquiry button {background:none;border:0;padding:0}
+#biz-inquiry ol {list-style:none;margin:0 0 8px;padding:0 0 0 14px;border-left:2px solid var(--line)}
+#biz-inquiry li {margin:8px 0 16px;font-size:14px}
+#biz-inquiry time {display:block;color:var(--muted);font-size:12px}
+#biz-inquiry .biz-proof {display:flex;justify-content:space-between;text-decoration:none}
+#biz-inquiry .biz-proof span {color:var(--muted);font-size:14px;flex:none}
+#biz-inquiry .biz-open {justify-content:center;background:var(--accent);color:var(--accent-ink);border-radius:10px;text-decoration:none;margin-top:10px}
+@media(min-width:1000px){.two>.col>#biz-sales,.two>.col>#biz-inquiry {order:0}}

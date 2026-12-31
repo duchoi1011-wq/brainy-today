@@ -1,0 +1,26 @@
+// 사업 관제는 준비 상태와 처리한 일만 읽는다. 문의나 도구 준비를 거래처로 합산하지 않는다.
+const assert = require("node:assert/strict");
+const src = file=>require("node:fs").readFileSync(__dirname+"/../../src/"+file+".js","utf8");
+const BIZ = Function(src("ad-checks")+src("l3-business")+";return BIZ")();
+const t = {id:"C5",products:["event"],crit:[{box:3,t:"접수",done:true},{box:5,t:"표",done:false}]};
+const main = {tasks:[{id:"C4"},t],plan:{products:{event:{name:"행사"}},systemNotes:{inbox:{fact:"메시지 대조"}}}};
+assert.equal(BIZ.summary(null),null);
+assert.equal(BIZ.summary({tasks:[{...t,products:["other"]}]}),null);
+assert.equal(BIZ.summary(main).checks[0].done,true);
+const work={synced:false,steps:{3:false}};
+const edits={items:{"box-3":{sourceText:"접수",text:"경로"}}};
+const trace={open:[{box:3,criterion:"경로",decision:"보류",lack:"사유",todo:"재개",at:"2026-01-01 13:00"}]};
+assert.deepEqual(BIZ.summary(main,work,edits,trace).checks[0],{box:3,t:"경로",done:false,label:"보류"});
+assert.equal(BIZ.summary(main,work,{items:{"box-3":{sourceText:"예전",text:"새 값"}}},trace).checks[0].label,"확인 필요");
+assert.equal(BIZ.summary(main).inbox.fact,"메시지 대조");
+const file = (lesson,steps) => ({p:"과정.md", k:"md", x:"```json\n"+JSON.stringify({lesson,version:1,steps})+"\n```"});
+const read = (...files)=>{ const trace=BIZ.traceOf({works:{C5:files}}); return trace && BIZ.history(trace); };
+assert.equal(read(file("C1",[])),null);
+assert.equal(read({...file("C5",[]),p:"다른 방/과정.md"}),null);
+assert.equal(read({...file("C5",[]),x:"```json\n{\n```"}),null);
+assert.deepEqual(read(file("C5",[])),[]);
+const step = {status:"done",time:"2026-01-01 12:00",title:"대조",result:"확인",files:["숨김"]};
+const rows=read(file("C5",[step,{...step,time:"2026-01-01T10:00"},null,{...step,status:"planned"},{...step,status:"제외"},{...step,status:"waiting"}]));
+assert.deepEqual(rows.map(x=>x.status),["waiting","done","done"]);
+assert.equal(rows[2].time,"2026-01-01T10:00");
+console.log("사업 관제 · 단원 구분, 보류와 정정, 자료 없음, 최신순, 처리 상태 통과");

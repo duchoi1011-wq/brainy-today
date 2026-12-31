@@ -11,12 +11,12 @@ const part = (from, to) => {
 const lesson = {id:"A",exists:true,status:"진행",crit:[{box:2,done:false},{box:4,done:false}]};
 const writes = [], messages = [];
 const ui = {
-  DB:true, adChecklistReady:true, taskBy:()=>lesson, name:()=>"sample",
+  DATA_AT:"",DB:true, adChecklistReady:true, taskBy:()=>lesson, name:()=>"sample",
   STATES:["할일","진행","보류","완료"], TW:{}, queue:{}, unsent:{},
   adToast:m=>messages.push(m), adRepaint:()=>{}, adTime:t=>Date.parse(t)||0,
   crypto:{randomUUID:()=>"test"}, save:id=>writes.push(ui.TW[id])
 };
-vm.runInNewContext(part("tw","view")+part("twChange","save"),ui);
+vm.runInNewContext(fs.readFileSync(__dirname+"/../../src/ad-checks.js","utf8")+part("tw","view")+part("twChange","save"),ui);
 const finish = () => ui.changeLessonStatus("A","완료");
 const check = (box,done) => ui.twChange("A", d=>{d.steps[box]=done;});
 finish();

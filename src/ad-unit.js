@@ -139,7 +139,8 @@
       const done=rows.filter(r=>r.done).length;
       const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+done+' / '+rows.length+' · 남은 기준 '+(rows.length-done)+'개</div>'+
         track(t,rows,active)+(active ? '<div class="au-current" aria-live="polite"><b>'+(rows.indexOf(active)+1)+'. '+adSelectable(t,active.box,esc(active.title.replace(/^보류 · /,"")))+'</b><span>'+(active.done?'완료':active.status==='보류'?'보류':'확인 필요')+'</span></div>' : '')+
-        (mode==="flow" ? flow(t,k,active) : monitor(t,k,active));
+        (mode==="flow" ? flow(t,k,active) : monitor(t,k,active))+
+        (id==="C5" ? '<a class="au-business" data-learnskip href="../l3/#biz/inquiry">사업 관제에서 보기 ↗</a>' : "");
       if (last===html && !reset) return;
       const scroll = reset ? 0 : body.scrollTop;
       const expanded = new Set(Array.from(body.querySelectorAll("details[open]"),el=>el.dataset.foldKey));
@@ -192,7 +193,23 @@
       if (e.key!=="Escape" || document.querySelector(".ad-selection") || panel.hidden || document.querySelector("#lb:not([hidden]),dialog[open]")) return;
       if (panel.contains(e.target) || e.target===document.body) { e.stopPropagation(); close(true); }
     },true);
-    window.addEventListener("hashchange",()=>close(false));
+    // 다른 화면에서 특정 기준으로 들어올 때 한 번만 연다. 자료가 뒤늦게 와도 닫은 창을 다시 열지 않는다.
+    let openedHash;
+    function fromLink() {
+      const match = /^#book\/([^/]+)\/(flow|log)(?:\/(\d+))?$/.exec(location.hash);
+      if (!PLAN || !match || openedHash===location.hash || curLesson()?.id!==match[1]) return;
+      const t=taskBy(match[1]);
+      if (!t) return;
+      openedHash=location.hash;
+      if (match[3]!=null && !t.crit?.some(k=>k.box===Number(match[3]))) {
+        adToast("이 기준은 현재 목록에 없어요. 진행에서 변경된 기준을 확인하세요.");
+        return;
+      }
+      id=t.id; box=match[3]==null ? null : Number(match[3]);
+      opener=document.querySelector("#wt [data-au="+match[2]+"]");
+      panel.hidden=false; collapse(false); switchTo(match[2]);
+    }
+    window.addEventListener("hashchange",()=>{ openedHash=null; close(false); fromLink(); });
     function quoteSource(el) {
       if (panel.hidden || !body.contains(el)) return "";
       const area = mode==="flow" ? "정보 흐름도" : "작업 모니터";
@@ -204,5 +221,8 @@
     function makeRoom() {
       if (!panel.hidden && (innerWidth<=760 || panel.getBoundingClientRect().left < $("wt-in").getBoundingClientRect().right)) collapse(true);
     }
-    return {buttons,preview,refresh,quoteSource,makeRoom};
+    function link() {
+      return location.origin+location.pathname+"#book/"+encodeURIComponent(id)+"/"+mode+(box==null ? "" : "/"+box);
+    }
+    return {buttons,preview,refresh,quoteSource,makeRoom,fromLink,link};
   })();
