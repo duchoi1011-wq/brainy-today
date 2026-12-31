@@ -35,7 +35,8 @@
     });
   }
   function dayItems() { return dayStageRows(dayOf()); }
-  function dayPend(x) { return x.state !== "done" && x.state !== "later"; }
+  function dayHeldTask(x) { var t = x.task && dayTask(x); return !!t && stLive(t) === "hold"; }
+  function dayPend(x) { return x.state !== "done" && x.state !== "later" && !dayHeldTask(x); }
   function dayY() { var y = ymd(new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() - 1)), d = S.dayYd; return d && d.date === y ? Object.assign({}, d, { items: dayStageRows(d) }) : null; }
   function dayApps() { return appsAll().map(function (a) { return { key: a.key, name: a.name }; }); }
   function dayTask(it) { return it && it.task ? taskByName(it.task) : null; }
@@ -1259,7 +1260,7 @@
       return h + "</div></section>";
     }
     /* ▶ 오늘 할 일 — 맨 위가 지금 할 일 카드(시작 · 완료 · 앱에서 진행), 그 아래 오늘 확정한 일(기본 중요도 순 · dayOrdered), 바로 추가 한 줄, 어제 못 한 일은 목록 뒤 */
-    var allN = items.length - later.length, sm = daySortMode();
+    var allN = pend.length + done.length, heldN = items.length - later.length - allN, sm = daySortMode();
     h += '<div class="card dz dz-run" id="today-run" role="region" aria-labelledby="dzr-h"><div class="dz-h' + (pend.length ? " dz-has" : "") + '"><div class="progress-row"><h2 id="dzr-h"><span aria-hidden="true">▶</span> 오늘 할 일</h2>' +
       (items.length ? '<span class="pill' + (done.length === allN && done.length ? " good" : " accent") + '">✓ ' + done.length + "/" + allN + "</span>" : "") + "</div>" +
       (pend.length ? "" : '<p class="small muted">아침 제안에서 확정한 일 · 직접 담은 일 — ▶ 시작 · ✓ 완료 · ⏭ 미루기</p>') + "</div>";
@@ -1269,8 +1270,9 @@
     /* 지금 할 일(하는 중 › 고른 것 › 첫 줄)을 저장 순서와 상관없이 맨 위 — 번호 · ↑↓ · 「다음 →」은 저장 순서 그대로 */
     var pendO = dayOrdered(pend), curRow = cur ? pendO.filter(function (x) { return x.id === cur.id; })[0] : null, pendV = curRow ? [curRow].concat(pendO.filter(function (x) { return x !== curRow; })) : pendO;
     h += dayFinBox(w);
+    if (heldN) h += '<p class="small muted">보류 ' + heldN + "개는 제외했어요. 재개하면 다시 보여요. 남은 일 " + pend.length + "개</p>";
     if (pend.length) h += '<ol class="dq dq-list">' + pendV.map(function (x) { return dayRow(x, pendO.indexOf(x), w, cur && cur.id); }).join("") + "</ol>";
-    else {
+    else if (!heldN) {
       var nR = S.main ? dayRecs().list.length : 0;
       h += '<p class="small muted dz-empty">' + (done.length ? "오늘 담은 일을 다 끝냈어요 — 더 할 일은 아래에서 바로 추가하거나 " + dayPaneLink("pick", "☀️ 제안 담기" + (nR ? " " + nR + "개" : "")) + "에서 골라요." : "아직 오늘 확정한 일이 없어요 — " + dayPaneLink("pick", "☀️ 제안 담기" + (nR ? " " + nR + "개" : "")) + "에서 고르거나 아래에서 바로 추가하면 여기서 시작해요.") + "</p>";
     }

@@ -126,7 +126,7 @@ const stubs = {
   liveOf: () => (S.morning ? S.morning.live || LIVE : LIVE), planDoneMap: () => ({}), nxHome: () => null,
   prioOf: t => t.prio, prioManual: t => t.prio, nxSkip: t => t.st === "done" || t.st === "hold" || t.prio === "C" || t.prio === "D",
   daysBetween: () => 0, md: d => d, tSort: (a, b) => a.key < b.key ? -1 : 1, taskMark: () => "", dueChip: () => "",
-  foldHtml: (k, l, b) => b, grow: () => {}, taskBrief: () => "", taskChatBtn: () => "", goBtn: () => "", whenKo: () => ""
+  sayOf: () => "", sayPart: x => x, sayKey: x => x, sayBox: () => "", foldHtml: (k, l, b) => b, grow: () => {}, taskBrief: () => "", taskChatBtn: () => "", goBtn: () => "", whenKo: () => ""
 };
 const SRC = fs.readFileSync(path.join(ROOT, "home-day.js"), "utf8");
 const names = Object.keys(stubs);

@@ -12,7 +12,7 @@
   function icHtml(key, own) {
     var th = S.ic[key] || [], busy = !!S.icBusy[key];
     if (!th.length && !own) return "";
-    var h = '<div class="ic">' + th.map(function (m, i) { return '<div class="lgm ' + m.r + '" id="' + esc(icId(key, i)) + '">' + (m.r === "ai" ? "<b>Brainy</b> " : "") + esc(m.t || (m.pending ? "생각하는 중…" : "")) + "</div>"; }).join("");
+    var h = '<div class="ic">' + (window.BRAINY_RESULTS ? window.BRAINY_RESULTS.tag(th) : "") + th.map(function (m, i) { return '<div class="lgm ' + m.r + '" id="' + esc(icId(key, i)) + '">' + (m.r === "ai" ? "<b>Brainy</b> " : "") + esc(m.t || (m.pending ? "생각하는 중…" : "")) + "</div>"; }).join("");
     h += '<div class="lgask"><textarea class="grow" data-icq="' + esc(key) + '" rows="1" placeholder="' + (th.length ? "이어서 Brainy에게…" : "💬 이 칸 Brainy와 이야기 — 예: 같이 정리해 줘") + '"' + (busy ? " disabled" : "") + ">" + esc(S.icQ[key] || "") + '</textarea><button class="btn" data-act="' + (busy ? "icstop" : "icsend") + '" data-k="' + esc(key) + '"' + (busy ? ' aria-label="답 멈추기"' : "") + ">" + (busy ? "■ 멈추기" : th.length ? "보내기" : "💬 대화") + "</button></div>";   // 시간 한도가 없으니 기다리는 동안 멈출 길을 둔다 (2026-12-08 검증 낮음)
     return h + "</div>";
   }
@@ -36,7 +36,7 @@
   function icDoc(key) { return "icchat/" + key.replace(/[^\w가-힣-]/g, "_").slice(0, 120); }
   function icSave(key) {
     if (!S.db || S.readOnly) return;
-    var th = (S.ic[key] || []).filter(function (m) { return (m.r === "me" || m.r === "ai") && m.t && !m.pending; }).slice(-30).map(function (m) { return { r: m.r, t: clip(m.t, 6000) }; });
+    var th = (S.ic[key] || []).filter(function (m) { return (m.r === "me" || m.r === "ai") && m.t && !m.pending; }).slice(-30).map(function (m) { return { r: m.r, t: clip(m.t, 6000), chatRoom: m.chatRoom || "" }; });
     var at = (S.icAt = S.icAt || {})[key] = new Date().toISOString();
     S.db.doc(icDoc(key)).set({ key: key, at: at, turns: th }).catch(function (e) { console.warn("[Brainy] 칸 대화 저장 실패", e); });
   }

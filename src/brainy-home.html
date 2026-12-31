@@ -2490,7 +2490,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       var bits = []; if (nT) bits.push("대화 " + nT); if (nO) bits.push("산출물 " + nO); if (nL) bits.push("로그 " + nL);
       h += '<button class="more" data-act="thtoggle" data-k="' + esc(key) + '">' + (S.thOpen[key] ? "▴ Brainy와 한 일 숨기기" : "▾ Brainy와 한 일 보기 · " + bits.join(" · ")) + "</button>";
       if (S.thOpen[key]) {
-        h += '<div class="section" style="gap:8px">' + r.turns.map(function (t, i) {
+        h += (window.BRAINY_RESULTS ? window.BRAINY_RESULTS.tag(r.turns) : "") + '<div class="section" style="gap:8px">' + r.turns.map(function (t, i) {
           var isLastAi = t.role === "assistant" && i === r.turns.length - 1;
           return (t.pending && !t.content ? '<div class="bub ai" style="max-width:100%" id="twout-' + slug + '">생각하는 중…</div>' : bubHtml("b:" + slug + ":" + t.role + ":" + (t.content || "").length + ":" + (t.content || "").slice(0, 12), t, t.role === "user" ? "me" : "ai", ' style="max-width:100%"' + (isLastAi ? ' id="twout-' + slug + '"' : ""), isLastAi)) + (t.acts && t.acts.length ? '<div class="acts2">' + t.acts.map(function (a) { return "<span>" + esc(a) + "</span>"; }).join("") + "</div>" : "") + (t.err ? '<p class="small" style="color:var(--warn)">' + esc(t.err) + "</p>" : "");
         }).join("") + "</div>";
@@ -3225,7 +3225,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (!sent) h += '<div class="chips" style="flex-wrap:wrap" role="group" aria-label="' + esc(n) + '번 답">' + [["응", "응"], ["고쳐서", "고쳐서 응"], ["나중에", "나중에"], ["빼", "빼"]].map(function (o) {
       return '<button class="chip" data-act="lgone" data-n="' + esc(n) + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>";
     if (th.length || c) {
-      h += '<div class="lgthread">' + th.map(function (m) { return '<div class="lgm ' + m.r + '">' + (m.r === "me" ? "" : m.r === "ai" ? "<b>Brainy</b> " : "") + esc(m.t || (m.pending ? "생각하는 중…" : "")) + "</div>"; }).join("");
+      h += (window.BRAINY_RESULTS ? window.BRAINY_RESULTS.tag(th) : "") + '<div class="lgthread">' + th.map(function (m) { return '<div class="lgm ' + m.r + '">' + (m.r === "me" ? "" : m.r === "ai" ? "<b>Brainy</b> " : "") + esc(m.t || (m.pending ? "생각하는 중…" : "")) + "</div>"; }).join("");
       if (c) { var st = c.status || "", done = st === "끝", bad = /못|멈춤|확인|오류/.test(st);
         h += '<div class="lgm ' + (bad ? "warn" : done ? "ai" : "sys") + '">' + (done ? "<b>맥 Brainy</b> ✓ " + esc(clip(c.result || "반영했어요", 500)) : bad ? "⚠ " + esc(st) + (c.result ? " — " + esc(clip(c.result, 300)) : "") : "⏳ 맥의 Brainy가 원장에 반영하는 중… (보통 1~3분)") + "</div>"; }
       h += "</div>";
@@ -3586,6 +3586,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       }
     });
     if (!c.ops || !dcIsSc(c.ops)) h += HOME_SKILL.action(c.turns, c.busy, c.team && tmSel(c.team).mode === "once", c.team);
+    if (window.BRAINY_RESULTS) window.BRAINY_RESULTS.mount(box0, c.turns);
     msgsIn.innerHTML = h;
     noTDom(msgsIn);
     renderPics();

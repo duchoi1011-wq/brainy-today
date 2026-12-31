@@ -424,6 +424,7 @@ function talkPaint(bottom){
   const to = t.to === "brainy" || !b.team ? "brainy" : "team";
   el.querySelector("#talk-sub").innerHTML = `받는 곳 <b>${esc(talkWho(to))}</b>${to === "brainy" && b.team ? ` <button type="button" class="linkish" data-talk-team>팀으로 바꾸기</button>` : ""}`;   // 한 줄로 — 「맥에서 답함 · 만든 것은 답 아래」는 첫 안내(hello)에 이미 있음 (2026-12-05 「낮은 창 대화 목록 좁은 것도 고쳐」)
   const msgs = el.querySelector("#talk-msgs");
+  if (window.BRAINY_RESULTS) window.BRAINY_RESULTS.mount(msgs,t.turns);
   const job = talkJob();
   const html = !t.loaded ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
     : t.turns.length || job ? t.turns.map(talkTurn).join("") + job

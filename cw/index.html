@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "ebad92cfa0"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "cw"}, "tb.req": {app: "pk", host: "cw"}, "tb.edit": {app: "pk", host: "cw"}, "px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=ebad92cfa0"></script>
+<script>window.BRAINY_VERSION = "887c3b9cc2"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "cw"}, "tb.req": {app: "pk", host: "cw"}, "tb.edit": {app: "pk", host: "cw"}, "px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=887c3b9cc2"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -4772,6 +4772,7 @@ function talkPaint(bottom){
   const to = t.to === "brainy" || !b.team ? "brainy" : "team";
   el.querySelector("#talk-sub").innerHTML = `받는 곳 <b>${esc(talkWho(to))}</b>${to === "brainy" && b.team ? ` <button type="button" class="linkish" data-talk-team>팀으로 바꾸기</button>` : ""}`;   // 한 줄로 — 「맥에서 답함 · 만든 것은 답 아래」는 첫 안내(hello)에 이미 있음 (2026-12-05 「낮은 창 대화 목록 좁은 것도 고쳐」)
   const msgs = el.querySelector("#talk-msgs");
+  if (window.BRAINY_RESULTS) window.BRAINY_RESULTS.mount(msgs,t.turns);
   const job = talkJob();
   const html = !t.loaded ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
     : t.turns.length || job ? t.turns.map(talkTurn).join("") + job
@@ -7820,6 +7821,7 @@ var TBP = window.TBP && window.TBP.open ? window.TBP : (function () {
   } }) : null;
   function ghost() { if (GH) GH.refresh(); }
   function render(stay) {
+    if (window.BRAINY_RESULTS) window.BRAINY_RESULTS.mount(msgs, showHist ? [] : turns);
     var reading = stay && msgs._pin === false, previous = msgs.scrollTop;
     var h = "";
     if (showHist) {   // 지난 대화 목록 · 한 대화 보기

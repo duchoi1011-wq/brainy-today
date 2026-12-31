@@ -254,7 +254,7 @@ function vfHtml(key, t){
     ? `<div class="vf-memo"><span class="small"><b>저장된 요청</b> · ${esc(reqOf(t.id) || "고칠 단어로 표시됨")}</span><button type="button" class="btn ghost" data-act="rqdel" data-id="${esc(t.id)}" style="min-height:36px;padding:4px 10px">표시 풀기</button></div>`
     : "";
 
-  return `<div class="vf-box stack" data-vf-box="${esc(key)}" role="region" aria-label="${esc(title)}">
+  return `${window.BRAINY_RESULTS ? window.BRAINY_RESULTS.tag(turns) : ""}<div class="vf-box stack" data-vf-box="${esc(key)}" role="region" aria-label="${esc(title)}">
     <div class="meta">
       <b class="small">${esc(title)}</b>
       <span class="vf-head-btns">

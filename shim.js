@@ -7,7 +7,7 @@
   var SB_KEY = "sb_publishable_uuyp3LdaEeKr002cSVrfhw_hWy1Q8i3"; // 공개용 키
   // 같은 주소 아래 앱 셋(Brainy 홈 · 맥 단축키 · 체화 단어장)이 이 받침을 같이 쓴다. 앱마다 자기 컬렉션만 읽는다.
   var APP = window.BRAINY_APP || { key: "home", name: "Brainy 홈", icon: "icon.svg" };
-  var OTHER = ["ai", "ai_out", "sc.data", "sc.marks", "additions", "requests", "vo.data", "vo.ids", "progress", "ctx", "mac", "ct.data", "ct.set", "cr.data", "cr.memo", "cr.study", "cr.tog", "ad.data", "bchat", "vo.cap", "mk.data", "mk.req", "px.edit"]; // 홈이 안 읽는 것 (vo.cap = 단어장 암기 사진 원본 — 크다) (mac = 맥 동기화 신호, 새로고침 버튼이 따로 본다)
+  var OTHER = ["work_result", "ai", "ai_out", "sc.data", "sc.marks", "additions", "requests", "vo.data", "vo.ids", "progress", "ctx", "mac", "ct.data", "ct.set", "cr.data", "cr.memo", "cr.study", "cr.tog", "ad.data", "bchat", "vo.cap", "mk.data", "mk.req", "px.edit"]; // 홈이 안 읽는 것 (vo.cap = 단어장 암기 사진 원본 — 크다) (mac = 맥 동기화 신호, 새로고침 버튼이 따로 본다)
   function mine(coll) { return APP.colls ? APP.colls.indexOf(coll) >= 0 : OTHER.indexOf(coll) < 0; }
   // 여러 앱이 같이 쓰는 컬렉션(cmd 등)에서 이 앱 것만 받는다 — APP.only = { cmd: { from: "vocab" } } (2026-11-28 단어장이 다른 앱 cmd 113줄까지 받던 일)
   var ONLY = APP.only || {};
@@ -149,12 +149,26 @@
     return null;
   }
   function settle(path, ep) { if (ep === acct && pending[path] > 0) pending[path]--; }
+  var talkWrites = new Map();
   function write(path, data) {
     var no = blocked(path); if (no) return Promise.reject(no);
     var ep = acct;
     pending[path] = (pending[path] || 0) + 1;
     docs[path] = clone(data); notify(path); saveCache();
-    return sb.from("docs").upsert({ path: path, coll: collOf(path), id: idOf(path), data: data }).then(function (r) {
+    // A slower "waiting" save must never arrive after the final answer.
+    var talk = /^[a-z]+\.talk\//.test(path), snapshot = talk ? clone(data) : data;
+    function post() {
+      if (ep !== acct) return Promise.reject(err("cancelled", "계정이 바뀌었어요."));
+      return sb.from("docs").upsert({ path:path, coll:collOf(path), id:idOf(path), data:snapshot });
+    }
+    var before = talk && talkWrites.get(path);
+    var sent = before ? before.then(post,post) : Promise.resolve(post());
+    if (talk) {
+      talkWrites.set(path, sent);
+      function release() { if (talkWrites.get(path) === sent) talkWrites.delete(path); }
+      sent.then(release,release);
+    }
+    return sent.then(function (r) {
       settle(path, ep);
       if (r.error) throw err(/row-level security|permission|JWT/i.test(r.error.message) ? "permission_denied" : "unavailable", r.error.message);
     }, function (e) { settle(path, ep); throw err("unavailable", e && e.message); });
@@ -300,15 +314,126 @@
     });
   }
   var chan = null;
+  // Separate receipts never rewrite a conversation, learning progress or approvals.
+  var workResults = (function () {
+    var cache = new Map(), mounts = new Set(), pendingReads = new Set(), failed = new Set();
+    function roomOf(turns) {
+      for (var i = (turns || []).length - 1; i >= 0; i--) {
+        var id = turns[i] && turns[i].chatRoom;
+        if (/^[a-f0-9]{32}$/.test(id)) return id;
+      }
+      return "";
+    }
+    function accepts(r, el) {
+      var doc = el.workDoc || "";
+      if (r.room !== el.dataset.room || r.doc !== doc) return false;
+      if (!/^(ad|pw)\.talk\//.test(doc)) return r.app === APP.key;
+      var allowed = [doc.split(".")[0], "home"];
+      return allowed.includes(APP.key) && allowed.includes(r.app);
+    }
+    function paint(el) {
+      var room = el.dataset.room;
+      var rows = Array.from((cache.get(room) || new Map()).values()).filter(function (r) { return accepts(r, el); })
+        .sort(function (a,b) { return (b.started || b.at) - (a.started || a.at) || b.at - a.at; });
+      var bad = failed.has(room), signature = JSON.stringify([bad, rows]);
+      if (el.signature === signature) return;
+      el.signature = signature;
+      el.replaceChildren();
+      el.style.display = rows.length || bad ? "block" : "none";
+      if (!rows.length && !bad) return;
+      el.style.cssText = "display:block;box-sizing:border-box;flex:none;max-height:25vh;overflow:auto;overflow-wrap:anywhere;text-align:left;font:inherit;font-size:14px;line-height:1.5;color:inherit;padding:8px 12px;background:color-mix(in srgb,currentColor 5%,transparent);border-inline-start:3px solid #198878";
+      el.setAttribute("aria-live", "polite");
+      function line(parent, tag, text) {
+        var n = document.createElement(tag); n.textContent = text; parent.appendChild(n); return n;
+      }
+      if (bad) {
+        var retry = line(el, "button", "최신 작업 결과를 읽지 못했어요 · 다시 확인");
+        retry.type = "button"; retry.style.minHeight = "44px";
+        retry.onclick = function () { read(room, true); };
+      }
+      var more;
+      rows.forEach(function (r, i) {
+        if (i === 1) {
+          more = line(el, "details", "");
+          line(more,"summary","이전 작업 " + (rows.length - 1) + "건").style.cssText = "cursor:pointer;line-height:44px";
+        }
+        var box = line(i ? more : el, "div", "");
+        line(box, "strong", "앱 고치기 · " + r.status);
+        line(box, "div", r.action);
+        line(box, "small", r.id + (r.version ? " · 검사판 " + r.version : "") + " · " +
+          new Date(r.at).toLocaleString("ko-KR",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) + " 기준");
+      });
+    }
+    function draw(room) { mounts.forEach(function (el) { if (el.dataset.room === room) paint(el); }); }
+    function add(row) {
+      var r = row && row.data;
+      if (!r || r.id !== row.id || !/^e[0-9a-f]{10}$/.test(r.id) || !Number.isFinite(r.at) ||
+          !/^[a-f0-9]{32}$/.test(r.room) || !cache.has(r.room)) return;
+      var rows = cache.get(r.room), old = rows.get(r.id);
+      if (!old || (old.at <= r.at && old.doc === r.doc && old.app === r.app)) rows.set(r.id, r);
+    }
+    function read(room, force) {
+      if (!uid || !room || !sb || pendingReads.has(room) || (!force && cache.has(room))) return;
+      var epoch = acct;
+      if (!cache.has(room)) cache.set(room,new Map());
+      pendingReads.add(room);
+      Promise.resolve().then(function () {
+        return sb.from("docs").select("id,data").eq("coll","work_result").eq("data->>room",room)
+          .order("updated_at",{ascending:false}).limit(30);
+      }).then(function (r) {
+        if (epoch !== acct) return;
+        if (r.error || !Array.isArray(r.data)) throw Error();
+        r.data.forEach(add); failed.delete(room);
+      }).catch(function () { if (epoch === acct) failed.add(room); }).finally(function () {
+        if (epoch === acct) { pendingReads.delete(room); draw(room); }
+      });
+    }
+    function refresh() { mounts.forEach(function (el) { read(el.dataset.room,true); }); }
+    function reset() {
+      cache.clear(); pendingReads.clear(); failed.clear();
+      mounts.forEach(function (el) { paint(el); });
+    }
+    if (window.customElements && !customElements.get("brainy-result")) {
+      customElements.define("brainy-result",class extends HTMLElement {
+        connectedCallback() { mounts.add(this); paint(this); read(this.dataset.room); }
+        disconnectedCallback() { mounts.delete(this); }
+      });
+    }
+    function mount(before, turns, doc) {
+      if (!before || !before.parentNode) return;
+      var room = roomOf(turns), old = before.previousElementSibling;
+      if (old && old.localName === "brainy-result") {
+        if (old.dataset.room === room && old.workDoc === (doc || "")) return;
+        old.remove();
+      }
+      if (!room) return;
+      var el = document.createElement("brainy-result");
+      el.dataset.room = room; el.workDoc = doc || ""; before.before(el);
+    }
+    function tag(turns) {
+      var id = roomOf(turns);
+      return id ? '<brainy-result data-room="' + id + '"></brainy-result>' : "";
+    }
+    window.BRAINY_RESULTS = { mount: mount, tag: tag };
+    window.addEventListener("online",refresh);
+    document.addEventListener("visibilitychange",function () { if (!document.hidden) refresh(); });
+    return { refresh:refresh, reset:reset, event:function (row) {
+      if (!uid || !row || !row.data) return;
+      add(row); draw(row.data.room);
+    }};
+  })();
+
   function subscribe() {
+    var resultEpoch = acct;
     if (chan) sb.removeChannel(chan);
     var first = true;
     // 서버에서 이 앱 컬렉션(+ 맥 신호 mac · cmd)만 보내게 거른다 — 전엔 모든 앱 탭이 docs 표의 모든 바뀜(남의 앱 · 대화 답)을 받았다 (2026-12-11 전송량 초과)
-    var want = APP.colls ? APP.colls.concat(["mac", "cmd"]).filter(function (c, i, a) { return a.indexOf(c) === i; }) : null;
+    var want = APP.colls ? APP.colls.concat(["mac", "cmd", "work_result"]).filter(function (c, i, a) { return a.indexOf(c) === i; }) : null;
     var spec = { event: "*", schema: "public", table: "docs" };
     if (want) spec.filter = "coll=in.(" + want.join(",") + ")";   // 넣기·고치기만 걸러진다
     function onChange(p) {
       var path = (p.new && p.new.path) || (p.old && p.old.path); if (!path) return;
+      if (path.indexOf("work_result/") === 0) { if (resultEpoch === acct) workResults.event(p.new && {id:path.slice(12),data:p.new.data}); return; }
       if (path === MAC_PATH || path === SAVER_PATH || path.indexOf("cmd/") === 0) bsEvent(path, p);
       if (path.indexOf("ai_out/") === 0) { if (p.new && p.new.data) aiOut(path.slice(7), p.new.data); else aiPoll(path.slice(7)); return; }
       if (!mine(collOf(path))) return;            // 다른 앱 것·내가 보낸 질문 — 이 화면 데이터가 아니다
@@ -328,7 +453,7 @@
     if (want) chan = chan.on("postgres_changes", { event: "DELETE", schema: "public", table: "docs" }, onChange);
     chan = chan.subscribe(function (st) {
       setDot(st === "SUBSCRIBED" ? "on" : (st === "CHANNEL_ERROR" || st === "TIMED_OUT" || st === "CLOSED") ? "off" : "");
-      if (st === "SUBSCRIBED") { if (!first) { loadDelta().catch(function () {}); bsRead(); } first = false; }
+      if (st === "SUBSCRIBED") { workResults.refresh(); if (!first) { loadDelta().catch(function () {}); bsRead(); } first = false; }
     });
   }
 
@@ -408,7 +533,11 @@
     if (o.status !== "끝") return;
     if (w.opts.onMeta && (o.used || o.secs != null)) { try { w.opts.onMeta({ used: o.used || "", secs: o.secs }); } catch (e) {} }
     delete aiWait[id]; w.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); }); aiStop(w);
-    sb.from("docs").delete().eq("path", "ai_out/" + id).then(function () {}, function () {});
+    // Reopen plain work replies by their run ID until the runner's 24-hour cleanup.
+    // Never keep a replayable set of client actions.
+    if (!w.opts.chatDoc || (o.actions || []).length) {
+      sb.from("docs").delete().eq("path", "ai_out/" + id).then(function () {}, function () {});
+    }
     // 앱 도구 실행 (체크·기록·식단·태스크 로그 …) — 페이지가 준 도구를 그대로 부른다
     var tools = {}; (w.opts.tools || []).forEach(function (t) { tools[t.name] = t; });
     var notes = [], chain = Promise.resolve();
@@ -509,8 +638,16 @@
         var w = aiWait[id] = { opts: opts, json: false, text: "", at: "", resolve: resolve, reject: reject, timers: [], seen: true };
         function check() {
           sb.from("docs").select("data").eq("path", "ai_out/" + id).maybeSingle().then(function (r) {
+            if (r.error || aiWait[id] !== w) return;
             if (r.data) return aiOut(id, r.data.data);
-            sb.from("docs").select("data").eq("path", "ai/" + id).maybeSingle().then(function (q) { if (!q.data && aiWait[id]) aiFail(id, "gone", "답을 찾을 수 없어요"); });
+            sb.from("docs").select("data").eq("path", "ai/" + id).maybeSingle().then(function (q) { if (!q.error && !q.data && aiWait[id] === w) {
+              // The runner may have finished between the two reads.
+              sb.from("docs").select("data").eq("path", "ai_out/" + id).maybeSingle().then(function (last) {
+                if (last.error || aiWait[id] !== w) return;
+                if (last.data) aiOut(id,last.data.data);
+                else aiFail(id, "gone", "답을 찾을 수 없어요");
+              });
+            } });
           });
         }
         check(); aiListen(id);
@@ -783,7 +920,7 @@
     conn.authAt = conn.authAt || Date.now();
     if (id === uid) return;
     if (seenUid && seenUid !== id) { switchAccount(); return; }
-    seenUid = id; acct++; uid = id; authGen++;
+    seenUid = id; acct++; uid = id; authGen++; workResults.refresh();
     bs.saver = null; bs.saverRead = false; saverTell();                // 다른 계정의 절약 값을 쓰지 않게
     dictFor = null; dictSt = { st: "checking", user: id }; dictTell();   // 다른 계정의 받아쓰기 상태 · 원문을 쓰지 않게
     state.live = false; state.cached = false; state.offline = false; pending = {};
@@ -811,7 +948,7 @@
   }
   /* 진짜 로그아웃(로그인 기록도 없음 · SIGNED_OUT) — 이 계정 화면 · 사본을 지우고 로그인 칸. 늦게 오는 앞 계정 결과는 acct 로 버린다 */
   function signedOut() {
-    acct++; authGen++; uid = null;
+    acct++; authGen++; uid = null; workResults.reset();
     resetConn();
     state.live = false; state.cached = false; state.offline = false; pending = {};
     bs.saver = null; bs.saverRead = false; saverTell();
@@ -822,7 +959,7 @@
   /* 이 쪽에서 확인한 계정과 다른 계정 — 앞 계정 자료를 비우고 가린 뒤 쪽을 새로 연다(앱마다 들고 있는 앞 계정 화면 · 입력이 새 계정에 쓰이지 않게).
      사본은 앞 계정 표시라 새 계정에는 안 보인다 */
   function switchAccount() {
-    acct++; authGen++; uid = null;
+    acct++; authGen++; uid = null; workResults.reset();
     resetConn();
     state.live = false; state.cached = false; pending = {}; docs = {};
     bsShow(false); showGate("wait", "다른 계정으로 바뀌어 다시 여는 중이에요…");
@@ -890,7 +1027,7 @@
       if (!valid()) return false;
       if (o.error) throw o.error;
       if (!o.data) {                                                // 주인이 아님 — 다시 잇지 않고 로그아웃 단추
-        acct++; resetConn(); docs = {}; state.cached = false; cacheDrop(); showGate("owner"); bsShow(false);
+        acct++; workResults.reset(); resetConn(); docs = {}; state.cached = false; cacheDrop(); showGate("owner"); bsShow(false);
         dictSt = { st: "owner", user: id }; dictTell(); return false;
       }
       if (uid === id) dictCheck(id);   // 주인만 — 상태 확인 한 번(계정마다 한 번)

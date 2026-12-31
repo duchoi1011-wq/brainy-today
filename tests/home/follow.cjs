@@ -12,7 +12,7 @@ c.Date = class extends Date { static now(){ return Date.parse(c.TODAY+"T00:00:00
 vm.createContext(c);
 vm.runInContext(src('task-wait') + src('home-worktabs'), c);
 const daySrc=src('home-day');
-for(const n of ['dayOf','dayItems','dayStageRows','dayTask','dayPend','dayWaitOf']){
+for(const n of ['dayOf','dayItems','dayStageRows','dayTask','dayHeldTask','dayPend','dayWaitOf']){
  const i=daySrc.indexOf('  function '+n+'('); assert(i>=0);
  vm.runInContext(daySrc.slice(i,daySrc.indexOf('\n  function ',i+1)),c);
 }
@@ -70,3 +70,21 @@ assert.equal(c.wtNow().length,1);
 assert.equal(c.wtNowCount(),1);
 assert(!c.dayItems()[0].decisionPending);
 console.log('✓ 조건 도달 뒤 이월과 재요청 대기');
+
+// 보류는 기록을 지우지 않고 집계에서만 빠진다.
+const flowSrc=src('home-map');
+for(const n of ['flowOf','olStOk']){
+ const i=flowSrc.indexOf('  function '+n+'('); assert(i>=0);
+ vm.runInContext(flowSrc.slice(i,flowSrc.indexOf('\n  function ',i+1)),c);
+}
+Object.assign(c,{doneSort:()=>0,tSort:()=>0,upFront:()=>true});
+task.st='hold';
+assert.equal(c.dayPend(day.items[0]),false);
+assert.equal(c.olStOk(task,'open'),false);
+assert.equal(c.olStOk(task,'hold'),true);
+assert.equal(c.flowOf([task]).open,0);
+assert.equal(c.flowOf([task]).hold.length,1);
+task.st='doing';
+assert.equal(c.dayPend(day.items[0]),true);
+assert.equal(c.olStOk(task,'open'),true);
+assert.equal(c.flowOf([task]).open,1);

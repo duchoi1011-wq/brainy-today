@@ -148,7 +148,7 @@
     var by = { doing: [], todo: [], wait: [], hold: [], done: [] };
     list.forEach(function (t) { by[stLive(t)].push(t); });
     var done = by.done.sort(doneSort), doing = by.doing.sort(tSort), todo = by.todo.sort(tSort), wait = by.wait.sort(tSort), hold = by.hold.sort(tSort);
-    var open = doing.length + todo.length + wait.length + hold.length, all = open + done.length;
+    var open = doing.length + todo.length + wait.length, all = open + done.length + hold.length;
     return { done: done, doing: doing, todo: todo, wait: wait, hold: hold, open: open, all: all, pct: all ? Math.round(done.length / all * 100) : 0,
       now: doing.filter(upFront)[0] || null, next: todo.filter(upFront)[0] || null, back: doing.concat(todo).filter(function (t) { return !upFront(t); }).length };
   }
@@ -1350,7 +1350,7 @@
       dayOneJump();
     }
     var list = tasksAll(), f = S.tkFilter || {}, st = f.st || "open", pr = f.pr || "all", cr = f.cr || "all";
-    var stOk = function (t) { var s2 = stLive(t); return st === "all" ? true : st === "open" ? s2 !== "done" : s2 === st; };
+    var stOk = function (t) { var s2 = stLive(t); return st === "all" ? true : st === "open" ? s2 !== "done" && s2 !== "hold" : s2 === st; };
     var prOk = function (t) { return pr === "all" ? true : (prioOf(t) || "none") === pr; };
     /* 완료 기준으로 거르기 — 열린 일(끝 아님) 중에서만. 상태 · 중요도 거르기와 겹쳐 쓴다(세 칸 모두 맞는 것) */
     var ckd = Object.create(null), crOf = function (t) { return t.key in ckd ? ckd[t.key] : (ckd[t.key] = stLive(t) === "done" ? "" : critKind(t)); };
@@ -1359,7 +1359,7 @@
     var shown = list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t) && l3Ok(t); });
     var h = (focus ? dayOneCard(focus, ft) : "") + (typeof wtWho === "function" ? wtWho(shown) : "") + stCard() + TIDY.trash() + prioNotice();
     var fx = "";   /* 세부 — 흐름 · 중요도 설명 · 거르기(2026-12-30 업무파악 단순화 — 첫 화면은 누구 차례 · 프로젝트 묶음, 거르는 중이면 펼침) */
-    var stc = function (k) { return list.filter(function (t) { var s2 = stLive(t); return (k === "all" || (k === "open" ? s2 !== "done" : s2 === k)) && prOk(t) && crOk(t) && l3Ok(t); }).length; };
+    var stc = function (k) { return list.filter(function (t) { var s2 = stLive(t); return (k === "all" || (k === "open" ? s2 !== "done" && s2 !== "hold" : s2 === k)) && prOk(t) && crOk(t) && l3Ok(t); }).length; };
     var prc = function (k) { return list.filter(function (t) { return stOk(t) && crOk(t) && l3Ok(t) && (k === "all" || (prioOf(t) || "none") === k); }).length; };
     var crc = function (k) { return list.filter(function (t) { return stOk(t) && prOk(t) && l3Ok(t) && crOk(t, k); }).length; };
     fx += statusFlow(list) + prioLegend();
@@ -1376,7 +1376,7 @@
     var hasM = g.names.some(function (n) { return depth[n] && missionsOf(n).length; });
     h += foldAllBar(viewSeg(hasM));
     var archNs = g.names.filter(function (n) { return depth[n] && depth[n].a && (g.by[n] || []).length; });
-    if (archNs.length) { var archOpen = archNs.reduce(function (a, n) { return a + g.by[n].filter(function (t) { return stLive(t) !== "done"; }).length; }, 0); }
+    if (archNs.length) { var archOpen = archNs.reduce(function (a, n) { return a + g.by[n].filter(function (t) { return olStOk(t, "open"); }).length; }, 0); }
     g.names.forEach(function (n) {
       var ts = g.by[n] || []; if (!ts.length) return;
       var o = bySt(ts), real = !!depth[n], solo = isSoloG(n), arch = real && depth[n].a, lead = o.doing[0] ? "▶ " + o.doing[0].title : o.todo[0] ? "→ " + o.todo[0].title : "";
@@ -1458,7 +1458,7 @@
   function olF() { var f = S.olF || {}, o = {}; Object.keys(OL_DEF).forEach(function (k) { o[k] = f[k] || OL_DEF[k]; }); return o; }
   function olWide(f) { return f.pr !== "all" || f.st !== "open" || f.kd !== "all"; }   /* 칸을 다 펼 거르기(L3 는 칸만 좁히므로 빼고) */
   function olKind(t) { return isSoloG(t.group) ? "solo" : !isRealProj(t.group) ? "misc" : archOf(t.group) ? "arch" : missionOf(t) ? "mis" : "nomis"; }
-  function olStOk(t, v) { var s = stLive(t); return v === "all" || (v === "open" ? s !== "done" : s === v); }
+  function olStOk(t, v) { var s = stLive(t); return v === "all" || (v === "open" ? s !== "done" && s !== "hold" : s === v); }
   function olOk(t, f, skip) {   /* skip — 그 칸은 빼고 본다(칩 수) */
     return (skip === "st" || olStOk(t, f.st)) && (skip === "pr" || f.pr === "all" || (prioOf(t) || "none") === f.pr) &&
       (skip === "kd" || f.kd === "all" || olKind(t) === f.kd) && (skip === "l3" || !l3Cur() || l3SlotG(t.group) === l3Cur());
@@ -1733,7 +1733,7 @@
     }
     if (arch.length) {
       var cA = Object.assign({}, c, { arch: true, l3: "" }), ah = "", aOpen = 0;
-      arch.forEach(function (x) { ah += olMisL(x.p.name, x, cA).h; aOpen += (c.gA.by[x.p.name] || []).filter(function (t) { return stLive(t) !== "done"; }).length; });
+      arch.forEach(function (x) { ah += olMisL(x.p.name, x, cA).h; aOpen += (c.gA.by[x.p.name] || []).filter(function (t) { return olStOk(t, "open"); }).length; });
       if (ah) h += olNode("ol:arch", '<span class="ol-hd"><b class="ol-name">🗄 보관한 허브</b><span class="pill">' + arch.length + "</span>" + (aOpen ? '<span class="pill warn">열린 일 ' + aOpen + "</span>" : "") + "</span>", '<p class="small muted">' + ARCH_NOTE + "</p>" + ah, { lv: "arch", open: c.f.kd === "arch" });
     }
     return h;
@@ -1771,7 +1771,7 @@
     else {   /* L3 자료가 아직 없으면 예전처럼 허브부터(허브 → 미션 → 태스크) */
       body += live.map(function (x) { return pNode(x.p.name, x); }).join("") + extra.map(function (n) { return pNode(n, null); }).join("");
       if (arch.length) {
-        var ah = arch.map(function (x) { return pNode(x.p.name, x, true); }).join(""), aOpen = arch.reduce(function (a, x) { return a + (gA.by[x.p.name] || []).filter(function (t) { return stLive(t) !== "done"; }).length; }, 0);
+        var ah = arch.map(function (x) { return pNode(x.p.name, x, true); }).join(""), aOpen = arch.reduce(function (a, x) { return a + (gA.by[x.p.name] || []).filter(function (t) { return olStOk(t, "open"); }).length; }, 0);
         if (ah) body += olNode("ol:arch", '<span class="ol-hd"><b class="ol-name">🗄 보관한 허브</b><span class="pill">' + arch.length + "</span>" + (aOpen ? '<span class="pill warn">열린 일 ' + aOpen + "</span>" : "") + "</span>", '<p class="small muted">' + ARCH_NOTE + "</p>" + ah, { lv: "arch", open: f.kd === "arch" });
       }
     }

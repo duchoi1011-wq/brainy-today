@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "8f2e1b8b57"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=8f2e1b8b57"></script>
+<script>window.BRAINY_VERSION = "334e1b3e1a"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=334e1b3e1a"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -5507,13 +5507,19 @@ window.WT = (() => {
   function begin(t, ai){ t.busy = true; t.t0 = +WM.toDate(ai.at) || Date.now(); t.ctl = new AbortController(); t.doing = ""; t.prog = null; t.kept = 0; }
   function opts(t, ai, c){
     return Object.assign({ engine: "claude", cache: false, tools: [], long: c.long !== false, signal: t.ctl.signal,
-      onId: id => { ai.rid = id; save(t); },   // 화면을 닫았다 열어도 이 번호로 다시 붙는다
+      chatDoc: docPath(t.id), onId: id => { ai.rid = id; save(t); },   // 화면을 닫았다 열어도 이 번호로 다시 붙는다
       onText: u => { const x = String(u.text || ""); if (x.startsWith("⋯ ") && !ai.content) t.doing = x.slice(2); else { ai.content = x; t.doing = ""; } paintLast(t); },
       onProgress: pr => { t.prog = pr; if (pr.text) ai.content = pr.text; keep(t, ai); paintLast(t); } }, (c.agent && c.agent(ai.to || "")) || {});
   }
   /* 도는 동안 5초마다 대화 문서에 동작을 남긴다 — 다른 기기 · 첫 화면 「지금 하는 것」이 같은 진행을 본다 */
   function keep(t, ai){
-    const pr = t.prog || {}; if (!pr.steps || !pr.steps.length) return;
+    const pr = t.prog || {};
+    if (!pr.steps || !pr.steps.length) {
+      if (pr.status && !ai.live && !["끝","취소","오류"].includes(pr.status)) {
+        ai.live = {doing: pr.doing || "맥에서 처리 중"}; t.kept = Date.now(); save(t);
+      }
+      return;
+    }
     ai.steps = pr.steps.slice(-30); ai.nsteps = pr.nsteps || ai.steps.length; ai.live = { doing: act(ai.steps[ai.steps.length - 1], true, (CFG[t.id] || {}).tool) };   // 다른 기기 · 첫 화면은 문서의 live.doing 을 읽는다
     if (Date.now() - (t.kept || 0) > 5000) { t.kept = Date.now(); save(t); }
   }
@@ -5678,8 +5684,8 @@ window.WT = (() => {
 
   /* 오른쪽(좁으면 「결과」 탭) — ✋ 내 차례 · 진행 막대(cfg.prog) · 지금 하는 것 / 단계 타임라인(결과 폴더 진행.md, cfg.steps === false 면 뺌) · 보고서 · 만든 것 카드 · 결과 폴더 */
   const SEEN = {};
-  const now = () => { const t = T; if (!t) return null; if (t.busy) return { t0: t.t0, st: (t.prog || {}).steps || [], doing: t.doing };
-    const x = t.turns[t.turns.length - 1]; return x && x.role === "assistant" && x.wait && !unsent(x) && Date.now() - WM.toDate(x.at) < RUN_MAX ? { t0: +WM.toDate(x.at), st: x.steps || [], doing: "", far: 1 } : null; };
+  const now = () => { const t = T; if (!t) return null; if (t.busy) return { t0: t.t0, st: (t.prog || {}).steps || [], doing: t.doing || (t.prog && (t.prog.doing || "맥에서 처리 중")) };
+    const x = t.turns[t.turns.length - 1]; return x && x.role === "assistant" && x.wait && !unsent(x) && Date.now() - WM.toDate(x.at) < RUN_MAX ? { t0: +WM.toDate(x.at), st: x.steps || [], doing: (x.live && x.live.doing) || (x.rid ? "맥에서 상태 확인 중" : ""), far: 1 } : null; };
   function mineHtml(){
     const c = cfg(); if (c.mine === false) return "";   // 앱이 자기 「내 차례」를 그리면 끈다 (강의 실습)
     const s = state({ turns: T.turns }, c.wait); if (s.k !== "mine") return "";
@@ -5750,6 +5756,7 @@ window.WT = (() => {
     const c = cfg(), to = t.to || "", who = c.who ? c.who(to) : "Brainy";
     const sw = c.switchTo && c.switchTo.length ? ` · 받는 이 <b>${esc(who)}</b> <button type="button" class="wt-link" data-wt-switch>${to ? "원래대로" : esc(c.switchTo[1] || "바꾸기")}</button>` : "";
     head(); side();
+    if (window.BRAINY_RESULTS) window.BRAINY_RESULTS.mount(e.querySelector(".wt-body"), t.turns, docPath(t.id));
     const m = e.querySelector("#wt-msgs"), extra = c.extra ? c.extra() : "", before = c.before ? c.before() : "";
     const parts = !t.loaded && db ? [t.failed ? `<p class="small err">대화를 못 불러왔어요 — 인터넷을 보고 접었다 다시 펼쳐 주세요. 이 상태에선 보내지 않아요.</p>` : `<p class="small muted">대화를 불러오는 중이에요…</p>`]
       : t.turns.length || extra || before ? (before ? [before] : []).concat(t.turns.map(turn), [extra])
@@ -5777,7 +5784,7 @@ window.WT = (() => {
   }
   /* 앱 첫 화면이 쓰는 것 — live(): 이 화면에서 도는 칸 {칸 id: {id, t0, st 동작, n, doing 사람 말}} · act(동작, 지금인가, tool) 사람 말 한 줄 */
   const live = () => { const t = T; if (!t || !t.busy) return null; const st = (t.prog || {}).steps || [], c = CFG[t.id] || {};   // {칸 id: …} — 강의 실습 course-jobs 의 (WT.live() || {})[id].doing 과 같은 모양
-    return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || "맥에 보내는 중" } }; };
+    return { [t.id]: { id: t.id, t0: t.t0, st, n: (t.prog || {}).nsteps || st.length, doing: st.length ? act(st[st.length - 1], true, c.tool) : t.doing || (t.prog && (t.prog.doing || "맥에서 처리 중")) || "맥에 보내는 중" } }; };
   return { setup, connect, slot, mount, fill, paint, hid, dirName, links, busy: () => !!(T && T.busy), cur: () => T && T.id, turns: () => (T ? T.turns : []), state, report, choices, fixOf, fixSay, act, live, clock, mmss, RUN_MAX, unsent };
 })();
 
@@ -12778,6 +12785,7 @@ document.addEventListener("click", e => {
   } }) : null;
   function ghost() { if (GH) GH.refresh(); }
   function render(stay) {
+    if (window.BRAINY_RESULTS) window.BRAINY_RESULTS.mount(msgs, showHist ? [] : turns);
     var reading = stay && msgs._pin === false, previous = msgs.scrollTop;
     var h = "";
     if (showHist) {   // 지난 대화 목록 · 한 대화 보기

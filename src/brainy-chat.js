@@ -292,6 +292,7 @@
   } }) : null;
   function ghost() { if (GH) GH.refresh(); }
   function render(stay) {
+    if (window.BRAINY_RESULTS) window.BRAINY_RESULTS.mount(msgs, showHist ? [] : turns);
     var reading = stay && msgs._pin === false, previous = msgs.scrollTop;
     var h = "";
     if (showHist) {   // 지난 대화 목록 · 한 대화 보기
