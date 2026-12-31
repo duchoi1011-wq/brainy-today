@@ -49,7 +49,30 @@
     if (v.href) go.push('<a class="btn" data-t3resume href="' + esc(v.href) + '" title="맥 T3 앱에서 이 일의 원래 대화를 그대로 열어요 — 새 글을 보내거나 다시 실행하지 않아요">🧵 원래 T3 대화 이어 열기</a>');
     else bits.push('<span class="small muted">원래 대화는 맥 T3 앱에서 이어 열 수 있어요</span>');
   }
-  var api = { view: view, put: put, FRESH_RUN: FRESH_RUN, STALE: STALE };
+  /* 담은 제안의 확인된 실행 한 건만 사용한다. 다음 행동을 질문으로 추측하지 않는다. */
+  function picked(L, opts) {
+    var v = L && /^\d{4}-\d\d-\d\d$/.test(L.pick) && view(L, opts);
+    if (!v || !v.verified || v.st !== "end") return null;
+    v.questions = (Array.isArray(L.decide) ? L.decide : []).filter(function (d) {
+      return d && typeof d.q === "string" && d.q.trim() && !d.resolved && (!d.kind || d.kind === "decision");
+    });
+    var files = Array.isArray(L.files) ? L.files : [];
+    v.files = files.filter(function (f) {
+      return f && /^[0-9a-f]{16}$/.test(f.id) && typeof f.file === "string" && /^(?!\.)[^/\\\x00-\x1f]+$/.test(f.file) &&
+        files.filter(function (x) { return x && x.id === f.id; }).length === 1;
+    });
+    return v;
+  }
+  function result(tasks, arg, handKey) {
+    var match = /^(rn-[0-9a-f]{20})\/([0-9a-f]{16})$/.exec(arg);
+    if (!match) return null;
+    var hits = tasks.filter(function (t) { return t && t.t3 && t.t3.run === match[1]; });
+    if (hits.length !== 1) return null;
+    var t = hits[0], v = picked(t.t3, { wk: handKey({ proj: t.project, title: t.name }) });
+    var f = v && v.files.find(function (f) { return f.id === match[2]; });
+    return f ? { task: t, file: f } : null;
+  }
+  var api = { picked: picked, result: result, view: view, put: put, FRESH_RUN: FRESH_RUN, STALE: STALE };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.T3R = api;
 })(typeof window !== "undefined" ? window : globalThis);

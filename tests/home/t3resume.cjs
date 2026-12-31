@@ -86,4 +86,18 @@ t("담은 제안으로 만든 대화만 시작 번호를 허용", () => {
   assert.equal(R.view(L({ th: th + "/x", pick }), { wk: WK }), null);
 });
 
+t("질문과 결과 링크는 검증한 완료 실행의 같은 태스크에서만", () => {
+  const file = {id:"a".repeat(16),file:"근거.md"};
+  const t3 = L({ pick:"2026-12-29", decide:[{q:"어떤 날?"},{q:"시험",kind:"quiz"},{q:"지난 것",resolved:true}], files:[file,{id:"b".repeat(16),file:"../다른.md"}] });
+  const v = R.picked(t3, {wk:WK}), t = {name:row.title,project:row.proj,t3}, arg = RUN + "/" + file.id;
+  assert.equal(v.questions.length,1); assert.deepEqual(v.files,[file]);
+  assert.equal(R.result([t],arg,H.handKey).task,t);
+  assert.equal(R.result([t,t],arg,H.handKey),null);
+  assert.equal(R.result([{...t,project:"다른 곳"}],arg,H.handKey),null);
+  assert.equal(R.result([t],arg+"abc",H.handKey),null);
+  for (const patch of [{runVerified:false},{st:"run"},{st:"stop"},{wk:"wk-01234567"}]) {
+    assert.equal(R.picked({...t3,...patch},{wk:WK}),null);
+  }
+});
+
 console.log(`\n${n - bad}/${n} 통과`); process.exit(bad ? 1 : 0);

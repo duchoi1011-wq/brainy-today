@@ -125,7 +125,7 @@
     var h = secBar(secCur()) + headView(v === "sug" ? "제안" : "업무진행", "", "", true) + statusNotice();
     if (!S.main) return h + emptyMain();
     pwLoad();
-    return h + '<section class="wt wt-' + v + '" id="wt-' + v + '" role="tabpanel" aria-labelledby="sv-' + (v === "sug" ? "sug" : "go") + '">' + wtMsg() + (v === "sug" ? wtBriefs() + wtSay() + wtSugBody() : wtAutoBar() + wtNowBody()) + wtMore(v) + "</section>";
+    return h + '<section class="wt wt-' + v + '" id="wt-' + v + '" role="tabpanel" aria-labelledby="sv-' + (v === "sug" ? "sug" : "go") + '">' + wtMsg() + (v === "sug" ? wtBriefs() + wtSay() + wtSugBody() : wtDecisions() + wtAutoBar() + wtNowBody()) + wtMore(v) + "</section>";
   }
   /* 내가 말로 일을 내기 — 기존 「＋ 새 일 말하기 · 적기」(#today/day · 말로 추가 → 확인 뒤 오늘 할 일)로. 입력칸은 그 칸에서만 연다 */
   function wtSay() { return '<div class="wt-say"><a class="btn wt-sayb" href="#today/day" data-act="secsub" data-h="#today/day">＋ 새 일 말하기 · 적기</a><span class="small muted">확인 후에만 담겨요</span></div>'; }
@@ -215,6 +215,41 @@
       ('<details class="wt-learn"><summary class="wt-h">추천 단어 · 학습장</summary>' + learnBlock(ids, t.key) + "</details>") +
       (x.inDay ? wtAuto(t) : "");
   }
+  function wtMaterials(t, v) {
+    var links = v.files.map(function (f) {
+      var label = typeof f.look === "string" && f.look.trim() ? f.look : f.file;
+      return '<a class="btn" href="#work/pw/result/' + v.run + '/' + f.id + '">' + esc(clip(label, 52)) + ' 보기</a>';
+    });
+    var r = thRowOf(t.key), rev = r && r.wk === v.wk && r.review;
+    if (rev && rev.href && (r.course || /#book\/[A-Za-z]{1,3}\d{1,3}\/review$/.test(rev.href) ||
+        /#w\/[^/]+\/[^/]+$/.test(rev.href) || rev.href === shootOf(t))) {
+      var go = specialistLink(rev.href, rev.label);
+      if (go) links.push(go);
+    }
+    if (!links.length) links.push('<a class="btn" href="' + esc(pwHref(t)) + '">작업실에서 확인</a>');
+    return '<div class="wt-materials">' + links.join("") + '</div>';
+  }
+  function wtDecisions() {
+    if (!S.pw) return "";
+    var rows = [], count = 0;
+    tasksAll().forEach(function (t) {
+      var p = pwOf(t), link = p && p.t3;
+      if (!link || p.archived || !Array.isArray(link.decide) || !link.decide.length || /^(done|hold)$/.test(stLive(t))) return;
+      var v = T3R.picked(link, { wk: TALKHUB.handKey({ title: t.key, proj: t.proj || "" }), touch: t3Touch() });
+      if (!v || !v.questions.length) return;
+      var today = dayItems().find(function (x) { return x.task === t.key; });
+      if (today && (!dayPend(today) || (today.pickDay === TODAY && link.pick !== TODAY))) return;
+      count += v.questions.length;
+      var questions = v.questions.map(function (d) {
+        return '<p><strong>' + esc(d.q) + '</strong>' + (typeof d.why === "string" && d.why ? '<span class="small muted">' + esc(d.why) + '</span>' : "") + '</p>';
+      }).join("");
+      rows.push('<li><div class="small muted">' + esc([t.proj, wtDisp(t)].filter(Boolean).join(" › ")) + '</div>' +
+        questions + wtMaterials(t, v) + (v.href ? '<a class="btn primary" data-t3resume href="' + esc(v.href) + '">T3에서 답하기 ↗</a>' :
+          '<span class="small muted">맥 T3에서 이 일의 대화를 열어 답해 주세요.</span>') + '</li>');
+    });
+    return rows.length ? '<section class="wt-decisions" aria-labelledby="wt-d-title"><h2 id="wt-d-title">내가 정할 것 <span class="num">' + count +
+      '</span></h2><p class="small muted">담은 제안의 T3 대화에서 선택이 필요한 질문만 모았어요.</p><ul>' + rows.join("") + '</ul></section>' : "";
+  }
   function wtPicked(x, t) {
     if (!t) return "";
     var row = x.inDay && dayItems().find(function (d) { return d.id === x.dayId; });
@@ -230,12 +265,13 @@
       return '<div class="wt-pick small muted">T3 · ' + why + ' <a href="#today/run">오늘 목록 보기</a></div>';
     }
     var label = { run: Date.now() - Date.parse(v.at) > 1800000 ? "최근 상태 확인 필요" : link.waiting ? "답변 대기" : "실행 중", end: "결과 도착", stop: "중단됨" }[v.st] || "상태 미확인";
+    var ready = T3R.picked(link, { wk: wk });
     var prefix = "홈에서 담은 제안 · " + wk + " → 답: ";
     var log = (task.log || []).slice().reverse().find(function (s) { return s.indexOf(prefix) >= 0 && s.indexOf("[" + link.pick + "]") === 0; });
     var summary = v.st === "end" && log ? log.slice(log.indexOf(prefix) + prefix.length) : "";
     return '<div class="wt-pick"><div class="wt-row"><span class="small"><b>T3 · ' + label + '</b> <span class="muted">맥 확인 ' + esc(kstText(v.at)) + '</span></span>' +
       (v.href ? '<a class="btn wt-add" data-t3resume href="' + esc(v.href) + '">T3 대화 열기 ↗</a>' : '<span class="small muted">맥 T3에서 열기</span>') + '</div>' +
-      (summary ? '<p class="small">' + esc(summary) + '</p>' : "") + '</div>';
+      (summary ? '<p class="small">' + esc(summary) + '</p>' : "") + (ready ? wtMaterials(t, ready) : "") + '</div>';
   }
   function wtNowRow(x) {
     var t = x.task ? taskByKey(x.task) : null, on = S.wtOpen === x.k, nx = t && typeof nextOf === "function" ? nextOf(t) : null;

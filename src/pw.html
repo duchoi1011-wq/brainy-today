@@ -34,6 +34,10 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 .wrap { max-width: 1180px; margin: 0 auto; padding-block: calc(12px + env(safe-area-inset-top, 0px)) 56px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
 .view { display: grid; gap: 20px; align-content: start; }
 .view[hidden] { display: none; }
+#result-box { padding:clamp(14px,3vw,28px); min-width:0; overflow-wrap:anywhere; line-height:1.65 }
+#result-box h1 { font-size:21px; margin:12px 0 }
+#result-box .result-text { white-space:pre-wrap; font-size:15px; border-top:1px solid var(--line); padding-top:14px; margin-top:14px }
+#result-box .btn { min-height:44px; display:inline-flex; align-items:center; white-space:normal }
 h1, h2, h3 { margin: 0; text-wrap: balance; line-height: 1.3; }
 h1, h2 { font-size: 20px; font-weight: 700; }
 h3 { font-size: 16px; font-weight: 600; }
@@ -453,6 +457,9 @@ html.embed body { padding-bottom: 0; }
     <article id="tbox" style="display:grid;gap:12px;min-width:0"><p class="empty">볼트 태스크 읽는 중…</p></article>
   </main>
 
+  <main id="view-result" class="view" hidden>
+    <article id="result-box" class="panel" aria-live="polite">결과물을 확인하고 있어요.</article>
+  </main>
   <main id="view-b" class="view" hidden>
     <article id="bbox" style="display:grid;gap:12px;min-width:0"><p class="empty">교과서 읽는 중…</p></article>
   </main>
@@ -478,6 +485,7 @@ html.embed body { padding-bottom: 0; }
 /*@include task-talk-rules.js*/
 window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include talk-hub.js*/
+/*@include t3-resume.js*/
 /*@include explain-rich.js*/
 /*@include tb-photo.js*/
 /*@include textbook.js*/
@@ -536,10 +544,10 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 
   /* ---------- 화면 전환 ---------- */
   function parse() { var h = location.hash.replace(/^#/, ""), i = h.indexOf("/"); return { v: (i < 0 ? h : h.slice(0, i)) || "today", arg: i < 0 ? "" : decodeURIComponent(h.slice(i + 1)) }; }
-  function view() { var v = parse().v; return v === "p" || v === "t" || v === "b" ? v : "today"; }
+  function view() { var v = parse().v; return v === "p" || v === "t" || v === "b" || v === "result" ? v : "today"; }
   function route() {
     var r = parse(), v = view();
-    ["today", "p", "t", "b"].forEach(function (k) { $("view-" + k).hidden = v !== k; });
+    ["today", "p", "t", "b", "result"].forEach(function (k) { $("view-" + k).hidden = v !== k; });
     $("tab-today").setAttribute("aria-current", v === "today" ? "page" : "false");
     $("tab-p").setAttribute("aria-current", v === "p" ? "page" : "false");
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { var on = a.getAttribute("data-v") === v; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -695,7 +703,23 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   }
   function backTo(t) { var b = $("back"), h = t && t.project ? "#p/" + enc(t.project) : "#today", x = t && t.project ? "← " + t.project : "← 오늘"; if (b.getAttribute("href") !== h) b.setAttribute("href", h); if (b.textContent !== x) b.textContent = x; }   // 소속이 바뀐 자료가 오면 위 「←」도 새 프로젝트로
 
-  function render() { if (!D) return; var v = view(); if (v === "today") { renderToday(); pwBoard(); renderGroups(); } else if (v === "p") renderProj(); else if (v === "b") renderBook(); else renderTask(); syncLine(); }
+  var resultMediaReady = false;
+  function renderResult() {
+    var result = T3R.result(TASKS, parse().arg, TALKHUB.handKey);
+    var back = '<a class="btn" href="../home/#work/now">← 업무진행</a>';
+    if (!result) { put("result-box", back + '<p>이 대화와 연결된 결과를 찾지 못했어요. 업무진행에서 최신 결과를 확인해 주세요.</p>'); return; }
+    var t = result.task, f = result.file, dir = pwDir(t);
+    var unique = TASKS.filter(function (x) { return pwDir(x).toLowerCase() === dir.toLowerCase(); }).length === 1;
+    var matches = unique ? pwMedia(t).filter(function (x) { return x && String(x.p).normalize("NFC") === f.file; }) : [];
+    var m = matches.length === 1 && matches[0], h = back + '<h1>' + esc(f.look || f.file) + '</h1>' +
+      '<p class="muted">' + esc([t.project, t.displayTitle || t.name].filter(Boolean).join(" › ")) + '</p>' +
+      '<a class="btn" href="' + esc(tHref(t)) + '">이 일의 작업실 열기</a>';
+    if (!m) h += '<p>' + (resultMediaReady ? "같은 결과 파일을 확인하지 못했어요. 작업실에서 확인해 주세요." : "미리보기를 불러오고 있어요.") + '</p>';
+    else if (m.k === "md") h += '<div class="result-text">' + esc(m.x || m.t || "내용이 비어 있어요.") + '</div>';
+    else h += '<p>' + esc(WM.KW[m.k] || "자료") + '</p>' + WM.strip([m], "result-" + f.id);
+    put("result-box", h);
+  }
+  function render() { if (!D) return; var v = view(); if (v === "today") { renderToday(); pwBoard(); renderGroups(); } else if (v === "p") renderProj(); else if (v === "b") renderBook(); else if (v === "result") renderResult(); else renderTask(); syncLine(); }
 
   window.PW_APP = {   // pw-brainy.js 가 읽는 것 — 지금 화면·태스크
     view: view, task: function () { return curTask() || (askKey ? tByKey(askKey) : null); }, tasks: function () { return TASKS; }, projects: function () { return PROJ; },
@@ -849,7 +873,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       TB.init(db, function () { if (D && view() === "b") renderBook(); });   // 📘 읽기 화면 — 참고서 · 챗 고치기 상태가 바뀌면
       db.collection("tb.page").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); BK.page = o; bkPaint(); }, function () {});
       db.collection("tb.req").onSnapshot(function (q) { var o = {}; q.docs.forEach(function (d) { var v = d.data() || {}; if (v.app === "pw") o[d.id] = v; }); Object.keys(BK.req).forEach(function (k) { if (!o[k] && BK.req[k].status === "대기" && bkSending(k)) o[k] = BK.req[k]; }); BK.req = o; bkPaint(); }, function () {});   // 서버 목록에 없는 「대기」 사본은 보내는 중 · 확인 못 한 것만 남긴다(bkSending) — 못 들어간 사본이 「맥 기다리는 중」으로 눌러앉지 않게
-      db.doc("pw.data/media").onSnapshot(function (s) { PWM = (s.exists && (s.data() || {}).works) || {}; WT.paint(); }, function () {});
+      db.doc("pw.data/media").onSnapshot(function (s) { PWM = (s.exists && (s.data() || {}).works) || {}; resultMediaReady = true; if (D && view() === "result") renderResult(); WT.paint(); }, function () { PWM = {}; resultMediaReady = true; if (D && view() === "result") renderResult(); });
       db.doc("pw.data/main").onSnapshot(function (s) {
         if (apply(s.exists ? s.data() : null)) clearTimeout(timer);
         else if (!D) { $("view-today").hidden = false; $("todays").innerHTML = '<p class="panel empty">볼트에서 프로젝트·태스크를 아직 못 받았어요. 맥 동기화가 켜지면 몇 초 안에 채워져요.</p>'; }
