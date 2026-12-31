@@ -39,7 +39,13 @@
         (f.k === "img" ? '<img loading="lazy" decoding="async" src="' + esc(f.url) + '" alt="">' : '') +
         '<span>' + esc(WM.nameOf(f)) + ' 보기</span></button>').join("") + '</div>';
     }
-    function entry(row, media, key, folder) {
+    function disclosure(key, title, body, cls, preview="") {
+      return '<details class="' + cls + '" data-fold-key="' + esc(key) + '"><summary>' +
+        '<span class="ae-label">' + esc(title) + '</span>' +
+        '<span class="ae-toggle" aria-hidden="true"><span>펼치기</span><span>접기</span></span>' +
+        (preview ? '<small>' + esc(preview) + '</small>' : '') + '</summary>' + body + '</details>';
+    }
+    function entry(row, media, key, folder, compact=true) {
       const base = nfc(folder);
       const relative = p => nfc(p).startsWith(base) ? nfc(p).slice(base.length) : nfc(p);
       const wanted = paths(row);
@@ -48,15 +54,17 @@
       const status = ({blocked:"막힘",waiting:"확인 대기",planned:"예정",pending:"대기",done:"완료"})[row.status] || row.status;
       const meta = [stamp,row.by,status].filter(Boolean).join(" · ");
       const proof = attachments(files,key);
-      return '<li>' + (meta ? '<small>' + esc(meta) + '</small>' : '') +
-        (row.title ? '<b>' + esc(row.title) + '</b>' : '') +
+      const longText = compact && !row.title && row.result?.length > 40;
+      const title = row.title || (longText ? row.result.slice(0,36)+"…" : row.result) || "관련 자료";
+      const detail = (meta ? '<small>' + esc(meta) + '</small>' : '') +
         (row.page ? '<div class="ae-page">' + esc(row.page) + '</div>' : '') +
-        (row.result ? '<p>' + esc(row.result) + '</p>' : '') + proof +
-        (wanted.length && (!proof || files.length < wanted.length) ? '<small>아직 열 수 없는 자료가 있어요.</small>' : '') + '</li>';
+        ((row.title || longText) && row.result ? '<p>' + esc(row.result) + '</p>' : '') + proof +
+        (wanted.length && (!proof || files.length < wanted.length) ? '<small>아직 열 수 없는 자료가 있어요.</small>' : '');
+      const item = compact && detail ? disclosure(key, title, detail, "ae-item") : '<b>' + esc(title) + '</b>' + detail;
+      return '<li>' + item + '</li>';
     }
-    function fold(key,title,body,preview="") {
-      return '<details class="ad-ref" data-fold-key="' + esc(key) + '"><summary><span>' + esc(title) + '</span>' +
-        (preview ? '<small>' + esc(preview) + '</small>' : '') + '</summary>' + body + '</details>';
+    function fold(key,title,body,preview) {
+      return disclosure(key,title,body,"ad-ref",preview);
     }
     function turn(report,media,key,time,recent=[],folder) {
       const rows = array(report?.done).filter(Boolean).map(d => ({
@@ -65,22 +73,22 @@
       const linked = rows.some(r => paths(r).length);
       const extra = linked ? "" : attachments(recent.filter(f=>nfc(f.p)!==AD_TRACE),key+"|recent");
       if (!rows.length && !extra) return "";
-      const body = rows.map((r,i)=>entry(r,media,key+"|"+i,folder)).join("");
-      return fold("reply|"+key,rows.length ? "더보기 · 이번에 한 일 " + rows.length + "건" : "더보기 · 같은 시간에 저장된 자료",
+      const body = rows.map((r,i)=>entry(r,media,key+"|"+i,folder,rows.length > 1)).join("");
+      return fold("reply|"+key,rows.length ? "이번에 한 일 " + rows.length + "건" : "같은 시간에 저장된 자료",
         '<small>' + esc(date(time)) + '</small><ol>' + body + '</ol>' +
         (extra && rows.length ? '<small>같은 시간에 저장된 자료</small>' : "") + extra);
     }
     function timeline(t,rows,key) {
       const media = adMedia(t);
-      const items = rows.map((row,i) => entry(row,media,key+"|"+i));
+      const items = rows.map(row => entry(row,media,key+"|row|"+(row.editKey || adRecordKey(row)), "", rows.length > 1));
       return '<ol>' + items.slice(0,3).join("") + '</ol>' +
-        (items.length > 3 ? '<details data-fold-key="' + esc(key) + '|old"><summary>이전 기록 ' + (items.length-3) + '건</summary><ol>' + items.slice(3).join("") + '</ol></details>' : "");
+        (items.length > 3 ? disclosure(key+"|old","이전 기록 "+(items.length-3)+"건","<ol>"+items.slice(3).join("")+"</ol>","ae-old") : "");
     }
     function section(t,box,rows) {
       const key = "step|"+t.id+"|"+box;
       rows = rows.filter(r => r.status !== "planned");
       if (!rows.length) return "";
-      return fold(key,(box === "other" ? "더보기 · 기타 작업 " : "더보기 · 이 단계에서 한 일 ") + rows.length + "건",
+      return fold(key,(box === "other" ? "기타 작업 " : "이 단계에서 한 일 ") + rows.length + "건",
         timeline(t,rows.slice().reverse().sort(byTime),key) + '<button type="button" class="btn ae-replay" data-ad-map="' + esc(t.id) + '" data-ref="' + esc(box) + '">단계별 재생·기록 수정</button>');
     }
     let lastSync = "", saver = false;
@@ -97,13 +105,17 @@
       const rows = adTraceRows(t).map(r=>adRecord(t,r)).filter(r=>r.status !== "planned").reverse().sort(byTime);
       const ads = records(t).sort(byTime);
       const key = "lesson|"+t.id;
-      const summary = ads.map((a,i) => '<div class="ae-ad"><b>' + esc(a.state+" · "+a.title) + '</b><small>' + esc(date(a.time)) + '</small><p>' +
-        esc(a.state==="미확인" ? "게시 여부를 확인할 근거가 부족해요." : a.result) + '</p>' +
-        attachments([...a.pics,a.proof],key+"|ad|"+i) + '</div>').join("");
+      const summary = ads.map(a => {
+        const id = key+"|ad|"+a.title;
+        const body = '<small>' + esc(date(a.time)) + '</small><p>' +
+          esc(a.state==="미확인" ? "게시 여부를 확인할 근거가 부족해요." : a.result) + '</p>' +
+          attachments([...a.pics,a.proof],id);
+        return disclosure(id, a.state+" · "+a.title, body, "ae-item ae-ad");
+      }).join("");
       const notice = [lastSync,saver ? "절약 중에는 새 캡처 업로드가 멈춰요." : ""].filter(Boolean).join(" · ");
       const latest = rows[0];
-      const preview = ads.length ? ads.map(a=>a.state+" · "+a.title).join(" / ") : latest?.title;
-      return fold(key,"더보기 · 이 실습에서 한 일" + (rows.length ? " "+rows.length+"건" : ""),
+      const preview = ads.length ? ads[0].state+" · "+ads[0].title+(ads.length>1 ? " 외 "+(ads.length-1)+"건" : "") : latest?.title;
+      return fold(key,"이 실습에서 한 일" + (rows.length ? " "+rows.length+"건" : ""),
         (notice ? '<small>' + esc(notice) + '</small>' : '') + summary +
         (rows.length ? timeline(t,rows,key) : '<p>아직 단계별 작업 기록이 없어요.</p>'),preview);
     }
