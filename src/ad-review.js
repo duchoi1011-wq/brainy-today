@@ -124,7 +124,7 @@
   function adRoomCfg(t, r) {
     var k = ADRV.key(t.id, r.id);
     return { cls: "panel", title: r.label, who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRoomRules(t, r); },
-      head: function () { var g = adGoalOf(t, r) || {}; return '<span class="wt-k">🧭 업무 대화 · <a href="#book/' + esc(t.id) + '">← ' + esc(t.id) + " 과</a></span><b class=\"wt-t\">" + esc((g.level === "up" ? "상위 · " : "세부 · ") + adRoomLabel(t, r)) + '</b><span class="pill plain">담당 ' + esc(ADRV.deptName(r)) + "</span>"; },
+      head: function () { var g = adGoalOf(t, r) || {}; return '<span class="wt-k">🧭 업무 대화 · <a href="#book/' + esc(t.id) + '">← ' + esc(t.id) + " 과</a></span><b class=\"wt-t\">" + esc((g.level === "up" ? "상위 · " : "세부 · ") + adRoomLabel(t, r)) + '</b><span class="pill plain">담당 ' + esc(ADRV.deptName(r)) + "</span>" + adT3(t, r); },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adRoomDeco(tx, last, t, r); }, wait: function () { return false; }, expect: function () { return "답 끝에 바로 갈 길 · 볼 것 · 정할 것 카드가 와요 — 과 체크는 바뀌지 않아요"; }, tool: adToolName,
       prog: function () { return adRoomSide(t, r); }, extra: function () { return ""; },

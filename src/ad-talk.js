@@ -91,13 +91,19 @@
       button("보류 유지",old+" 기준을 그대로 두고 보류를 유지해 줘. 다시 요청할 때까지 변경 제안은 접어 줘.")+'</div>'+
       '<small>선택한 내용을 대화창에 넣어요. 보내야 반영을 요청해요.</small></section>';
   }
+  function adT3(t, r) {
+    const st = stateOf(t.id), nx = !r && (st === "진행" || st === "할일") && firstOpenCrit(t);
+    return practiceT3({ app: "ad", id: r ? ADRV.key(t.id, r.id) : t.id, title: t.id + " " + name(t),
+      source: t.title, path: adPath(t), hash: "#book/" + encodeURIComponent(t.id) + (r ? "/wk/" + r.id : ""),
+      status: st + (nx ? " · 기준 번호(box) " + nx.box : ""), room: r && adRoomLabel(t, r) });
+  }
   function adCfg(t) {
     return { cls: "panel", skillInHead: true, title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
       head: function () {
         var st = stateOf(t.id);
         adToc.mark(t.id,st);
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
-          '<span class="au-links">' + adUnit.buttons(t) + '</span>' + (typeof adRoomTop === "function" ? adRoomTop(t) : "");
+          adT3(t) + '<span class="au-links">' + adUnit.buttons(t) + '</span>' + (typeof adRoomTop === "function" ? adRoomTop(t) : "");
       },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,

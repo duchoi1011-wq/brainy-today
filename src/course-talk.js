@@ -51,11 +51,18 @@ function crCount(c, x){
   const R = (x.req || []).filter(crRequired), Q = (x.chk || []).filter(crRequired);
   return { r: R.filter(it => itemOn(c, x, "req", it)).length, R: R.length, q: Q.filter(it => itemOn(c, x, "chk", it)).length, Q: Q.length };
 }
+function crT3(c, x, id, room, status){
+  return practiceT3({ app: "course", id, title: c.name + " · " + x.title,
+    source: { 지도: c.map, 칸: x.key }, path: crPath(c, x), hash: cellHref(c, x), room, status });
+}
 function crCellCfg(c, x){
   const listen = isListen(x), place = placeCell(c, x);
   return { ...practiceTalk, cls: "card", title: x.title, who: crWho, sideName: "진행", steps: false /* 단계는 진행 지도(course-flow.js)가 그린다 — 공용 「단계」 칸과 겹치지 않게 */, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
-    head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length;
-      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${crHeadPill(c, x, done ? "done" : x.st)}${listen ? "" : `<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}</span>${crFlowHead(c, x)}`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
+    head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, flow = crFlow(c, x);
+      const wait = c.tasks?.length && crCellWait(c, x);
+      const status = flow.mode === "run" ? "실행 중" : wait ? "기다림" : done ? "완료" :
+        ({ skip: "넘김", merged: "합침", doing: "진행", todo: "할일" }[x.st] || x.st || "미확인") + (flow.focus?.id ? " · 요구 " + flow.focus.id : "");
+      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${crHeadPill(c, x, done ? "done" : x.st, flow)}${listen ? "" : `${crT3(c, x, place, "", status)}<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}</span>${crFlowHead(c, x, flow)}`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => {
       /* 첫 대화가 도착하면 아래 업무 패널의 높이가 달라진다. 맨 위를 보던 경우에만 진행 지도 머리를 유지한다. */
       const pane = document.getElementById("wt-side");
@@ -83,7 +90,7 @@ function crSkOpts(c, x, id){
 function crSkCfg(c, x, id){
   const o = () => crSkOpts(c, x, id), rn = () => CRSK.aimName(id);   // 목적(결과 검수 · 스킬 개선 · 설계) — 같은 키에서 바뀐다
   return { cls: "card", title: x.title, who: crWho, steps: false, mine: false,
-    head: () => `<span class="wt-k">🧭 업무스킬 대화 · ${esc(rn())}</span><b class="wt-t">${esc(x.title)}</b>`,
+    head: () => `<span class="wt-k">🧭 업무스킬 대화 · ${esc(rn())}</span><b class="wt-t">${esc(x.title)}</b>${crT3(c, x, id, rn())}`,
     before: () => CRSK.box(o()),
     rules: () => [CRSK.rule(o()), ER.RULE].join("\n"),
     deco: tx => tx ? ER.block(tx, { media: crMedia(c, x) }) : null,

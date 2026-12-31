@@ -375,8 +375,7 @@ function crFlowMini(c, x, o){
   return `<div class="cf cf-mini"><p class="cf-nx">${nx}</p>${o.more ? `<button type="button" class="btn sm cf-more" data-wt-tab="side" data-cf-go="${esc(F.place + "|" + F.focus.key)}">진행 단계 보기 →</button>` : ""}</div>`;
 }
 /* 칸을 바로 연 경우에도 첫 카드와 같은 전체 흐름으로 간다. */
-function crFlowHead(c, x){
-  const F = crFlow(c, x);
+function crFlowHead(c, x, F = crFlow(c, x)){
   if (F.listen || !F.steps.length) return "";
   const [label,value] = crStepSource(F.focus);
   const where = value ? `<span class="cf-at">${esc(label)} · ${esc(cut(value,42))}</span>` : "";
