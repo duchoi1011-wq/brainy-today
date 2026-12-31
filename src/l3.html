@@ -184,6 +184,7 @@ details.mt-set>summary:focus-visible,details.mt-old>summary:focus-visible{outlin
     <div class="brand"><h1 id="title">L3 관제</h1><span class="fresh" id="fresh" role="status"><i aria-hidden="true"></i><span>불러오는 중</span></span><span id="bsync-slot"></span></div>
   </header>
   <main id="view"></main>
+  <dialog id="m1-dialog" aria-labelledby="m1-title"></dialog>
 </div>
 <!-- 아래 탭: 한눈에 = L3 다섯 개가 어디서 관제되는지 · 사업 · 학습 · 관계 = 이 앱이 맡은 L3 자리(주소 #biz · #learn · #rel) -->
 <nav id="tabbar" aria-label="화면"></nav>
@@ -197,8 +198,8 @@ details.mt-set>summary:focus-visible,details.mt-old>summary:focus-visible{outlin
 <script>
 /* L3 관제 — L3(분기 목표)마다 미션 · 태스크 · 다음 행동 · 목표 근거와 미확인을 한 화면에 (2026-12-23 — 기존 관제 앱이 있는 L3 는 빼고 없는 L3 만 새로).
    기존 관제가 있는 L3(채널운영 → 콘텐츠 관제 · 광고운영 → 광고 한눈에)는 한눈에서 그 앱으로 보내기만 한다. 이 앱이 맡는 자리: 사업 운영 #biz · 학습 #learn · 관계 #rel.
-   재료는 맥이 올린 snapshot/main 하나(l3 · tasks · projects) — 볼트 · snapshot 은 읽기만. 쓰는 곳은 관계 성장 「실전 만남」 칸의 전용 문서
-   rel.meet/main 하나(l3-meet.js) — 사람이 단추를 눌렀을 때만, 서버에서 막 읽은 값 위에 버전 맞춰 쓴다. 일은 프로젝트 작업실(../pw/#t/<태스크>)에서,
+   재료는 맥이 올린 snapshot/main 하나(l3 · tasks · projects) — 볼트 · snapshot 은 읽기만. 쓰는 곳은 사업 개인정보 요청 biz.m1/requests 와 실전 만남
+   rel.meet/main(l3-meet.js) — 사람이 단추를 눌렀을 때만, 서버에서 막 읽은 값 위에 버전 맞춰 쓴다. 일은 프로젝트 작업실(../pw/#t/<태스크>)에서,
    오늘에 담기는 홈(../home/#work/tasks/<태스크>)에서 확인 뒤 — 링크를 누른 것만으로는 아무것도 기록하지 않는다.
    목록 · 문구 · 숫자를 코드에 넣지 않는다 — 관제 자리 표만 l3-desk.js(DESK.PAGES)에 있다. */
 /*@include home-l3.js*/
@@ -206,6 +207,7 @@ details.mt-set>summary:focus-visible,details.mt-old>summary:focus-visible{outlin
 /*@include l3-desk.js*/
 /*@include ad-checks.js*/
 /*@include l3-business.js*/
+/*@include l3-requests.js*/
 /*@include workout-log.js*/
 /*@include workout-plan.js*/
 /*@include home-routine.js*/
@@ -490,6 +492,7 @@ function hubBlock(h, open) {
     + `<div class="hubin">${mis}${none}${empty}</div></details>`;
 }
 let bizDB, bizDocs, bizSummary, bizTrace, bizOpen = false;
+/*@include l3-requests-view.js*/
 function jumpInquiry() {
   if (location.hash !== "#biz/inquiry" || jumped === location.hash || bizSummary === undefined || !$("biz-inquiry")) return;
   jumped = location.hash;
@@ -510,10 +513,11 @@ function businessInquiry() {
   const d = bizSummary;
   const fact = note => typeof note?.fact === "string" ? `<p>${esc(note.fact)} <small class="muted">${esc(note.at)}</small></p>` : "";
   const status = !bizDB && loaded ? "로그인 연결을 확인하세요" : d === undefined ? "기록표를 읽고 있어요…" :
-    !d ? (bizDocs?.error ? "기록표 연결 실패" : "연결된 문의 실습 없음") :
-    d.checks.length ? "준비 기준 "+d.checks.filter(k => k.done === true).length+"/"+d.checks.length : "준비 기준 미등록";
+    !d ? (bizDocs?.error ? "기록표 연결 실패" : "연결된 기록표 없음") :
+    d.checks.length ? "기록표 준비 "+d.checks.filter(k => k.done === true).length+"/"+d.checks.length : "준비 기준 미등록";
   return `<div class="biz-line"><h2>문의부터 계약까지</h2><span class="biz-badge">${esc(status)}</span></div>
     <div class="biz-stages"><b>상담<small>받은 곳</small></b><i>→</i><b>견적<small>유입·금액</small></b><i>→</i><b>계약<small>정산·이익</small></b></div>
+    ${requestBoard()}
     ${d ? `<h3>${esc(d.name)} · 문의 기록표</h3>${fact(d.inbox)}${fact(d.sheet)}
       <p class="muted">한 행사에 한 줄로 적고, 계약과 실제 매출 확인을 구분해요.</p>
       ${d.checks.map(k => `<a class="biz-proof" href="../ad/#book/C5/log/${k.box}">${esc(k.t)}<span>${esc(!k.done && bizTrace === null ? "보류 여부 미확인" : k.label)} ↗</span></a>`).join("")}
@@ -542,30 +546,48 @@ function updateBusiness() {
   const ready = [main,work,edits].every(x=>x!==undefined);
   bizSummary = error ? null : ready ? BIZ.summary(main,work,edits,bizTrace) : undefined;
   if ($("biz-inquiry")) { $("biz-inquiry").innerHTML = businessInquiry(); paintHistory(); jumpInquiry(); }
-  // 18과의 자료 전체를 상시 받지 않는다. 보류 판정이나 기록을 펼칠 때만 읽는다.
-  if (bizSummary && (bizOpen || bizSummary.checks.some(k=>!k.done)) && bizTrace === undefined && !bizDocs.busy) {
-    const session = bizDocs;
-    session.busy=true;
-    Promise.resolve().then(()=>window.BRAINY.read("ad.data/media")).then(r=>BIZ.traceOf(r.data)).catch(()=>null).then(trace=>{
-      if (session!==bizDocs) return;
-      session.busy=false; session.readAt=Date.now(); bizTrace=trace; updateBusiness();
-    });
-  }
+  // 사업을 열 때 한 번만 읽어 담당 순서와 기록표가 같이 쓴다. 다른 과의 원문은 남기지 않는다.
+  const session=bizDocs;
+  if (session.busy || bizTrace!==undefined || session.roleEdits===undefined) return;
+  session.busy=true;
+  const generation=session.generation;
+  Promise.resolve().then(()=>window.BRAINY.read("ad.data/media")).then(r=>({
+    trace:BIZ.traceOf(r.data),role:BIZ.role(r.data,session.roleEdits)
+  })).catch(()=>({trace:null,role:"",failed:true})).then(result=>{
+    if (session!==bizDocs) return;
+    session.busy=false;
+    if (session.generation===generation) {
+      session.readAt=Date.now(); session.mediaFailed=result.failed; bizTrace=result.trace; session.role=session.roleFailed ? "" : result.role;
+    }
+    updateBusiness();
+  });
 }
 function watchBusiness(retry=false) {
   const active = route().v === "biz";
   if (!active || retry) {
+    if (requestDialog.open) requestDialog.close();
     bizDocs?.stops.forEach(stop=>stop());
     bizDocs = bizSummary = bizTrace = undefined; bizOpen = false;
   }
   if (!active || !bizDB || bizDocs) return;
   if (!bizDB.watch) { bizSummary=null; bizDocs={error:true,stops:[]}; return; }
-  const session = bizDocs = {stops:[]};
+  const session = bizDocs = {stops:[],generation:0};
+  session.stops.push(bizDB.watch(REQUESTS.path,s=>{
+    if (session!==bizDocs) return;
+    session.requests=s.exists ? s.data() : null;
+    session.requestError=false; updateBusiness();
+  },()=>{ if (session===bizDocs) { session.requestError=true; updateBusiness(); } }));
+  session.stops.push(bizDB.watch("ad.data/edit-M1",s=>{
+    if (session!==bizDocs) return;
+    const edit=s.exists ? s.data() : null;
+    session.roleFailed=false; session.roleEdits=edit?.rev>0 ? edit : null;
+    session.generation++; bizTrace=undefined; session.role=undefined; updateBusiness();
+  },()=>{ if (session===bizDocs) { session.roleEdits=null; session.roleFailed=true; updateBusiness(); } }));
   for (const [key,path] of Object.entries({main:"ad.data/main",work:"taskwork/ad-C5",edits:"ad.data/edit-C5"})) {
     session.stops.push(bizDB.watch(path,s=>{
       if (session!==bizDocs) return;
       const next=s.exists ? s.data() : null;
-      if (key==="main" && session.main && session.main.updatedAt!==next?.updatedAt) bizTrace=undefined;
+      if (key==="main" && session.main && session.main.updatedAt!==next?.updatedAt) { session.generation++; bizTrace=undefined; }
       if (key==="edits" && next && !(next.rev>0)) { session[key]=null; }
       else session[key]=next;
       updateBusiness();
@@ -573,6 +595,7 @@ function watchBusiness(retry=false) {
   }
 }
 $("view").addEventListener("toggle", e => {
+  if (e.target.id==="m1-closed" && e.target.isConnected && bizDocs) bizDocs.showClosed=e.target.open;
   if (e.target.id!=="biz-history" || !e.target.isConnected || bizOpen===e.target.open) return;
   bizOpen=e.target.open;
   if (bizOpen) {
@@ -581,7 +604,9 @@ $("view").addEventListener("toggle", e => {
   }
 },true);
 $("view").addEventListener("click", e => {
-  if (e.target.closest("[data-biz-retry]")) watchBusiness(true);
+  const item=e.target.closest("[data-case]");
+  if (item) openRequest(item.dataset.case);
+  if (e.target.closest("[data-biz-retry]")) { watchBusiness(true); updateBusiness(); }
   if (e.target.closest("[data-biz-history]")) { bizTrace=undefined; updateBusiness(); }
 });
 function renderDesk(r) {
@@ -626,7 +651,7 @@ function renderNow() {
 function emptyCard() {
   return `<section class="card"><p class="empty">${loaded ? "L3 자료가 아직 없어요.<br>맥 동기화가 볼트 L3 · 미션을 올리면 여기에 보여요." : "불러오는 중이에요…"}</p></section>`;
 }
-const foot = `<p class="foot">볼트는 읽기만 · 관계 성장 「실전 만남」만 이 앱 전용 기록에 저장 · 재료: 맥이 올린 볼트 L3 · 허브 미션 · 열린 태스크 · <a href="../home/#work">홈 단계별 보기</a></p>`;
+const foot = `<p class="foot">볼트는 읽기만 · 개인정보 요청 처리 이력과 실전 만남은 각각 전용 기록에 저장 · 재료: 맥이 올린 볼트 L3 · 허브 미션 · 열린 태스크 · <a href="../home/#work">홈 단계별 보기</a></p>`;
 let jumped = "";
 function render() {
   MEET.pend = false;

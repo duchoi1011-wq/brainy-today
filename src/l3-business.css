@@ -28,3 +28,19 @@
 #biz-inquiry .biz-proof span {color:var(--muted);font-size:14px;flex:none}
 #biz-inquiry .biz-open {justify-content:center;background:var(--accent);color:var(--accent-ink);border-radius:10px;text-decoration:none;margin-top:10px}
 @media(min-width:1000px){.two>.col>#biz-sales,.two>.col>#biz-inquiry {order:0}}
+#m1-requests {border-block:1px solid var(--line);padding:6px 0 12px;margin-bottom:16px}
+#m1-requests h3,#m1-dialog h3 {margin:0;font-size:16px}
+.m1-totals {display:flex;gap:6px 14px;flex-wrap:wrap;background:var(--surface-2);font-size:14px;padding:10px 12px;border-radius:10px;margin:12px 0 6px;font-variant-numeric:tabular-nums}
+.m1-totals b {color:var(--accent)}
+#biz-inquiry .m1-row {width:100%;justify-content:space-between;border-bottom:1px solid var(--line);padding:9px 0;text-align:left;font:inherit;font-size:14px;color:var(--ink)}
+.m1-row span:last-child {text-align:right;color:var(--accent);font-weight:600}
+#m1-dialog {background:var(--surface);color:var(--ink);max-width:min(420px,94vw);width:100%;max-height:86dvh;border:1px solid var(--line);border-radius:18px;padding:18px;overscroll-behavior:contain;word-break:keep-all;overflow-wrap:anywhere;font-size:15px}
+#m1-dialog::backdrop {background:rgba(0,0,0,.42)}
+#m1-dialog button,#m1-dialog summary {font:inherit;color:var(--accent);cursor:pointer;font-size:14px;font-weight:600;min-height:44px;background:none;border:none;padding:10px 0}
+#biz-inquiry .m1-primary,#m1-dialog .m1-primary {border-radius:10px;background:var(--accent);color:var(--accent-ink);padding:10px 14px;justify-content:center}
+#m1-dialog .m1-primary {width:100%;margin:8px 0}
+#m1-dialog input,#m1-dialog select {display:block;min-width:0;width:100%;min-height:44px;appearance:none;background:var(--surface-2);color:inherit;font:inherit;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);margin:4px 0 12px}
+#m1-dialog ol {padding:0;list-style:none;font-size:14px}
+#m1-dialog time {display:block;color:var(--muted);font-size:13px;margin-top:10px}
+#m1-msg {color:var(--s-bad)}
+#m1-dialog p:empty,#m1-requests p:empty {display:none}

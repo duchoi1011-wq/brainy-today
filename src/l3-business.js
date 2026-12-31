@@ -14,14 +14,14 @@ const BIZ = (() => {
     });
     return { name:data.plan?.products?.event?.name || "C5", checks, inbox: notes.inbox, sheet: notes.sheet };
   }
-  function traceOf(data) {
-    const files = data?.works?.C5;
+  function traceOf(data, lesson="C5") {
+    const files = data?.works?.[lesson];
     const file = Array.isArray(files) && files.find(f => f?.k === "md" && String(f.p || "").normalize("NFC") === "과정.md");
     const block = file && /^\s*```json\s*\n([\s\S]*?)\n```\s*$/m.exec(file.x || "");
     if (!block) return null;
     let trace;
     try { trace = JSON.parse(block[1]); } catch { return null; }
-    if (trace?.version !== 1 || trace.lesson !== "C5" || !Array.isArray(trace.steps)) return null;
+    if (trace?.version !== 1 || trace.lesson !== lesson || !Array.isArray(trace.steps)) return null;
     return {steps:trace.steps,open:trace.open,fileTime:file.at};
   }
   // 원본 작업 모니터처럼 예정은 빼고, 정정한 내용까지 반영한다.
@@ -30,5 +30,10 @@ const BIZ = (() => {
       .map(r=>({...r,...edits?.items?.[adRecordKey(r)]?.fields}))
       .filter(r=>r.status!=="planned" && !/^(cancelled|canceled|취소|제외)$/i.test(r.status || "")).reverse().sort((a,b)=>adTime(b.time)-adTime(a.time));
   }
-  return {summary,traceOf,history};
+  function role(data,edits) {
+    const trace=traceOf(data,"M1");
+    const agreed=trace && history(trace,edits).find(x=>x.box===0 && x.businessRole==="inquiryHandling");
+    return agreed?.status==="done" && typeof agreed.result==="string" ? agreed.result.trim() : "";
+  }
+  return {summary,traceOf,history,role};
 })();

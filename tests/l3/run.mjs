@@ -209,6 +209,46 @@ const meetTx = () => ev(`(document.querySelector("#meet") || {}).innerText || ""
 const typeIn = (id, v) => ev(`(() => { const el = document.getElementById(${JSON.stringify(id)}); el.value = ${JSON.stringify(v)}; el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
 const press = (sel) => ev(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) throw new Error("없음 ${sel.replace(/"/g, "'")}"); b.click(); return true; })()`);
 const meetDoc = () => ev(`JSON.stringify((window.__fakeDocs()[${JSON.stringify(MP)}] || {}).data || null)`).then(JSON.parse);
+const rqPath="biz.m1/requests";
+const rqSeed={...SEED,"ad.data/media":{works:{M1:[{p:"과정.md",k:"md",x:"```json\n"+JSON.stringify({lesson:"M1",version:1,steps:[{box:0,title:"가상",businessRole:"inquiryHandling",result:"가상 담당 순서 <b>안내</b>",status:"done"}]})+"\n```"}]}}};
+for (const w of [390,320,1280]) await t(w+" M1 접수 → 보류 → 회신 · 전용 기록만 저장",async()=>{
+  await open(w,"#biz/inquiry",rqSeed);
+  await waitFor('document.querySelector("#m1-requests")?.innerText.includes("가상 담당 순서 <b>안내</b>")',3000);
+  ok(await ev('document.querySelector("#m1-requests a").hash==="#book/M1/log/0"'),"M1 링크");
+  ok(!(await writes()).length,"보기만 하면 안 씀");
+  await layoutOk("접수"); await shot("m1-"+w);
+  const op=async name=>{await press("[data-op="+name+"]");await waitFor('!document.querySelector("#m1-dialog").open',3000,name);};
+  const row=()=>press(".m1-row");
+  await press("[data-case]");
+  await press("[data-op=new]");
+  ok(await ev('document.querySelector("#m1-dialog").open') && !(await writes()).length,"수신 시각 필수");
+  await ev('document.querySelector("#m1-when").value="2025-01-01T10:00";document.querySelector("#m1-kind").value="열람"');
+  await op("new"); await row();
+  ok(await ev('document.querySelector("#m1-dialog").scrollWidth<=document.querySelector("#m1-dialog").clientWidth+1'),"상세 넘침");
+  await press("#m1-dialog summary"); await op("hold");
+  ok((await text()).includes("보류 1"),"보류");
+  await row(); await op("resume");
+  for(let k=0;k<3;k++){await row();await op("next");}
+  ok((await text()).includes("회신 대기"),"회신 전");
+  await layoutOk("진행"); await shot("m1-active-"+w);
+  await row(); await op("replied");
+  ok((await text()).includes("회신 완료 1"),"회신");
+  await press("#m1-closed summary"); await row(); await op("back");
+  ok((await text()).includes("회신 대기"),"되돌리기");
+  await row(); await op("exclude");
+  ok((await text()).includes("오접수 1건") && (await text()).includes("진행 0"),"오접수 제외");
+  await press("#m1-requests details summary"); await row(); await op("restore");
+  ok((await text()).includes("회신 대기"),"오접수 해제");
+  const saved=await writes();
+  ok(saved.length===10 && saved.every(x=>x===rqPath),"쓰기 경로 "+saved);
+  await layoutOk("마침"); ok(!logs.length,logs.join(" | "));
+});
+await t("M1 미확인 자료 보호와 읽기 실패",async()=>{
+  await open(390,"#biz/inquiry",{...SEED,[rqPath]:{v:4,rows:[]}});
+  ok((await text()).includes("접수 기록을 확인하지 못했어요") && !await ev('!!document.querySelector("[data-case]")'),"기존 자료 보호");
+  ok(!(await writes()).length,"자동 저장");
+});
+
 for (const w of [390, 320, 1280]) {
   await t(`${w} 실전 만남 — 처음: 주 1회 제안 · 누르기 전엔 쓰지 않음 · 폰 첫 화면 · 근거 줄 「아직 안 정함」`, async () => {
     await open(w, "#rel", WO_SEED);
