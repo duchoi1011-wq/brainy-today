@@ -67,7 +67,7 @@ var WOGO = (function () {
     b.notes.workout = WOLOG.append(b.notes.workout, e);
     b.items.workout = true;
     var rtRes = null;
-    if (rt && !rt.rec && typeof RTN !== "undefined") {
+    if (typeof RTN !== "undefined" && RTN.isHabit(rt)) {
       var delta = RTN.poseDelta(rt, rep), c = RTN.addCount(b, rt, delta, iso);
       b.routine = c.routine; b.routineCount = c.routineCount;
       rtRes = { rtTitle: rt.title, count: c.count, goal: rt.goal, unit: rt.unit || "회", done: c.done };

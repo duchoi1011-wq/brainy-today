@@ -30,7 +30,7 @@
   /* 연결된 습관 루틴 — 운동 자세와 같은 짝(운동 이름 = 루틴의 「운동 앱 연결」) */
   function wcHabitOf(it) { var n = it.ex || it.key; return RTN.matchPose(S.rt, n)[0] || RTN.matchPose(S.rt, it.key)[0] || (!it.ex && it.key.indexOf(" · ") > 0 && RTN.matchPose(S.rt, it.key.split(" · ")[0])[0]) || null; }
   function wcRtFav() { return (S.wplKeep && S.wplKeep.rtFav) || []; }
-  function wcHabits() { return S.rtReady ? S.rt.filter(function (r) { return !r.rec && !r.paused && r.goal > 0 && RTN.isDue(r, TODAY); }) : []; }
+  function wcHabits() { return S.rtReady ? S.rt.filter(function (r) { return RTN.isHabit(r) && !r.paused && r.goal > 0 && RTN.isDue(r, TODAY); }) : []; }
 
   /* ── 불러올 묶음 ── */
   function wcSources() {
@@ -184,6 +184,7 @@
   /* 습관 카운팅 — 누른 수를 모았다가 그 루틴 저장이 비면 한 번에 더한다(빨리 눌러도 빠지지 않게) */
   function wcHabitFlush() {
     var id = S.wcHabit, n = S.wcHQ; if (!id || !n) return;
+    if (!RTN.isHabit(rtFind(id))) { S.wcHQ = 0; return; }
     if (S.rtPend[id]) { setTimeout(wcHabitFlush, 300); return; }
     S.wcHQ = 0;
     if (!w0()) { S.wcMsg = { t: "누른 " + n + "번은 저장하지 못했어요 — " + wcWhy(), bad: true }; render(); return; }   /* 조용히 버리지 않게 */
@@ -421,7 +422,7 @@
     return h;
   }
   function wcHabitHtml() {
-    var r = rtFind(S.wcHabit); if (!r || !(r.goal > 0)) { S.wcHabit = ""; return wcIdleHtml(); }
+    var r = rtFind(S.wcHabit); if (!RTN.isHabit(r) || !(r.goal > 0)) { S.wcHabit = ""; return wcIdleHtml(); }
     var c = RTN.countOf(curDay(TODAY).routineCount || {}, r.id) + S.wcHQ, fav = wcRtFav().indexOf(r.id) >= 0, ok = w0() ? "" : " disabled";
     return '<div class="wpl-h"><b>🔁 ' + esc(r.title) + '</b><button class="btn quiet wpl-pen wpl-star' + (fav ? " on" : "") + '" data-act="wchfav" aria-pressed="' + fav + '"' + (wplListOk() ? "" : " disabled") + ' aria-label="' + esc(r.title) + ' 즐겨찾기">' + (fav ? "★" : "☆") + "</button></div>" +
       (r.what ? '<p class="small muted">' + esc(r.what) + "</p>" : "") +

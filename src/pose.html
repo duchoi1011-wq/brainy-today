@@ -1218,8 +1218,8 @@ async function loadRoutines(){
   } catch (e) { if (seq === RT_SEQ) RT_ERR = true; }
   RT_INF--; safeRender(); if (seq === RT_SEQ && !RT_ERR) woMigrate();
 }
-const rtCustom = () => RT_LIST.filter(r => !r.rec && !r.paused);
-const rtOf = id => RT_LIST.find(r => r.id === id) || null;
+const rtCustom = () => RT_LIST.filter(r => RTN.isHabit(r) && !r.paused);
+const rtOf = id => RT_LIST.find(r => r.id === id && RTN.isHabit(r)) || null;
 const rtCountOf = id => RTN.countOf((RT_DAY && RT_DAY.routineCount) || {}, id);
 const rtDoneOf = r => RTN.isDone(r, (RT_DAY && RT_DAY.routine) || {}, (RT_DAY && RT_DAY.items) || {}, (RT_DAY && RT_DAY.routineCount) || {});
 async function rtApplyCount(id, val, exact){
@@ -1228,7 +1228,7 @@ async function rtApplyCount(id, val, exact){
   try {
     const rDoc = await freshDoc("marks/routines");
     const list = RTN.norm(rDoc), r = list.find(x => x.id === id);
-    if (!r || r.rec) { RT_BUSY = false; RT_LIST = list; render(); toast("그 루틴을 찾지 못했어요."); return; }
+    if (!RTN.isHabit(r)) { RT_BUSY = false; RT_LIST = list; render(); toast("그 루틴을 찾지 못했어요."); return; }
     let res = null;   // 오늘 루틴 · 세트와 같은 날짜 문서라 쓰기도 같은 줄(homeDay)로
     await homeDay((b, at) => { res = exact ? RTN.setCount(b, r, val, at) : RTN.addCount(b, r, val, at); b.routine = res.routine; b.routineCount = res.routineCount; });
     RT_LIST = list; RT_BUSY = false; RT_NUM = ""; render();
@@ -1243,6 +1243,7 @@ async function rtSaveForm(){
   RT_BUSY = true; render();
   try {
     const fresh = RTN.norm(await freshDoc("marks/routines"));
+    if (f.mode !== "new" && !RTN.isHabit(fresh.find(r => r.id === f.id))) { RT_LIST = fresh; RT_FORM = null; RT_BUSY = false; render(); toast("개인 루틴 목록이 바뀌었어요. 다시 골라 주세요."); return; }
     const res = f.mode === "new"
       ? RTN.add(fresh, f.title, f.days, new Date(), [], { what: f.what, time: f.time, times: f.times, when: f.when, whens: f.whens, goal: f.goal, unit: f.unit, poseEx: f.poseEx })
       : RTN.update(fresh, f.id, { title: f.title, what: f.what, days: f.days, time: f.time, times: f.times, when: f.when, whens: f.whens, goal: f.goal, unit: f.unit, poseEx: f.poseEx }, []);
@@ -1259,6 +1260,7 @@ async function rtUnlinkOrDel(id, drop){
   RT_BUSY = true; render();
   try {
     const fresh = RTN.norm(await freshDoc("marks/routines"));
+    if (!RTN.isHabit(fresh.find(r => r.id === id))) { RT_LIST = fresh; RT_FORM = null; RT_BUSY = false; render(); toast("개인 루틴 목록이 바뀌었어요. 다시 골라 주세요."); return; }
     const prev = fresh.slice();
     const res = drop ? RTN.remove(fresh, id) : RTN.update(fresh, id, { poseEx: "" }, []);
     if (res.err) { RT_BUSY = false; render(); toast(res.err); return; }

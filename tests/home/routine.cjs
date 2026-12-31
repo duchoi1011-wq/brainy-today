@@ -252,5 +252,33 @@ t("10 여러 시간대(times) · 여러 상황(whens) · 정확히 할 일(what)
   eq(RTN.norm(RTN.toDoc(u.list, NOW)), u.list, "저장 → 다시 읽기 그대로");
 });
 
+t("소속별로 같은 이름을 따로 체크하고 소속 수정과 운동 앱 저장을 거쳐도 유지", () => {
+  const orig = RTN.norm({recSeeded:true, list:[{id:"old",title:"점검",proj:"연결 유지"}]});
+  eq(orig[0].scope, "personal", "옛 목록");
+  const a = RTN.add(orig, "점검", [], NOW, BASE, {scope:"business", owner:"가", goal:3});
+  const b = RTN.add(a.list, "점검", [], NOW, BASE, {scope:"channel", owner:"가"});
+  const c = RTN.add(b.list, "점검", [], NOW, BASE, {scope:"channel", owner:"나"});
+  const wc = src("home-wocount.js").match(/function wcHabits\(\) [^\n]+/)[0];
+  const habits = new Function("RTN","S","TODAY",wc+";return wcHabits();");
+  const counted = c.list.map(r => ({...r,goal:5}));
+  eq(habits(RTN,{rtReady:true,rt:counted},RTN.ymd(NOW)).map(r=>r.id),["old"],"운동 바로 세기는 개인만");
+  eq(c.list.length, 4, "네 소속");
+  const m = RTN.toggle({}, b.item.id, "now");
+  eq(RTN.progress(c.list, RTN.ymd(NOW), m), {total:4, done:1}, "한 곳만 체크");
+  ok(RTN.add(c.list, "점 검", [], NOW, BASE, {scope:"channel", owner:" 나 "}).err, "같은 소속 중복");
+  ok(RTN.update(c.list, b.item.id, {owner:"나"}).err, "수정 때 중복");
+  ok(RTN.update(c.list, b.item.id, {owner:"  "}).err, "빈 이름");
+  const d = RTN.update(c.list, b.item.id, {owner:"다"});
+  ok(RTN.isDone(d.item, m), "이동 뒤 체크");
+  const e = RTN.update(RTN.norm(RTN.toDoc(d.list)), "old", {title:"다른 이름", poseEx:"운동"});
+  eq(e.item.proj,"연결 유지","프로젝트");
+  eq(e.list.slice(1),d.list.slice(1),"다른 앱 저장");
+  const f = RTN.update(e.list, "old", {scope:"business",owner:"가"});
+  eq(f.item.poseEx,"","운동 자동 합산 차단");
+  const g = RTN.add(f.list, "지출", [], NOW, BASE, {scope:"business", owner:"나"});
+  eq(g.item.rec, "", "기록 칸과 독립");
+  ok(RTN.update(g.list, g.item.id, {scope:"personal"}, BASE).err, "개인 기록 칸과 충돌");
+});
+
 console.log(`\n${pass} 통과 · ${fail} 실패`);
 process.exit(fail ? 1 : 0);

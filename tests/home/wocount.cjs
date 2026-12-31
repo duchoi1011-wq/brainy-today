@@ -102,12 +102,12 @@ t("5 원본에 이어 붙인 자리 — 두 앱 같은 WOGO · 홈 운동 칸 ·
   ok(/function woDrop\(b, at, ex, want\)\{ return WOGO\.drop\(/.test(p) && /WOGO\.drop\(/.test(wc), "세트 빼기도 WOGO.drop 한 곳");
   ok(/GO_KEY = WOGO\.KEY/.test(go) && /lsGet\("ps\.go"\)|WOGO\.KEY/.test(wc), "세션 칸(ps.go) 같이 씀");
   ok(/addEventListener\("storage"/.test(go) && /addEventListener\("storage"/.test(wc), "다른 탭에서 센 것 따라옴");
-  ok(/WOPLAN\.toDoc\(L, "", GO_KEEP\)/.test(go) && !/WOPLAN\.toDoc\(L\)\)/.test(go), "운동 자세 앱 루틴 저장이 rtFav 를 안 지움");
+  ok(/GO_KEEP = WOPLAN\.keep\(d\);[^\n]*WOPLAN\.toDoc\(nx, "", GO_KEEP\)/.test(go) && !/WOPLAN\.toDoc\(nx\)/.test(go), "운동 자세 앱 루틴 저장이 rtFav 를 안 지움");
   ok(/WOPLAN\.toDoc\(next, "", keep \|\| S\.wplKeep\)/.test(wp), "홈 루틴 저장이 rtFav 를 안 지움");
   ok(/data-act="wcgo"/.test(td), "오늘 루틴 카운팅 줄에 🔢 크게 세기");
   const iGo = h.indexOf('if (act === "wcgo")'), iRe = h.indexOf("if (/^wc[a-z0-9]+$/.test(act))"), iWr = h.indexOf('if (act === "writerow" || act === "gowrite")');
   ok(iGo > 0 && iRe > iGo && iWr > iRe, "wcgo 가 wc 길보다 먼저 · writerow 로 이어짐");
-  ok(/WOPLAN\.nameTaken\(/.test(wc) && /WOPLAN\.newId\(|uid\(\)/.test(wc), "새 즐겨찾기는 새 id · 같은 이름이면 거절(원본 보존)");
+  ok(/WOPLAN\.saveNew\(S\.wplList, name,/.test(wc) && /nameTaken\(l, name, ""\)[^}]+\}[\s\S]{0,150}newId\(l\)/.test(src("workout-plan.js")), "새 즐겨찾기는 새 id · 같은 이름이면 거절(원본 보존)");
   ok(/function wcDone[\s\S]{0,4000}saveDay\(/.test(wc) && /"g" \+ uid\(\)/.test(wc), "세트 완료 = 오늘 날짜 문서 · 번호표");
 });
 

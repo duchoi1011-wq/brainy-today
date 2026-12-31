@@ -71,7 +71,7 @@ var WODESK = (function () {
   function routinesOf(rdoc, day, date) {
     if (!rdoc) return [];
     var counts = (day && day.routineCount) || {};
-    return RT.dueList(RT.norm(rdoc), date).filter(function (r) { return !r.rec && (r.goal > 0 || r.poseEx); }).map(function (r) {
+    return RT.dueList(RT.norm(rdoc), date).filter(function (r) { return RT.isHabit(r) && (r.goal > 0 || r.poseEx); }).map(function (r) {
       var n = RT.countOf(counts, r.id);
       return { title: r.title, count: n, goal: r.goal, unit: r.unit || "회", poseEx: r.poseEx, done: r.goal > 0 ? n >= r.goal : n > 0, pull: isPull(r.title) || isPull(r.poseEx) };
     });
