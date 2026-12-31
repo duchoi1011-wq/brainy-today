@@ -451,6 +451,11 @@
           tools: (opts.tools || []).filter(function (t) { return !READ_TOOL.test(t.name); }).map(function (t) { return { name: t.name, description: t.description || "", inputSchema: t.inputSchema || {} }; }),
           images: list.filter(Boolean)
         };
+        if (!json && !opts.pin && opts.chatRoom) {
+          req.chatRoom = opts.chatRoom;
+          if (opts.askOnly) req.askOnly = true;
+          if (opts.chatDoc) req.chatDoc = opts.chatDoc;
+        }
         if (opts.explainOnly && (APP.key === "ad" || APP.key === "pw")) req.explainOnly = true;   // 설명만 칸(광고 실습 · 작업실 💡 쉽게 보기) — 맥이 도구 없이 답한다
         if (choice.profile !== "auto") req.tier = choice.profile;
         else if (opts.model) req.model = opts.model;

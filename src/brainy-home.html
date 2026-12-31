@@ -2238,6 +2238,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var ctl = new AbortController(); r.busy = true; r.ctl = ctl; S.twDraft[title] = ""; render();
     var input = [{ role: "user", content: twRules(title) }].concat(hist).concat([{ role: "user", content: text }]);
     var opts = { signal: ctl.signal, cache: false, onText: function (u) { ai.content = u.text; var el = document.getElementById("twout-" + twSlug(title)); if (el) { el.textContent = u.text; el.classList.remove("thinking"); } } };
+    opts.chatRoom = ai.chatRoom = BRAINY_ENGINE.room(r.turns);
     if (S.toolsOK) opts.tools = twTools(title);
     S.sample(input, opts).then(function (res) { ai.content = res.text; if (res.truncated) ai.err = "답이 길어서 끊겼어요."; })
       .catch(function (e) { var c = e && e.code; ai.content = (e && e.text) || ai.content; ai.err = c === "cancelled" ? "멈췄어요." : c === "rate_limited" ? "지금은 요청이 많아요. 잠시 뒤 다시." : c === "not_granted" ? "Claude 사용이 허락되지 않았어요." : "끝까지 받지 못했어요. 다시 보내 주세요."; if (c === "not_granted") S.sampleOff = true; })
@@ -3252,6 +3253,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var rules = chatRules() + "\n\n=== 지금 이 대화 ===\n앱 「🗳 결산 대기」의 " + n + "번 칸 안에서 이 항목 하나만 동욱과 이야기한다: 「" + it.text + "」(" + (it.date || "") + "). 필요하면 볼트 「3_Action/결산 원장.md」를 읽어 사정을 확인한다. 답은 3~5줄, 마크다운 기호 없이. 뜻·왜 올라왔는지·추천(응/고쳐서/나중에/빼)과 근거. 동욱이 분명히 정하면 ledger_answer 로 이 항목(n=" + n + ")을 보낸다.";
     var opts = { cache: false, onText: function (u) { ai.t = u.text; ai.pending = false; var el = document.querySelector('[data-lgq="' + n + '"]'); render(); } };
     if (S.toolsOK) opts.tools = chatTools();
+    opts.chatRoom = ai.chatRoom = BRAINY_ENGINE.room(S.lgT[n]);
     S.sample([{ role: "user", content: rules }].concat(hist).concat([{ role: "user", content: q }]), opts)
       .then(function (r) { ai.t = (r && r.text) || ai.t; }, function (e) { ai.t = (e && e.text) || "답을 받지 못했어요. 다시 물어봐 주세요."; })
       .then(function () { ai.pending = false; S.lgAsk[n] = false; render(); });
@@ -3448,7 +3450,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (long) h += '<button class="bubx' + (t.role === "user" ? " me" : "") + '" data-act="bubx" data-k="' + esc(key) + '">' + (open ? "▴ 접기" : "▾ 펼치기") + "</button>";
     return h;
   }
-  function slimTurns(turns, all) { var a = turns.filter(function (t) { return t.content && !t.pending; }).map(function (t) { var o = { role: t.role, content: clip(t.content, 6000), acts: t.acts || [], err: t.err || "" }; if (t.picN) o.picN = t.picN; if (t.orev) o.orev = t.orev; if (t.at) o.at = t.at; return o; }); return all ? a : a.slice(-30); }   /* orev — 업무 대화에서 그 말 · 답이 본 업무 판(다시 열어도 「이전 판」 알림 · 넘기기 확인이 남게) */
+  function slimTurns(turns, all) { var a = turns.filter(function (t) { return t.content && !t.pending; }).map(function (t) { var o = { role: t.role, content: clip(t.content, 6000), acts: t.acts || [], err: t.err || "" }; if (t.chatRoom) o.chatRoom = t.chatRoom; if (t.picN) o.picN = t.picN; if (t.orev) o.orev = t.orev; if (t.at) o.at = t.at; return o; }); return all ? a : a.slice(-30); }   /* orev — 업무 대화에서 그 말 · 답이 본 업무 판(다시 열어도 「이전 판」 알림 · 넘기기 확인이 남게) */
   function chatSlot() {
     var have = {}; (S.threads || []).forEach(function (x) { have[x.id] = x; });
     for (var i = 0; i < 500; i++) if (!have["s" + i]) return "s" + i;   // 지난 대화를 덮어쓰지 않는다 — 예전엔 12칸이 차면 가장 오래된 대화를 지웠다 (2026-12-09 검증: /compact 가 11-08 대화를 덮음 · 앱 규칙 「만들 때」 22 「지우지 않는다」)
@@ -3655,6 +3657,8 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var ctl = new AbortController(); c.busy = true; c.ctl = ctl; renderChat();
     var input = [{ role: "user", content: c.team && typeof teamChatRules === "function" ? teamChatRules(c.team) : chatRules(true) }].concat(history).concat([{ role: "user", content: q }]);   /* 부서 · 팀 대화는 그 팀 맥락만(개인 기록 · 전체 데이터 · 도구 안내 없음) */
     var opts = { signal: ctl.signal, onText: function (u) { ai.content = u.text; if (S.chat !== c) return; var el = document.getElementById("bub-" + (c.turns.length - 1)); if (el) { el.textContent = u.text; el.classList.remove("wait"); } else renderChat(true); homeChatEnd.follow(false,true); } };
+    opts.askOnly = !!(c.team || c.ops);
+    opts.chatRoom = ai.chatRoom = uq.chatRoom = BRAINY_ENGINE.room(c.turns);
     if (c.team) opts.cache = false; else if (S.toolsOK && !c.ops) opts.tools = chatTools(); else opts.cache = false;   /* 부서 · 팀 대화도 묻기만 — 쓰기 도구 없음 */   /* 업무 대화는 묻기만 — 앱 쓰기 도구를 주지 않는다(체크 · 기록 · 명령 없음) */
     if (pics.length) opts.images = pics.map(function (p) { return p.file; });
     S.sample(input, opts).then(function (r) {

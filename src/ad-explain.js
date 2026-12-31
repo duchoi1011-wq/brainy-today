@@ -61,6 +61,7 @@
     if (!t || !q) { adToast("무엇을 설명할지 한 줄 써 주세요."); return; }
     if (!DB || !EX_SM) { adToast("아직 연결 중이에요 — 몇 초 뒤 다시 눌러 주세요."); return; }
     var at = new Date().toISOString(), x = { q: q, at: at, wait: true };
+    x.chatRoom = BRAINY_ENGINE.room(exItems(id));
     EX[id] = { items: exItems(id).concat([x]) }; EX_RUN[at] = { text: "" }; EX_SAY[id] = "";
     var a = document.activeElement; if (a && a.closest && a.closest(".adex")) a.blur();
     exPaint(id); exSave(id).catch(function () {});
@@ -78,7 +79,7 @@
     var msgs = [{ role: "user", content: rules }];
     past.forEach(function (y) { msgs.push({ role: "user", content: y.q }, { role: "assistant", content: exSplit(y.a).body.slice(0, 1200) }); });
     msgs.push({ role: "user", content: q });
-    EX_SM(msgs, { engine: "claude", cache: false, tools: [], explainOnly: true,
+    EX_SM(msgs, { engine: "claude", cache: false, tools: [], explainOnly: true, chatRoom: x.chatRoom,
       onText: function (u) {
         if (!EX_RUN[at] || !u.text || u.text.indexOf("⋯ ") === 0) return;
         var part = EX_RUN[at].text = exSplit(u.text).body;

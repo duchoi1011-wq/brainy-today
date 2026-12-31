@@ -230,10 +230,12 @@ function talkSend(q){
     return { role: x.role, content: talkVisible(x.content) + (report ? "\n(보고: " + JSON.stringify(report).slice(0, 600) + ")" : "") };
   });
   const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
+  me.chatRoom = ai.chatRoom = BRAINY_ENGINE.room(t.turns);
   t.turns.push(me, ai); t.to = ""; t.prog = null;
   const ta = document.getElementById("talk-in"); ta.value = ""; delete TALK_DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
   talkSave();
   const opts = talkOpts(t, ai);
+  opts.chatRoom = ai.chatRoom;
   if (to === "team") { opts.agent = b.team.id; opts.agentName = b.team.name + " 팀"; }
   if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) opts.model = BRAINY_PARTS.modelShort();
   opts.onId = id => { ai.rid = id; talkSave(); };

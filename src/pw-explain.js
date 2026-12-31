@@ -122,13 +122,14 @@
     if (!DB || !PX_SM) { toast("아직 연결 중이에요 — 몇 초 뒤 다시 눌러 주세요."); return; }
     var at = new Date().toISOString(), x = { q: q, mode: mode || "ask", at: at, wait: true };
     var past = pxItems(key).filter(function (y) { return y.a && !y.err && !y.wait; }).slice(-PX_PAST);
+    x.chatRoom = BRAINY_ENGINE.room(pxItems(key));
     PX[key] = { items: pxItems(key).concat([x]) }; PX_RUN[at] = { text: "" }; if (!M) PX_SAY[key] = "";
     var a = document.activeElement; if (a && a.closest && a.closest("#pwx") && a.matches("input")) a.blur();
     pxPaint(); pxSave(key).catch(function () {});
     var msgs = [{ role: "user", content: pxRules(t, mode) }];
     past.forEach(function (y) { msgs.push({ role: "user", content: y.q }, { role: "assistant", content: String(y.a).slice(0, 1200) }); });
     msgs.push({ role: "user", content: M ? M.ask : q });
-    PX_SM(msgs, { engine: "claude", cache: false, tools: [], explainOnly: true,
+    PX_SM(msgs, { engine: "claude", cache: false, tools: [], explainOnly: true, chatRoom: x.chatRoom,
       onText: function (u) {
         if (!PX_RUN[at] || !u || !u.text || u.text.indexOf("⋯ ") === 0) return;
         PX_RUN[at].text = u.text;

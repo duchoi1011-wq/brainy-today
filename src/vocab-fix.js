@@ -14,7 +14,7 @@ function vfPrune(map){
     .sort(([, a], [, b]) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")))
     .slice(0, 20)
     .map(([k, v]) => [k, { updatedAt: String(v.updatedAt || ""), turns: v.turns.slice(-12).map(x => ({
-      role: x.role === "user" ? "user" : "assistant",
+      chatRoom: x.chatRoom || "", role: x.role === "user" ? "user" : "assistant",
       content: String(x.content || "").slice(0, 4000),
       at: String(x.at || ""),
       ...(x.err ? { err: 1 } : {}),
@@ -173,7 +173,7 @@ function vfSend(key, rawText){
   if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
 
   const opts = {
-    signal: ctl.signal,
+    chatRoom: ai.chatRoom = BRAINY_ENGINE.room(th.turns), signal: ctl.signal,
     cache: false,
     nolimit: true,
     tools: window.BRAINY_HOOK?.tools || [],

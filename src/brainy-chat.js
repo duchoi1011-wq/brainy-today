@@ -43,7 +43,7 @@
     if (engine !== prev || engine === "gpt") sid = "";
     var history = !sid ? clean(turns).filter(function(t, i, all) { return !(i === all.length-1 && t.role === "user" && t.content === req.q); }) : [];
     return fetch(HOOK.local === true ? "/api/chat" : HOOK.local, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: req.q, ctx: req.ctx, session: sid, model: mdl, modelProfile: choice.profile, engine: engine, appKey: APP.key, history: history }), signal: o.signal }).then(function (res) {
+      body: JSON.stringify({ q: req.q, chatRoom: req.chatRoom, ctx: req.ctx, session: sid, model: mdl, modelProfile: choice.profile, engine: engine, appKey: APP.key, history: history }), signal: o.signal }).then(function (res) {
       if (!res.ok || !res.body) return res.text().then(function (t) { throw new Error("앱 서버가 답하지 않았어요 (" + res.status + ") " + t.slice(0, 120)); });
       var rd = res.body.getReader(), dec = new TextDecoder(), buf = "", out = "";
       function line(l) {
@@ -69,7 +69,7 @@
   try { turns = JSON.parse(localStorage.getItem(KEY) || "[]"); past = JSON.parse(localStorage.getItem(KEY + ".past") || "[]"); stamp = +(localStorage.getItem(KEY + ".at") || 0); based = +(localStorage.getItem(KEY + ".based") || 0); gone = JSON.parse(localStorage.getItem(KEY + ".gone") || "[]");
     DEV = localStorage.getItem(KEY + ".dev") || ""; if (!DEV) { DEV = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); localStorage.setItem(KEY + ".dev", DEV); } } catch (e) { DEV = DEV || "d0"; }
   function pkey(p) { return p.at + "|" + p.title; }   // 지난 대화 하나의 이름표
-  function clean(list) { return (list || []).filter(function (t) { return t.content && !t.err; }).slice(-40).map(function (t) { var c = { role: t.role, content: t.content }; if (t.imgs) c.imgs = t.imgs; if (t.agents && t.agents.length) c.agents = t.agents; return c; }); }   // agents: 끝난 답에도 「누가 무엇을 했나」가 남게 (앱 규칙 「만들 때」 13)
+  function clean(list) { return (list || []).filter(function (t) { return t.content && !t.err; }).slice(-40).map(function (t) { var c = { role: t.role, content: t.content }; if (t.chatRoom) c.chatRoom = t.chatRoom; if (t.imgs) c.imgs = t.imgs; if (t.agents && t.agents.length) c.agents = t.agents; return c; }); }   // agents: 끝난 답에도 「누가 무엇을 했나」가 남게 (앱 규칙 「만들 때」 13)
   function sig(list) { return JSON.stringify(clean(list)); }
   function titleOf(list) { var c = clean(list), u = c.filter(function (t) { return t.role === "user"; })[0]; return u ? String(u.content).slice(0, 40) : c[0] && /^📌/.test(String(c[0].content)) ? "📌 요약한 대화" : ""; }
   function mergePast(list) {   // 지난 대화를 합친다 — 이름표가 같거나 지운 것은 하나도 안 남김, 최근 순 20개
@@ -387,8 +387,8 @@
     if (shot.length) paintPics();
     if (!LOCAL && !sample) { turns.push({ role: "user", content: q }, { role: "assistant", content: "⚠ 지금은 Brainy를 부를 수 없어요. 로그인을 확인해 주세요." }); keep(); render(); return; }
     var hist = turns.filter(function (t) { return t.content && !t.err; }).slice(-10).map(function (t) { return { role: t.role, content: t.imgs ? "(사진 " + t.imgs + "장을 같이 보냄) " + t.content : t.content }; });
-    var me = { role: "user", content: q }; if (shot.length) { me.imgs = shot.length; me.shots = shot.map(function (p) { return p.url; }); shotUrls = shotUrls.concat(me.shots); }
-    turns.push(me); var ai = { role: "assistant", content: "", steps: [] }; turns.push(ai); keep();   // 질문은 바로 한 곳에 — 다른 창에도 먼저 보인다
+    var me = { role: "user", content: q, chatRoom: BRAINY_ENGINE.room(turns) }; if (shot.length) { me.imgs = shot.length; me.shots = shot.map(function (p) { return p.url; }); shotUrls = shotUrls.concat(me.shots); }
+    turns.push(me); var ai = { role: "assistant", chatRoom: me.chatRoom, content: "", steps: [] }; turns.push(ai); keep();   // 질문은 바로 한 곳에 — 다른 창에도 먼저 보인다
     busy = true; t0 = Date.now(); openOld = false; ctl = new AbortController(); text.value = ""; text.style.height = ""; render();
     function live(u) {
       ai.content = u; var el = document.getElementById("bc-last");
@@ -396,9 +396,9 @@
       if (endButton) endButton.follow(false,true); else msgs.scrollTop = msgs.scrollHeight;
     }
     var run = LOCAL
-      ? localSend({ q: q, ctx: (function () { var c = ctxText(), sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {} var s0 = turns[0] && String(turns[0].content || ""); return !sid && s0 && s0.indexOf(SUMHEAD) === 0 ? "[앞 대화 요약]\n" + s0.slice(SUMHEAD.length).trim() + (c ? "\n\n" + c : "") : c; })() }, { signal: ctl.signal, onText: live, onStep: function (s) { ai.steps.push(s); render(true); } })
+      ? localSend({ q: q, chatRoom: me.chatRoom, ctx: (function () { var c = ctxText(), sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {} var s0 = turns[0] && String(turns[0].content || ""); return !sid && s0 && s0.indexOf(SUMHEAD) === 0 ? "[앞 대화 요약]\n" + s0.slice(SUMHEAD.length).trim() + (c ? "\n\n" + c : "") : c; })() }, { signal: ctl.signal, onText: live, onStep: function (s) { ai.steps.push(s); render(true); } })
       : sample([{ role: "user", content: rules() }].concat(hist).concat([{ role: "user", content: q }]), Object.assign({
-          signal: ctl.signal, cache: false, tools: HOOK.tools || [], images: shot.map(function (p) { return p.blob; }), onText: function (u) { live(u.text); },
+          chatRoom: me.chatRoom, signal: ctl.signal, cache: false, tools: HOOK.tools || [], images: shot.map(function (p) { return p.blob; }), onText: function (u) { live(u.text); },
           onProgress: function (g) {   // 지금 하는 일 · 맡긴 에이전트 — 스킬·팀 맡기기도 한 줄씩 (맥 ai_runner steps · agents)
             var st = (g.steps || []).filter(function (x) { return x.k !== "에이전트"; }).slice(-4).map(function (x) { return x.k + (x.w ? " · " + x.w : ""); });
             var ag = (g.agents || []).slice(-6), sg = JSON.stringify([st, ag]);

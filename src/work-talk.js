@@ -355,11 +355,13 @@ window.WT = (() => {
     const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: (x.imgs ? "(사진 " + x.imgs + "장을 같이 보냄) " : "") + (c.history && x.role === "assistant" ? c.history(x.content) : report(x.content).say || x.content) }));
     const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
     if (P.length) { me.imgs = P.length; SENT[t.id + "|" + now] = { P: P.slice(), q: typed }; PICS[t.id] = []; }   // 문서엔 장수만 — 사진은 이 화면에만
+    me.chatRoom = ai.chatRoom = BRAINY_ENGINE.room(t.turns);
     t.turns.push(me, ai); t.to = "";
     const ta = el().querySelector("#wt-in"); ta.value = ""; delete DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
     begin(t, ai);
     save(); paint(true);
     const o = opts(t, ai, c);
+    o.chatRoom = ai.chatRoom; o.chatDoc = docPath(t.id);
     if (window.BRAINY_PARTS && BRAINY_PARTS.modelShort && BRAINY_PARTS.modelShort()) o.model = BRAINY_PARTS.modelShort();
     if (P.length) o.images = P.map(p => p.f);   // shim sample 이 JPEG 로 줄여 맥으로 (ai_runner 가 임시 파일로 열어 본다)
     run(t, ai, c, sample([{ role: "user", content: [c.rules ? c.rules(to) : "", c.choiceRule || CHOICE_RULE].filter(Boolean).join("\n") }].concat(hist).concat([{ role: "user", content: q }]), o));

@@ -27,6 +27,7 @@
     var ctl = (S.icCtl = S.icCtl || {})[key] = new AbortController();
     var opts = { cache: false, nolimit: true, signal: ctl.signal, onText: function (u) { ai.t = u.text; ai.pending = false; var el = document.getElementById(elId); if (el) el.innerHTML = "<b>Brainy</b> " + esc(u.text); } };
     if (S.toolsOK) opts.tools = chatTools();
+    opts.chatRoom = ai.chatRoom = BRAINY_ENGINE.room(th);
     S.sample([{ role: "user", content: rules }].concat(hist).concat([{ role: "user", content: text }]), opts)
       .then(function (r) { ai.t = (r && r.text) || ai.t; }, function (e) { ai.t = e && e.code === "cancelled" ? (ai.t ? ai.t + " " : "") + "(멈췄어요)" : (e && e.text) || "답을 받지 못했어요. 다시 보내 주세요."; })
       .then(function () { ai.pending = false; S.icBusy[key] = false; delete S.icCtl[key]; icSave(key); render(); });
