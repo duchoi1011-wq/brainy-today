@@ -16,4 +16,10 @@ assert.equal(ctx.adObstacle({...blocked, status:"",lack:"아직 미완료"}),und
 assert.equal(ctx.adObstacle({...blocked, status:"",who:"기다림"}),undefined);
 assert.equal(ctx.adObstacle(blocked, {time:"2026-12-31 09:01",status:"done"}),undefined);
 assert.equal(ctx.adObstacle(undefined,{time:"2026-12-31 09:02",status:"blocked",result:"권한 필요"}).reason,"권한 필요");
+const owner = {...blocked, status:"",who:"me", lack:"필수 정보가 비어 있어 다음을 누를 수 없어요."};
+assert.equal(ctx.adObstacle(owner,{time:owner.at,status:"done"}).who,"내가");
+assert.equal(ctx.adObstacle({...owner,lack:"검토에서 요청을 차단했어요."}).who,"내가");
+assert.equal(ctx.adObstacle({...owner,lack:"검토를 마쳐 해결됐어요."}),undefined);
+assert.equal(ctx.adObstacle(owner,{time:owner.at,status:"resolved"}),undefined);
+assert.equal(ctx.adObstacle({...owner,lack:"정상 관찰 중이에요."}),undefined);
 console.log("work-state ok");

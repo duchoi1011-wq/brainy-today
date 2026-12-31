@@ -3,13 +3,16 @@
     const delta = adTime(r?.time)-adTime(x?.at);
     const recent = r && (!x || delta>0);
     const status = recent ? r.status : x?.status || x?.decision;
-    if (closed.test(status) || (delta===0 && !x?.status && closed.test(r?.status))) return;
+    // 같은 분에 완료한 하위 단계가 있어도 별도로 남긴 미해결 기준은 끝난 일이 아니다.
+    if (closed.test(status) || (delta===0 && /^(resolved|해결|해소)$/i.test(r?.status))) return;
     if (/^(waiting|관찰|대기)$/i.test(status) || (!recent && /^(기다림|wait)$/.test(x?.who))) return;
     const reason = String((recent ? r.result : x?.lack) || "").trim();
     if (!reason || /막힘\s*없|차단\s*해제|해결됐|해결됨|해소됨|필요하지 않|필요 없|실패하지 않/.test(reason)) return;
     if (!/^(blocked|막힘|차단)$/i.test(status)) {
       if (recent || /해결|해소|정상|관찰 중|집계 중/.test(reason)) return;
-      if (!/막혔|막혀|차단됨|차단됐|권한(?:이)?\s*(?:없|부족)|(?:로그인|인증|승인)(?:이|을|를)?\s*(?:필요|해야|만료|실패)|(?:접근|연결|조회|전송|접속)\s*(?:불가|실패|거부|거절|차단)/.test(reason)) return;
+      const ownerBlocked = /^(me|동욱)$/.test(x?.who) &&
+        /누를 수 없|입력해야|진행할 수 없|전송할 수 없|아직 비어 있|직접 확인이 필요/.test(reason);
+      if (!ownerBlocked && !/막혔|막혀|차단됨|차단됐|차단했|권한(?:이)?\s*(?:없|부족)|(?:로그인|인증|승인)(?:이|을|를)?\s*(?:필요|해야|만료|실패)|(?:접근|연결|조회|전송|접속)\s*(?:불가|실패|거부|거절|차단)/.test(reason)) return;
     }
     const action = recent ? r : x;
     const who = ({Brainy:"Brainy",ai:"Brainy",me:"내가",동욱:"내가"})[action?.who];
