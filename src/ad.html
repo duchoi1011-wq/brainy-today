@@ -113,7 +113,11 @@ section { display: grid; gap: 12px; }
 .tcard .trk { display: none; }
 .tcard .tt { font-size: 14px; font-weight: 600; line-height: 1.4; }
 .tcard .chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.state-mark { font-size: 12px; font-weight: 600; }
+.state-mark { font-size: 12px; font-weight: 600; white-space:nowrap; }
+.state-mark.기다림, .pc.s-기다림 { color:var(--meta); }
+.pc.s-기다림 { border-color:currentColor; }
+.stateseg .wait-state { flex-basis:100%; align-self:center; padding:0 6px; color:var(--meta); font-size:12px; font-weight:700; white-space:nowrap; }
+.stateseg:has(.wait-state:not([hidden])) { flex-wrap:wrap; max-width:100%; }
 .state-mark.완료 { color: var(--ok); } .state-mark.진행 { color: var(--doing); } .state-mark.보류 { color: var(--hold); }
 .detail { padding: 16px; display: grid; gap: 10px; }
 .kv { display: grid; grid-template-columns: 90px 1fr; gap: 6px 12px; font-size: 14px; margin: 0; }
@@ -696,6 +700,11 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function tw(id) { return TW["ad-" + id]; }
   function pending(id) { var d = tw(id); return d && d.synced === false ? d : null; }
   function stateOf(id) {
+    const st = adBaseState(id), t = taskBy(id);
+    return t && (st === "진행" || st === "할일") && adWaiting(t,st) ? "기다림" : st;
+  }
+  // 저장하는 네 상태와 화면에서만 보이는 기다림을 구분한다. 선행 과 확인은 재귀하지 않는다.
+  function adBaseState(id) {
     var p = pending(id), t = taskBy(id);
     const status = p && STATES.includes(p.status) ? p.status : t && STATES.includes(t.status) ? t.status : "할일";
     if (status === "할일" && t && adStarted(t)) return "진행";
@@ -888,7 +897,11 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       ((PLAN.glossary || []).length ? '<section class="panel box2"><h3>용어</h3><div class="glossary flat">' + PLAN.glossary.map(function (g) { return "<div><b>" + esc(g.term) + '</b><span class="muted">' + esc(g.desc) + "</span></div>"; }).join("") + "</div>" +
         TV.box({ from: "ad", cid: "ad", cname: "광고 실습", chid: "glossary", chtitle: "용어 풀이", unit: "모음", what: "용어", f: "콘텐츠·마케팅", terms: PLAN.glossary.map(function (g) { return { t: g.term, d: g.desc }; }) }) + "</section>" : "");
   }
+  function runSlot(t) {
+    return '<span data-ad-run-slot="'+esc(t.id)+'">'+runBtn(t)+'</span>';
+  }
   function runBtn(t) {
+    if (stateOf(t.id) === "기다림") return '<a class="btn" href="#book/'+esc(t.id)+'">기다리는 이유 보기</a>';
     if (!firstOpenCrit(t) && adHeldRows(t).length) return '<a class="btn" href="#book/'+esc(t.id)+'">보류 기준 보기</a>';
     return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
   /* ✨ 고른 글 바꿔 보기(pick-rewrite.js)의 자리 열쇠 — 실제 과 번호(#book 만 열어도 그때 보이는 과) · 참고서 크게 읽기는 따로 (2026-12-14 검수 1) */
@@ -1015,7 +1028,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function adPrio(t) { return NX.prioOf(PRIO, t.title); }
   /* 원래 순서 — 진행 중인 과 › 계획 순서상 첫 미완료 과. skip 이면 추천해도 되는 과만: C · D · 아직 안 열린 채널 과(공통 기반 뒤) · 오늘 계획에서 이미 체크한 과를 건너뛴다
      (2026-12-18 검수 ②: 공통 기반 과를 C 로 내리면 잠긴 채널 과가 「▶ Brainy와 시작」으로 뜨던 것). skip 없이는 커리큘럼 순서 그대로 — 카드의 「커리큘럼 순서로는」 링크 */
-  function adSkip(t) { var p = adPrio(t); return p === "C" || p === "D" || adLocked(t) || NX.planDone(t.title); }
+  function adSkip(t) { var p = adPrio(t); return stateOf(t.id) === "기다림" || p === "C" || p === "D" || adLocked(t) || NX.planDone(t.title); }
   function currNext(skipCD) {
     var L = lessonList(), ok = function (t) { return !skipCD || !adSkip(t); }, open = function (t) { var s = stateOf(t.id); return s !== "완료" && s !== "보류" && ok(t); };
     var doing = L.filter(function (t) { return stateOf(t.id) === "진행" && ok(t); })[0];
@@ -1029,7 +1042,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (mine) return { t: mine, doing: true, mine: true };
     var run = L.filter(function (t) { return adLive(t.id) || adSt(t).k === "run"; })[0];
     if (run) return { t: run, doing: true, run: true };
-    var ab = NX.rank(L.map(function (t, i) {
+    var ab = NX.rank(L.filter(t => stateOf(t.id) !== "기다림").map(function (t, i) {
       var s = stateOf(t.id), k = firstOpenCrit(t);
       return { key: t.id, t: t, st: s === "완료" ? "done" : s === "진행" ? "doing" : s === "보류" ? "hold" : "todo", prio: adPrio(t), due: t.due || "", next: k ? "1" : "", proj: "", plan: -1, block: adLocked(t) ? "lock" : "", today: NX.planDone(t.title), ord: i };
     }), {}).filter(function (r) { return r.tier === 3 || r.tier === 4; })[0];
@@ -1047,7 +1060,8 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (p.none) {
       var left = lessonList().filter(function (x) { var s = stateOf(x.id); return s !== "완료" && s !== "보류"; }), bs = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
       var nCD = left.filter(function (x) { var q = adPrio(x); return q === "C" || q === "D"; }).length, nLock = left.filter(adLocked).length, nDay = left.filter(function (x) { return NX.planDone(x.title); }).length;
-      var parts = (nCD ? ["홈에서 C · D 로 뒤로 둔 과 " + nCD + "개"] : []).concat(nLock ? [esc(bs.name || "공통 기반") + " 뒤에 열리는 과 " + nLock + "개"] : [], nDay ? ["오늘 계획에서 이미 체크한 과 " + nDay + "개"] : []);
+      var nWait = left.filter(t => stateOf(t.id) === "기다림").length;
+      var parts = (nCD ? ["홈에서 C · D 로 뒤로 둔 과 " + nCD + "개"] : []).concat(nWait ? ["기다리는 과 " + nWait + "개"] : [], nLock ? [esc(bs.name || "공통 기반") + " 뒤에 열리는 과 " + nLock + "개"] : [], nDay ? ["오늘 계획에서 이미 체크한 과 " + nDay + "개"] : []);
       var ht = '<p class="k">오늘 할 과</p><h2>지금 바로 올릴 과가 없어요</h2><p class="why">남은 과 ' + left.length + "개는 " + parts.join(" · ") + "예요. 아래 4주 길이나 교과서 목차에서 직접 골라 열 수 있어요." +
         ' <span class="small">· 커리큘럼 순서로는 <a href="#book/' + esc(p.cn.t.id) + '">' + esc(p.cn.t.id + " " + name(p.cn.t)) + '</a></span></p><div class="acts"><a class="btn" href="#book/' + esc(p.cn.t.id) + '">📖 목차에서 고르기</a></div>';
       if (el._h !== ht) { el.innerHTML = ht; el._h = ht; }
@@ -1093,7 +1107,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         '<p class="small num muted">' + esc(first.id) + " · " + first.week + "주차" + (first.estimate ? " · " + esc(first.estimate) : "") + "</p>" +
         "<p><b>" + esc(name(first)) + "</b></p>" + (k ? '<p class="small muted">다음 체크할 기준: ' + md(adCheckText(first,k)) + "</p>" : "") +
         (commonLeft.length ? '<p class="small warn">' + esc(base.name) + "이 " + commonLeft.length + "개 남았어요: " + esc(commonLeft.slice(0, 2).map(name).join(", ")) + (commonLeft.length > 2 ? " 외 " + (commonLeft.length - 2) + "개" : "") + "</p>" : "") +
-        stateSeg(first) + runBtn(first);
+        stateSeg(first) + runSlot(first);
       return '<div class="panel" style="--c:' + color(c) + '"><span class="k">' + dot(c) + esc(PLAN.channels[c].name) + "</span>" + body + "</div>";
     }).join("");
   }
@@ -1104,7 +1118,8 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     var base = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
     var baseOpen = TASKS.some(function (x) { return x.track === base.id && stateOf(x.id) !== "완료"; });
     var done = TASKS.filter(function (t) { return stateOf(t.id) === "완료"; }).length, doing = TASKS.filter(function (t) { return stateOf(t.id) === "진행"; }).length;
-    $("path-sum").textContent = "전체 " + done + "/" + TASKS.length + " 과" + (doing ? " · 진행 " + doing : "");
+    const waiting = TASKS.filter(t => stateOf(t.id) === "기다림").length;
+    $("path-sum").textContent = "전체 " + done + "/" + TASKS.length + " 과" + (doing ? " · 진행 " + doing : "") + (waiting ? " · 기다림 " + waiting : "");
     function chip(t) {
       var st = stateOf(t.id), mine = adSt(t).k === "mine", lock = baseOpen && isCh(t.track) && st === "할일";
       var cls = "pc s-" + st + (t.id === today ? " today" : "") + (lock ? " lock" : "") + (mine ? " mine" : "");
@@ -1119,13 +1134,17 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         return '<span class="cell" data-wk="' + wk.week + '주">' + cell.map(chip).join("") + "</span>";
       }).join("") + "</div>";
     });
-    h += '<p class="small muted legend">✓ 끝 · <b>굵은 테두리</b> 오늘 할 과 · 주황 진행 · ✋ 내 차례 · 점선 ' + esc(base.name || "공통 기반") + " 뒤에 열림 — 누르면 그 과 작업실</p>";
+    h += '<p class="small muted legend">✓ 끝 · <b>굵은 테두리</b> 오늘 할 과 · 주황 진행 · 파랑 기다림 · ✋ 내 차례 · 점선 ' + esc(base.name || "공통 기반") + " 뒤에 열림 — 누르면 그 과 작업실</p>";
     var el = $("path"); if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
 
+  function adStateNote(t,st) {
+    return st === "기다림" ? "기다림 · 노트 상태 " + (STATES.includes(t.status) ? t.status : "할일") : "";
+  }
   function stateSeg(t) {
     var st = stateOf(t.id), off = canWrite(t) ? "" : " disabled";
     return '<div class="seg stateseg" data-task="' + esc(t.id) + '" role="group" aria-label="' + esc(t.id) + ' 상태">' +
+      '<span class="wait-state"'+(st==="기다림" ? "" : " hidden")+'>' + adStateNote(t,st) + '</span>' +
       STATES.map(function (v) { return '<button type="button" data-v="' + v + '" aria-pressed="' + (st === v) + '"' + off + ">" + v + "</button>"; }).join("") + "</div>";
   }
 
@@ -1154,7 +1173,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         return adCheckRow(t,k,false,"",off);
       }).join("");
       return '<div class="trow2" data-row="' + esc(t.id) + '"><div class="info"><div class="head"><span class="tid">' + esc(t.id) + "</span>" + trackChip + t.products.map(prodChip).join("") +
-        '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '/text">📘 참고서</a>' + runBtn(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +
+        '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '/text">📘 참고서</a>' + runSlot(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +
         '<span class="title">' + esc(name(t)) + "</span>" +
         (t.exists ? "" : '<span class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 상태·체크·기록을 못 해요. Brainy에게 「/log 로 이 태스크 만들어」라고 하면 열려요.</span>') +
         (crit ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준">' + crit + "</div>" : "") +
@@ -1169,8 +1188,17 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 
   // 목록을 다시 만들지 않고 값만 맞춘다: 누르던 버튼·쓰던 칸이 사라지지 않게.
   function syncRows() {
+    // 날짜가 지나도 쓰던 기록과 초점은 보존하고 실행 단추만 맞춘다.
+    document.querySelectorAll("[data-ad-run-slot]").forEach(el=>{
+      const t = taskBy(el.dataset.adRunSlot);
+      if (!t) return;
+      const html = runBtn(t);
+      if (el._html !== html) { el.innerHTML = html; el._html = html; }
+    });
     Array.prototype.forEach.call(document.querySelectorAll(".stateseg"), function (seg) {
       var id = seg.getAttribute("data-task"), st = stateOf(id), t = taskBy(id);
+      const note = seg.querySelector(".wait-state");
+      if (note) { note.hidden = st !== "기다림"; note.textContent = adStateNote(t,st); }
       Array.prototype.forEach.call(seg.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === st)); b.disabled = !canWrite(t); });
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-row]"), function (row) {
@@ -1424,7 +1452,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else if (ADRV.parseKey(d.id)) rd[d.id] = d.data() || {}; else o[d.id] = d.data() || {}; });   // wk-<과>-<방> = 과에서 연 업무 대화 (ad-review.js)
         ROOMDOCS = rd; adRvReady = true; if (!(q.metadata && q.metadata.fromCache)) adTalkLive = true;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
-        TALKS = o; SEENS = sn; adRecent.clear(); adFromAds(); if (PLAN) { renderToday(); adBoard(); adRvBar(); adToc.sync(); }
+        TALKS = o; SEENS = sn; adRecent.clear(); adFromAds(); if (PLAN) { renderToday(); renderPath(); adBoard(); adRvBar(); adToc.sync(); syncRows(); WT.paint(); }
       }, function () {});
       let mediaAt = 0;
       db.doc("ad.data/media").onSnapshot(function (s) {

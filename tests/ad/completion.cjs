@@ -11,7 +11,7 @@ const part = (from, to) => {
 const lesson = {id:"A",exists:true,status:"진행",crit:[{box:2,done:false},{box:4,done:false}]};
 const writes = [], messages = [];
 const ui = {
-  DATA_AT:"",DB:true, adChecklistReady:true, taskBy:()=>lesson, name:()=>"sample",
+  adWaiting:()=>null, DATA_AT:"",DB:true, adChecklistReady:true, taskBy:()=>lesson, name:()=>"sample",
   STATES:["할일","진행","보류","완료"], TW:{}, queue:{}, unsent:{},
   adToast:m=>messages.push(m), adRepaint:()=>{}, adTime:t=>Date.parse(t)||0,
   crypto:{randomUUID:()=>"test"}, save:id=>writes.push(ui.TW[id])

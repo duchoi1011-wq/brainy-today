@@ -5,7 +5,15 @@
     if (typeof filename !== "string" || !filename || /[\\/]/.test(filename) || filename === AD_TRACE) return null;
     return adMedia(t).find(function (f) { return String(f.p || "").normalize("NFC") === filename.normalize("NFC"); }) || null;
   }
+  // 동기화가 자료 묶음을 교체할 때만 과정 기록을 다시 읽는다.
+  const adTraces = new WeakMap();
   function adTrace(t) {
+    const files = ADM[t.id];
+    if (!files) return {};
+    if (!adTraces.has(files)) adTraces.set(files,adReadTrace(t));
+    return adTraces.get(files);
+  }
+  function adReadTrace(t) {
     var file = adMedia(t).find(function (f) { return f.k === "md" && String(f.p || "").normalize("NFC") === AD_TRACE; });
     var block = file && /^\s*```json\s*\n([\s\S]*?)\n```\s*$/m.exec(file.x || "");
     try {
@@ -98,6 +106,9 @@
   function adStamp(s) { var m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?/.exec(String(s || "")); return m ? m[1] + " " + (m[2] || "") : ""; }
   function adWho(x) {
     return x.who === "me" || x.who === "동욱" ? "me" : x.who === "wait" || x.who === "기다림" ? "wait" : "ai";
+  }
+  function adIsWaiting(x) {
+    return !!x && adWho(x)==="wait" && (!x.until || adTime(x.until) > Date.now());
   }
   function adLack(t, k) {
     var x = adOpenItem(t,k,adTrace(t));

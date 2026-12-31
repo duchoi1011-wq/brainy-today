@@ -8,10 +8,11 @@ const ctx = {
   TW:{}, DATA_AT:"", STATES:["할일","진행","보류","완료"],taskBy:()=>t,
   WT:{cur:()=>"A",busy:()=>live},adTalk:()=>null,adSt:()=>({k:"none"}),adLive:()=>({doing:"시험 중"}),
   adTrace:()=>trace,adTraceRows:()=>trace.steps,adRecord:(_,r)=>r,adWorkLog:{excluded:r=>r.status==="취소"},
-  adHold:()=>null,adOpenItem:(_,k)=>ctx.adCurrentOpen(k,trace),adWho:()=>"me",adCheckText:(_,k)=>k.t,
+  adHold:()=>null,adOpenItem:(_,k)=>ctx.adCurrentOpen(k,trace),adCheckText:(_,k)=>k.t,
   adPlainLabel:x=>x,adClip:(x,n)=>x.length>n?x.slice(0,n-1)+"…":x,esc:x=>String(x).replaceAll("<","&lt;"),innerWidth:1280,innerHeight:780
 };
-vm.runInNewContext(src("-checks.js")+html.slice(html.indexOf("  function tw("),html.indexOf("  function view("))+
+const visual=src("-visual.js");
+vm.runInNewContext(src("-checks.js")+visual.slice(visual.indexOf("  function adWho("),visual.indexOf("  function adLack("))+html.slice(html.indexOf("  function tw("),html.indexOf("  function view("))+
   toc.slice(0,toc.indexOf("  const adToc ="))+";function read(){adRecent.clear();return adTocSummary(taskBy('A'))}",ctx);
 const state = s => assert.match(ctx.read(),new RegExp("A · "+s));
 state("할일");
@@ -43,3 +44,30 @@ assert.equal(render("기간은 미정. 내일 확인해요.","toc-warn",85).repl
 assert.equal(render("a == b == c","",85),"a == b == c");
 assert.equal(render("설정에서 확인했어요.","toc-warn",85),"설정에서 확인했어요.");
 assert.match(render("아직 다음 단계에 필요한 신청서와 승인 여부를 확인하지 못했어요.","toc-warn",85),/<mark>아직/);
+
+// 최근 기록의 문구와 무관하게 명시한 날짜·선행 과·기준의 대기를 구분한다.
+t.status="진행";t.crit[0].done=false;ctx.TW={};
+let now=Date.parse("2026-12-31T23:59:59+09:00");
+ctx.Date={now:()=>now,parse:Date.parse};
+t.followUp={start:"2026-12-31",on:"2027-01-01",action:"사흘간 실적 대조"};
+state("기다림");assert.match(ctx.read(),/재개 조건.*1월 1일.*사흘간 실적 대조/);
+assert.doesNotMatch(ctx.read(),/막힌 부분|확인 필요/);
+live=true;state("진행");live=false;
+ctx.adSt=()=>({k:"mine"});state("진행");ctx.adSt=()=>({k:"done"});
+t.status="보류";state("보류");t.status="할일";state("기다림");
+ctx.TW["ad-A"]={adResetAt:"2026-12-31 10:00"};state("할일");ctx.TW={};
+t.status="진행";now+=1000;state("진행");
+const b={id:"B",exists:true,status:"완료",crit:[{box:0,done:true}]},c={...b,id:"C",crit:[{box:0,done:false}]};
+ctx.taskBy=id=>({A:t,B:b,C:c})[id];
+t.followUp={start:"2026-12-31",after:["B","C"],action:"비교"};
+state("기다림");assert.match(ctx.read(),/C 완료 후/);
+c.crit[0].done=true;state("진행");t.followUp.after=["A"];state("진행");
+t.followUp.after=["누락"];state("진행");
+t.followUp={start:"2026-12-31",waitFor:"첫 클릭 집계",action:"유입 대조"};
+state("기다림");assert.match(ctx.read(),/첫 클릭 집계 후/);delete t.followUp;
+trace.open[0].who="기다림";state("기다림");
+t.crit.push({box:1,t:"지금 할 일"});state("진행");
+ctx.adHold=(_,k)=>k.box===1;state("기다림");
+trace.open[0].until="2027-01-01 00:01";state("기다림");now+=60000;state("진행");
+assert.deepEqual(ctx.TW,{});
+console.log("한국 날짜 경계·앞 과 완료·기준별 대기·해제·승인·저장 없음 통과");

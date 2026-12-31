@@ -153,7 +153,8 @@
       return '<div data-ad-criterion="'+(i+1)+'">'+adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic,detail)+"</div>";
     }).join("");
     const next = nx && (adFlowRows(t, refs).find(r => r.box === nx.box)?.title || adCheckText(t,nx));
-    const hint = next ? "다음 확인 · " + adClip(adPlainLabel(next), 40) :
+    const wait = stateOf(t.id) === "기다림" && adWaiting(t,adBaseState(t.id));
+    const hint = wait ? "기다림 · "+wait.when : next ? "다음 확인 · " + adClip(adPlainLabel(next), 40) :
       !c.N ? "등록된 기준 없음" : c.n === c.N ? "모두 확인했어요" : "남은 기준은 보류 중이에요";
     const role = adGuides[t.id] && nx && adRoles(t).me;
     const history = adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "");
@@ -333,7 +334,10 @@
         : '<p class="small muted">아직 맡긴 일이 없어요. 위 「오늘 할 과」에서 ▶ 를 누르면 여기 시각 · 내 말 · 상태 · 결과가 쌓여요.</p>') + "</section>" + adToolsHtml();
     if (asks._h !== a) { var dd = asks.querySelector(".adasks details"), op = !!(dd && dd.open); asks.innerHTML = a; asks._h = a; if (op && asks.querySelector(".adasks details")) asks.querySelector(".adasks details").open = true; }   // 펼친 「더」는 다시 그려도 펼친 채로
   }
-  function adBoardTick() { if (!document.hidden && PLAN && view() === "run" && (WT.busy() || TASKS.some(function (t) { return adSt(t).k === "run"; }))) adBoard(); }
+  function adBoardTick() {
+    if (document.hidden || !PLAN) return;
+    if (Date.now() >= adWakeAt) { adWakeAt = Infinity; adRepaint(); }
+    if (view() === "run" && (WT.busy() || TASKS.some(function (t) { return adSt(t).k === "run"; }))) adBoard(); }
   setInterval(adBoardTick, 1000); document.addEventListener("visibilitychange", adBoardTick);   /* 안 보이는 창은 쉬고 돌아오면 바로 (2026-12-28) */
   document.addEventListener("click", function (e) {
     const pick = e.target.closest("[data-ad-hold]");

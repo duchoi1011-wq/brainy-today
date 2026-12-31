@@ -24,6 +24,35 @@
     const last = adLatest(t);
     return !!last && (!reset || adTime(last.time) > reset);
   }
+  // 단계완료는 과 전체의 재개 조건이다. 날짜는 한국 시간, 선행 과는 검증된 완료만 쓴다.
+  let adWakeAt = Infinity;
+  function adWaiting(t,st) {
+    if (t.archived || adRunning(t) || adSt(t).k === "mine" || canFinishLesson(t)) return;
+    if (st === "할일" && tw(t.id)?.adResetAt) return;
+    const f = t.followUp, now = Date.now();
+    if (f?.action && adTime(f.start+" 00:00") && now >= adTime(f.start+" 00:00")) {
+      if (f.waitFor) return {when:f.waitFor+" 후에 확인해요.",todo:f.action};
+      if (f.on) {
+        const at = adTime(f.on+" 00:00");
+        if (at > now) {
+          adWakeAt = Math.min(adWakeAt,at);
+          return {when:Number(f.on.slice(5,7))+"월 "+Number(f.on.slice(8))+"일부터 확인해요.",todo:f.action};
+        }
+      } else if (Array.isArray(f.after) && f.after.length && f.after.every(id=>id!==t.id && taskBy(id)?.exists)) {
+        const left = f.after.filter(id=>adBaseState(id)!=="완료");
+        if (left.length) return {when:left.join(" · ")+" 완료 후에 확인해요.",todo:f.action};
+      }
+    }
+    // 개별 기준만 대기라면 지금 할 수 있는 기준이 하나라도 있는 과는 진행을 유지한다.
+    const trace = adTrace(t);
+    const active = (t.crit || []).filter(k=>!critDone(t.id,k) && !adHold(t,k,trace));
+    if (!active.length) return;
+    const items = active.map(k=>adOpenItem(t,k,trace));
+    if (!items.every(adIsWaiting)) return;
+    const first = items.sort((a,b)=>(adTime(a.until)||Infinity)-(adTime(b.until)||Infinity))[0];
+    if (first.until) adWakeAt = Math.min(adWakeAt,adTime(first.until));
+    return {when:first.until ? first.until+"부터 확인해요." : first.lack,todo:first.todo};
+  }
   // 기록과 링크는 그대로 둔다. 글쓴이가 표시한 핵심을 먼저 쓰고, 기존 글은 짧은 구절만 고른다.
   function adTocText(value, cls, limit) {
     const plain = adPlainLabel(value).replace(/\s+/g," ").trim();
@@ -59,12 +88,13 @@
   function adTocSummary(t) {
     const status = stateOf(t.id), all = t.crit || [], left = all.filter(k=>!critDone(t.id,k));
     const trace = adTrace(t), active = left.filter(k=>!adHold(t,k,trace));
-    const k = active.find(item=>adOpenItem(t,item,trace)) || active[0] || left[0];
+    const ready = active.filter(item=>!adIsWaiting(adOpenItem(t,item,trace)));
+    const k = ready.find(item=>adOpenItem(t,item,trace)) || ready[0] || active[0] || left[0];
     const open = k && adOpenItem(t,k,trace), recent = adLatest(t), chat = adSt(t);
     const limit = innerHeight < 480 ? 38 : innerWidth < 400 ? 85 : 120;
     const line = (label,value,cls="") => value ? '<div class="'+cls+'"><b>'+label+'</b><span>'+adTocText(value,cls,limit)+'</span></div>' : "";
     const flag = status !== "진행" ? "" : chat.k === "stop" ? "대화 멈춤" :
-      !active.length && left.length ? "보류 중" : open ? ({me:"내 차례",wait:"대기 중",ai:"확인 필요"})[adWho(open)] :
+      !active.length && left.length ? "보류 중" : open ? ({me:"내 차례",wait:adIsWaiting(open)?"기다림":"확인 필요",ai:"확인 필요"})[adWho(open)] :
       chat.k === "mine" ? "내 차례" : /^(blocked|막힘)$/.test(recent?.status) && k && k.box === recent.box ? "막힘" : "";
     let html = '<header><strong>'+esc(t.id)+' · '+esc(status)+'</strong>'+
       (flag ? '<em>'+flag+'</em>' : '')+
@@ -72,12 +102,16 @@
     if (adRunning(t)) html += line("지금",adLive(t.id)?.doing || chat.ai?.live?.doing || "답변을 준비하고 있어요.");
     else if (recent) html += line("최근",recent.title);
     if (status === "완료") return html + line("결과","완료 기준을 모두 확인했어요.");
+    if (status === "기다림") {
+      const wait = adWaiting(t,adBaseState(t.id));
+      if (wait) return html + line("재개 조건",wait.when,"toc-warn") + line("다음",wait.todo,"toc-next");
+    }
     if (chat.k === "stop") html += line("대화 멈춤",chat.why,"toc-warn");
     if (status === "보류" || (left.length && !active.length)) {
       return html + line("보류",open?.lack || "다시 시작할 때까지 기다려요.","toc-warn") + line("재개 조건",open?.todo,"toc-next");
     }
     if (open) {
-      html += line(adWho(open)==="wait" ? "대기 중" : "막힌 부분",open.lack,"toc-warn");
+      html += line(adIsWaiting(open) ? "기다림" : "막힌 부분",open.lack,"toc-warn");
       html += line(adWho(open)==="me" ? "내 차례" : "다음",open.todo,"toc-next");
     } else if (chat.k === "mine") {
       html += line("내 차례",chat.ap ? "승인할 내용을 확인해 주세요." : chat.dec[0]?.q,"toc-warn");
