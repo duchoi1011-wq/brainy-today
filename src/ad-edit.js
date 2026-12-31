@@ -23,6 +23,7 @@
     const chat = $("wt-msgs"), chatY = chat?.scrollTop;
     refresh();
     adRefreshOpenMap();
+    adUnit.refresh();
     if (side && side === $("wt-side")) side.scrollTop = y;
     if (chat && chat === $("wt-msgs") && chat._pin === false) chat.scrollTop = chatY;
     if (adMap?.open) adMap.scrollTop = mapY;

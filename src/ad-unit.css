@@ -1,0 +1,48 @@
+/* 단원 안에서 대화를 계속 쓸 수 있는 읽기 전용 창 */
+[data-unit][data-au],#ad-unit button {font:inherit;cursor:pointer;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;font-size:14px;font-weight:650;display:inline-flex;gap:6px;align-items:center;justify-content:center;line-height:1.4}
+[data-unit][data-au] svg,#ad-unit button svg {width:19px;height:19px;flex:none}
+.au-links,.au-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.au-links {margin:8px 0}
+#wt .wt-head .au-links {margin:0}
+.au-links button:hover,#ad-unit button:hover {border-color:var(--accent)}
+#ad-unit {position:fixed;z-index:45;right:max(14px,calc((100vw - 1380px)/2));top:clamp(58px,10vh,110px);width:min(44vw,550px);max-height:83vh;max-height:83dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;color:var(--ink);box-shadow:0 14px 58px rgb(0 25 20 / .22),0 2px 8px rgb(0 0 0 / .06);font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.au-head {display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--sunk)}
+.au-head h2 {flex:1;font-size:16px;min-width:0;line-height:1.35;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#au-main {min-height:0;display:flex;flex-direction:column}
+.au-tabs {padding:10px 14px 0}
+#ad-unit .au-tabs button[aria-pressed=true] {color:var(--surface);background:var(--accent);border-color:var(--accent)}
+.au-body {min-height:0;padding:12px 16px 18px;overflow:auto;overscroll-behavior:contain}
+.au-body h3 {font-size:17px;letter-spacing:-.025em;line-height:1.45;margin:7px 0 12px}
+.au-status,.au-node small {font-size:13px;color:var(--muted)}
+.au-path {display:grid;grid-template-columns:minmax(0,1fr) 10% minmax(0,1fr) 10% minmax(0,1fr);align-items:stretch}
+.au-node {display:flex;align-items:center;flex-direction:column;gap:4px;padding:12px 3px;border:1px solid var(--line);border-radius:13px;text-align:center;font-size:14px}
+.au-arrow {display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:var(--accent)}
+.au-arrow b {font-size:21px;line-height:1}
+.au-fork {background:var(--sunk);color:var(--accent);font-size:14px;font-weight:600;text-align:center;margin-top:5px;padding:6px;border-radius:8px}
+.au-steps {margin:14px 0;display:flex;flex-wrap:wrap;gap:5px}
+#ad-unit .au-steps button {text-align:left;justify-content:start;font-weight:500;color:var(--ink);font-size:13px;padding:7px 9px;max-width:100%}
+#ad-unit .au-steps button span {flex:none;color:var(--accent);font-weight:750}
+#ad-unit .au-steps button[aria-pressed=true] {color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent);background:var(--sunk);font-weight:700}
+.au-detail {padding:13px 14px;border-radius:12px;background:var(--sunk);line-height:1.55;font-size:14px;margin-bottom:14px}
+.au-detail b {color:var(--accent)}
+.au-detail>div {padding:8px 0;border-top:1px solid var(--line);margin-top:7px}
+.au-detail p {margin:6px 0 0}
+#ad-unit .ae-files button {flex-direction:column;max-width:100%}
+@media(max-width:760px){
+ #ad-unit {width:auto;inset:max(6px,env(safe-area-inset-top)) 6px auto;max-height:63vh;max-height:63dvh;border-radius:16px}
+ .au-head {padding:7px 9px}
+ .au-head h2 {font-size:14px}
+ .au-body {padding:10px}
+ .au-body h3 {font-size:16px}
+ .au-tabs {padding:8px 10px 0}
+ .au-node {font-size:13px;padding:8px 2px}
+ .au-node small,.au-arrow {font-size:11px}
+ .au-node .af-icon {width:32px;height:32px}
+ [data-unit][data-au],#ad-unit button {font-size:13px;gap:4px;padding:5px 7px}
+ [data-unit][data-au] svg {width:16px;height:16px}
+ .au-links {width:100%}
+}
+#ad-unit .af-icon {background:#daf2ea;color:#136857}
+#ad-unit .af-icon.ad,#ad-unit .af-icon.click,#ad-unit .af-icon.mail {background:#ffefcb;color:#9a4b05}
+#ad-unit .af-icon.table,#ad-unit .af-icon.chart,#ad-unit .af-icon.mac {background:#ece7ff;color:#6044ab}
+#ad-unit .af-icon.meta,#ad-unit .af-icon.page,#ad-unit .af-icon.tag {background:#e1f1ff;color:#235e9c}

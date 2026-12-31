@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "7152004aaf"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=7152004aaf"></script>
+<script>window.BRAINY_VERSION = "4ae1a4c3cf"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=4ae1a4c3cf"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1807,7 +1807,6 @@ details.ad-ref { min-width:0; margin:6px 0 10px; font-size:14px; line-height:1.5
 .af-foot button {padding:0 10px;background:var(--surface)}
 .af-foot {margin:8px 0 3px}
 .af-date {margin:8px 0 0;color:var(--muted);font-size:12px}
-#wt .ad-story-link svg {width:23px;height:23px}
 @media(min-width:840px) {
  .af-body {grid-template-columns:minmax(0,1.65fr) minmax(250px,1fr);gap:22px}
  .af-read {margin-top:42px;position:sticky;top:14px}
@@ -1845,6 +1844,55 @@ details.ad-ref { min-width:0; margin:6px 0 10px; font-size:14px; line-height:1.5
 .af-back {color:var(--accent);font-weight:600;font-size:13px;margin:6px 0 0;border-radius:8px;padding:5px 6px;background:var(--sunk);word-break:keep-all}
 
 .af-back { color:var(--accent); font-weight:600; display:inline-flex; align-items:center; min-height:44px; }
+
+/* 단원 안에서 대화를 계속 쓸 수 있는 읽기 전용 창 */
+[data-unit][data-au],#ad-unit button {font:inherit;cursor:pointer;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;font-size:14px;font-weight:650;display:inline-flex;gap:6px;align-items:center;justify-content:center;line-height:1.4}
+[data-unit][data-au] svg,#ad-unit button svg {width:19px;height:19px;flex:none}
+.au-links,.au-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.au-links {margin:8px 0}
+#wt .wt-head .au-links {margin:0}
+.au-links button:hover,#ad-unit button:hover {border-color:var(--accent)}
+#ad-unit {position:fixed;z-index:45;right:max(14px,calc((100vw - 1380px)/2));top:clamp(58px,10vh,110px);width:min(44vw,550px);max-height:83vh;max-height:83dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;color:var(--ink);box-shadow:0 14px 58px rgb(0 25 20 / .22),0 2px 8px rgb(0 0 0 / .06);font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
+.au-head {display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--sunk)}
+.au-head h2 {flex:1;font-size:16px;min-width:0;line-height:1.35;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#au-main {min-height:0;display:flex;flex-direction:column}
+.au-tabs {padding:10px 14px 0}
+#ad-unit .au-tabs button[aria-pressed=true] {color:var(--surface);background:var(--accent);border-color:var(--accent)}
+.au-body {min-height:0;padding:12px 16px 18px;overflow:auto;overscroll-behavior:contain}
+.au-body h3 {font-size:17px;letter-spacing:-.025em;line-height:1.45;margin:7px 0 12px}
+.au-status,.au-node small {font-size:13px;color:var(--muted)}
+.au-path {display:grid;grid-template-columns:minmax(0,1fr) 10% minmax(0,1fr) 10% minmax(0,1fr);align-items:stretch}
+.au-node {display:flex;align-items:center;flex-direction:column;gap:4px;padding:12px 3px;border:1px solid var(--line);border-radius:13px;text-align:center;font-size:14px}
+.au-arrow {display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:var(--accent)}
+.au-arrow b {font-size:21px;line-height:1}
+.au-fork {background:var(--sunk);color:var(--accent);font-size:14px;font-weight:600;text-align:center;margin-top:5px;padding:6px;border-radius:8px}
+.au-steps {margin:14px 0;display:flex;flex-wrap:wrap;gap:5px}
+#ad-unit .au-steps button {text-align:left;justify-content:start;font-weight:500;color:var(--ink);font-size:13px;padding:7px 9px;max-width:100%}
+#ad-unit .au-steps button span {flex:none;color:var(--accent);font-weight:750}
+#ad-unit .au-steps button[aria-pressed=true] {color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent);background:var(--sunk);font-weight:700}
+.au-detail {padding:13px 14px;border-radius:12px;background:var(--sunk);line-height:1.55;font-size:14px;margin-bottom:14px}
+.au-detail b {color:var(--accent)}
+.au-detail>div {padding:8px 0;border-top:1px solid var(--line);margin-top:7px}
+.au-detail p {margin:6px 0 0}
+#ad-unit .ae-files button {flex-direction:column;max-width:100%}
+@media(max-width:760px){
+ #ad-unit {width:auto;inset:max(6px,env(safe-area-inset-top)) 6px auto;max-height:63vh;max-height:63dvh;border-radius:16px}
+ .au-head {padding:7px 9px}
+ .au-head h2 {font-size:14px}
+ .au-body {padding:10px}
+ .au-body h3 {font-size:16px}
+ .au-tabs {padding:8px 10px 0}
+ .au-node {font-size:13px;padding:8px 2px}
+ .au-node small,.au-arrow {font-size:11px}
+ .au-node .af-icon {width:32px;height:32px}
+ [data-unit][data-au],#ad-unit button {font-size:13px;gap:4px;padding:5px 7px}
+ [data-unit][data-au] svg {width:16px;height:16px}
+ .au-links {width:100%}
+}
+#ad-unit .af-icon {background:#daf2ea;color:#136857}
+#ad-unit .af-icon.ad,#ad-unit .af-icon.click,#ad-unit .af-icon.mail {background:#ffefcb;color:#9a4b05}
+#ad-unit .af-icon.table,#ad-unit .af-icon.chart,#ad-unit .af-icon.mac {background:#ece7ff;color:#6044ab}
+#ad-unit .af-icon.meta,#ad-unit .af-icon.page,#ad-unit .af-icon.tag {background:#e1f1ff;color:#235e9c}
 
 .toc summary { list-style: none; padding: 10px 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; min-height: 44px; align-items: center; }
 .toc summary::-webkit-details-marker { display: none; }
@@ -1965,7 +2013,7 @@ details.more > .prose { padding: 0 16px 16px; }
 #wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
 #wt .wt-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:14px}
 #wt .wt-compose{position:relative;flex:none;padding:8px 12px 10px;border-top:1px solid var(--g-line)}   /* 쓰는 칸은 대화 칸 맨 아래에 늘 — 대화 목록만 스크롤 */
-#wt .wt-tonew{position:absolute;left:50%;top:-46px;transform:translateX(-50%);min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;z-index:2}
+#wt .wt-tonew{position:absolute;left:50%;top:-50px;transform:translateX(-50%);min-height:44px;white-space:nowrap;padding:0 14px;border-radius:24px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;z-index:2}
 #wt .wt-tonew[hidden]{display:none}
 #wt .wt-side{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;background:color-mix(in srgb,var(--g-fg) 2.5%,var(--g-card));display:flex;flex-direction:column;gap:16px}
 #wt .tm{display:flex;gap:10px;min-width:0}
@@ -2735,8 +2783,6 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 .ag-gauge i {display:block;height:100%;background:var(--accent);border-radius:6px}
 .ag-recent {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .ag-go {font-weight:700;font-size:14px;justify-self:end}
-.ad-story-link {display:inline-flex;align-items:center;gap:5px;min-height:44px;text-decoration:none;font-size:14px;font-weight:700;color:var(--accent)}
-.ad-story-link svg {width:40px;height:28px;border-radius:5px}
 @media(max-width:480px){.ad-glance{gap:8px;padding:12px 10px}.ag-heading strong{font-size:16px}.ag-heading span{font-size:12px}.ag-step svg{border-radius:6px}.ag-step{font-size:12px}}
 @media(min-width:760px){.ad-glance{grid-template-columns:minmax(0,1fr) auto;align-items:center}.ag-heading,.ag-path{grid-column:1/-1}}
 #view-book #wt .wt-head .wt-n {flex-basis:auto;margin-right:auto}
@@ -3040,6 +3086,62 @@ body.work .book { gap: 16px; }
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
 function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+/* 대화창 안에서만 이동한다. 이전 글을 읽을 때는 답이 없어도 단추를 보이고, 끝에서만 새 답을 따라간다. */
+window.brainyChatEnd = function (list, button) {
+  if (!button) {
+    const layer = document.createElement("div");
+    layer.style.cssText = "position:relative;height:0;min-height:0;flex:none;z-index:2";
+    button = document.createElement("button");
+    button.type = "button";
+    button.id = list.id + "-down";
+    button.style.cssText = "position:absolute;bottom:6px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 15px;border-radius:24px;white-space:nowrap;cursor:pointer;font-size:14px;font-weight:650;box-shadow:0 3px 14px #0002;background:var(--bc-card,var(--surface,Canvas));color:var(--bc-fg,var(--ink,CanvasText));border:1px solid var(--bc-line,var(--line,#aaa))";
+    layer.append(button);
+    list.after(layer);
+  }
+  button.hidden = true;
+  button.setAttribute("aria-controls",list.id);
+  let unread = false;
+  function update(incoming) {
+    if (incoming) unread = true;
+    if (!list.clientHeight) { button.hidden = true; return; }
+    const end = list.scrollHeight - list.clientHeight - list.scrollTop <= 4;
+    button.hidden = end;
+    if (end) unread = false;
+    const label = unread ? "↓ 새 답" : "↓ 맨 아래로";
+    if (button.textContent !== label) {
+      button.textContent = label;
+      button.setAttribute("aria-label",unread ? "새 답 보기 · 대화 맨 아래로" : "대화 맨 아래로");
+    }
+  }
+  function jump() {
+    list.scrollTop = list.scrollHeight;
+    list._pin = true;
+    unread = false;
+    update();
+  }
+  function follow(force, incoming) {
+    if (force || list._pin !== false) jump();
+    else update(incoming);
+  }
+  list.addEventListener("scroll",()=>{
+    if (!list.clientHeight) return;
+    list._pin = list.scrollHeight-list.clientHeight-list.scrollTop <= 4;
+    update();
+  },{passive:true});
+  button.addEventListener("click",jump);
+  button.addEventListener("mousedown",e=>e.preventDefault());
+  function reset() {
+    unread = false;
+    list._pin = list.scrollHeight-list.clientHeight-list.scrollTop <= 4;
+    update();
+  }
+  function resize() { if (list.clientHeight) follow(false); }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(list);
+  list.addEventListener("load",resize,true);
+  update();
+  return {jump,follow,update,reset};
+};
 
 /* ---------- 지금 할 한 가지 — 고르는 규칙 한 곳 (NX, 2026-12-18: 커리큘럼 순서보다 직접 정한 우선순위와
    진행 프로젝트에 맞는 지금 할 한 가지가 먼저 뜨고 이어 할 수 있게). 홈 「지금 한 걸음」 · 프로젝트 작업실 「오늘 할 태스크」 ·
@@ -4990,7 +5092,7 @@ window.WT = (() => {
       <div class="wt-body">
         <div class="wt-chat">
           <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
-          <div class="wt-compose"><button type="button" class="wt-tonew" id="wt-down" hidden>↓ 새 답</button><div class="wt-chips" id="wt-chips"></div>
+          <div class="wt-compose"><button type="button" class="wt-tonew" id="wt-down" hidden>↓ 맨 아래로</button><div class="wt-chips" id="wt-chips"></div>
             <div class="wt-att" id="wt-att" role="group" aria-label="보낼 사진" hidden></div>
             <form class="wt-box" id="wt-form"><button type="button" class="btn wt-photo" id="wt-photo" aria-label="사진 넣기 — 사진 보관함 · 촬영 · 파일, 입력칸에 붙여 넣기도 돼요" title="사진 넣기 (붙여 넣기도 돼요)">📷<span class="wt-pl">사진</span></button><input type="file" id="wt-file" accept="image/*" multiple hidden>
               <label class="wt-sr" for="wt-in">할 말</label>
@@ -5005,9 +5107,8 @@ window.WT = (() => {
       <details class="more wt-past" id="wt-past" hidden><summary></summary><div class="in"></div></details>`;
     e.dataset.tab = "chat";
     const ta = e.querySelector("#wt-in"), ms = e.querySelector("#wt-msgs");
-    const dn = e.querySelector("#wt-down");
-    ms.addEventListener("scroll", () => { E._y = ms.scrollTop; ms._pin = near(ms, 40); if (near(ms)) dn.hidden = true; }, { passive: true });   // 따라가기는 내가 마지막으로 둔 자리로 정한다 — 진행이 길어져도 위를 읽던 사람을 끌어내리지 않게 (2026-12-23)
-    dn.addEventListener("click", () => { ms.scrollTop = ms.scrollHeight; ms._pin = true; dn.hidden = true; });
+    ms._end = window.brainyChatEnd(ms,e.querySelector("#wt-down"));
+    ms.addEventListener("scroll", () => { if (ms.clientHeight) e._y = ms.scrollTop; }, {passive:true});
     ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
       if (T) { DRAFT[T.id] = ta.value; if (!ta.value.trim() && T.to) { T.to = ""; paint(); } } });   // 글을 다 지우면 받는 이도 원래대로 (콘텐츠 관제 12-05 검증 중간: 「버리기」 뒤 Brainy 가 남음)
     /* 폰에서는 입력줄이 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (콘텐츠 관제 12-05 검증 높음 · work.css html.wt-on) */
@@ -5358,14 +5459,7 @@ window.WT = (() => {
     const m = E.querySelector("#wt-msgs"); if (m) follow(m, false, true);
   }
   function fillLive(e){ const h = liveHtml(T); if (e._h !== h) { e.innerHTML = h; e._h = h; } }
-  /* 대화 목록 따라가기 — 내가 맨 아래에 두었으면(스크롤로 정한 _pin) 새 답을 따라 내려가고, 위를 읽는 중이면 그대로 두고 「↓ 새 답」만 띄운다.
-     전엔 바뀐 뒤 「맨 아래 120px 안인가」로 정해, 조금 올려 읽던 자리도 진행이 올 때마다 끌어내렸다 (2026-12-23 동욱 「계속 진행될때마다 스크롤이 바뀐다」) */
-  function near(m, px){ return m.scrollHeight - m.scrollTop - m.clientHeight < (px || 120); }
-  function follow(m, force, changed){
-    const dn = E && E.querySelector("#wt-down");
-    if (force || m._pin !== false) { m.scrollTop = m.scrollHeight; m._pin = true; if (dn) dn.hidden = true; }
-    else if (changed && dn) dn.hidden = false;
-  }
+  function follow(m, force, changed){ m._end.follow(force,changed); }
   /* 바뀐 덩이만 갈아 끼운다 — 그대로인 덩이(앞 대화 · 펼친 접기 · 고른 글 · 입력칸)는 손대지 않는다. 갈아 끼운 덩이도 펼쳐 둔 접기(같은 제목)는 펼친 채.
      전엔 진행 · 저장(5초) · 자료가 올 때마다 목록 전체를 다시 그려 읽던 「전체 글」 · 「동작」이 접히고 자리가 밀렸다 (2026-12-23) */
   function patch(box, parts){
@@ -8857,6 +8951,7 @@ var TB = (function () {
     const chat = $("wt-msgs"), chatY = chat?.scrollTop;
     refresh();
     adRefreshOpenMap();
+    adUnit.refresh();
     if (side && side === $("wt-side")) side.scrollTop = y;
     if (chat && chat === $("wt-msgs") && chat._pin === false) chat.scrollTop = chatY;
     if (adMap?.open) adMap.scrollTop = mapY;
@@ -9269,8 +9364,8 @@ var TB = (function () {
     var rows = (t.crit || []).map(k => ({title:adEdit(t,"box-"+k.box)?.text || adStage(k),done:critDone(t.id,k)})), c = adCrit(t);
     if (!rows.length) return "";
     const g = adGuides[t.id], plan = adGuidePlan(t), roles = adRoles(t);
-    if (!preview) return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">전체 흐름 보기</button>';
-    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>전체 흐름 보기 ↗</b><span>완료 기준 ' + c.n + '/' + c.N + '</span>' +
+    if (!preview) return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">단계별 기록·재생</button>';
+    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>단계별 기록·재생</b><span>완료 기준 ' + c.n + '/' + c.N + '</span>' +
       '<strong>' + esc(g ? g[0] : name(t)) + '</strong>' +
       (plan ? '<span class="ag-mini">' + plan.map(r => esc(r[1])).join(" → ") + '</span>' :
       '<span class="ad-track">' + rows.map((r,i) => '<i class="' + (r.done ? 'done' : '') + '">' + adIcon(i,i===rows.length-1) + '</i>').join("") + '</span>') +
@@ -9496,17 +9591,17 @@ var TB = (function () {
     let lastSync = "", saver = false;
     function sync(at,cache,error) {
       lastSync = error ? "동기화 실패 · 이전 기록일 수 있어요." : (cache ? "지난 화면 · " : "") + (at ? "자료 동기화 " + date(at) : "");
-      if (error && PLAN) WT.paint();
+      if (error && PLAN) { WT.paint(); if (typeof adUnit!=="undefined") adUnit.refresh(); }
     }
     window.BRAINY?.saver?.onChange(st => {
       if (saver === st.on) return;
       saver = st.on;
-      if (PLAN) WT.paint();
+      if (PLAN) { WT.paint(); if (typeof adUnit!=="undefined") adUnit.refresh(); }
     });
-    function lesson(t) {
+    function lesson(t, popup=false) {
       const rows = adTraceRows(t).map(r=>adRecord(t,r)).filter(r=>r.status !== "planned").reverse().sort(byTime);
       const ads = records(t).sort(byTime);
-      const key = "lesson|"+t.id;
+      const key = (popup?"unit|":"lesson|")+t.id;
       const summary = ads.map(a => {
         const id = key+"|ad|"+a.title;
         const body = '<small>' + esc(date(a.time)) + '</small><p>' +
@@ -9517,9 +9612,10 @@ var TB = (function () {
       const notice = [lastSync,saver ? "절약 중에는 새 캡처 업로드가 멈춰요." : ""].filter(Boolean).join(" · ");
       const latest = rows[0];
       const preview = ads.length ? ads[0].state+" · "+ads[0].title+(ads.length>1 ? " 외 "+(ads.length-1)+"건" : "") : latest?.title;
-      return fold(key,"이 실습에서 한 일" + (rows.length ? " "+rows.length+"건" : ""),
-        (notice ? '<small>' + esc(notice) + '</small>' : '') + summary +
-        (rows.length ? timeline(t,rows,key) : '<p>아직 단계별 작업 기록이 없어요.</p>'),preview);
+      const body = (notice ? '<small>' + esc(notice) + '</small>' : '') + summary +
+        (rows.length ? timeline(t,rows,key) : '<p>아직 단계별 작업 기록이 없어요.</p>');
+      if (popup) return '<div class="ad-ref">'+body+'</div>';
+      return fold(key,"이 실습에서 한 일" + (rows.length ? " "+rows.length+"건" : ""),body,preview);
     }
     // 마지막 답은 입력칸에 가려지기 쉽다. 사용자가 펼친 칸 안에서만 필요한 만큼 옮긴다.
     document.addEventListener("click", e => {
@@ -9705,11 +9801,11 @@ var TB = (function () {
       head: function () {
         var c = adCrit(t), st = stateOf(t.id);
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + adSystem.link(t) + (typeof adRoomTop === "function" ? adRoomTop(t) : "");   // 🎯 업무스킬 대화 — 맨 아래 접힌 칸을 찾지 않아도 (ad-review.js · 2026-12-29)   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + '<span class="au-links">' + adUnit.buttons(t) + '</span>' + (typeof adRoomTop === "function" ? adRoomTop(t) : "");   // 🎯 업무스킬 대화 — 맨 아래 접힌 칸을 찾지 않아도 (ad-review.js · 2026-12-29)   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
       },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
-      prog: function () { return adSw("prog") + adWorkLog.lesson(t) + adMapButton(t, true) + adTodo(t) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adPwk(t); },   // 🧭 실습 → 일로 — 맨 아래에. 남은 기준(모자란 것 · 할 것)이 흐름보다 먼저 (practice-work.js · 2026-12-29)
+      prog: function () { return adSw("prog") + '<div class="au-links">' + adUnit.buttons(t) + '</div>' + adWorkLog.lesson(t) + adMapButton(t, true) + adTodo(t) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adPwk(t); },   // 🧭 실습 → 일로 — 맨 아래에. 남은 기준(모자란 것 · 할 것)이 흐름보다 먼저 (practice-work.js · 2026-12-29)
       extra: function () { return (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
@@ -10542,11 +10638,6 @@ var TB = (function () {
       ]}
     };
     let current = "lead", selected = 1, signature = "";
-    const course = t => /^(C6|W|G3|M[34])/.test(t.id) ? "cost" :
-      /^(C4|N[134]|M2)$/.test(t.id) || (t.products?.length===1 && t.products[0]==="goat") ? "order" : "lead";
-    function link(t) {
-      return '<a class="ad-story-link" href="#flow/'+course(t)+'">'+icon("chart")+'정보 흐름도</a>';
-    }
     function paint() {
       if (!root || view() !== "run") return;
       const model = maps[current], notes = PLAN?.systemNotes || {};
@@ -10630,7 +10721,176 @@ var TB = (function () {
         if (window.BRAINY_OWN_RESTORE) window.scrollTo(0,0);
       }
     }
-    return { paint,route,link };
+    return { paint,route,icon };
+  })();
+
+  // 오늘의 공통 흐름과 분리한다. 여기서는 현재 과의 기준·과정·광고만 읽는다.
+  const adUnit = (() => {
+    // 각 행은 [그림, 시스템, 주고받는 값] 세 칸과 그 사이의 동작이다.
+    const charts = {
+      C1: ["광고를 보고 산 주문이 광고관리에도 잡혔을까요?",
+        ["ad","네이버 광고관리","구매 전환 수"],"대조",["store","스마트스토어","검색광고 결제 수"],"비교",["table","추적 점검","누락·차이"]],
+      C2: ["고객 행동 다섯 가지를 어떤 이름으로 기록할까요?",
+        ["click","고객 행동","방문·문의·구매"],"정의",["table","설계표","기록 시점·이름"],"설정",["chart","앰플리튜드","프로젝트·한도"]],
+      C3: ["홈페이지에서 문의를 한 번 누르면 세 곳에 같은 신호가 도착할까요?",
+        ["page","홈페이지","방문 경로"],"클릭",["click","문의 버튼","시각·시험 주소"],"분기",["chart","수신 비교","세 도구"]],
+      C4: ["스토어로 넘어간 클릭과 실제 주문을 어떻게 구분할까요?",
+        ["page","중간 페이지","이동 버튼 클릭"],"이동",["store","스토어","날짜별 주문"],"집계",["chart","앰플리튜드","클릭·주문 비교"]],
+      C5: ["들어온 문의가 계약과 이익으로 이어졌는지 어디에 남길까요?",
+        ["mail","상담 채널","메일·카톡·DM"],"입력",["table","문의 기록표","유입·견적"],"갱신",["contract","계약·정산","계약액·이익"]],
+      C6: ["세 광고 계정에서 나온 비용을 어디에서 비교할까요?",
+        ["ad","광고 계정","네이버·메타·구글"],"수집",["mac","비용 연결","맥 예약·계정 연동"],"대조",["chart","앰플리튜드","날짜별 광고비"]],
+      N1: ["어떤 검색어의 입찰을 조정해야 노출과 클릭이 늘까요?",
+        ["ad","네이버 광고","구매 검색어"],"조정",["table","입찰 설정","입찰가·도착 주소"],"비교",["chart","성과 보고서","노출·클릭 변화"]],
+      N2: ["대여 검색어를 누른 사람이 행사 문의 페이지에 도착했을까요?",
+        ["ad","파워링크","검색어·문안"],"클릭",["page","행사 페이지","네이버 방문"],"수집",["chart","앰플리튜드","유입 출처"]],
+      N3: ["쇼핑검색 광고를 켠 뒤 상품 주문이 늘었을까요?",
+        ["ad","쇼핑검색","상품 소재"],"클릭",["store","상품 페이지","상품 주문"],"비교",["table","주문 추이","집행 전·후"]],
+      N4: ["어떤 검색어가 광고비에 비해 매출을 내고 있을까요?",
+        ["ad","검색광고","키워드별 비용"],"대조",["store","스토어","주문·매출"],"계산",["chart","수익성","매출 대비 광고비"]],
+      M1: ["메타 안의 양식과 홈페이지 중 어디에서 실제 문의가 올까요?",
+        ["meta","메타 광고","두 방식"],"유입",["page","접수 경로","양식·홈페이지"],"대조",["table","문의 기록표","실제 상담 수"]],
+      M2: ["어떤 선물 광고를 보고 스토어로 이동했을까요?",
+        ["meta","메타 광고","소재별 링크"],"방문",["page","안내 페이지","소재 이름"],"클릭",["store","스토어","상품 이동 수"]],
+      M3: ["광고를 본 고객은 어느 단계에서 떠날까요?",
+        ["meta","메타 광고","노출·클릭"],"추적",["chart","앰플리튜드","소재별 이탈"],"확인",["page","방문 재생","떠난 지점"]],
+      M4: ["실제 계약과 상품 반응을 보고 어떤 광고를 바꿀까요?",
+        ["meta","메타 광고","양식·페이지·소재"],"대조",["table","성과 기록","계약·상품 반응"],"판단",["ad","소재 선택","유지·교체"]],
+      G1: ["구글 검색에서 들어온 사람이 문의 양식을 제출했을까요?",
+        ["ad","구글 검색","검색어·광고"],"방문",["page","문의 양식","제출 신호"],"수집",["tag","구글 광고","제출 전환"]],
+      G2: ["영상을 본 뒤 방문한 사람이 문의까지 했을까요?",
+        ["ad","유튜브 광고","영상 시청"],"방문",["page","홈페이지","방문 경로"],"대조",["chart","문의 분석","시청 후 문의"]],
+      G3: ["구글이 집계한 전환과 실제 문의가 일치할까요?",
+        ["tag","구글 광고","전환·검색어"],"대조",["chart","앰플리튜드","문의·방문"],"판단",["table","운영 결정","제외어·영상 유지"]],
+      W1: ["이번 주 주문과 계약을 기준으로 예산을 어떻게 나눌까요?",
+        ["ad","세 광고 매체","한 주의 비용"],"대조",["table","주간 기록","주문·계약"],"비교",["chart","주간 검토","다음 주 예산"]]
+    };
+    const tracking = [
+      [/기준선/, ["광고 전 30일 동안 어느 채널에서 얼마나 샀을까요?",["store","스토어 통계","최근 30일"],"분류",["chart","유입 채널","방문·결제"],"기록",["table","기준선","건수·결제액"]]],
+      [/꼬리표 링크/, ["링크에 붙인 출처가 스토어에서도 보일까요?",["mail","유입 채널","인스타·블로그 등"],"표시",["click","꼬리표 링크","출처·방식"],"방문",["store","스토어 통계","채널 구분"]]],
+      [/메타 광고/, ["스토어에 픽셀을 설치할 수 없을 때 어떻게 구분할까요?",["meta","메타 광고","계정·결제 준비"],"연결",["click","꼬리표 링크","유입 출처"],"비교",["store","스토어 통계","방문·결제"]]],
+      [/구글/, ["어떤 사업에 구글 검색광고를 쓸까요?",["ad","구글 애즈","검색 수요"],"비교",["table","사업별 검토","목표·비용"],"기록",["contract","결정표","집행 범위"]]],
+      [/첫 예산/, ["채널별 준비 상황을 보고 어떤 순서로 시작할까요?",["chart","추적 결과","확인한 수치"],"검토",["ad","채널 선택","준비·우선순위"],"기록",["table","결정표","순서·첫 예산"]]]
+    ];
+    const panel = document.createElement("aside");
+    panel.id = "ad-unit";
+    panel.hidden = true;
+    panel.setAttribute("role","dialog");
+    panel.setAttribute("aria-labelledby","au-title");
+    panel.innerHTML = '<div class="au-head"><h2 id="au-title"></h2><button type="button" data-au-fold aria-expanded="true" aria-controls="au-main">접기</button><button type="button" data-au-close>닫기</button></div>'+
+      '<div id="au-main"><div class="au-tabs" role="group" aria-label="단원 보기"></div><div class="au-body" tabindex="0"></div></div>';
+    document.body.append(panel);
+    const body = panel.querySelector(".au-body"), fold = panel.querySelector("[data-au-fold]");
+    let id, mode, box, opener, last;
+    const tabs = [["flow","chart","정보 흐름도"],["log","mac","작업 모니터"]];
+    function buttons(t) {
+      return tabs.map(([tab,ico,label])=>'<button type="button" data-unit="'+esc(t.id)+'" data-au="'+tab+'" aria-haspopup="dialog" aria-label="'+esc(t.id+' '+label)+'">'+adSystem.icon(ico)+label+'</button>').join("");
+    }
+    function diagram(t,k) {
+      const row = t.id === "C1" && k ? tracking.find(([match])=>match.test(adStage(k)))?.[1] : null;
+      const chart = row || charts[t.id];
+      if (!chart) return '<p>'+esc(adPlainLabel(t.why || name(t)))+'</p>';
+      const path = chart.slice(1).map((item,i)=>{
+        if (i%2) return '<span class="au-arrow">'+item+'<b aria-hidden="true">'+(item==="대조"?"↔":"→")+'</b></span>';
+        const [ico,label,detail] = item;
+        return '<span class="au-node"><span class="af-icon '+ico+'">'+adSystem.icon(ico)+'</span><strong>'+label+'</strong><small>'+detail+'</small></span>';
+      }).join("");
+      return '<h3>'+chart[0]+'</h3><div class="au-path">'+path+'</div>'+
+        (t.id==="C3" ? '<div class="au-fork">앰플리튜드 · 메타 픽셀 · 구글 태그</div>' : '');
+    }
+    function flow(t,rows) {
+      const k = t.crit?.find(c=>c.box===box), active = rows.find(r=>r.box===box);
+      const steps = rows.map((r,i)=>'<button type="button" data-au-step="'+i+'" aria-pressed="'+(r===active)+'"><span>'+(r.done?'✓ ':'' )+(i+1)+'</span>'+esc(r.title)+'</button>').join("");
+      return diagram(t,k)+(active ?
+        '<div class="au-steps" role="group" aria-label="완료 기준 선택">'+steps+'</div>'+
+        '<div class="au-detail" aria-live="polite"><b>'+esc(active.title)+' · '+(active.done?'확인함':'확인 필요')+'</b><p>'+esc(adPlainLabel(active.result || active.detail))+'</p>'+
+        (!active.done ? remaining(t,k) : '')+'</div>' : '<p>등록된 완료 기준이 없어요.</p>');
+    }
+    function remaining(t,k) {
+      const x = adLack(t,k);
+      return (x.known && x.lack ? '<p><b>막힌 부분</b> '+esc(x.lack)+'</p>' : '')+
+        (x.known && x.todo ? '<p><b>다음 확인</b> '+esc(x.todo)+'</p>' : '')+
+        (x.fact ? '<p><b>최근 기록</b> '+esc(x.fact)+'</p>' : '');
+    }
+    function monitor(t,rows) {
+      const pending = rows.filter(r=>!r.done);
+      const todo = pending.map(r=>'<div><strong>'+esc(r.title)+'</strong>'+remaining(t,t.crit.find(c=>c.box===r.box))+'</div>').join("");
+      return '<h3>지금 어디까지 했나요?</h3><div class="au-detail">'+
+        (todo ? '<b>남은 기준 '+pending.length+'개</b>'+todo : (rows.length?'모든 기준을 확인했어요.':'등록된 완료 기준이 없어요.'))+
+        '</div><h3>이 단원에서 한 일과 근거</h3>'+adWorkLog.lesson(t,true);
+    }
+    // 넓은 창에서는 대화와 보내기 버튼을 덮지 않도록 오른쪽 칸에 맞춘다.
+    function position() {
+      if (panel.hidden) return;
+      const chat = document.querySelector("#wt .wt-chat")?.getBoundingClientRect();
+      const space = chat?.width ? document.documentElement.clientWidth-chat.right : 0;
+      const dock = space>=312 && innerWidth>760;
+      panel.style.width = dock ? Math.min(550,space-20)+"px" : "";
+      panel.style.right = dock ? Math.max(12,space-558)+"px" : "";
+    }
+    window.addEventListener("resize",position);
+    function refresh(reset=false) {
+      if (panel.hidden) return;
+      const t = taskBy(id);
+      if (!t || view()!=="book" || curLesson()?.id!==id) return close(false);
+      position();
+      const rows = adFlowRows(t);
+      if (!rows.some(r=>r.box===box)) box=(rows.find(r=>!r.done)||rows[0])?.box;
+      $("au-title").textContent=id+" · "+name(t);
+      const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+rows.filter(r=>r.done).length+' / '+rows.length+'</div>'+
+        (mode==="flow" ? flow(t,rows) : monitor(t,rows));
+      if (last===html && !reset) return;
+      const scroll = reset ? 0 : body.scrollTop;
+      const expanded = new Set(Array.from(body.querySelectorAll("details[open]"),el=>el.dataset.foldKey));
+      const focus = document.activeElement?.dataset.auStep;
+      body.innerHTML=html; last=html;
+      body.querySelectorAll("details").forEach(el=>{if(expanded.has(el.dataset.foldKey)) el.open=true;});
+      if (focus!=null) body.querySelectorAll("[data-au-step]")[+focus]?.focus({preventScroll:true});
+      body.scrollTop=scroll;
+    }
+    function switchTo(tab) {
+      mode = tab;
+      panel.querySelectorAll("[data-au-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.auTab===mode)));
+      refresh(true);
+    }
+    function collapse(yes) {
+      $("au-main").hidden=yes;
+      fold.setAttribute("aria-expanded",String(!yes));
+      fold.textContent=yes?"펼치기":"접기";
+    }
+    function close(restore) {
+      if (panel.hidden) return;
+      const focus = panel.contains(document.activeElement);
+      panel.hidden=true;
+      body.replaceChildren(); last=null;
+      if (restore && focus && opener?.isConnected) opener.focus({preventScroll:true});
+    }
+    panel.querySelector(".au-tabs").innerHTML=tabs.map(([tab,ico,label])=>'<button type="button" data-au-tab="'+tab+'">'+adSystem.icon(ico)+label+'</button>').join("");
+    document.addEventListener("click",e=>{
+      const b=e.target.closest("[data-unit][data-au]");
+      if(!b || view()!=="book" || curLesson()?.id!==b.dataset.unit) return;
+      opener=b; id=b.dataset.unit; box=null;
+      panel.hidden=false; collapse(false); switchTo(b.dataset.au);
+      panel.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+    });
+    panel.addEventListener("click",e=>{
+      const b=e.target.closest("button");
+      if(!b) return;
+      if (b.hasAttribute("data-au-close")) close(true);
+      else if (b===fold) collapse(!$("au-main").hidden);
+      else if (b.dataset.auTab) switchTo(b.dataset.auTab);
+      else if (b.dataset.auStep!=null) {
+        box=taskBy(id)?.crit?.[+b.dataset.auStep]?.box;
+        refresh();
+        body.querySelector(".au-detail")?.scrollIntoView({block:"nearest"});
+      }
+    });
+    document.addEventListener("keydown",e=>{
+      if (e.key!=="Escape" || panel.hidden || document.querySelector("#lb:not([hidden]),dialog[open]")) return;
+      if (panel.contains(e.target) || e.target===document.body) { e.stopPropagation(); close(true); }
+    },true);
+    window.addEventListener("hashchange",()=>close(false));
+    return {buttons,refresh};
   })();
 
 
@@ -11499,6 +11759,8 @@ var TB = (function () {
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { fabOff = !es[es.length - 1].isIntersecting; syncTwin(); }).observe(fab);
   document.body.appendChild(fab); document.body.appendChild(twin); document.body.appendChild(box);
   var msgs = box.querySelector("#bc-msgs"), text = box.querySelector("#bc-text"), send = box.querySelector("#bc-send");
+  // 독립 실행하는 로컬 창은 공통 웹 부품이 없을 수 있다.
+  var endButton = window.brainyChatEnd && window.brainyChatEnd(msgs);
   /* 🎙 녹음 받아쓰기 열쇠 — 이 칸은 주소가 바뀌어도 그대로라, 대화가 바뀌면(새 대화 · 지난 대화 이어 하기 · 다른 기기 대화로 바뀜) 늦게 온 받아쓴 글을 넣지 않게 대화 번호를 알려 준다 */
   if (!LOCAL && window.BRAINY_DICT) { BRAINY_DICT.scope("bc-text", function () { return "bc#" + bcConv; }); BRAINY_DICT.refresh(); }
   /* 사진 보내기 (클라우드 Brainy 만 — 받침의 sample 이 images 를 받아 JPEG 로 줄여 보낸다, 한 번에 PIC_MAX 장).
@@ -11531,7 +11793,8 @@ var TB = (function () {
     return { key: (APP.key || "") + "|" + location.hash + "|" + turns.length, text: window.BRAINY_GHOST.suggest({ turns: turns, busy: busy, screen: CHIPS, first: GH_FIRST }) };
   } }) : null;
   function ghost() { if (GH) GH.refresh(); }
-  function render() {
+  function render(stay) {
+    var reading = stay && msgs._pin === false, previous = msgs.scrollTop;
     var h = "";
     if (showHist) {   // 지난 대화 목록 · 한 대화 보기
       var pv = past[viewPast];
@@ -11542,7 +11805,7 @@ var TB = (function () {
         h += '<div class="bc-hello"><b>지난 대화 ' + past.length + '개</b><p>' + (past.length ? "누르면 그 대화를 보고, 이어갈 수 있어요." : "아직 없어요. ↺ 새 대화를 누르면 지금 대화가 여기로 와요.") + '</p><div class="bc-chips"><button type="button" class="bc-chip" data-bc="hist">지금 대화로</button></div></div>';
         past.forEach(function (p, i) { if (sig(p.turns) === sig(turns)) return; h += '<button type="button" class="bc-more" data-bc-past="' + i + '">' + esc(day(p.at)) + " · " + esc(p.title) + " (" + p.turns.length + ")</button>"; });
       }
-      msgs.innerHTML = h; msgs.scrollTop = 0; paintFab(); ghost(); return;
+      msgs.innerHTML = h; msgs.scrollTop = 0; if (endButton) endButton.reset(); paintFab(); ghost(); return;
     }
     if (!turns.length) {
       /* 첫 안내 — 글은 공통 부품(노트 쓰기 도구 · 앱 고치기 · 사진). 대화가 비었을 때 한 번만 */
@@ -11561,7 +11824,10 @@ var TB = (function () {
       else h += '<div class="bc-b bc-ai"' + (last ? ' id="bc-last"' : "") + ">" + (t.content ? esc(t.content) : '<span class="bc-typing" aria-label="생각하는 중"><i></i><i></i><i></i></span>') + "</div>";
     });
     if (busy) h += '<div class="bc-steps"><span id="bc-time">' + waitText() + "</span></div>";
-    msgs.innerHTML = h; msgs.scrollTop = msgs.scrollHeight;
+    msgs.innerHTML = h;
+    if (reading) { msgs.scrollTop = previous; if (endButton) endButton.update(true); }
+    else if (endButton) endButton.jump();
+    else msgs.scrollTop = msgs.scrollHeight;
     send.textContent = busy ? "■" : "↑"; send.classList.toggle("stop", busy); send.setAttribute("aria-label", busy ? "멈추기" : "보내기");
     paintFab(); ghost();
   }
@@ -11629,22 +11895,22 @@ var TB = (function () {
     function live(u) {
       ai.content = u; var el = document.getElementById("bc-last");
       if (el) { el.textContent = u; } if (box.hidden) { unread = true; paintFab(); }
-      msgs.scrollTop = msgs.scrollHeight;
+      if (endButton) endButton.follow(false,true); else msgs.scrollTop = msgs.scrollHeight;
     }
     var run = LOCAL
-      ? localSend({ q: q, ctx: (function () { var c = ctxText(), sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {} var s0 = turns[0] && String(turns[0].content || ""); return !sid && s0 && s0.indexOf(SUMHEAD) === 0 ? "[앞 대화 요약]\n" + s0.slice(SUMHEAD.length).trim() + (c ? "\n\n" + c : "") : c; })() }, { signal: ctl.signal, onText: live, onStep: function (s) { ai.steps.push(s); render(); } })
+      ? localSend({ q: q, ctx: (function () { var c = ctxText(), sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {} var s0 = turns[0] && String(turns[0].content || ""); return !sid && s0 && s0.indexOf(SUMHEAD) === 0 ? "[앞 대화 요약]\n" + s0.slice(SUMHEAD.length).trim() + (c ? "\n\n" + c : "") : c; })() }, { signal: ctl.signal, onText: live, onStep: function (s) { ai.steps.push(s); render(true); } })
       : sample([{ role: "user", content: rules() }].concat(hist).concat([{ role: "user", content: q }]), Object.assign({
           signal: ctl.signal, cache: false, tools: HOOK.tools || [], images: shot.map(function (p) { return p.blob; }), onText: function (u) { live(u.text); },
           onProgress: function (g) {   // 지금 하는 일 · 맡긴 에이전트 — 스킬·팀 맡기기도 한 줄씩 (맥 ai_runner steps · agents)
             var st = (g.steps || []).filter(function (x) { return x.k !== "에이전트"; }).slice(-4).map(function (x) { return x.k + (x.w ? " · " + x.w : ""); });
             var ag = (g.agents || []).slice(-6), sg = JSON.stringify([st, ag]);
-            if (sg === ai.sg) return; ai.sg = sg; ai.steps = st; ai.agents = ag; render();
+            if (sg === ai.sg) return; ai.sg = sg; ai.steps = st; ai.agents = ag; render(true);
           }
         }, mode()));
     run.then(function (r) { ai.content = (r && r.text) || ai.content; }, function (e) {
       ai.content = (e && e.text) || ai.content || ""; ai.err = 1;
       ai.content += (ai.content ? "\n\n" : "") + (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요"));
-    }).then(function () { busy = false; ctl = null; if (box.hidden) unread = true; keep(); render(); });
+    }).then(function () { busy = false; ctl = null; if (box.hidden) unread = true; keep(); render(true); });
   }
   /* /compact — 지금 대화를 요약 한 덩이로 바꾼다. 원래 대화는 🕘 지난 대화에 그대로 (지우지 않는다) */
   var SUMHEAD = "📌 앞 대화 요약 (/compact · 원래 대화는 🕘 지난 대화에)";
@@ -11668,7 +11934,7 @@ var TB = (function () {
       try { localStorage.removeItem(SID); } catch (e) {}   // 로컬 앱은 새 세션으로 — 다음 말에 요약을 같이 보낸다
     }).catch(function (e) {
       turns = before.concat([{ role: "user", content: ask }, { role: "assistant", err: 1, content: (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ 대화를 줄이지 못했어요 — 대화는 그대로예요.") }]);
-    }).then(function () { busy = false; ctl = null; keep(); render(); });
+    }).then(function () { busy = false; ctl = null; keep(); render(true); });
   }
   /* 아래 막대(탭 막대 등)를 가리지 않게 단추·창을 그만큼 올린다 · 폰 키보드가 올라오면 창을 키보드 위로. 값이 바뀔 때만 쓴다 */
   var liftV = "", liftBar = null;
@@ -11763,7 +12029,7 @@ var TB = (function () {
     } else local();
     var unsent = stamp > based && (!rc || sig(rc.turns) !== sig(turns));   // 이 창 쪽이 더 새것 = 지난번에 못 보낸 것
     if ((JSON.stringify([past, gone]) !== before || unsent) && !busy) keep();
-    if (!box.hidden && !busy && (changed || JSON.stringify([past, gone]) !== before)) render();
+    if (!box.hidden && !busy && (changed || JSON.stringify([past, gone]) !== before)) render(true);
   }
   if (LOCAL) {
     /* 로컬 앱 — 그 맥 서버(app_chat.history)가 한 곳. 브라우저 · 바탕화면 앱 창이 같은 서버를 보니 같은 기록. 보이는 동안 4초마다 받는다 */

@@ -142,7 +142,7 @@ await test(8, "내가 할 것은 접지 않음 · 글이 없던 때의 안내 ·
   await ev(`document.querySelector('#ad-story [data-sv="next"]').focus()`); while (!await ev(`document.querySelector('#ad-story [data-sv="next"]').disabled`)) await click('[data-sv="next"]'); ok(await ev(`document.activeElement.getAttribute("data-sv")`) === "play", "초점");
 });
 
-await test(9, "오늘 첫 화면에서 문의 신호의 세 갈래와 실제 상담을 구분하고 과에서 흐름도로 이동", async () => {
+await test(9, "오늘 첫 화면에서 문의 신호의 세 갈래와 실제 상담을 구분하고 과에서 단원 흐름도 열기", async () => {
   PATCH = null;
   for (const w of [320, 390, 1280]) {
     await size(w);
@@ -158,16 +158,18 @@ await test(9, "오늘 첫 화면에서 문의 신호의 세 갈래와 실제 상
     await waitFor('location.hash === "#story" && document.querySelector("#ad-story .sv-scene h3")?.offsetHeight', 4000, "그림 이동");
   }
   await size(320);
-  await open("#book/C1", 'document.querySelector(".ad-story-link")?.offsetHeight');
+  await open("#book/C1", 'document.querySelector(".wt-head [data-au=flow]")?.offsetHeight');
   for (const w of [320,390]) {
     await size(w); await sleep(200);
     ok(await overflow() <= 0 && await ev(`(() => {
-      const r = document.querySelector(".ad-story-link").getBoundingClientRect();
+      const r = document.querySelector(".wt-head [data-au=flow]").getBoundingClientRect();
       return r.height >= 44 && r.top >= 0 && r.bottom < innerHeight && r.right <= innerWidth;
     })()`), w + " 과 대화에서 정보 흐름도 단추가 가려짐");
   }
-  await ev('document.querySelector(".ad-story-link").click()');
-  await waitFor('location.hash === "#flow/lead" && document.querySelector("#ad-system .af-three")?.offsetHeight', 4000, "과에서 흐름도 이동");
+  await ev('document.querySelector(".wt-head [data-au=flow]").click()');
+  await waitFor('location.hash === "#book/C1" && document.querySelector("#ad-unit .au-path")?.offsetHeight', 4000, "단원 흐름도");
+  await ev('document.querySelector("[data-au-close]").click();location.hash="#run"');
+  await waitFor('document.querySelector("#ad-glance").offsetHeight',4000,"오늘");
   await ev('document.querySelector("#ad-glance").click()');
   await waitFor('location.hash === "#story" && document.querySelector("#ad-story .sv-scene h3")?.offsetHeight', 4000, "기록 열기");
   await click('[data-sv="prev"]'); await click('[data-sv="play"]');
@@ -207,6 +209,89 @@ await test(11, "읽던 위치가 아래에 있어도 흐름도와 오늘은 위�
     ok(await ev('document.querySelector(".af-nav").getBoundingClientRect().top>=0 && document.querySelector(".af-three").getBoundingClientRect().bottom<innerHeight-60'),hash+" 첫 그림 복원");
     ok(await ev('JSON.parse(JSON.parse(localStorage.getItem("px.pos.ad")))["ad|book:C1"].y===500'),"과별 위치 보존");
   }
+});
+await test(12, "단원 팝업 · 미완료 기준 · 진행과 머리 양쪽 · 초안과 위치 유지 · 과 분리",async()=>{
+  const labels = ["기준선","네이버 검색광고","꼬리표 링크","메타 광고","구글","첫 예산"];
+  const cases = TASKS.map(t=>t.id==="C1"?{...t,title:"T-광고 3채널 결제 추적 확인하기",crit:labels.map((label,box)=>({box,t:label,done:box!==1}))}:t);
+  const log = (id, title) => ({...trace(id,[]), x:trace(id,[]).x.replace('"steps":[]','"steps":[{"box":1,"title":"'+title+'","result":"시험한 결과","time":"2026-01-01 12:00","files":["같은파일.md"]}]')});
+  PATCH={"ad.data/main":{...SEED["ad.data/main"],tasks:cases},"ad.data/media":{works:Object.fromEntries(["C1","C2"].map(id=>[id,[log(id,id+" 전용 근거"),{p:"같은파일.md",k:"md",x:id+" 자료"}]]))}};
+  const tap=selector=>ev(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  for (const w of [320,390,1280]) {
+    await size(w,w===320?640:undefined);await open("#book/C1",'document.querySelector(".wt-head [data-au=flow]")?.offsetHeight');
+    const before=await ev('JSON.stringify(__fakeDocs())');
+    await ev('document.querySelector("#wt-in").value="유지할 초안";window.beforeUnit=[scrollY,document.querySelector("#wt-msgs").scrollTop]');
+    await tap(".wt-head [data-au=flow]");
+    await sleep(150);
+    const check=()=>ev(`(() => {const p=document.querySelector("#ad-unit"), r=p.getBoundingClientRect(), b=p.querySelector(".au-body");
+      return (innerWidth<1150 || r.left>=document.querySelector("#wt .wt-chat").getBoundingClientRect().right) && !p.hidden && location.hash==="#book/C1" && r.bottom<=innerHeight+1 && r.left>=0 && r.right<=innerWidth+1 && b.scrollWidth<=b.clientWidth+1 &&
+        document.querySelector("#wt-in").value==="유지할 초안" && p.querySelectorAll("[data-au-tab]").length===2 })()`);
+    ok(await check() && /광고관리/.test(await text(".au-path")) && /네이버/.test(await text(".au-steps [aria-pressed=true]")),w+" C1 단원 내용");
+    if (w<=760) ok(await ev('document.querySelector("#ad-unit").getBoundingClientRect().bottom <= document.querySelector("#wt-in").getBoundingClientRect().top'),"입력칸 덮임 "+w);
+    await shot("unit-flow-"+w);
+    await tap("[data-au-step='2']");ok(/꼬리표 링크/.test(await text(".au-path")),"선택한 단계");
+    await tap("[data-au-tab=log]"); ok(await check() && /C1 전용 근거/.test(await text("#ad-unit")) && !/C2 전용/.test(await text("#ad-unit")),w+" 과별 근거");
+    await shot("unit-log-"+w);
+    await tap("#ad-unit [data-lb]");ok(/C1 자료/.test(await text("#lb .in")),"현재 과 자료");await tap("#lb [data-lbx]");
+    await tap("[data-au-fold]");ok(await ev('document.querySelector("#au-main").hidden'),"접기");
+    await tap("[data-au-fold]");await tap("[data-au-close]");
+    ok(await ev('document.querySelector("#ad-unit").hidden && document.querySelector("#wt-in").value==="유지할 초안" && window.beforeUnit[0]===scrollY && window.beforeUnit[1]===document.querySelector("#wt-msgs").scrollTop'),w+" 위치와 초안");
+    if(w<760) await tap('[data-wt-tab=side]');
+    await tap("#wt-side [data-au=log]");ok(await check() && /C1 전용 근거/.test(await text("#ad-unit")),w+" 진행 칸");
+    ok(before===await ev("JSON.stringify(__fakeDocs())"),"조회 중 기록 변경");
+    await ev('location.hash="#book/C2"');await waitFor('document.querySelector("#ad-unit").hidden && document.querySelector(".wt-head [data-unit=C2]")',4000,"단원 변경 시 닫기");
+    await tap(".wt-head [data-au=flow]");ok(/설계표/.test(await text(".au-path")) && !/광고관리/.test(await text(".au-path")),"C2 설계 그림");
+    await tap("[data-au-tab=log]");ok(/C2 전용 근거/.test(await text("#ad-unit")) && !/C1 전용/.test(await text("#ad-unit")),"C2 작업만");
+  }
+  PATCH=null;
+});
+await test(13,"18개 과 전환 · 각 단원 질문과 정보 경로 · 빈 근거 · 대화로 복귀",async()=>{
+  const ids="C1 C2 C3 C4 C5 C6 N1 N2 N3 N4 M1 M2 M3 M4 G1 G2 G3 W1".split(" ");
+  PATCH={"ad.data/main":{...SEED["ad.data/main"],tasks:ids.map(id=>task(id,"시험 "+id))},"ad.data/media":{works:{}}};
+  await size(390);await open("#book/C1",'document.querySelector(".wt-head [data-unit=C1]")');
+  const titles=new Set();
+  for(const id of ids){
+    await ev(`location.hash="#book/${id}"`);
+    await waitFor(`document.querySelector(".wt-head [data-unit=${id}]")`,4000,id);
+    await ev('document.querySelector(".wt-head [data-au=flow]").click()');
+    ok((await text("#au-title")).startsWith(id+" · ") && await ev('document.querySelectorAll(".au-node svg").length===3'),id+" 흐름");
+    titles.add(await text(".au-body h3"));
+    await ev('document.querySelector("[data-au-tab=log]").click()');
+    ok((await text("#ad-unit")).includes("아직 단계별 작업 기록이 없어요."),id+" 빈 기록");
+    await ev('document.querySelector("[data-au-close]").click()');
+    ok(await ev(`location.hash==="#book/${id}" && document.querySelector("#ad-unit").hidden`),id+" 복귀");
+  }
+  ok(titles.size===ids.length,"단원별 질문");
+  PATCH=null;
+});
+await test(14,"새 답이 없어도 맨 아래로 이동 · 읽기 위치와 초안 유지 · 새 답 표시 · 옆 창",async()=>{
+  const turns=Array.from({length:18},(_,i)=>({role:i%2?"assistant":"user",content:"시험 글 "+i+" 함께 확인할 대화입니다. ".repeat(8),at:new Date(Date.now()-60000+i*1000).toISOString()}));
+  const talk={title:"시험 대화",at:turns.at(-1).at,turns,past:[]};
+  PATCH={"ad.talk/C1":talk};
+  for(const w of [320,390,1280]){
+    await size(w,w===320?640:undefined);
+    await open("#book/C1",'document.querySelector("#wt-msgs")?.scrollHeight > document.querySelector("#wt-msgs")?.clientHeight+100');
+    await ev('document.querySelector("#wt-in").value="남길 초안"; document.querySelector("#wt-msgs").scrollTop=45');
+    await waitFor('document.querySelector("#wt-down").offsetHeight>=44 && document.querySelector("#wt-down").textContent.includes("맨 아래로")',3000,"맨 아래로 "+w);
+    await shot("down-"+w);
+    await ev('document.querySelector("#wt-down").click()');
+    const bottom='(() => {const m=document.querySelector("#wt-msgs");return m.scrollHeight-m.clientHeight-m.scrollTop<=4 && document.querySelector("#wt-down").hidden && document.querySelector("#wt-in").value==="남길 초안" })()';
+    ok(await ev(bottom),w+" 맨 아래");
+    await ev('document.querySelector("#wt-in").style.height="128px"');await sleep(180);
+    ok(await ev(bottom),w+" 입력칸 커져도 끝 유지");
+    await ev('document.querySelector("#wt-in").style.height=""');await sleep(120);
+    await ev('document.querySelector("#wt-msgs").scrollTop=45');await sleep(200);
+    await ev(`__fakeRemoteSet("ad.talk/C1",${JSON.stringify({...talk,at:new Date().toISOString(),turns:[...turns,{role:"assistant",content:"새로 온 시험 답입니다",at:new Date().toISOString()}]})})`);
+    await waitFor('document.querySelector("#wt-down").textContent.includes("새 답") && !document.querySelector("#wt-down").hidden',4000,"새 답 "+w);
+    ok(await ev('Math.abs(document.querySelector("#wt-msgs").scrollTop-45)<3'),"읽던 자리");
+    await ev('document.querySelector("#wt-down").click()');ok(await ev(bottom),"새 답 이동");
+    await ev('BRAINY_CHAT.open();const m=document.querySelector("#bc-msgs"); m.innerHTML="<p>대화 시험</p>".repeat(60);m.scrollTop=m.scrollHeight');await sleep(200);
+    await ev('document.querySelector("#bc-msgs").scrollTop=10');
+    await waitFor('document.querySelector("#bc-msgs-down")?.offsetHeight>=44',3000,"옆 대화");
+    await ev('document.querySelector("#bc-msgs-down").click()');
+    ok(await ev('(() => {const m=document.querySelector("#bc-msgs");return m.scrollHeight-m.clientHeight-m.scrollTop<=4 && document.querySelector("#bc-msgs-down").hidden})()'),"옆 대화 끝");
+    await ev('BRAINY_CHAT.close()');
+  }
+  PATCH=null;
 });
 console.log("\n" + results.map(r => `${r[0]}. ${r[2] === "통과" ? "✓" : "✗"} ${r[1]} — ${r[2]} (${r[3]}ms)`).join("\n"));
 chrome.close(); server.close();

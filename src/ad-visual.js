@@ -156,8 +156,8 @@
     var rows = (t.crit || []).map(k => ({title:adEdit(t,"box-"+k.box)?.text || adStage(k),done:critDone(t.id,k)})), c = adCrit(t);
     if (!rows.length) return "";
     const g = adGuides[t.id], plan = adGuidePlan(t), roles = adRoles(t);
-    if (!preview) return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">전체 흐름 보기</button>';
-    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>전체 흐름 보기 ↗</b><span>완료 기준 ' + c.n + '/' + c.N + '</span>' +
+    if (!preview) return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">단계별 기록·재생</button>';
+    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>단계별 기록·재생</b><span>완료 기준 ' + c.n + '/' + c.N + '</span>' +
       '<strong>' + esc(g ? g[0] : name(t)) + '</strong>' +
       (plan ? '<span class="ag-mini">' + plan.map(r => esc(r[1])).join(" → ") + '</span>' :
       '<span class="ad-track">' + rows.map((r,i) => '<i class="' + (r.done ? 'done' : '') + '">' + adIcon(i,i===rows.length-1) + '</i>').join("") + '</span>') +

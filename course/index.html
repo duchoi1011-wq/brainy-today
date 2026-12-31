@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "7c9f274fbf"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=7c9f274fbf"></script>
+<script>window.BRAINY_VERSION = "7ce60c22a9"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=7ce60c22a9"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1659,7 +1659,7 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 #wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
 #wt .wt-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:14px}
 #wt .wt-compose{position:relative;flex:none;padding:8px 12px 10px;border-top:1px solid var(--g-line)}   /* 쓰는 칸은 대화 칸 맨 아래에 늘 — 대화 목록만 스크롤 */
-#wt .wt-tonew{position:absolute;left:50%;top:-46px;transform:translateX(-50%);min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;z-index:2}
+#wt .wt-tonew{position:absolute;left:50%;top:-50px;transform:translateX(-50%);min-height:44px;white-space:nowrap;padding:0 14px;border-radius:24px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;z-index:2}
 #wt .wt-tonew[hidden]{display:none}
 #wt .wt-side{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;background:color-mix(in srgb,var(--g-fg) 2.5%,var(--g-card));display:flex;flex-direction:column;gap:16px}
 #wt .tm{display:flex;gap:10px;min-width:0}
@@ -2523,6 +2523,62 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
 function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+/* 대화창 안에서만 이동한다. 이전 글을 읽을 때는 답이 없어도 단추를 보이고, 끝에서만 새 답을 따라간다. */
+window.brainyChatEnd = function (list, button) {
+  if (!button) {
+    const layer = document.createElement("div");
+    layer.style.cssText = "position:relative;height:0;min-height:0;flex:none;z-index:2";
+    button = document.createElement("button");
+    button.type = "button";
+    button.id = list.id + "-down";
+    button.style.cssText = "position:absolute;bottom:6px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 15px;border-radius:24px;white-space:nowrap;cursor:pointer;font-size:14px;font-weight:650;box-shadow:0 3px 14px #0002;background:var(--bc-card,var(--surface,Canvas));color:var(--bc-fg,var(--ink,CanvasText));border:1px solid var(--bc-line,var(--line,#aaa))";
+    layer.append(button);
+    list.after(layer);
+  }
+  button.hidden = true;
+  button.setAttribute("aria-controls",list.id);
+  let unread = false;
+  function update(incoming) {
+    if (incoming) unread = true;
+    if (!list.clientHeight) { button.hidden = true; return; }
+    const end = list.scrollHeight - list.clientHeight - list.scrollTop <= 4;
+    button.hidden = end;
+    if (end) unread = false;
+    const label = unread ? "↓ 새 답" : "↓ 맨 아래로";
+    if (button.textContent !== label) {
+      button.textContent = label;
+      button.setAttribute("aria-label",unread ? "새 답 보기 · 대화 맨 아래로" : "대화 맨 아래로");
+    }
+  }
+  function jump() {
+    list.scrollTop = list.scrollHeight;
+    list._pin = true;
+    unread = false;
+    update();
+  }
+  function follow(force, incoming) {
+    if (force || list._pin !== false) jump();
+    else update(incoming);
+  }
+  list.addEventListener("scroll",()=>{
+    if (!list.clientHeight) return;
+    list._pin = list.scrollHeight-list.clientHeight-list.scrollTop <= 4;
+    update();
+  },{passive:true});
+  button.addEventListener("click",jump);
+  button.addEventListener("mousedown",e=>e.preventDefault());
+  function reset() {
+    unread = false;
+    list._pin = list.scrollHeight-list.clientHeight-list.scrollTop <= 4;
+    update();
+  }
+  function resize() { if (list.clientHeight) follow(false); }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(list);
+  list.addEventListener("load",resize,true);
+  update();
+  return {jump,follow,update,reset};
+};
 
 /* ---------- 지금 할 한 가지 — 고르는 규칙 한 곳 (NX, 2026-12-18: 커리큘럼 순서보다 직접 정한 우선순위와
    진행 프로젝트에 맞는 지금 할 한 가지가 먼저 뜨고 이어 할 수 있게). 홈 「지금 한 걸음」 · 프로젝트 작업실 「오늘 할 태스크」 ·
@@ -4463,6 +4519,7 @@ window.ER = (() => {
    앱이 주는 것 — WT.setup({coll, toast}) · WT.connect(db, sample) · WT.slot(id, cfg) 의 cfg:
      who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
      made(from, to) 그사이 생긴 자료 목록 · before() 대화 맨 위에 보일 앞 이야기 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
+     · turnLog(보고, 이 방 자료, 답 열쇠, 시각, 같은 시간 자료, 결과 폴더) 답마다 명시한 자료만 연결할 때 기존 접힌 기록을 대신한다.
      · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화.
      · book() 오른쪽 「교과서」 칸 html (2026-12-05 강의 실습 — 광고 실습 UI·UX 2차의 [진행 | 교과서]를 공용으로): 주면 넓은 화면은 오른쪽 위 [결과 | 교과서] 전환,
        폰은 「대화 | 결과 | 교과서」 탭. 탭 값 book 을 같이 쓴다. 안 주면 아무것도 바뀌지 않는다(광고 실습은 자기 .adbk 를 쓴다).
@@ -4585,7 +4642,7 @@ window.WT = (() => {
       <div class="wt-body">
         <div class="wt-chat">
           <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
-          <div class="wt-compose"><button type="button" class="wt-tonew" id="wt-down" hidden>↓ 새 답</button><div class="wt-chips" id="wt-chips"></div>
+          <div class="wt-compose"><button type="button" class="wt-tonew" id="wt-down" hidden>↓ 맨 아래로</button><div class="wt-chips" id="wt-chips"></div>
             <div class="wt-att" id="wt-att" role="group" aria-label="보낼 사진" hidden></div>
             <form class="wt-box" id="wt-form"><button type="button" class="btn wt-photo" id="wt-photo" aria-label="사진 넣기 — 사진 보관함 · 촬영 · 파일, 입력칸에 붙여 넣기도 돼요" title="사진 넣기 (붙여 넣기도 돼요)">📷<span class="wt-pl">사진</span></button><input type="file" id="wt-file" accept="image/*" multiple hidden>
               <label class="wt-sr" for="wt-in">할 말</label>
@@ -4600,9 +4657,8 @@ window.WT = (() => {
       <details class="more wt-past" id="wt-past" hidden><summary></summary><div class="in"></div></details>`;
     e.dataset.tab = "chat";
     const ta = e.querySelector("#wt-in"), ms = e.querySelector("#wt-msgs");
-    const dn = e.querySelector("#wt-down");
-    ms.addEventListener("scroll", () => { E._y = ms.scrollTop; ms._pin = near(ms, 40); if (near(ms)) dn.hidden = true; }, { passive: true });   // 따라가기는 내가 마지막으로 둔 자리로 정한다 — 진행이 길어져도 위를 읽던 사람을 끌어내리지 않게 (2026-12-23)
-    dn.addEventListener("click", () => { ms.scrollTop = ms.scrollHeight; ms._pin = true; dn.hidden = true; });
+    ms._end = window.brainyChatEnd(ms,e.querySelector("#wt-down"));
+    ms.addEventListener("scroll", () => { if (ms.clientHeight) e._y = ms.scrollTop; }, {passive:true});
     ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
       if (T) { DRAFT[T.id] = ta.value; if (!ta.value.trim() && T.to) { T.to = ""; paint(); } } });   // 글을 다 지우면 받는 이도 원래대로 (콘텐츠 관제 12-05 검증 중간: 「버리기」 뒤 Brainy 가 남음)
     /* 폰에서는 입력줄이 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (콘텐츠 관제 12-05 검증 높음 · work.css html.wt-on) */
@@ -4942,7 +4998,8 @@ window.WT = (() => {
       const question = c.questionCard && !x.err ? c.questionCard(r, choices(x.content), last, say) : "";
       const fx = !x.err ? fixOf(r) : null;
       body = (fx ? fixCard(fx, last, /\x60{3}approve/.test(x.content) || !!(c.wait && c.wait(x.content))) : "") + line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
-    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${rp ? log(rp, i) : made(i)}</div></div>`;
+    const detail = c.turnLog && !live && !x.wait && !x.err && !unsent(x) ? c.turnLog(rp, c.made(), T.id + "|" + i, x.at, madeOf(i), c.folder) : "";
+    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${detail || (rp ? log(rp, i) : made(i))}</div></div>`;
   }
   function paintLast(t){
     if (t && t !== T) return;
@@ -4952,14 +5009,7 @@ window.WT = (() => {
     const m = E.querySelector("#wt-msgs"); if (m) follow(m, false, true);
   }
   function fillLive(e){ const h = liveHtml(T); if (e._h !== h) { e.innerHTML = h; e._h = h; } }
-  /* 대화 목록 따라가기 — 내가 맨 아래에 두었으면(스크롤로 정한 _pin) 새 답을 따라 내려가고, 위를 읽는 중이면 그대로 두고 「↓ 새 답」만 띄운다.
-     전엔 바뀐 뒤 「맨 아래 120px 안인가」로 정해, 조금 올려 읽던 자리도 진행이 올 때마다 끌어내렸다 (2026-12-23 동욱 「계속 진행될때마다 스크롤이 바뀐다」) */
-  function near(m, px){ return m.scrollHeight - m.scrollTop - m.clientHeight < (px || 120); }
-  function follow(m, force, changed){
-    const dn = E && E.querySelector("#wt-down");
-    if (force || m._pin !== false) { m.scrollTop = m.scrollHeight; m._pin = true; if (dn) dn.hidden = true; }
-    else if (changed && dn) dn.hidden = false;
-  }
+  function follow(m, force, changed){ m._end.follow(force,changed); }
   /* 바뀐 덩이만 갈아 끼운다 — 그대로인 덩이(앞 대화 · 펼친 접기 · 고른 글 · 입력칸)는 손대지 않는다. 갈아 끼운 덩이도 펼쳐 둔 접기(같은 제목)는 펼친 채.
      전엔 진행 · 저장(5초) · 자료가 올 때마다 목록 전체를 다시 그려 읽던 「전체 글」 · 「동작」이 접히고 자리가 밀렸다 (2026-12-23) */
   function patch(box, parts){
@@ -4989,7 +5039,7 @@ window.WT = (() => {
     return ch;
   }
   function keepOpen(was, now){
-    const sum = d => { if (d.classList.contains("wt-log")) return "기록"; const s = d.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
+    const sum = d => { if (d.dataset.foldKey) return d.dataset.foldKey; if (d.classList.contains("wt-log")) return "기록"; const s = d.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
     const op = []; was.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && d.open) op.push(sum(d)); }));
     if (op.length) now.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && !d.open && op.includes(sum(d))) d.open = true; }));
   }
@@ -10307,6 +10357,8 @@ new ResizeObserver(wtFit).observe(document.body);
   if (window.IntersectionObserver) new IntersectionObserver(function (es) { fabOff = !es[es.length - 1].isIntersecting; syncTwin(); }).observe(fab);
   document.body.appendChild(fab); document.body.appendChild(twin); document.body.appendChild(box);
   var msgs = box.querySelector("#bc-msgs"), text = box.querySelector("#bc-text"), send = box.querySelector("#bc-send");
+  // 독립 실행하는 로컬 창은 공통 웹 부품이 없을 수 있다.
+  var endButton = window.brainyChatEnd && window.brainyChatEnd(msgs);
   /* 🎙 녹음 받아쓰기 열쇠 — 이 칸은 주소가 바뀌어도 그대로라, 대화가 바뀌면(새 대화 · 지난 대화 이어 하기 · 다른 기기 대화로 바뀜) 늦게 온 받아쓴 글을 넣지 않게 대화 번호를 알려 준다 */
   if (!LOCAL && window.BRAINY_DICT) { BRAINY_DICT.scope("bc-text", function () { return "bc#" + bcConv; }); BRAINY_DICT.refresh(); }
   /* 사진 보내기 (클라우드 Brainy 만 — 받침의 sample 이 images 를 받아 JPEG 로 줄여 보낸다, 한 번에 PIC_MAX 장).
@@ -10339,7 +10391,8 @@ new ResizeObserver(wtFit).observe(document.body);
     return { key: (APP.key || "") + "|" + location.hash + "|" + turns.length, text: window.BRAINY_GHOST.suggest({ turns: turns, busy: busy, screen: CHIPS, first: GH_FIRST }) };
   } }) : null;
   function ghost() { if (GH) GH.refresh(); }
-  function render() {
+  function render(stay) {
+    var reading = stay && msgs._pin === false, previous = msgs.scrollTop;
     var h = "";
     if (showHist) {   // 지난 대화 목록 · 한 대화 보기
       var pv = past[viewPast];
@@ -10350,7 +10403,7 @@ new ResizeObserver(wtFit).observe(document.body);
         h += '<div class="bc-hello"><b>지난 대화 ' + past.length + '개</b><p>' + (past.length ? "누르면 그 대화를 보고, 이어갈 수 있어요." : "아직 없어요. ↺ 새 대화를 누르면 지금 대화가 여기로 와요.") + '</p><div class="bc-chips"><button type="button" class="bc-chip" data-bc="hist">지금 대화로</button></div></div>';
         past.forEach(function (p, i) { if (sig(p.turns) === sig(turns)) return; h += '<button type="button" class="bc-more" data-bc-past="' + i + '">' + esc(day(p.at)) + " · " + esc(p.title) + " (" + p.turns.length + ")</button>"; });
       }
-      msgs.innerHTML = h; msgs.scrollTop = 0; paintFab(); ghost(); return;
+      msgs.innerHTML = h; msgs.scrollTop = 0; if (endButton) endButton.reset(); paintFab(); ghost(); return;
     }
     if (!turns.length) {
       /* 첫 안내 — 글은 공통 부품(노트 쓰기 도구 · 앱 고치기 · 사진). 대화가 비었을 때 한 번만 */
@@ -10369,7 +10422,10 @@ new ResizeObserver(wtFit).observe(document.body);
       else h += '<div class="bc-b bc-ai"' + (last ? ' id="bc-last"' : "") + ">" + (t.content ? esc(t.content) : '<span class="bc-typing" aria-label="생각하는 중"><i></i><i></i><i></i></span>') + "</div>";
     });
     if (busy) h += '<div class="bc-steps"><span id="bc-time">' + waitText() + "</span></div>";
-    msgs.innerHTML = h; msgs.scrollTop = msgs.scrollHeight;
+    msgs.innerHTML = h;
+    if (reading) { msgs.scrollTop = previous; if (endButton) endButton.update(true); }
+    else if (endButton) endButton.jump();
+    else msgs.scrollTop = msgs.scrollHeight;
     send.textContent = busy ? "■" : "↑"; send.classList.toggle("stop", busy); send.setAttribute("aria-label", busy ? "멈추기" : "보내기");
     paintFab(); ghost();
   }
@@ -10437,22 +10493,22 @@ new ResizeObserver(wtFit).observe(document.body);
     function live(u) {
       ai.content = u; var el = document.getElementById("bc-last");
       if (el) { el.textContent = u; } if (box.hidden) { unread = true; paintFab(); }
-      msgs.scrollTop = msgs.scrollHeight;
+      if (endButton) endButton.follow(false,true); else msgs.scrollTop = msgs.scrollHeight;
     }
     var run = LOCAL
-      ? localSend({ q: q, ctx: (function () { var c = ctxText(), sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {} var s0 = turns[0] && String(turns[0].content || ""); return !sid && s0 && s0.indexOf(SUMHEAD) === 0 ? "[앞 대화 요약]\n" + s0.slice(SUMHEAD.length).trim() + (c ? "\n\n" + c : "") : c; })() }, { signal: ctl.signal, onText: live, onStep: function (s) { ai.steps.push(s); render(); } })
+      ? localSend({ q: q, ctx: (function () { var c = ctxText(), sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {} var s0 = turns[0] && String(turns[0].content || ""); return !sid && s0 && s0.indexOf(SUMHEAD) === 0 ? "[앞 대화 요약]\n" + s0.slice(SUMHEAD.length).trim() + (c ? "\n\n" + c : "") : c; })() }, { signal: ctl.signal, onText: live, onStep: function (s) { ai.steps.push(s); render(true); } })
       : sample([{ role: "user", content: rules() }].concat(hist).concat([{ role: "user", content: q }]), Object.assign({
           signal: ctl.signal, cache: false, tools: HOOK.tools || [], images: shot.map(function (p) { return p.blob; }), onText: function (u) { live(u.text); },
           onProgress: function (g) {   // 지금 하는 일 · 맡긴 에이전트 — 스킬·팀 맡기기도 한 줄씩 (맥 ai_runner steps · agents)
             var st = (g.steps || []).filter(function (x) { return x.k !== "에이전트"; }).slice(-4).map(function (x) { return x.k + (x.w ? " · " + x.w : ""); });
             var ag = (g.agents || []).slice(-6), sg = JSON.stringify([st, ag]);
-            if (sg === ai.sg) return; ai.sg = sg; ai.steps = st; ai.agents = ag; render();
+            if (sg === ai.sg) return; ai.sg = sg; ai.steps = st; ai.agents = ag; render(true);
           }
         }, mode()));
     run.then(function (r) { ai.content = (r && r.text) || ai.content; }, function (e) {
       ai.content = (e && e.text) || ai.content || ""; ai.err = 1;
       ai.content += (ai.content ? "\n\n" : "") + (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ " + ((e && e.message) || "답을 받지 못했어요"));
-    }).then(function () { busy = false; ctl = null; if (box.hidden) unread = true; keep(); render(); });
+    }).then(function () { busy = false; ctl = null; if (box.hidden) unread = true; keep(); render(true); });
   }
   /* /compact — 지금 대화를 요약 한 덩이로 바꾼다. 원래 대화는 🕘 지난 대화에 그대로 (지우지 않는다) */
   var SUMHEAD = "📌 앞 대화 요약 (/compact · 원래 대화는 🕘 지난 대화에)";
@@ -10476,7 +10532,7 @@ new ResizeObserver(wtFit).observe(document.body);
       try { localStorage.removeItem(SID); } catch (e) {}   // 로컬 앱은 새 세션으로 — 다음 말에 요약을 같이 보낸다
     }).catch(function (e) {
       turns = before.concat([{ role: "user", content: ask }, { role: "assistant", err: 1, content: (e && (e.code === "cancelled" || e.name === "AbortError") ? "멈췄어요." : "⚠ 대화를 줄이지 못했어요 — 대화는 그대로예요.") }]);
-    }).then(function () { busy = false; ctl = null; keep(); render(); });
+    }).then(function () { busy = false; ctl = null; keep(); render(true); });
   }
   /* 아래 막대(탭 막대 등)를 가리지 않게 단추·창을 그만큼 올린다 · 폰 키보드가 올라오면 창을 키보드 위로. 값이 바뀔 때만 쓴다 */
   var liftV = "", liftBar = null;
@@ -10571,7 +10627,7 @@ new ResizeObserver(wtFit).observe(document.body);
     } else local();
     var unsent = stamp > based && (!rc || sig(rc.turns) !== sig(turns));   // 이 창 쪽이 더 새것 = 지난번에 못 보낸 것
     if ((JSON.stringify([past, gone]) !== before || unsent) && !busy) keep();
-    if (!box.hidden && !busy && (changed || JSON.stringify([past, gone]) !== before)) render();
+    if (!box.hidden && !busy && (changed || JSON.stringify([past, gone]) !== before)) render(true);
   }
   if (LOCAL) {
     /* 로컬 앱 — 그 맥 서버(app_chat.history)가 한 곳. 브라우저 · 바탕화면 앱 창이 같은 서버를 보니 같은 기록. 보이는 동안 4초마다 받는다 */

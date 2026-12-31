@@ -39,7 +39,7 @@ function talkEl(){
     <details class="more" id="talk-past" hidden><summary></summary><div class="in"></div></details>
     <div class="now" id="talk-now" aria-live="polite"></div>
     <div class="msgs" id="talk-msgs" aria-live="polite"></div>
-    <div class="dock" id="talk-dock"><button type="button" class="tonew" id="talk-down" hidden>↓ 새 답</button>
+    <div class="dock" id="talk-dock"><button type="button" class="tonew" id="talk-down" hidden>↓ 맨 아래로</button>
     <div class="chips" id="talk-chips"></div>
     <form class="box" id="talk-form"><label class="sr" for="talk-in">팀에게 할 말</label>
       <textarea id="talk-in" rows="1" placeholder="팀에게 말로 맡겨요 · /help 명령" enterkeyhint="send"></textarea>${window.BRAINY_DICT ? `
@@ -55,9 +55,9 @@ function talkEl(){
   ta.addEventListener("focus", () => document.documentElement.classList.add("talk-typing"));   // 폰: 쓰는 동안 아래 탭 줄을 접어 키보드 위에 쓰는 칸만
   ta.addEventListener("blur", () => document.documentElement.classList.remove("talk-typing"));
   const ms = el.querySelector("#talk-msgs"), dn = el.querySelector("#talk-down");
-  ms.addEventListener("scroll", () => { if (ms.isConnected) ms._y = ms.scrollTop; if (talkNear(ms)) dn.hidden = true; }, { passive: true });
+  ms._end = window.brainyChatEnd(ms,dn);
+  ms.addEventListener("scroll", () => { if (ms.clientHeight) ms._y = ms.scrollTop; }, { passive:true });
   ["wheel", "touchstart", "keydown"].forEach(k => ms.addEventListener(k, () => { ms._u = 1; }, { passive: true }));
-  dn.addEventListener("click", () => { ms.scrollTop = ms.scrollHeight; dn.hidden = true; });
   el.querySelector("#talk-form").addEventListener("submit", e => { e.preventDefault(); if (TALK && TALK.busy) talkStop(); else talkSend(ta.value); });
   el.addEventListener("click", e => {
     const c = e.target.closest("[data-talk-fill]"); if (c) { const dr = c.dataset.talkWay ? talkEl().querySelector("#talk-in").value.trim() : "";   // 바로 갈 길 단추는 쓰던 글을 지우지 않고 뒤에 붙인다
@@ -381,13 +381,7 @@ function talkPaintLive(){
   el.innerHTML = talkLiveHtml(); talkNow();
   const m = document.getElementById("talk-msgs"); if (m) talkFollow(m, false, true);
 }
-/* 대화 목록 따라가기 — 맨 아래 근처를 보고 있으면 새 답을 따라 내려가고, 위를 읽는 중이면 그대로 두고 「↓ 새 답」만 띄운다 */
-function talkNear(m){ return m.scrollHeight - m.scrollTop - m.clientHeight < 120; }
-function talkFollow(m, force, changed, near){
-  const dn = document.getElementById("talk-down");
-  if (force || (near === undefined ? talkNear(m) : near)) { m.scrollTop = m.scrollHeight; if (dn) dn.hidden = true; }
-  else if (changed && dn) dn.hidden = false;
-}
+function talkFollow(m, force, changed){ m._end.follow(force,changed); }
 const talkTick = () => { if (TALK && TALK.busy && !document.hidden) { const w = document.querySelector("#talk-live .wait b"); if (w) w.textContent = talkClock(Math.round((Date.now() - TALK.t0) / 1000)); talkNow(); } };
 setInterval(talkTick, 1000); document.addEventListener("visibilitychange", talkTick);   /* 안 보이는 창은 쉬고 돌아오면 바로 (2026-12-28) */
 /* 칸 맨 위 「지금」 한 줄 — 무엇을 하는 중인지 늘 보인다 */
@@ -427,10 +421,10 @@ function talkPaint(bottom){
   const html = !t.loaded ? `<p class="small muted">대화를 불러오는 중이에요…</p>`
     : t.turns.length || job ? t.turns.map(talkTurn).join("") + job
     : `<div class="hello"><p><b>${w ? "이 편 일을 여기서 말로 맡겨요." : "이 채널 일을 여기서 말로 맡겨요."}</b></p><p class="small muted">${b.team ? `${esc(b.team.name)} 팀이 맥에서 받아 일하고, 답과 만든 것이 이 칸에 떠요. 아래 예시를 누르면 말이 채워져요 — 보내기는 직접.` : "이 채널은 아직 마케팅 팀이 없어서 Brainy(볼트)가 받아요."}</p></div>`;
-  const near = talkNear(msgs), ch0 = msgs._h !== html || (t.busy && !document.getElementById("talk-live"));
+  const ch0 = msgs._h !== html || (t.busy && !document.getElementById("talk-live"));
   if (ch0) { const key = d => { const m = d.closest(".tm"), q = d.querySelector("summary"); return Array.prototype.indexOf.call(msgs.children, m) + "|" + (q ? q.textContent : ""); }, op = [...msgs.querySelectorAll("details[open]")].map(key);
     msgs.innerHTML = html; msgs._h = html; if (op.length) msgs.querySelectorAll("details").forEach(d => { if (op.includes(key(d))) d.open = true; }); }   // 펼쳐 둔 기록은 펼친 채   // 바뀐 게 있을 때만 다시 그린다 — 1초 동기화마다 글 고르기·그림이 깜빡이지 않게
-  if (bottom === true) talkFollow(msgs, true); else if (ch0) talkFollow(msgs, false, true, near);
+  if (bottom === true) talkFollow(msgs, true); else if (ch0) talkFollow(msgs, false, true);
   const ch = t.busy ? "" : talkChips(b, w), cb = el.querySelector("#talk-chips"); if (cb._h !== ch) { cb.innerHTML = ch; cb._h = ch; }
   const go = el.querySelector("#talk-go"); go.textContent = t.busy ? "■" : "↑"; go.setAttribute("aria-label", t.busy ? "멈추기" : "보내기"); go.classList.toggle("primary", !t.busy);
   el.querySelector("#talk-in").placeholder = t.busy ? "답하는 중이에요 — 멈추려면 ■" : (to === "brainy" ? "Brainy에게 말해요" : `${talkWho("team")}에게 말로 맡겨요`) + " · /help 명령";

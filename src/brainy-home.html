@@ -3336,6 +3336,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   function labelOf(k) { var t = todayList().filter(function (x) { return x.key === k; })[0]; return t ? t.label : k; }
 
   var sheet = document.getElementById("sheet"), msgsIn = document.getElementById("msgs-in"), chatInput = document.getElementById("chat-input");
+  var homeChatEnd = window.brainyChatEnd(document.getElementById("msgs"));
   /* 대화 바꾸기 — 쓰던 글 · 붙인 사진은 그 대화 몫으로 남겨 두고(돌아오면 그대로), 새 대화엔 그 대화 몫만. 저장 안 된 대화도 이 창에 남겨 둔다
      (2026-12-18 동욱 「이 일 AI와 대화 — 이전 대화 · 작성 중 입력 유실 · 혼입 금지」). 답을 받는 중엔 바꾸지 않는다(답이 엉뚱한 대화에 들어가지 않게) */
   var CHAT_PH = chatInput.placeholder;
@@ -3586,7 +3587,11 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var btn = document.getElementById("chat-send"); btn.textContent = S.chat.busy ? "멈추기" : "보내기"; btn.setAttribute("data-act", S.chat.busy ? "chatstop" : "chatsend");
     if (chatGhost) chatGhost.refresh();
     opsChatBar();   /* 업무 대화면 아래 「정한 답 업무로 넘기기」 칸 */
-    var box = document.getElementById("msgs"); box.scrollTop = keep ? top0 : !S.chat.turns.length && (S.chat.task || S.chat.ops || S.chat.team) ? 0 : box.scrollHeight;   /* 빈 일 대화는 맥락(목표 · 목적 · 이름)부터 보이게 맨 위 */
+    var box = document.getElementById("msgs");
+    if (keep || (!S.chat.turns.length && (S.chat.task || S.chat.ops || S.chat.team))) {
+      box.scrollTop = keep ? top0 : 0;
+      if (keep) homeChatEnd.update(); else homeChatEnd.reset();
+    } else homeChatEnd.jump();   /* 빈 일 대화는 맥락(목표 · 목적 · 이름)부터 보이게 맨 위 */
   }
   /* 빈 대화의 예시 말 — 이 일 · 프로젝트 · 볼트 대화마다. 칩과 다음 말 미리 보기가 같이 쓴다 */
   function chatStarters() {
@@ -3646,7 +3651,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var ox = c.ops ? opsChatItem(c) : null; if (ox) { ai.orev = ox.rev; c.turns[c.turns.length - 2].orev = ox.rev; }   /* 이 질문 · 답이 본 업무 판 — 넘기기 칸이 판이 바뀌었는지 알리고, 이전 판 글은 「지금 판에 쓰기」 확인 뒤에만 보낸다 */
     var ctl = new AbortController(); c.busy = true; c.ctl = ctl; renderChat();
     var input = [{ role: "user", content: c.team && typeof teamChatRules === "function" ? teamChatRules(c.team) : chatRules(true) }].concat(history).concat([{ role: "user", content: q }]);   /* 부서 · 팀 대화는 그 팀 맥락만(개인 기록 · 전체 데이터 · 도구 안내 없음) */
-    var opts = { signal: ctl.signal, onText: function (u) { ai.content = u.text; if (S.chat !== c) return; var el = document.getElementById("bub-" + (c.turns.length - 1)); if (el) { el.textContent = u.text; el.classList.remove("wait"); } else renderChat(); var box = document.getElementById("msgs"); box.scrollTop = box.scrollHeight; } };
+    var opts = { signal: ctl.signal, onText: function (u) { ai.content = u.text; if (S.chat !== c) return; var el = document.getElementById("bub-" + (c.turns.length - 1)); if (el) { el.textContent = u.text; el.classList.remove("wait"); } else renderChat(true); homeChatEnd.follow(false,true); } };
     if (c.team) opts.cache = false; else if (S.toolsOK && !c.ops) opts.tools = chatTools(); else opts.cache = false;   /* 부서 · 팀 대화도 묻기만 — 쓰기 도구 없음 */   /* 업무 대화는 묻기만 — 앱 쓰기 도구를 주지 않는다(체크 · 기록 · 명령 없음) */
     if (pics.length) opts.images = pics.map(function (p) { return p.file; });
     S.sample(input, opts).then(function (r) {
@@ -3660,7 +3665,9 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       /* 답을 받는 사이 다른 곳에서 이 대화에 이어 쓴 말이 있으면 덮어쓰지 않고 그 뒤에 이번 질문 · 답을 잇는다(저쪽 말이 사라지지 않게 — 한 방) */
       var th = c.id ? (S.threads || []).filter(function (x) { return x.id === c.id; })[0] : null, mine = c.turns.slice(c.turns.indexOf(uq));
       if (th && (th.updatedAt || "") > (c.savedAt || "") && uq === mine[0]) { chatTake(c, th); c.turns = c.turns.concat(mine); }
-      c.busy = false; c.ctl = null; S.chatNote = ""; saveChat(c); renderChat(); render(); });
+      c.busy = false; c.ctl = null; S.chatNote = ""; saveChat(c);
+      if (S.chat === c && !sheet.hidden) { renderChat(true); homeChatEnd.follow(false,true); }
+      render(); });
   }
   function keepChat(i) {
     var t = S.chat.turns[i], q = S.chat.turns[i - 1]; if (!t || !S.db) return;

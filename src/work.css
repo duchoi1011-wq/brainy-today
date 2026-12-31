@@ -33,7 +33,7 @@
 #wt .wt-chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--g-line)}
 #wt .wt-msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px;display:flex;flex-direction:column;gap:14px}
 #wt .wt-compose{position:relative;flex:none;padding:8px 12px 10px;border-top:1px solid var(--g-line)}   /* 쓰는 칸은 대화 칸 맨 아래에 늘 — 대화 목록만 스크롤 */
-#wt .wt-tonew{position:absolute;left:50%;top:-46px;transform:translateX(-50%);min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;z-index:2}
+#wt .wt-tonew{position:absolute;left:50%;top:-50px;transform:translateX(-50%);min-height:44px;white-space:nowrap;padding:0 14px;border-radius:24px;border:1px solid var(--g-line);background:var(--g-card);color:var(--g-fg);font:inherit;font-size:14px;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.14);cursor:pointer;z-index:2}
 #wt .wt-tonew[hidden]{display:none}
 #wt .wt-side{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 14px;background:color-mix(in srgb,var(--g-fg) 2.5%,var(--g-card));display:flex;flex-direction:column;gap:16px}
 #wt .tm{display:flex;gap:10px;min-width:0}

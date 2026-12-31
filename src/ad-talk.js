@@ -77,11 +77,11 @@
       head: function () {
         var c = adCrit(t), st = stateOf(t.id);
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + adSystem.link(t) + (typeof adRoomTop === "function" ? adRoomTop(t) : "");   // 🎯 업무스킬 대화 — 맨 아래 접힌 칸을 찾지 않아도 (ad-review.js · 2026-12-29)   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
+          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + '<span class="au-links">' + adUnit.buttons(t) + '</span>' + (typeof adRoomTop === "function" ? adRoomTop(t) : "");   // 🎯 업무스킬 대화 — 맨 아래 접힌 칸을 찾지 않아도 (ad-review.js · 2026-12-29)   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
       },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
-      prog: function () { return adSw("prog") + adWorkLog.lesson(t) + adMapButton(t, true) + adTodo(t) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adPwk(t); },   // 🧭 실습 → 일로 — 맨 아래에. 남은 기준(모자란 것 · 할 것)이 흐름보다 먼저 (practice-work.js · 2026-12-29)
+      prog: function () { return adSw("prog") + '<div class="au-links">' + adUnit.buttons(t) + '</div>' + adWorkLog.lesson(t) + adMapButton(t, true) + adTodo(t) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adPwk(t); },   // 🧭 실습 → 일로 — 맨 아래에. 남은 기준(모자란 것 · 할 것)이 흐름보다 먼저 (practice-work.js · 2026-12-29)
       extra: function () { return (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {

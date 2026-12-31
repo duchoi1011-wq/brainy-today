@@ -77,11 +77,6 @@
       ]}
     };
     let current = "lead", selected = 1, signature = "";
-    const course = t => /^(C6|W|G3|M[34])/.test(t.id) ? "cost" :
-      /^(C4|N[134]|M2)$/.test(t.id) || (t.products?.length===1 && t.products[0]==="goat") ? "order" : "lead";
-    function link(t) {
-      return '<a class="ad-story-link" href="#flow/'+course(t)+'">'+icon("chart")+'정보 흐름도</a>';
-    }
     function paint() {
       if (!root || view() !== "run") return;
       const model = maps[current], notes = PLAN?.systemNotes || {};
@@ -165,5 +160,5 @@
         if (window.BRAINY_OWN_RESTORE) window.scrollTo(0,0);
       }
     }
-    return { paint,route,link };
+    return { paint,route,icon };
   })();

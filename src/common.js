@@ -5,3 +5,59 @@
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 function lsGet(k, d) { try { var v = JSON.parse(localStorage.getItem(k) || "null"); return v == null ? d : v; } catch (e) { return d; } }
 function lsPut(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+/* 대화창 안에서만 이동한다. 이전 글을 읽을 때는 답이 없어도 단추를 보이고, 끝에서만 새 답을 따라간다. */
+window.brainyChatEnd = function (list, button) {
+  if (!button) {
+    const layer = document.createElement("div");
+    layer.style.cssText = "position:relative;height:0;min-height:0;flex:none;z-index:2";
+    button = document.createElement("button");
+    button.type = "button";
+    button.id = list.id + "-down";
+    button.style.cssText = "position:absolute;bottom:6px;left:50%;transform:translateX(-50%);min-height:44px;padding:0 15px;border-radius:24px;white-space:nowrap;cursor:pointer;font-size:14px;font-weight:650;box-shadow:0 3px 14px #0002;background:var(--bc-card,var(--surface,Canvas));color:var(--bc-fg,var(--ink,CanvasText));border:1px solid var(--bc-line,var(--line,#aaa))";
+    layer.append(button);
+    list.after(layer);
+  }
+  button.hidden = true;
+  button.setAttribute("aria-controls",list.id);
+  let unread = false;
+  function update(incoming) {
+    if (incoming) unread = true;
+    if (!list.clientHeight) { button.hidden = true; return; }
+    const end = list.scrollHeight - list.clientHeight - list.scrollTop <= 4;
+    button.hidden = end;
+    if (end) unread = false;
+    const label = unread ? "↓ 새 답" : "↓ 맨 아래로";
+    if (button.textContent !== label) {
+      button.textContent = label;
+      button.setAttribute("aria-label",unread ? "새 답 보기 · 대화 맨 아래로" : "대화 맨 아래로");
+    }
+  }
+  function jump() {
+    list.scrollTop = list.scrollHeight;
+    list._pin = true;
+    unread = false;
+    update();
+  }
+  function follow(force, incoming) {
+    if (force || list._pin !== false) jump();
+    else update(incoming);
+  }
+  list.addEventListener("scroll",()=>{
+    if (!list.clientHeight) return;
+    list._pin = list.scrollHeight-list.clientHeight-list.scrollTop <= 4;
+    update();
+  },{passive:true});
+  button.addEventListener("click",jump);
+  button.addEventListener("mousedown",e=>e.preventDefault());
+  function reset() {
+    unread = false;
+    list._pin = list.scrollHeight-list.clientHeight-list.scrollTop <= 4;
+    update();
+  }
+  function resize() { if (list.clientHeight) follow(false); }
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(list);
+  list.addEventListener("load",resize,true);
+  update();
+  return {jump,follow,update,reset};
+};

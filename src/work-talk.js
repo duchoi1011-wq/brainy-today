@@ -131,7 +131,7 @@ window.WT = (() => {
       <div class="wt-body">
         <div class="wt-chat">
           <div class="wt-msgs" id="wt-msgs" aria-live="polite"></div>
-          <div class="wt-compose"><button type="button" class="wt-tonew" id="wt-down" hidden>↓ 새 답</button><div class="wt-chips" id="wt-chips"></div>
+          <div class="wt-compose"><button type="button" class="wt-tonew" id="wt-down" hidden>↓ 맨 아래로</button><div class="wt-chips" id="wt-chips"></div>
             <div class="wt-att" id="wt-att" role="group" aria-label="보낼 사진" hidden></div>
             <form class="wt-box" id="wt-form"><button type="button" class="btn wt-photo" id="wt-photo" aria-label="사진 넣기 — 사진 보관함 · 촬영 · 파일, 입력칸에 붙여 넣기도 돼요" title="사진 넣기 (붙여 넣기도 돼요)">📷<span class="wt-pl">사진</span></button><input type="file" id="wt-file" accept="image/*" multiple hidden>
               <label class="wt-sr" for="wt-in">할 말</label>
@@ -146,9 +146,8 @@ window.WT = (() => {
       <details class="more wt-past" id="wt-past" hidden><summary></summary><div class="in"></div></details>`;
     e.dataset.tab = "chat";
     const ta = e.querySelector("#wt-in"), ms = e.querySelector("#wt-msgs");
-    const dn = e.querySelector("#wt-down");
-    ms.addEventListener("scroll", () => { E._y = ms.scrollTop; ms._pin = near(ms, 40); if (near(ms)) dn.hidden = true; }, { passive: true });   // 따라가기는 내가 마지막으로 둔 자리로 정한다 — 진행이 길어져도 위를 읽던 사람을 끌어내리지 않게 (2026-12-23)
-    dn.addEventListener("click", () => { ms.scrollTop = ms.scrollHeight; ms._pin = true; dn.hidden = true; });
+    ms._end = window.brainyChatEnd(ms,e.querySelector("#wt-down"));
+    ms.addEventListener("scroll", () => { if (ms.clientHeight) e._y = ms.scrollTop; }, {passive:true});
     ta.addEventListener("input", () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 160) + "px";
       if (T) { DRAFT[T.id] = ta.value; if (!ta.value.trim() && T.to) { T.to = ""; paint(); } } });   // 글을 다 지우면 받는 이도 원래대로 (콘텐츠 관제 12-05 검증 중간: 「버리기」 뒤 Brainy 가 남음)
     /* 폰에서는 입력줄이 보이는 동안 오른쪽 아래 Brainy 단추를 숨긴다 — ↑ 보내기를 덮는다 (콘텐츠 관제 12-05 검증 높음 · work.css html.wt-on) */
@@ -499,14 +498,7 @@ window.WT = (() => {
     const m = E.querySelector("#wt-msgs"); if (m) follow(m, false, true);
   }
   function fillLive(e){ const h = liveHtml(T); if (e._h !== h) { e.innerHTML = h; e._h = h; } }
-  /* 대화 목록 따라가기 — 내가 맨 아래에 두었으면(스크롤로 정한 _pin) 새 답을 따라 내려가고, 위를 읽는 중이면 그대로 두고 「↓ 새 답」만 띄운다.
-     전엔 바뀐 뒤 「맨 아래 120px 안인가」로 정해, 조금 올려 읽던 자리도 진행이 올 때마다 끌어내렸다 (2026-12-23 동욱 「계속 진행될때마다 스크롤이 바뀐다」) */
-  function near(m, px){ return m.scrollHeight - m.scrollTop - m.clientHeight < (px || 120); }
-  function follow(m, force, changed){
-    const dn = E && E.querySelector("#wt-down");
-    if (force || m._pin !== false) { m.scrollTop = m.scrollHeight; m._pin = true; if (dn) dn.hidden = true; }
-    else if (changed && dn) dn.hidden = false;
-  }
+  function follow(m, force, changed){ m._end.follow(force,changed); }
   /* 바뀐 덩이만 갈아 끼운다 — 그대로인 덩이(앞 대화 · 펼친 접기 · 고른 글 · 입력칸)는 손대지 않는다. 갈아 끼운 덩이도 펼쳐 둔 접기(같은 제목)는 펼친 채.
      전엔 진행 · 저장(5초) · 자료가 올 때마다 목록 전체를 다시 그려 읽던 「전체 글」 · 「동작」이 접히고 자리가 밀렸다 (2026-12-23) */
   function patch(box, parts){

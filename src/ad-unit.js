@@ -1,0 +1,168 @@
+  // 오늘의 공통 흐름과 분리한다. 여기서는 현재 과의 기준·과정·광고만 읽는다.
+  const adUnit = (() => {
+    // 각 행은 [그림, 시스템, 주고받는 값] 세 칸과 그 사이의 동작이다.
+    const charts = {
+      C1: ["광고를 보고 산 주문이 광고관리에도 잡혔을까요?",
+        ["ad","네이버 광고관리","구매 전환 수"],"대조",["store","스마트스토어","검색광고 결제 수"],"비교",["table","추적 점검","누락·차이"]],
+      C2: ["고객 행동 다섯 가지를 어떤 이름으로 기록할까요?",
+        ["click","고객 행동","방문·문의·구매"],"정의",["table","설계표","기록 시점·이름"],"설정",["chart","앰플리튜드","프로젝트·한도"]],
+      C3: ["홈페이지에서 문의를 한 번 누르면 세 곳에 같은 신호가 도착할까요?",
+        ["page","홈페이지","방문 경로"],"클릭",["click","문의 버튼","시각·시험 주소"],"분기",["chart","수신 비교","세 도구"]],
+      C4: ["스토어로 넘어간 클릭과 실제 주문을 어떻게 구분할까요?",
+        ["page","중간 페이지","이동 버튼 클릭"],"이동",["store","스토어","날짜별 주문"],"집계",["chart","앰플리튜드","클릭·주문 비교"]],
+      C5: ["들어온 문의가 계약과 이익으로 이어졌는지 어디에 남길까요?",
+        ["mail","상담 채널","메일·카톡·DM"],"입력",["table","문의 기록표","유입·견적"],"갱신",["contract","계약·정산","계약액·이익"]],
+      C6: ["세 광고 계정에서 나온 비용을 어디에서 비교할까요?",
+        ["ad","광고 계정","네이버·메타·구글"],"수집",["mac","비용 연결","맥 예약·계정 연동"],"대조",["chart","앰플리튜드","날짜별 광고비"]],
+      N1: ["어떤 검색어의 입찰을 조정해야 노출과 클릭이 늘까요?",
+        ["ad","네이버 광고","구매 검색어"],"조정",["table","입찰 설정","입찰가·도착 주소"],"비교",["chart","성과 보고서","노출·클릭 변화"]],
+      N2: ["대여 검색어를 누른 사람이 행사 문의 페이지에 도착했을까요?",
+        ["ad","파워링크","검색어·문안"],"클릭",["page","행사 페이지","네이버 방문"],"수집",["chart","앰플리튜드","유입 출처"]],
+      N3: ["쇼핑검색 광고를 켠 뒤 상품 주문이 늘었을까요?",
+        ["ad","쇼핑검색","상품 소재"],"클릭",["store","상품 페이지","상품 주문"],"비교",["table","주문 추이","집행 전·후"]],
+      N4: ["어떤 검색어가 광고비에 비해 매출을 내고 있을까요?",
+        ["ad","검색광고","키워드별 비용"],"대조",["store","스토어","주문·매출"],"계산",["chart","수익성","매출 대비 광고비"]],
+      M1: ["메타 안의 양식과 홈페이지 중 어디에서 실제 문의가 올까요?",
+        ["meta","메타 광고","두 방식"],"유입",["page","접수 경로","양식·홈페이지"],"대조",["table","문의 기록표","실제 상담 수"]],
+      M2: ["어떤 선물 광고를 보고 스토어로 이동했을까요?",
+        ["meta","메타 광고","소재별 링크"],"방문",["page","안내 페이지","소재 이름"],"클릭",["store","스토어","상품 이동 수"]],
+      M3: ["광고를 본 고객은 어느 단계에서 떠날까요?",
+        ["meta","메타 광고","노출·클릭"],"추적",["chart","앰플리튜드","소재별 이탈"],"확인",["page","방문 재생","떠난 지점"]],
+      M4: ["실제 계약과 상품 반응을 보고 어떤 광고를 바꿀까요?",
+        ["meta","메타 광고","양식·페이지·소재"],"대조",["table","성과 기록","계약·상품 반응"],"판단",["ad","소재 선택","유지·교체"]],
+      G1: ["구글 검색에서 들어온 사람이 문의 양식을 제출했을까요?",
+        ["ad","구글 검색","검색어·광고"],"방문",["page","문의 양식","제출 신호"],"수집",["tag","구글 광고","제출 전환"]],
+      G2: ["영상을 본 뒤 방문한 사람이 문의까지 했을까요?",
+        ["ad","유튜브 광고","영상 시청"],"방문",["page","홈페이지","방문 경로"],"대조",["chart","문의 분석","시청 후 문의"]],
+      G3: ["구글이 집계한 전환과 실제 문의가 일치할까요?",
+        ["tag","구글 광고","전환·검색어"],"대조",["chart","앰플리튜드","문의·방문"],"판단",["table","운영 결정","제외어·영상 유지"]],
+      W1: ["이번 주 주문과 계약을 기준으로 예산을 어떻게 나눌까요?",
+        ["ad","세 광고 매체","한 주의 비용"],"대조",["table","주간 기록","주문·계약"],"비교",["chart","주간 검토","다음 주 예산"]]
+    };
+    const tracking = [
+      [/기준선/, ["광고 전 30일 동안 어느 채널에서 얼마나 샀을까요?",["store","스토어 통계","최근 30일"],"분류",["chart","유입 채널","방문·결제"],"기록",["table","기준선","건수·결제액"]]],
+      [/꼬리표 링크/, ["링크에 붙인 출처가 스토어에서도 보일까요?",["mail","유입 채널","인스타·블로그 등"],"표시",["click","꼬리표 링크","출처·방식"],"방문",["store","스토어 통계","채널 구분"]]],
+      [/메타 광고/, ["스토어에 픽셀을 설치할 수 없을 때 어떻게 구분할까요?",["meta","메타 광고","계정·결제 준비"],"연결",["click","꼬리표 링크","유입 출처"],"비교",["store","스토어 통계","방문·결제"]]],
+      [/구글/, ["어떤 사업에 구글 검색광고를 쓸까요?",["ad","구글 애즈","검색 수요"],"비교",["table","사업별 검토","목표·비용"],"기록",["contract","결정표","집행 범위"]]],
+      [/첫 예산/, ["채널별 준비 상황을 보고 어떤 순서로 시작할까요?",["chart","추적 결과","확인한 수치"],"검토",["ad","채널 선택","준비·우선순위"],"기록",["table","결정표","순서·첫 예산"]]]
+    ];
+    const panel = document.createElement("aside");
+    panel.id = "ad-unit";
+    panel.hidden = true;
+    panel.setAttribute("role","dialog");
+    panel.setAttribute("aria-labelledby","au-title");
+    panel.innerHTML = '<div class="au-head"><h2 id="au-title"></h2><button type="button" data-au-fold aria-expanded="true" aria-controls="au-main">접기</button><button type="button" data-au-close>닫기</button></div>'+
+      '<div id="au-main"><div class="au-tabs" role="group" aria-label="단원 보기"></div><div class="au-body" tabindex="0"></div></div>';
+    document.body.append(panel);
+    const body = panel.querySelector(".au-body"), fold = panel.querySelector("[data-au-fold]");
+    let id, mode, box, opener, last;
+    const tabs = [["flow","chart","정보 흐름도"],["log","mac","작업 모니터"]];
+    function buttons(t) {
+      return tabs.map(([tab,ico,label])=>'<button type="button" data-unit="'+esc(t.id)+'" data-au="'+tab+'" aria-haspopup="dialog" aria-label="'+esc(t.id+' '+label)+'">'+adSystem.icon(ico)+label+'</button>').join("");
+    }
+    function diagram(t,k) {
+      const row = t.id === "C1" && k ? tracking.find(([match])=>match.test(adStage(k)))?.[1] : null;
+      const chart = row || charts[t.id];
+      if (!chart) return '<p>'+esc(adPlainLabel(t.why || name(t)))+'</p>';
+      const path = chart.slice(1).map((item,i)=>{
+        if (i%2) return '<span class="au-arrow">'+item+'<b aria-hidden="true">'+(item==="대조"?"↔":"→")+'</b></span>';
+        const [ico,label,detail] = item;
+        return '<span class="au-node"><span class="af-icon '+ico+'">'+adSystem.icon(ico)+'</span><strong>'+label+'</strong><small>'+detail+'</small></span>';
+      }).join("");
+      return '<h3>'+chart[0]+'</h3><div class="au-path">'+path+'</div>'+
+        (t.id==="C3" ? '<div class="au-fork">앰플리튜드 · 메타 픽셀 · 구글 태그</div>' : '');
+    }
+    function flow(t,rows) {
+      const k = t.crit?.find(c=>c.box===box), active = rows.find(r=>r.box===box);
+      const steps = rows.map((r,i)=>'<button type="button" data-au-step="'+i+'" aria-pressed="'+(r===active)+'"><span>'+(r.done?'✓ ':'' )+(i+1)+'</span>'+esc(r.title)+'</button>').join("");
+      return diagram(t,k)+(active ?
+        '<div class="au-steps" role="group" aria-label="완료 기준 선택">'+steps+'</div>'+
+        '<div class="au-detail" aria-live="polite"><b>'+esc(active.title)+' · '+(active.done?'확인함':'확인 필요')+'</b><p>'+esc(adPlainLabel(active.result || active.detail))+'</p>'+
+        (!active.done ? remaining(t,k) : '')+'</div>' : '<p>등록된 완료 기준이 없어요.</p>');
+    }
+    function remaining(t,k) {
+      const x = adLack(t,k);
+      return (x.known && x.lack ? '<p><b>막힌 부분</b> '+esc(x.lack)+'</p>' : '')+
+        (x.known && x.todo ? '<p><b>다음 확인</b> '+esc(x.todo)+'</p>' : '')+
+        (x.fact ? '<p><b>최근 기록</b> '+esc(x.fact)+'</p>' : '');
+    }
+    function monitor(t,rows) {
+      const pending = rows.filter(r=>!r.done);
+      const todo = pending.map(r=>'<div><strong>'+esc(r.title)+'</strong>'+remaining(t,t.crit.find(c=>c.box===r.box))+'</div>').join("");
+      return '<h3>지금 어디까지 했나요?</h3><div class="au-detail">'+
+        (todo ? '<b>남은 기준 '+pending.length+'개</b>'+todo : (rows.length?'모든 기준을 확인했어요.':'등록된 완료 기준이 없어요.'))+
+        '</div><h3>이 단원에서 한 일과 근거</h3>'+adWorkLog.lesson(t,true);
+    }
+    // 넓은 창에서는 대화와 보내기 버튼을 덮지 않도록 오른쪽 칸에 맞춘다.
+    function position() {
+      if (panel.hidden) return;
+      const chat = document.querySelector("#wt .wt-chat")?.getBoundingClientRect();
+      const space = chat?.width ? document.documentElement.clientWidth-chat.right : 0;
+      const dock = space>=312 && innerWidth>760;
+      panel.style.width = dock ? Math.min(550,space-20)+"px" : "";
+      panel.style.right = dock ? Math.max(12,space-558)+"px" : "";
+    }
+    window.addEventListener("resize",position);
+    function refresh(reset=false) {
+      if (panel.hidden) return;
+      const t = taskBy(id);
+      if (!t || view()!=="book" || curLesson()?.id!==id) return close(false);
+      position();
+      const rows = adFlowRows(t);
+      if (!rows.some(r=>r.box===box)) box=(rows.find(r=>!r.done)||rows[0])?.box;
+      $("au-title").textContent=id+" · "+name(t);
+      const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+rows.filter(r=>r.done).length+' / '+rows.length+'</div>'+
+        (mode==="flow" ? flow(t,rows) : monitor(t,rows));
+      if (last===html && !reset) return;
+      const scroll = reset ? 0 : body.scrollTop;
+      const expanded = new Set(Array.from(body.querySelectorAll("details[open]"),el=>el.dataset.foldKey));
+      const focus = document.activeElement?.dataset.auStep;
+      body.innerHTML=html; last=html;
+      body.querySelectorAll("details").forEach(el=>{if(expanded.has(el.dataset.foldKey)) el.open=true;});
+      if (focus!=null) body.querySelectorAll("[data-au-step]")[+focus]?.focus({preventScroll:true});
+      body.scrollTop=scroll;
+    }
+    function switchTo(tab) {
+      mode = tab;
+      panel.querySelectorAll("[data-au-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.auTab===mode)));
+      refresh(true);
+    }
+    function collapse(yes) {
+      $("au-main").hidden=yes;
+      fold.setAttribute("aria-expanded",String(!yes));
+      fold.textContent=yes?"펼치기":"접기";
+    }
+    function close(restore) {
+      if (panel.hidden) return;
+      const focus = panel.contains(document.activeElement);
+      panel.hidden=true;
+      body.replaceChildren(); last=null;
+      if (restore && focus && opener?.isConnected) opener.focus({preventScroll:true});
+    }
+    panel.querySelector(".au-tabs").innerHTML=tabs.map(([tab,ico,label])=>'<button type="button" data-au-tab="'+tab+'">'+adSystem.icon(ico)+label+'</button>').join("");
+    document.addEventListener("click",e=>{
+      const b=e.target.closest("[data-unit][data-au]");
+      if(!b || view()!=="book" || curLesson()?.id!==b.dataset.unit) return;
+      opener=b; id=b.dataset.unit; box=null;
+      panel.hidden=false; collapse(false); switchTo(b.dataset.au);
+      panel.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+    });
+    panel.addEventListener("click",e=>{
+      const b=e.target.closest("button");
+      if(!b) return;
+      if (b.hasAttribute("data-au-close")) close(true);
+      else if (b===fold) collapse(!$("au-main").hidden);
+      else if (b.dataset.auTab) switchTo(b.dataset.auTab);
+      else if (b.dataset.auStep!=null) {
+        box=taskBy(id)?.crit?.[+b.dataset.auStep]?.box;
+        refresh();
+        body.querySelector(".au-detail")?.scrollIntoView({block:"nearest"});
+      }
+    });
+    document.addEventListener("keydown",e=>{
+      if (e.key!=="Escape" || panel.hidden || document.querySelector("#lb:not([hidden]),dialog[open]")) return;
+      if (panel.contains(e.target) || e.target===document.body) { e.stopPropagation(); close(true); }
+    },true);
+    window.addEventListener("hashchange",()=>close(false));
+    return {buttons,refresh};
+  })();

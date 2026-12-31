@@ -94,17 +94,17 @@
     let lastSync = "", saver = false;
     function sync(at,cache,error) {
       lastSync = error ? "동기화 실패 · 이전 기록일 수 있어요." : (cache ? "지난 화면 · " : "") + (at ? "자료 동기화 " + date(at) : "");
-      if (error && PLAN) WT.paint();
+      if (error && PLAN) { WT.paint(); if (typeof adUnit!=="undefined") adUnit.refresh(); }
     }
     window.BRAINY?.saver?.onChange(st => {
       if (saver === st.on) return;
       saver = st.on;
-      if (PLAN) WT.paint();
+      if (PLAN) { WT.paint(); if (typeof adUnit!=="undefined") adUnit.refresh(); }
     });
-    function lesson(t) {
+    function lesson(t, popup=false) {
       const rows = adTraceRows(t).map(r=>adRecord(t,r)).filter(r=>r.status !== "planned").reverse().sort(byTime);
       const ads = records(t).sort(byTime);
-      const key = "lesson|"+t.id;
+      const key = (popup?"unit|":"lesson|")+t.id;
       const summary = ads.map(a => {
         const id = key+"|ad|"+a.title;
         const body = '<small>' + esc(date(a.time)) + '</small><p>' +
@@ -115,9 +115,10 @@
       const notice = [lastSync,saver ? "절약 중에는 새 캡처 업로드가 멈춰요." : ""].filter(Boolean).join(" · ");
       const latest = rows[0];
       const preview = ads.length ? ads[0].state+" · "+ads[0].title+(ads.length>1 ? " 외 "+(ads.length-1)+"건" : "") : latest?.title;
-      return fold(key,"이 실습에서 한 일" + (rows.length ? " "+rows.length+"건" : ""),
-        (notice ? '<small>' + esc(notice) + '</small>' : '') + summary +
-        (rows.length ? timeline(t,rows,key) : '<p>아직 단계별 작업 기록이 없어요.</p>'),preview);
+      const body = (notice ? '<small>' + esc(notice) + '</small>' : '') + summary +
+        (rows.length ? timeline(t,rows,key) : '<p>아직 단계별 작업 기록이 없어요.</p>');
+      if (popup) return '<div class="ad-ref">'+body+'</div>';
+      return fold(key,"이 실습에서 한 일" + (rows.length ? " "+rows.length+"건" : ""),body,preview);
     }
     // 마지막 답은 입력칸에 가려지기 쉽다. 사용자가 펼친 칸 안에서만 필요한 만큼 옮긴다.
     document.addEventListener("click", e => {
