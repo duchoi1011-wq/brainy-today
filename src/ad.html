@@ -229,6 +229,7 @@ tr:last-child td { border-bottom: 0; }
 /*@include ad-evidence.css*/
 /*@include ad-system.css*/
 /*@include ad-unit.css*/
+/*@include ad-toc.css*/
 .toc summary { list-style: none; padding: 10px 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; min-height: 44px; align-items: center; }
 .toc summary::-webkit-details-marker { display: none; }
 .toc .wkh { padding: 10px 14px 4px; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
@@ -690,6 +691,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function stateOf(id) {
     var p = pending(id), t = taskBy(id);
     const status = p && STATES.includes(p.status) ? p.status : t && STATES.includes(t.status) ? t.status : "할일";
+    if (status === "할일" && t && adStarted(t)) return "진행";
     if (status !== "완료" || !t || canFinishLesson(t)) return status;
     // 다른 기기의 미반영 완료도 목차·집계에 먼저 넣지 않는다.
     return t.status === "완료" ? "진행" : (t.status || "할일");
@@ -704,7 +706,12 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       adToast(left ? "완료 기준이 " + left + "개 남았어요. 확인한 항목을 먼저 체크해 주세요." : "완료 기준을 불러온 뒤 다시 시도해 주세요.");
       return;
     }
-    twChange(id, cur => { cur.status = status; });
+    twChange(id, cur => {
+      cur.status = status;
+      // 직접 할일로 되돌렸다면 그 전의 기록으로 다시 진행을 띄우지 않는다.
+      if (status === "할일") cur.adResetAt = new Date().toISOString();
+      else delete cur.adResetAt;
+    });
   }
   // 「넣는 중」은 노트 사본과 비교하지 않고 보낸 값이 있는지로 정한다 — 사본(ad.data)이 늦으면 표시가 일찍 꺼진다 (11-28 검증 F9)
   function statePending(id) { var p = pending(id); return !!(p && STATES.indexOf(p.status) >= 0); }
@@ -779,17 +786,18 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       var opened = (!sameLesson && active) || (old ? old.open : active);
       toc += '<details data-week-toc="' + esc(wk.week) + '"' + (opened ? " open" : "") + '><summary class="wkh">' +
         esc(wk.week) + "주 · " + esc(wk.label) + "</summary>" + w.map(function (t) {
-        var st = stateOf(t.id);
-        return '<a href="#book/' + esc(t.id) + '"' + (!isMemo && cur && cur.id === t.id ? ' aria-current="page"' : "") + '><span class="tid">' + esc(t.id) + "</span><span" + (hasBook(t) ? "" : ' class="nob"') + ">" + esc(name(t)) + "</span>" +
-          (st !== "할일" ? '<span class="state-mark ' + st + '">' + st + "</span>" : "<span></span>") + "</a>";
+        return '<div class="ad-toc-row" data-unit="'+esc(t.id)+'"><a href="#book/' + esc(t.id) + '"' + (!isMemo && cur && cur.id === t.id ? ' aria-current="page"' : "") + '><span class="tid">' + esc(t.id) + "</span><span" + (hasBook(t) ? "" : ' class="nob"') + ">" + esc(name(t)) + '</span><span class="state-mark"></span></a>' +
+          '<button type="button" aria-label="'+esc(t.id)+' 진행 요약" aria-expanded="false">ⓘ</button></div>';
       }).join("") + "</details>";
     });
-    var tocSignature = JSON.stringify([ui.lesson, list.map(function (t) { return [t.id, stateOf(t.id), name(t), hasBook(t)]; })]);
+    var tocSignature = JSON.stringify([ui.lesson, list.map(function (t) { return [t.id, name(t), hasBook(t)]; })]);
     if (nav.dataset.signature !== tocSignature) {
+      adToc.hide();
       nav.innerHTML = toc;
       nav.dataset.signature = tocSignature;
       nav.dataset.lesson = ui.lesson || "";
     }
+    adToc.sync();
     $("toc-sum").textContent = isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
@@ -901,6 +909,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include ad-story.js*/
 /*@include ad-system.js*/
 /*@include ad-unit.js*/
+/*@include ad-toc.js*/
 
   /* ---------- 학습 전략 ---------- */
   function renderLearn() {
@@ -1214,7 +1223,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     var when = at && !isNaN(at) ? (sameDay ? "" : (at.getMonth() + 1) + "/" + at.getDate() + " ") + p2(at.getHours()) + ":" + p2(at.getMinutes()) : "";
     $("sync").textContent = n ? "볼트에 넣는 중 " + n + "개 — 맥 동기화가 켜져 있으면 몇 초 안에 들어가요" : "● 과 목록 " + (when ? when + " 기준" : "받음");   // 맥이 볼트 태스크를 올린 시각 — 옆 「↻ 동기화」 알약은 맥이 지금 켜져 있는지 (2026-12-05 검증 낮음: 시각 둘의 뜻)
   }
-  function refresh() { renderSummary(); buildWeek(); renderLearn(); renderBook(); renderMetrics(); syncLine(); }
+  function refresh() { adRecent.clear(); renderSummary(); buildWeek(); renderLearn(); renderBook(); renderMetrics(); syncLine(); }
 
   /* ---------- 쓰기 — taskwork/ad-<번호> 한 문서 ---------- */
   function twChange(id, mutate) {
@@ -1408,7 +1417,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else if (ADRV.parseKey(d.id)) rd[d.id] = d.data() || {}; else o[d.id] = d.data() || {}; });   // wk-<과>-<방> = 과에서 연 업무 대화 (ad-review.js)
         ROOMDOCS = rd; adRvReady = true; if (!(q.metadata && q.metadata.fromCache)) adTalkLive = true;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
-        TALKS = o; SEENS = sn; adFromAds(); if (PLAN) { renderToday(); adBoard(); adRvBar(); }
+        TALKS = o; SEENS = sn; adRecent.clear(); adFromAds(); if (PLAN) { renderToday(); adBoard(); adRvBar(); adToc.sync(); }
       }, function () {});
       let mediaAt = 0;
       db.doc("ad.data/media").onSnapshot(function (s) {
