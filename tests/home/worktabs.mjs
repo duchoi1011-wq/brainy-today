@@ -106,6 +106,10 @@ await test(1, "세 탭 순서 · 같은 자리 · 첫 화면 단순", async () =
       ok(await noOverflow(), w + " " + h2 + " 가로 넘침");
       const tabs = await ev(`[...document.querySelectorAll('#sec-bar .sb-v')].map(a => a.getBoundingClientRect().height)`);
       ok(tabs.every(x => x >= 44), w + " 탭 높이 44 미만 " + tabs);
+      if (h2 === "#work/sug") {
+        const links = await ev(`[...document.querySelectorAll('#wt-sug a')].filter(a => /^#today\\/(morning|daily|weekly|monthly)$/.test(a.hash)).map(a => [a.hash, !!a.closest('.wt-briefs'), a.getBoundingClientRect().height])`);
+        ok(links.map(a => a[0]).join("|") === "#today/morning|#today/daily|#today/weekly|#today/monthly" && links.every(a => a[1] && a[2] >= 44), w + " 제안 첫 화면의 결산 네 칸은 각각 한 번 " + JSON.stringify(links));
+      }
       await shot(`tabs-${w}-${h2.replace(/[#/]/g, "_")}`);
     }
     ok(JSON.stringify(pos["#work/sug"]) === JSON.stringify(pos["#work/now"]) && JSON.stringify(pos["#work/now"]) === JSON.stringify(pos["#work"]), w + " 세 탭 위치 다름 " + JSON.stringify(pos));

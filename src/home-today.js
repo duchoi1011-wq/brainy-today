@@ -269,21 +269,26 @@
     var g = BRIEF.byTab(S.reports, v, TODAY), h = '<div class="td-panel" id="today-settle" role="tabpanel" data-tv="' + esc(v) + '">';
     h += blgCard("brief");   /* 🧹 밀린 결산 AI 정리 — 아침 · 하루 · 주간 · 월간 어느 칸이든 맨 위 한 장 (home-backlog-view.js) */
     if (v === "morning") {
+      if (!BRIEF.hasMorning(S.morning, TODAY) && g.past.length) {
+        h += '<h2 class="small muted">지난 아침 제안</h2>' + reportCard(g.past.shift(), true);
+      }
       h += morningCard(canCmd, false);
       if (g.past.length) h += '<section class="card fcard">' + foldHtml("tdMoPast", "지난 아침 제안 " + g.past.length, g.past.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) + "</section>";
       return h + "</div>";
     }
     if (v === "daily") {
+      var cloud = BRIEF.newerDay(S.dayend, g.latest);
+      if (cloud && g.latest) h += '<section class="card"><h2>☁️ 하루 결산 (클라우드)</h2>' + dayEndHtml(cloud) + "</section>";
       if (g.latest) h += reportCard(g.latest, true);
-      else h += '<section class="card td-empty"><h2>🧭 하루 결산</h2><p class="small muted">아직 올라온 하루 결산이 없어요. 하루 결산 예약이 끝나면 여기 자동으로 떠요.</p></section>';
+      else if (!cloud) h += '<section class="card td-empty"><h2>🧭 하루 결산</h2><p class="small muted">아직 올라온 하루 결산이 없어요. 하루 결산 예약이 끝나면 여기 자동으로 떠요.</p></section>';
       var yesterday = new Date(NOW); yesterday.setDate(yesterday.getDate() - 1);
       if (m && m.brainy && !(S.deArch || {})[ymd(yesterday)]) {
         var b = m.brainy;
         h += '<section class="card fcard">' + foldHtml("tdBrief", "🌙 어젯밤 브리핑 · 잘한 것 · 직면할 것", '<div class="md"><p>' + esc(b.line) + '</p><dl class="kv"><dt>오늘 한 걸음</dt><dd>' + esc(b.next) + "</dd><dt>잘한 것</dt><dd>" + esc(b.good) + "</dd><dt>직면할 것</dt><dd>" + esc(b.confront) + "</dd></dl></div>", { flat: true, open: !g.latest, extra: '<span class="small muted">' + esc(md(m.date)) + "</span>" }) + "</section>";
       }
-      var deDays = Object.keys(S.dayend || {}).sort().reverse().slice(0, 3);
+      var deDays = Object.keys(S.dayend || {}).sort().reverse().slice(0, 3).filter(function (d) { return !cloud || d !== cloud.date; });
       if (!g.latest) h += dayEndCard();
-      else if (deDays.length) h += foldHtml("tdDe", "☁️ 클라우드 하루 결산 · 최근 " + deDays.length + "일", '<div style="padding:0 14px 14px">' + deDays.map(function (dk) { return dayEndHtml(S.dayend[dk]); }).join("") + "</div>", { open: false });
+      else if (deDays.length) h += foldHtml("tdDe", "☁️ 클라우드 하루 결산 · " + deDays.length + "일", '<div style="padding:0 14px 14px">' + deDays.map(function (dk) { return dayEndHtml(S.dayend[dk]); }).join("") + "</div>", { open: false });
       if (g.past.length) h += '<section class="card fcard">' + foldHtml("tdDayPast", "지난 하루 결산 " + g.past.length, g.past.map(function (r) { return reportCard(r, false); }).join(""), { flat: true }) + "</section>";
       return h + "</div>";
     }

@@ -1,5 +1,11 @@
 /* 업무 세 탭 첫 화면 — 제안 · 업무진행 (home-worktabs.js). 줄글 · 중복 단추 없이 카드 한 줄씩 */
 .wt{display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.wt-briefs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.wt-briefs a{display:flex;flex-direction:column;gap:4px;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.wt-briefs a:hover,.wt-briefs a:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
+.wt-briefs b{font-size:14px;color:var(--accent)}
+.wt-brief-line{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.4}
+@media(min-width:760px){.wt-briefs{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .wt-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .wt-sug,.wt-it{background:var(--surface);border:1px solid var(--line);border-radius:14px}
 .wt-sug{padding:12px 14px;display:flex;flex-direction:column;gap:4px}

@@ -1432,7 +1432,7 @@
      · 차례는 그대로: L3 는 Purpose 표 차례(L3.keys), 프로젝트는 projTree()(정본 차례 · 하위는 위 프로젝트 바로 뒤), 미션은 허브 「## 미션」 차례, 태스크는 진행 › 다음 › 보류 › 끝 안에서 tSort.
        L3 가 없는 프로젝트 · 단독 · 미분류는 「L3 밖」, 보관 프로젝트는 맨 뒤 「보관한 허브」(처음 접힘). L3 자료(snapshot/main.l3)가 없으면 L3 층 없이 허브부터.
        2026-12-20 정정: L3 자료가 있으면 허브 층을 없애고 L1 → L2 → L3 프로젝트 → 미션 → 태스크(아래 olL3Tree). 이 머리글의 「프로젝트」 칸(pNode)은 L3 자료가 없을 때만 쓴다.
-     · 옆 거르기(좁은 화면은 위 칩 줄): 중요도 A~D · 안 정함 / 상태 / L3 / 분류(미션 안 · 미션 없음 · 단독 · 미분류 · 보관). 빼기만 하고 차례는 그대로.
+     · 바로 보기: 중요도 · 프로젝트. 옆 거르기(좁은 화면은 아래): 상태 / 분류(미션 안 · 미션 없음 · 단독 · 미분류 · 보관). 빼기만 하고 차례는 그대로.
        칩 수는 다른 거르기를 건 채 그 칩을 누르면 남을 수(앱 규칙 25). 값은 S.olF { pr, st, kd } · L3 는 모든 태스크와 같은 S.l3sel — 이 창(ANAV.state)에 남는다.
      · 접기 열쇠 ol:l3:<L3> · ol:p:<프로젝트> · ol:m:<프로젝트>:<미션|__none> · ol:arch (S.thOpen — 다시 그려도 · 다른 앱 다녀와도 그대로).
        처음엔 L3 만 펼침, 프로젝트를 펴면 진행 있는 미션(없으면 첫 열린 미션)이 펴져 있다. 중요도 · 상태 · 분류를 걸면 걸린 칸을 다 펴고, 바꾸면 ol: 열쇠를 지워 그 거르기의 처음 모양으로.
@@ -1455,29 +1455,21 @@
   function olOpenable(arr) { return arr.filter(function (t) { var s = stLive(t); return s === "doing" || s === "todo"; }).length; }   /* 오늘에 고를 수 있는(진행 · 다음) 수 — 거르기와 무관 */
   function olSide(list, f) {
     var cnt = function (skip, test) { return list.filter(function (t) { return olOk(t, f, skip) && test(t); }).length; };
-    var chip = function (act, grp, v, lbl, n, on, al) { return '<button type="button" class="chip" data-act="' + act + '"' + (grp ? ' data-g="' + grp + '"' : "") + ' data-v="' + esc(v) + '" aria-pressed="' + on + '"' + (al ? ' aria-label="' + esc(al + " " + n + "개") + '"' : "") + ">" + lbl + ' <span class="num">' + n + "</span></button>"; };
-    var row = function (lbl, aria, body) { return '<div class="ol-fg"><span class="ol-fl small">' + lbl + '</span><div class="chips ol-chips" role="group" aria-label="' + aria + '">' + body + "</div></div>"; };
-    var h = '<aside class="card ol-side" id="ol-side" aria-label="거르기 — 중요도 · 상태 · L3 · 분류"><p class="ol-sh">🔎 거르기 <span class="small muted">중요도 · 상태 · L3 · 분류</span></p>';
-    h += row("중요도", "중요도로 거르기", OL_PR.map(function (x) {
-      var k = x[0], lbl = k === "all" || k === "none" ? x[1] : '<b class="pq-k pq-' + k + '">' + k + "</b>";
-      return chip("olf", "pr", k, lbl, cnt("pr", function (t) { return k === "all" || (prioOf(t) || "none") === k; }), f.pr === k, PRIO[k] ? k + " " + PRIO[k] : "중요도 " + x[1]);
-    }).join(""));
-    h += row("상태", "상태로 거르기", OL_ST.map(function (x) { return chip("olf", "st", x[0], x[1], cnt("st", function (t) { return olStOk(t, x[0]); }), f.st === x[0]); }).join(""));
-    var d = l3D();
-    if (d) {
-      var cur = l3Cur(), out = cnt("l3", function (t) { return l3SlotG(t.group) === L3.OUT; });
-      h += row("🧭 L3", "L3로 거르기", [""].concat(L3.keys(d)).map(function (k) { return chip("l3f", "", k, k ? esc(k) : "전체", cnt("l3", function (t) { return !k || l3SlotG(t.group) === k; }), cur === k); }).join("") +
-        (out || cur === L3.OUT ? chip("l3f", "", L3.OUT, "L3 밖", out, cur === L3.OUT) : ""));
-    }
-    h += row("분류", "일 분류로 거르기", OL_KD.filter(function (x) { return x[0] === "all" || x[0] === f.kd || cnt("kd", function (t) { return olKind(t) === x[0]; }); })
-      .map(function (x) { return chip("olf", "kd", x[0], x[1], cnt("kd", function (t) { return x[0] === "all" || olKind(t) === x[0]; }), f.kd === x[0]); }).join(""));
-    var n = list.filter(function (t) { return olOk(t, f); }).length, act = olWide(f) || !!l3Cur();
-    h += '<p class="small ol-cnt" role="status" aria-live="polite"><b class="num">' + n + "</b>개 보임 · 전체 " + list.length + "개" + (act ? ' <button type="button" class="linkish" data-act="olfclear">거르기 풀기</button>' : "") + "</p>";
-    return h + "</aside>";
+    var row = function (lbl, aria, grp, options, matches) {
+      var chips = options.map(function (x) {
+        var n = cnt(grp, function (t) { return matches(t, x[0]); }), on = f[grp] === x[0];
+        if (grp === "kd" && x[0] !== "all" && !on && !n) return "";
+        return '<button type="button" class="chip" data-act="olf" data-g="' + grp + '" data-v="' + x[0] + '" aria-pressed="' + on + '">' + x[1] + ' <span class="num">' + n + "</span></button>";
+      }).join("");
+      return '<div class="ol-fg"><span class="ol-fl small">' + lbl + '</span><div class="chips ol-chips" role="group" aria-label="' + aria + '">' + chips + "</div></div>";
+    };
+    return '<aside class="card ol-side" id="ol-side" aria-label="상태와 분류로 거르기"><p class="ol-sh">🔎 거르기</p>' +
+      row("상태", "상태로 거르기", "st", OL_ST, olStOk) +
+      row("분류", "일 분류로 거르기", "kd", OL_KD, function (t, k) { return k === "all" || olKind(t) === k; }) + "</aside>";
   }
   /* ---------- 📌 바로 보기 — 단계별 보기 맨 위 (2026-12-27 동욱 「프로젝트와 미션, 태스크 이것들이 직관적으로 보일 수 있게 프로젝트 칸을 좀 더 지정 … 중요도나 그런 부분들을
      바로 체크해서 바로 볼 수 있게 … A, B, C, D와 프로젝트 뭐 이런 걸 누르면 그에 맞게 뜰 수 있는 그런 칸도 기존에 있던 대로」).
-     · 중요도 칩 · 프로젝트 칸은 옆 거르기(olSide)와 같은 값(S.olF.pr · S.l3sel)을 바꾼다 — 새 거르기 값을 만들지 않고, 옆 거르기 칸(상태 · 분류 포함)은 그대로.
+     · 중요도 칩과 프로젝트 칸은 여기 한 곳에만 둔다. 옆의 상태·분류와 조합한다.
      · 프로젝트 칸(L3 모드만 — 정의문 L3 표 한 줄 = 프로젝트): 「전체」 + L3 마다 + 「L3 밖」(걸린 일이 있을 때). 누르면 그 L3 만(다시 누르면 전체).
        「남은 일」 = 끝 아닌 태스크 중 지금 중요도 · 분류 거르기에 맞는 것(상태 · L3 거르기는 빼고 셈 — 칸마다 같은 셈), 막대 = 그 L3 의 전체 태스크 끝 수(거르기 무관).
      · 프로젝트를 고르면 그 아래 「미션별 남은 일」 줄 — 미션마다 남은 수 · 끝 수, 누르면 그 미션 칸으로(#work/m/<허브>/<미션> — olAt 이 펴고 그 자리로).
@@ -1515,15 +1507,17 @@
     if (d) {
       var ks = L3.keys(d), slotOf = function (t) { return l3SlotG(t.group); };
       var outAll = list.filter(function (t) { return slotOf(t) === L3.OUT; });
-      if (outAll.some(function (t) { return stLive(t) !== "done"; }) || cur === L3.OUT) ks = ks.concat([L3.OUT]);
+      if (outAll.length || cur === L3.OUT) ks = ks.concat([L3.OUT]);
       var card = function (k) {
         var mine = k === "" ? list : list.filter(function (t) { return slotOf(t) === k; }), left = mine.filter(function (t) { return olLeft(t, f); }), fl = flowOf(left);
         var done = mine.filter(function (t) { return stLive(t) === "done"; }).length, pct = mine.length ? Math.round(done / mine.length * 100) : 0;
         var inf = k && k !== L3.OUT ? L3.info(d, k) : null, nm = k === "" ? "전체 프로젝트" : k === L3.OUT ? "L3 밖" : k;
         var nMis = 0; if (k !== "") projTree().forEach(function (x) { if (!x.a && slotOf({ group: x.p.name }) === k) nMis += missionsOf(x.p.name).length; });
         var nx = fl.now || fl.next, on = cur === k;
-        return '<button type="button" class="ol-pc' + (on ? " on" : "") + (left.length ? "" : " zero") + '" data-act="l3f" data-v="' + esc(k) + '" aria-pressed="' + on + '" aria-label="' + esc(nm + " — " + pl + "남은 일 " + left.length + "개 · 전체 끝 " + done + "/" + mine.length) + '">' +
+        var match = f.st === "open" ? "" : "조건에 맞는 일 " + mine.filter(function (t) { return olOk(t, f, "l3"); }).length + "개";
+        return '<button type="button" class="ol-pc' + (on ? " on" : "") + (left.length ? "" : " zero") + '" data-act="l3f" data-v="' + esc(k) + '" aria-pressed="' + on + '" aria-label="' + esc(nm + (match ? " · " + match : "") + " — " + pl + "남은 일 " + left.length + "개 · 전체 끝 " + done + "/" + mine.length) + '">' +
           '<span class="ol-pcn">' + (k === "" ? "🗂 " : k === L3.OUT ? "🗂 " : "🧭 ") + esc(nm) + "</span>" +
+          (match ? '<span class="small">' + match + "</span>" : "") +
           (inf && inf.goal ? '<span class="ol-pcg small muted">' + esc(inf.goal) + "</span>" : k === "" ? '<span class="ol-pcg small muted">모든 L3 프로젝트 · 단독 일</span>' : k === L3.OUT ? '<span class="ol-pcg small muted">L3 가 없는 허브 · 단독 태스크</span>' : "") +
           '<span class="ol-pcl"><b class="num">' + left.length + '</b> <span class="small">' + esc(pl) + "남은 일</span>" + (nMis ? ' <span class="small muted">· 미션 ' + nMis + "</span>" : "") + "</span>" +
           (left.length ? '<span class="ol-pcs small muted">' + ["doing", "todo", "hold"].filter(function (s) { return fl[s].length; }).map(function (s) { return ST_HEAD[s].replace(/^\S+\s/, "") + " " + fl[s].length; }).join(" · ") + "</span>" : "") +
@@ -1772,8 +1766,10 @@
     var main = olQuick(list, f) + (at && at.miss ? '<p class="notice small" role="status">' + esc(at.miss) + "</p>" : "") +
       (OL_NOTE && !OL_NOTE.used ? olNoteHtml(OL_NOTE.t) : "") +
       foldAllBar("") +
-      (act ? '<p class="small ol-fnow" role="status">🔎 거르는 중 · <b class="num">' + shown.length + "</b>개 보임 (전체 " + list.length + ') <button type="button" class="linkish" data-act="olfclear">거르기 풀기</button> <button type="button" class="linkish" data-act="olside">거르기 바꾸기 ↓</button></p>' : "");
-    if (!shown.length) main += '<div class="card"><p class="small muted">이 조건에 맞는 태스크가 없어요 — 거르기 칩에서 「전부」 · 「열린 것」으로 바꾸거나 <button type="button" class="linkish" data-act="olfclear">거르기 풀기</button>를 눌러 보세요.</p></div>';
+      '<div class="small ol-fnow"><span class="ol-cnt" role="status">' + (act ? "거르는 중 · " : "") + '<b class="num">' + shown.length + "</b>개 보임 · 전체 " + list.length + "개</span>" +
+      (act ? '<button type="button" class="linkish" data-act="olfclear">거르기 풀기</button>' : "") +
+      '<button type="button" class="linkish" data-act="olside">상태·분류 바꾸기 ↓</button></div>';
+    if (!shown.length) main += '<div class="card"><p class="small muted">' + (act ? "이 조건에 맞는 태스크가 없어요. 위에서 거르기를 풀어 보세요." : "열린 태스크가 없어요. 상태를 「전부」로 바꾸면 끝낸 일도 보여요.") + "</p></div>";
     return '<div class="ol-grid"><div class="ol-main" aria-label="' + (d ? "L1 → L2 역할 → L3 프로젝트 → 미션 → 태스크" : "허브 → 미션 → 태스크") + '">' + main + '<div class="ol-tree">' + body + "</div></div>" + olSide(list, f) + "</div>";
   }
   /* 바로 가는 주소(#work/l3/… · #work/m/…) — 들어올 때마다 한 번(주소가 바뀌거나 같은 바로가기를 다시 누르면 S.olAtSeen 을 비움 — home-myapps.js):
@@ -1925,7 +1921,7 @@
       S.l3sel = { v: lv && lv === cur ? "" : lv }; S.tkFoldMsg = ""; S.olAtNote = null; keepState(); render(); return true;
     }
     if (act === "tkview") { S.tkView = t.getAttribute("data-v") === "status" ? "status" : "mission"; S.tkFoldMsg = ""; keepState(); render(); return true; }
-    if (act === "olside") {   /* 맨 위 「거르기 바꾸기 ↓」 — 줄기 뒤 거르기 칸으로 */
+    if (act === "olside") {   /* 맨 위 「상태·분류 바꾸기 ↓」 — 줄기 뒤 거르기 칸으로 */
       var sd = document.getElementById("ol-side"); if (sd) { sd.scrollIntoView({ block: "start", behavior: "smooth" }); var c1 = sd.querySelector(".chip"); if (c1) try { c1.focus({ preventScroll: true }); } catch (e) {} }
       return true;
     }

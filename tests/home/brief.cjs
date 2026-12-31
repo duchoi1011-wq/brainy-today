@@ -114,5 +114,47 @@ t("4 원본 연결 정적 확인", () => {
   ok(/min-height: 44px/.test(css), "모바일 44px 터치 영역");
 });
 
+t("오늘 아침과 지난 제안 구별, 확정한 뒤에는 최종 줄과 실제 계획 우선", () => {
+  const mo = { date: "2026-12-30", rows: [{ what: "처음" }], final: [{ what: "확정" }] };
+  const read = () => BRIEF.preview("morning", [], mo, "2026-12-31");
+  eq(read(), null);
+  eq(BRIEF.preview("morning", [{ kind: "morning", date: mo.date, lines: ["어제 제안"] }], mo, "2026-12-31"), { date: mo.date, line: "어제 제안" });
+  mo.date = "2026-12-31";
+  eq(read().line, "처음");
+  mo.status = "올림";
+  eq(read().line, "확정");
+  mo.live = { date: mo.date, plan: [{ done: true, text: "끝" }, { text: "다음" }] };
+  eq(read().line, "다음");
+});
+t("제안의 결산 날짜와 한 줄은 상세와 같은 자료에서, 없는 기간은 빈 상태", () => {
+  const reports = [
+    { kind: "daily", date: "2026-12-30", lines: ["어제"] },
+    { kind: "daily", date: "2026-12-31", lines: ["최신"] },
+    { kind: "friction", date: "2026-12-27", body: "## 제목\n점검" }
+  ];
+  eq(BRIEF.preview("daily", reports), { date: "2026-12-31", line: "최신" });
+  eq(BRIEF.preview("weekly", reports).line, "점검");
+  eq(BRIEF.preview("monthly", reports), null);
+  const cloud = { "2026-12-31": { date: "2026-12-31", status: "끝", summary: "기록" } };
+  eq(BRIEF.preview("daily", reports, null, null, cloud).line, "최신");
+  eq(BRIEF.preview("daily", reports.slice(0, 1), null, null, cloud).line, "기록");
+  cloud["2026-12-31"].status = "정리하는 중";
+  eq(BRIEF.preview("daily", reports.slice(0, 1), null, null, cloud).line, "어제");
+});
+
+t("첫 화면에서 세부와 겹치지 않고 각 자료를 한 번씩 연다", () => {
+  const code = src("home-worktabs.js");
+  const render = new Function("S", "TODAY", "BRIEF", "md", "esc", "noT", "clip",
+    code.slice(code.indexOf("  function wtBriefs("), code.indexOf("  /* ③ 업무파악")) + 'return wtBriefs() + wtMore("sug");');
+  const state = { repRead: true, reports: [
+    { kind: "morning", date: "2026-12-30", lines: ["회의 준비"] },
+    { kind: "daily", date: "2026-12-29", lines: ["이전 결산"] },
+    { kind: "weekly", date: "2026-12-27", lines: ["주간 정리"] }
+  ], dayend: { "2026-12-30": { date: "2026-12-30", status: "끝", summary: "최신 결산" } } };
+  const html = render(state, "2026-12-31", BRIEF, String, String, String, String);
+  for (const tab of BRIEF.SUBS) eq(html.split('href="' + BRIEF.hashFor(tab.id) + '"').length, 2, tab.id);
+  ok(html.includes("지난 제안 · 회의 준비") && html.includes("최신 결산") && !html.includes("이전 결산") && html.includes("주간 정리") && html.includes("표시할 결산이 없어요"), "최신 결과와 빈 상태");
+});
+
 console.log("\n총", pass, "통과 /", fail, "실패");
 process.exit(fail ? 1 : 0);

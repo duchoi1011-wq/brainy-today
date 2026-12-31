@@ -335,9 +335,10 @@ html { scroll-padding-top: calc(108px + env(safe-area-inset-top, 0px)); }
 .ol-chips .chip { flex: none; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; }
 .ol-chips .chip .num { opacity: .75; font-size: 12px; }
 .ol-chips .pq-k { min-width: 18px; height: 18px; font-size: 12px; }
-.ol-cnt { margin: 2px 0 0; }
+
 @media (max-width: 899px) { .ol-side { gap: 6px; } .ol-fg { grid-template-columns: 3.4em minmax(0, 1fr); align-items: center; gap: 6px; } }   /* 좁은 화면 — 이름표는 칩 줄 왼쪽(세로 길이 줄임) */
 @media (min-width: 900px) {
+  .ol-fnow [data-act="olside"] { display: none; }
   .ol-grid { grid-template-columns: 236px minmax(0, 1fr); }
   .ol-side { position: sticky; top: 8px; max-height: calc(100vh - 16px); overflow-y: auto; grid-column: 1; grid-row: 1; }   /* 글 차례는 줄기 뒤, PC 화면에선 왼쪽 그대로 */
   .ol-main { grid-column: 2; grid-row: 1; }

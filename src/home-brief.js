@@ -76,6 +76,40 @@
     return { latest: null, extra: null, past: [] };
   }
 
+  /* 제안 첫 화면도 상세 화면과 같은 자료를 쓴다. 지난 아침은 오늘 제안으로 쓰지 않는다. */
+  function newerDay(dayend, latest) {
+    var day = Object.keys(dayend || {}).sort().reverse().slice(0, 3).find(function (d) {
+      var r = dayend[d];
+      return r && r.status === "끝" && r.date === d && (r.summary || (r.lines || []).length) && (!latest || d > latest.date);
+    });
+    return day ? dayend[day] : null;
+  }
+  function hasMorning(morning, today) {
+    var live = morning && morning.live;
+    return !!(morning && (morning.date === today || (live && live.date === today && (live.plan || []).length)));
+  }
+  function preview(tab, reports, morning, today, dayend) {
+    if (tab === "morning" && hasMorning(morning, today)) {
+      var live = morning && morning.live;
+      var mo = morning && morning.date === today ? morning : null;
+      if (live && live.date === today && live.plan && live.plan.length) {
+        var left = live.plan.filter(function (x) { return !x.done; });
+        return { date: today, line: left.length ? left[0].text : "오늘 계획을 다 끝냈어요" };
+      }
+      if (!mo) return null;
+      var rows = mo.status === "올림" && mo.final && mo.final.length ? mo.final : mo.rows || [];
+      return { date: today, line: (rows[0] || {}).what || mo.coach || "오늘 제안 보기" };
+    }
+    var group = byTab(reports, tab, today, 1);
+    var r = tab === "morning" ? group.past[0] : group.latest;
+    var cloud = tab === "daily" && newerDay(dayend, r);
+    if (cloud) return { date: cloud.date, line: cloud.summary || cloud.lines[0], cloud: true };
+    if (!r) return null;
+    var summary = (r.lines || []).find(function (s) { return typeof s === "string" && s.trim(); });
+    var body = !summary && String(r.body || "").split("\n").find(function (s) { return s.trim() && !/^\s*#/.test(s); });
+    return { date: r.date, line: summary || body || (r.items && r.items[0] || {}).text || r.title || "결과 보기" };
+  }
+
   function tabState(reports, morning, today, confirmN) {
     var cn = confirmN > 0 ? +confirmN : 0;
     var out = {
@@ -125,6 +159,9 @@
     hashFor: hashFor,
     sortReports: sortReports,
     byTab: byTab,
+    preview: preview,
+    newerDay: newerDay,
+    hasMorning: hasMorning,
     tabState: tabState
   };
   if (typeof module === "object" && module.exports) module.exports = api;
