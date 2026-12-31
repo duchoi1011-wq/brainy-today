@@ -155,7 +155,7 @@
           '<p class="small muted">이 체크는 AI가 결과를 대조해 적어요. 직접 체크하려면 강의 실습에서 해요.</p>' + (C.length ? "<h3>이어진 태스크 완료 기준</h3>" + critUl(t, C, C) : "");
       },
       chips: function () { return [["▶ 진행", say, "", true], ["다음 단계", "다음 단계 해 줘.", "", true], ["지금 어디까지?", "이 칸 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", true], ["복습 문제 풀기", "「" + x.title + "」 복습 문제 하나 내 줘.", "", true], [TT_KEEP.chip, TT_KEEP.say, "", true]]; },
-      extra: function () { return keepBtns(x.title, "강의 실습 " + c.name); },
+      extra: function () { return ttSkillDraft(it.task, hprWait) + keepBtns(x.title, "강의 실습 " + c.name); },
       hello: "<p><b>이 칸을 여기서 같이 해요.</b></p><p>「▶ 진행」을 누르면 AI가 교안 단계를 이어서 하고, 내가 답할 것만 여기서 물어요.</p>",
       foot: "돈 · 보내기 · 지우기 · 공개는 승인을 눌러야 해요."
     });

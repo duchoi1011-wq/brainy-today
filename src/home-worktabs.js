@@ -271,7 +271,10 @@
     var summary = v.st === "end" && log ? log.slice(log.indexOf(prefix) + prefix.length) : "";
     return '<div class="wt-pick"><div class="wt-row"><span class="small"><b>T3 · ' + label + '</b> <span class="muted">맥 확인 ' + esc(kstText(v.at)) + '</span></span>' +
       (v.href ? '<a class="btn wt-add" data-t3resume href="' + esc(v.href) + '">T3 대화 열기 ↗</a>' : '<span class="small muted">맥 T3에서 열기</span>') + '</div>' +
-      (summary ? '<p class="small">' + esc(summary) + '</p>' : "") + (ready ? wtMaterials(t, ready) : "") + '</div>';
+      (summary ? '<p class="small">' + esc(summary) + '</p>' : "") +
+      (ready && link.skillOffered === true ?
+        '<p class="small"><strong>스킬 제안이 있어요.</strong> 원래 T3 대화에서 여러 번호를 고르거나 0으로 마감할 수 있어요.</p>' : "") +
+      (ready ? wtMaterials(t, ready) : "") + '</div>';
   }
   function wtNowRow(x) {
     var t = x.task ? taskByKey(x.task) : null, on = S.wtOpen === x.k, nx = t && typeof nextOf === "function" ? nextOf(t) : null;

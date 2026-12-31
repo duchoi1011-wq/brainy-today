@@ -318,6 +318,7 @@
       "4. 범위는 아래 칸 그대로 — 다른 부서 · 다른 프로젝트 일과 섞지 않고, 태스크를 만들거나 끝난 일을 다시 열지 않는다. 열린 일이 없어도 방식 개선은 시작할 수 있다.",
       "5. 말투: 한국어. 친근하지만 현실적이고 직설적. 사실 → 이유 → 다음 행동. 보통 10줄 이내. 마크다운 기호(#, **, 표)는 쓰지 말고 줄바꿈과 '·', '1.'만 쓴다.",
       "",
+      HOME_SKILL.rule,
       teamChatCtx(path)
     ].join("\n");
   }
@@ -350,7 +351,7 @@
       '<button type="button" class="btn quiet tc-b" data-act="thteammore" data-v="' + esc(path) + '">다른 대화 방법</button>' +
       (T.app ? specialistLink(T.app, T.uLabel) : "") +
       '<button type="button" class="btn quiet tc-b" data-act="thteamcb" data-v="' + esc(path) + '" aria-expanded="' + open + '" aria-controls="tc-pick">' + (open ? "닫기" : "바꾸기") + "</button>" +
-      '<button type="button" class="btn quiet tc-b" data-act="thteamask" data-v="' + esc(path) + '" title="입력 칸에 넣기만 — 보내기는 직접">✍ 개선안 요청</button>' +
+      '<button type="button" class="btn quiet tc-b" data-act="thteamask" data-v="' + esc(path) + '" title="입력 칸에 넣기만 — 보내기는 직접">✍ ' + (sel.mode === "once" ? "이번 수정 정리" : "스킬 제안 받기") + '</button>' +
       '<button type="button" class="btn tc-b" data-act="thteamfin" data-v="' + esc(path) + '"' + (last ? "" : ' disabled title="먼저 대화에서 개선안을 받아요"') + ">📝 /log로 마무리</button></div>";
     if (open) {
       var SK = TOPEN.teamSkills(org, path);
@@ -372,7 +373,7 @@
   /* 개선안 요청 — 쓰던 글 뒤에 잇기만 */
   function tcAsk(path, assign) {
     var inp = document.getElementById("chat-input"); if (!inp || !S.chat || S.chat.team !== path) return;
-    var sel = tmSel(path), q = (sel.skill ? "「" + sel.skill + "」" : "이 팀 스킬") + (sel.mode === "once" ? " — 이번 수정만(스킬 파일은 그대로): 이 일에서 바꿀 것과 남길 기록 후보를 정리해 줘" : " 개선안을 바꿀 줄 · 이유 · 검수 기준으로 정리하고, 넣을 때 쓸 /log 글로 보여 줘");
+    var sel = tmSel(path), q = (sel.skill ? "「" + sel.skill + "」" : "이 팀 스킬") + (sel.mode === "once" ? " — 이번 수정만(스킬 파일은 그대로): 이 일에서 바꿀 것과 남길 기록 후보를 정리해 줘" : " 개선안을 바꿀 줄 · 이유 · 검수 기준으로 정리해 줘. " + HOME_SKILL.draft(null));
     if (assign) {
       var T = TOPEN.team(twOrg(), path);
       if (!T) return;

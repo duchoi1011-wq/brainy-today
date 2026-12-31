@@ -52,6 +52,12 @@
     var a = (WT.turns() || []).filter(function (y) { return y.role === "assistant" && y.content && !y.wait && !y.err; }).pop(), k = keepOf(a && a.content); if (!k.flow.length && !k.terms.length) return "";
     return '<div class="tt-hand">' + (k.flow.length ? LN.btn({ t: clip(title, 60), flow: k.flow, src: src }, "📒 골라서 학습 노트에 · " + k.flow.length + "개") : "") + (k.terms.length ? LN.vbtn({ t: clip(title, 60), terms: k.terms, src: src }, "🧠 골라서 단어장에 · " + k.terms.length + "개") : "") + '<span class="small muted">아직 안 넣었어요. 창에서 고르고 눌러야 들어가요.</span></div>';
   }
+  function ttSkillDraft(name, wait) {
+    var turns = WT.turns(), state = WT.state({ turns: turns }, wait);
+    if ((state.k !== "done" && state.k !== "mine") || state.ap || (state.r && (state.r.quiz || (state.r.fix && !state.r.fix.solved) || (state.r.ways || []).length)) || TTR.dangling(state.ai.content)) return "";
+    var sel = name && dpSel(dpCtx0(name));
+    return HOME_SKILL.action(turns, WT.busy(), sel && sel.mode === "once", state.k === "mine" || WT.choices(state.ai.content).length);
+  }
   function ttCfg(name) {
     var p0 = pwByName(name), a = TTR.adId(p0.ad), P = function () { return pwByName(name) || p0; };
     var past = function () { return window.BR_ROOM ? BR_ROOM.past(name) : []; };
@@ -79,7 +85,7 @@
         var L = past(); if (!L.length) return "";
         return '<details class="tt-past"' + (WT.turns().length ? "" : " open") + "><summary>앞서 홈 대화창에서 나눈 말 · " + L.length + "마디</summary>" + L.map(function (u) { return '<p class="small"><b>' + (u.role === "user" ? "나" : "✦") + "</b> " + esc(WT.report(u.content).say.slice(0, 600)) + "</p>"; }).join("") + "</details>";
       },
-      extra: function () { return (a ? "" : TTR.endNote(WT.turns())) + keepBtns(p0.name, "Brainy 홈 태스크 대화") + (!WT.busy() && window.BR_ROOM && BR_ROOM.canHand(name) && say() ? '<div class="tt-hand"><button type="button" class="btn" data-act="tthand" data-k="' + esc(name) + '">📤 이 답을 「하고 싶은 말」 칸에 넣기</button><span class="small muted">넣기만 해요. 보내기와 확정은 따로 눌러요.</span></div>' : ""); },
+      extra: function () { return (a ? "" : TTR.endNote(WT.turns())) + ttSkillDraft(name, this.wait) + keepBtns(p0.name, "Brainy 홈 태스크 대화") + (!WT.busy() && window.BR_ROOM && BR_ROOM.canHand(name) && say() ? '<div class="tt-hand"><button type="button" class="btn" data-act="tthand" data-k="' + esc(name) + '">📤 이 답을 「하고 싶은 말」 칸에 넣기</button><span class="small muted">넣기만 해요. 보내기와 확정은 따로 눌러요.</span></div>' : ""); },
       chips: function () {
         var where = ["지금 어디까지?", "이 태스크 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", true]; var kp = [TT_KEEP.chip, TT_KEEP.say, "", true]; if (end()) return [where, kp];
         return [["▶ 진행", TTR.sayRun(P()), "", true], ["다음 단계", "다음 단계 해 줘.", "", true], where,
