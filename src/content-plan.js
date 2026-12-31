@@ -239,7 +239,7 @@ function scArchSet(b, key, on, label, at){   /* 서버 최신 ct.set 을 읽고 
     renderSoft(); if(on) scDoAlign(); return true;
   }, function(err){ free(); render(); toast(dfErr(err, on ? "보관하지 못했어요" : "꺼내지 못했어요")); return false });
 }
-function scConfirm(b, key, on, label){   /* ✅ 컨펌 · 취소 — 서버 최신 ct.set 의 confirm 한 칸만 → 맥이 설정.json 으로 → 편집 믹서 촬영실이 이것만 보여 줌. 저장된 뒤에만 됐다고 말한다 */
+function scConfirm(b, key, on, label, fromShoot){   /* ✅ 컨펌 · 취소 — 서버 최신 ct.set 의 confirm 한 칸만 → 맥이 설정.json 으로 → 편집 믹서 촬영실이 이것만 보여 줌. 저장된 뒤에만 됐다고 말한다 */
   var free = scLock(b, key); if(!free) return;
   dfPatch(function(d){
     var c = Object.assign({}, d.confirm || {});
@@ -247,6 +247,7 @@ function scConfirm(b, key, on, label){   /* ✅ 컨펌 · 취소 — 서버 최�
     d.confirm = c;
   }, b).then(function(){
     free(); if(b !== cur) return; SC_DO_AT = Date.now(); renderSoft();
+    if(fromShoot){ toast(on ? "대본을 컨펌했어요" : "대본 컨펌을 취소했어요"); return }
     toast(on ? "컨펌했어요 — 촬영실에 떠요 · 「✅ 컨펌 후」 탭으로 옮겼어요" : "컨펌을 취소했어요 — 「⏳ 컨펌 전」 탭으로 옮겼어요"); scDoAlign();
   }, function(err){ free(); render(); toast(dfErr(err, on ? "컨펌하지 못했어요" : "컨펌을 취소하지 못했어요")) });
 }

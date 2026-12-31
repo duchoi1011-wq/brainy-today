@@ -399,7 +399,7 @@ await test(23, "자동 선택한 씨앗단어 — 직접 해제한 뒤에는 다
 });
 
 await test(24, "칸 주소 — ?b=<브랜드>#<칸> 으로 바로 열림 · 누르면 # 가 따라감 · 뒤로 · 앞으로 · 브랜드를 바꿔도 # 그대로", async () => {
-  const IDS = ["sum", "brand", "newbrand", "kw", "kwall", "ref", "cmt", "rec", "build", "refpage", "script"];
+  const IDS = ["sum", "brand", "shoot", "newbrand", "kw", "kwall", "ref", "cmt", "rec", "build", "refpage", "script"];
   await fresh({ tab: "rec", seed: { "ct.data/t2": Object.assign({}, BRAND, { id: "t2", name: "둘째 브랜드", order: 2 }) } });
   await P.send("Page.resetNavigationHistory");   /* 앞 시험들이 한 탭에 쌓은 기록이 Chrome 상한 50 에 닿으면 뒤로가 건너뛴다 — 시험 환경 탓 */
   ok(await ev(`location.hash`) === "#rec", "# 없이 열면 저장한 칸이 주소에 붙음 " + await ev(`location.href`));

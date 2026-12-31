@@ -302,6 +302,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--ink);margin:8px 0 0}
   .nbar.open .nbar-t{flex-wrap:wrap}.nbar.open .nbar-t b{white-space:normal}.nbar.open .nbar-d{display:block}
 }
 .shoot-only{margin-top:12px}
+/*@include content-shoot.css*/
 /* 🧭 컨셉 여러 개 (content-profile.js conceptHtml) */
 .cx{border-top:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}.cx:first-of-type{border-top:0}
 .cx.off .concept-v,.cx.off .cx-refs,.cx.off .it-d{opacity:.5}
@@ -550,7 +551,7 @@ var ui = { kwKind: "all", kwMore: 60, refRole: "all", refSort: "mix", refBuyer: 
 /* 탭은 넷 — 한 탭 안을 칸(subs)으로 나눈다 (2026-11-17 동욱: "한눈에·브랜드는 한 탭 안에 나누고, 키워드는 따로, 콘텐츠·추천 한 탭, 구축·대본 한 탭").
    tab 변수는 칸 id(sum·brand·kw·ref·rec·build·refpage·script) 그대로 — 위 탭을 누르면 그 탭에서 마지막으로 본 칸이 열린다 */
 var TABS = [
-  { name: "브랜드", subs: [["sum", "한눈에"], ["brand", "브랜드"], ["newbrand", "＋ 새 브랜드"]] },   // 새 브랜드 질문지 (content-newbrand.js)
+  { name: "브랜드", subs: [["sum", "한눈에"], ["brand", "브랜드"], ["shoot", "촬영 컨셉"], ["newbrand", "＋ 새 브랜드"]] },   // 새 브랜드 질문지 (content-newbrand.js)
   { name: "키워드", subs: [["kw", "기준단어별 후보"], ["kwall", "전체 키워드"]] },
   { name: "콘텐츠", subs: [["ref", "콘텐츠"], ["cmt", "💬 댓글"], ["rec", "추천"]] },   // 콘텐츠(영상) · 댓글(공감 순 · 맥락·뜻 · 내 채널 추천, content-likes.js) 를 칸으로 나눔 (2026-11-28 동욱 "콘텐츠 내에서 / 콘텐츠와 댓글 이렇게 칸을 나눠서")
   { name: "대본", subs: [["build", "구축"], ["refpage", "참고 페이지"], ["script", "대본"], ["watch", "🎬 레퍼런스 보기"]] }   // 🎬 찍기 전에 볼 영상 · 자료 (content-watch.js, 2026-12-24)
@@ -572,6 +573,7 @@ function fromUrl(){
     else { try{ history.replaceState(null, "", location.pathname + "?b=" + encodeURIComponent(cur) + location.hash) }catch(e){} }   /* 없는 브랜드 주소면 주소를 지금 브랜드로 고쳐 적는다 */
   }
   if(h && h !== tab){ tab = h; save("ct.tab", tab); ch = true }
+  if(tab === "shoot" && ui.shootSel !== shootSelected()) ch = true;
   if(tab === "watch" && typeof watchFromUrl === "function" && watchFromUrl()) ch = true;   /* 🎬 채널 기본 ↔ 대본별 · 자료 보기도 뒤로 · 앞으로 */
   if(!ch && want === (ui.set || null)) return;
   ui.set = want; if(ch) window.scrollTo(0, 0); render();   /* 그 칸에서 보던 자리는 공통 이동(app-nav.js)이 되돌린다 · ⚙ 설정 창은 기록의 state.ctSet 대로 열고 닫음(content-settings.js) */
@@ -637,7 +639,7 @@ function pickBrand(id){
   AUTO_B = false; scDrop();
   cur = id; WANT = id; save("ct.brand", cur);
   ui.refView = "";   // 콘텐츠 첫 칸은 브랜드마다 다시 고른다 (레퍼런스가 있으면 레퍼런스 영상, 없으면 공감 댓글)
-  try{ history[moved ? "pushState" : "replaceState"](null, "", location.pathname + "?b=" + encodeURIComponent(cur) + location.hash) }catch(e){}   /* 브랜드 바꾸기도 기록에 남겨 뒤로가 그 브랜드로 (12-19 검수) */
+  try{ history[moved ? "pushState" : "replaceState"](null, "", location.pathname + "?b=" + encodeURIComponent(cur) + (moved && tab === "shoot" ? "#shoot" : location.hash)) }catch(e){}   /* 브랜드 바꾸기도 기록에 남겨 뒤로가 그 브랜드로 (12-19 검수) */
   render();
 }
 /* 브랜드 키트(브랜드.json kit) → 화면 강조색. 색을 바꾸려면 볼트의 그 브랜드 파일을 고친다 */
@@ -894,6 +896,7 @@ function runHtml(kinds){
 /*@include content-ref.js*/
 /*@include script-why.js*/
 /*@include content-plan.js*/
+/*@include content-shoot.js*/
 /*@include content-trace.js*/
 /*@include content-criteria.js*/
 /*@include content-kwcrit.js*/
@@ -991,12 +994,12 @@ function render(){
   document.getElementById("nav").innerHTML = TABS.map(function(g, i){ var to = last[g.name] && g.subs.some(function(x){ return x[0] === last[g.name] }) ? last[g.name] : g.subs[0][0];
     return "<button role=\"tab\" class=\"" + (g === grp ? "on" : "") + "\" data-tab=\"" + to + "\"><span>" + (i + 1) + "</span>" + g.name + "</button>" }).join("");
   var sub = grp.subs.length > 1 ? "<div class=\"subnav\" role=\"tablist\">" + grp.subs.map(function(x){ return "<button role=\"tab\" class=\"" + (tab === x[0] ? "on" : "") + "\" data-tab=\"" + x[0] + "\">" + x[1] + "</button>" }).join("") + histPickHtml() + "</div>" : histPickHtml() ? "<div class=\"subnav\">" + histPickHtml() + "</div>" : "";
-  var v0 = { sum: viewSum, brand: viewBrand, kw: viewKw, kwall: viewKw, ref: viewRef, rec: viewRec, build: viewBuild, refpage: viewRefPage, script: viewScript, newbrand: viewNewBrand, cmt: viewCmt, watch: viewWatch }[tab] || viewSum;
+  var v0 = { sum: viewSum, brand: viewBrand, shoot: viewShoot, kw: viewKw, kwall: viewKw, ref: viewRef, rec: viewRec, build: viewBuild, refpage: viewRefPage, script: viewScript, newbrand: viewNewBrand, cmt: viewCmt, watch: viewWatch }[tab] || viewSum;
   ui.later = false;
   /* 초점 돌려주기는 앱 화면(#view) 안 칸만 — 구석 Brainy 대화창(#bc-text)에 쓰는 중에 맥 자료가 와서 다시 그리면, 그 칸의 커서를 다시 놓다가 한글 조합이 끊겨 글이 깨졌다 (2026-11-18 동욱: "대화창을 쓰면 글이 깨진다") */
   var act0 = document.activeElement, sm0 = document.getElementById("setm"); if(act0 && !document.getElementById("view").contains(act0) && !(sm0 && sm0.contains(act0))) act0 = null;   // ⚙ 설정 창 안 입력칸도
   var key = act0 && (act0.tagName === "SUMMARY" && act0.parentNode.dataset && act0.parentNode.dataset.wbox ? "[data-wbox=\"" + CSS.escape(act0.parentNode.dataset.wbox) + "\"]>summary" : act0.tagName === "SUMMARY" && act0.parentNode.dataset && act0.parentNode.dataset.why ? "[data-why=\"" + CSS.escape(act0.parentNode.dataset.why) + "\"]>summary" : act0.dataset.addseed != null ? "[data-addseed=\"" + CSS.escape(act0.dataset.addseed) + "\"]" : act0.dataset.pfin != null ? "[data-pfin=\"" + CSS.escape(act0.dataset.pfin) + "\"]" : act0.id ? "#" + act0.id : act0.tagName === "BUTTON" && act0.dataset.act ? ["act", "v", "k", "word", "id"].map(function(a){ return act0.dataset[a] != null ? "[data-" + a + "=\"" + CSS.escape(act0.dataset[a]) + "\"]" : "" }).join("") : "");   // 단추(칩)도 — 키보드로 누른 뒤 다시 그려도 초점이 그 단추에 (2026-12-11 검증: 🎬 찍는 방식 칩)
-  var v = function(){ return ({ build: 1, refpage: 1 }[tab] && B() ? baseBarHtml() : "") + (TRACE_STAGE[tab] ? traceHtml(tab) : "") + v0() + undoToastHtml() + (tab !== "newbrand" && tab !== "watch" && B() && String(ui.pedit || "").indexOf("cx:") ? nextHtml() : "") };   /* 🎬 레퍼런스 보기는 보는 칸이라 다음 단계 줄 없음 — 아래는 재생 창 자리 */   // 대본 탭 세 칸 맨 위에 기준 키워드 · 영상 주제   // 모든 칸 화면 아래에 「다음 단계」 줄 (2026-12-10)
+  var v = function(){ return ({ build: 1, refpage: 1 }[tab] && B() ? baseBarHtml() : "") + (TRACE_STAGE[tab] ? traceHtml(tab) : "") + v0() + undoToastHtml() + (tab !== "newbrand" && tab !== "shoot" && tab !== "watch" && B() && String(ui.pedit || "").indexOf("cx:") ? nextHtml() : "") };   /* 🎬 레퍼런스 보기는 보는 칸이라 다음 단계 줄 없음 — 아래는 재생 창 자리 */   // 대본 탭 세 칸 맨 위에 기준 키워드 · 영상 주제   // 모든 칸 화면 아래에 「다음 단계」 줄 (2026-12-10)
   var selA = null, selB = null; try{ if(act0 && /^(INPUT|TEXTAREA)$/.test(act0.tagName)){ selA = act0.selectionStart; selB = act0.selectionEnd } }catch(e){}   // 커서 위치도 지킨다 (2026-11-18 검증: 다시 그리면 커서가 맨 앞으로 가서 이어 쓴 글이 앞에 붙음)
   document.getElementById("view").setAttribute("data-pxscope", "cp:" + (cur || "") + ":" + (tab || ""));   // 고른 글 범위 — 브랜드·탭마다 따로 (같은 주소에서 바뀌어도 반복문구 수정이 다른 곳에 안 끼게)
   document.getElementById("view").innerHTML = sub + helpBarHtml() + pastBarHtml() + runHtml(Object.keys(KIND)) + promptBarHtml() + v();   // ✍️ 탭마다 내 말로 끼어들기
@@ -1094,6 +1097,7 @@ document.addEventListener("change", function(e){
   }
 });
 function act(name, el){
+  if(name === "shootFilter"){ shootFilter(el.dataset.v); return }
   if(claudeAct(name, el)) return;   // ⚙ Claude 모드 (content-claude.js)
   if(tplAct(name, el)) return;   // 🎯 이 대본에 맞는 템플릿 — 자세히 보기 (content-tplrec.js)
   if(designAct(name, el)) return;   // 설계 · 템플릿 (content-design.js)
@@ -1104,10 +1108,10 @@ function act(name, el){
   if(profAct(name, el)) return;   // 브랜드 탭 그 자리 고치기 (content-profile.js)
   if(wrAct(name, el)) return;   // ✨ 켜진 컨셉으로 단어 추천 · 정체성 단어 · 구매자 욕구 넣기 (content-wordmap.js)
   if(helpAct(name, el)) return;   // 💡 설명 모드 (content-help.js)
-  if(el && el.closest && el.closest(".sc-do")){ if(!scDoOk()) return }   // 대본 카드 위 단추 — 빠른 두 번 누르기가 다음 편까지 처리하지 않게
+  if(el && el.closest && el.closest(".sc-do,.sh-actions")){ if(!scDoOk()) return }   // 대본 카드 위 단추 — 빠른 두 번 누르기가 다음 편까지 처리하지 않게
   if(name === "confirm" || name === "unconfirm"){   // ✅ 대본 컨펌 — ct.set confirm {열쇠: {at, title}} → 맥이 설정.json 으로 → 편집 믹서 촬영실이 이것만 보여 줌
     if(name === "unconfirm" && !confirm("컨펌을 취소할까요? 촬영실 목록에서 빠져요 (찍은 것은 그대로 남아요).")) return;
-    scConfirm(cur, el.dataset.key, name === "confirm", el.dataset.label); return }   // content-plan.js
+    scConfirm(cur, el.dataset.key, name === "confirm", el.dataset.label, tab === "shoot"); return }   // content-plan.js
   if(name === "sctab"){ scDrop(); ui.scT = SC_TABS[el.dataset.v] ? el.dataset.v : "pre"; ui.scTAuto = false; render(); return }   // 대본 칸 ⏳ 컨펌 전 · ✅ 컨펌 후 · 📦 보관 (content-plan.js viewScript)
   if(name === "scarch" || name === "scunarch"){ scArchSet(cur, el.dataset.key, name === "scarch", el.dataset.label); return }   // 📦 보관 · 꺼내기 (content-plan.js)
   if(name === "scgo"){ scGo(el.dataset.key, el.dataset.to); return }
