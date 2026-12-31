@@ -146,25 +146,33 @@
   function adTodo(t) {
     var proof = adProof(t, adTrace(t)), refs = adReferences(t);
     var c = adCrit(t), off = canWrite(t) ? "" : " disabled", nx = firstOpenCrit(t);
+    const flow = adFlowRows(t,refs), cards = [];
+    let showGuide = !!adGuides[t.id] && !!nx;
     var rows = (t.crit || []).map(function (k,i) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      const detail = (d ? "" : adLackCard(t,k)) + adReferenceButton(t,k.box,refs[k.box]);
+      const detail = adReferenceButton(t,k.box,refs[k.box]);
+      const action = d ? null : adLack(t,k);
+      if (action) {
+        if (action.who !== "ai" || adHold(t,k)) showGuide = false;
+        cards.push('<div data-ad-action="'+(i+1)+'">'+adLackCard(t,k,action,c.N > 1 ? flow[i].title : "")+'</div>');
+      }
       return '<div data-ad-criterion="'+(i+1)+'">'+adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic,detail)+"</div>";
     }).join("");
-    const next = nx && (adFlowRows(t, refs).find(r => r.box === nx.box)?.title || adCheckText(t,nx));
+    const next = nx && (flow.find(r => r.box === nx.box)?.title || adCheckText(t,nx));
     const wait = stateOf(t.id) === "기다림" && adWaiting(t,adBaseState(t.id));
     const hint = wait ? "기다림 · "+wait.when : next ? "다음 확인 · " + adClip(adPlainLabel(next), 40) :
       !c.N ? "등록된 기준 없음" : c.n === c.N ? "모두 확인했어요" : "남은 기준은 보류 중이에요";
-    const role = adGuides[t.id] && nx && adRoles(t).me;
+    // 단원 안내는 지금 맡은 일과 구별한다. 끝낸 일이나 보류한 일을 다시 권하지 않는다.
+    const role = showGuide && !wait && !["완료","보류"].includes(adBaseState(t.id)) && adGuides[t.id][2];
     const history = adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '">' + adRetryButton(t) +
       '<div class="ad-criteria-head"><strong>완료 기준' + (c.N ? ' ' + c.n + '/' + c.N : '') + '</strong>' +
       '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span>' +
       '<span class="ad-next">' + esc(hint) + '</span></div><div class="ad-criteria-body">' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
-      (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 네모를 누르면 체크, 글을 선택하면 수정">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
-      (role ? '<p class="small"><b>내 역할</b> ' + esc(role) + '</p>' : '') +
+      (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 네모를 누르면 체크, 글을 선택하면 수정">' + rows + cards.join("") + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
+      (role ? '<p class="small"><b>내가 할 일 · 단원 안내</b><br>' + esc(role) + '</p>' : '') +
       (history ? '<details class="ad-history" data-fold-key="history-'+esc(t.id)+'"><summary>단원 기록</summary>'+history+'</details>' : '') +
       '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div></div>";
   }

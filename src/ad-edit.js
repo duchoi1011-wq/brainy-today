@@ -160,7 +160,7 @@
         if (insideControl(range.startContainer) || insideControl(range.endContainer)) return hide();
       } else if (range.cloneContents().querySelector(blocked)) return hide();
       lesson = view()==="book" ? curLesson()?.id : null;
-      const step = root.closest("[data-ad-criterion]")?.dataset.adCriterion;
+      const step = root.closest("[data-ad-criterion]")?.dataset.adCriterion || root.closest("[data-ad-action]")?.dataset.adAction;
       source = area && lesson && (popup || WT.cur()===lesson) ? adUnit.quoteSource(root) ||
         (step ? "완료 기준 "+step : "단원 진행") : "";
       if (!edit && !source) return hide();

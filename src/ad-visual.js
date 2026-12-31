@@ -121,16 +121,18 @@
     return { known: true, who: adWho(x), lack: adPlainLabel(x.lack), todo: adPlainLabel(x.todo), until: until, early: early, fact: newer ? fact : "" };
   }
   function adLackSay(t, k, did) {
-    var x = adLack(t, k), no = (/^[①-⑳]/.exec(String(k.t)) || [""])[0], head = t.id + " " + (no ? no + " " : "") + "「" + adPlainLabel(adCriterion(t,k)) + "」";
+    var x = adLack(t, k), text = adCriterion(t,k), no = (/^[①-⑳]/.exec(text) || [""])[0];
+    var head = t.id + " " + (no ? no + " " : "") + "「" + adPlainLabel(no ? adStage({t:text}) : text) + "」";
     if (did) return head + "에서 내 몫을 했어. 결과를 직접 확인하고 이 기준을 이어서 끝내 줘.\n내가 정한 것 · 한 것: ";   // 보내지 않고 입력칸에만 — 정한 값을 사람이 적는다
     return head + " 진행 — " + (x.known ? "모자란 것: " + x.lack + " 할 것: " + x.todo + " " : "무엇이 모자란지 먼저 확인하고 ") + "이 기준부터 끝내 줘" + (adSt(t).k === "mine" ? ". 앞 답에서 나에게 부탁한 것은 했다고 말한 적이 없으면 아직 안 한 것이니 남은 일로 그대로 둬" : "");
   }
-  function adLackCard(t, k) {
-    var x = adLack(t, k), data = 'data-adlack="' + esc(t.id) + '" data-lackbox="' + k.box + '"', nm = esc(adPlainLabel(adCriterion(t,k))), when = x.until ? x.until.slice(5, 10).replace("-", "/") + " " + x.until.slice(11) : "";
+  function adLackCard(t, k, x, title) {
+    const head = title ? '<strong>'+esc(title)+'</strong>' : '';
+    var data = 'data-adlack="' + esc(t.id) + '" data-lackbox="' + k.box + '"', nm = esc(adPlainLabel(adCriterion(t,k))), when = x.until ? x.until.slice(5, 10).replace("-", "/") + " " + x.until.slice(11) : "";
     var row = function (label, text) { return text ? "<div><dt>" + label + "</dt><dd>" + esc(text) + "</dd></div>" : ""; };
-    if (adHold(t,k)) return '<div class="ad-lack"><dl>'+row("보류 이유",x.lack)+row("재개할 때",x.todo)+'</dl></div>';
-    var who = x.who === "me" ? "내가 할 것" : x.who === "wait" ? (x.early ? "기다리는 중 · " + when + "부터" : x.until ? "이제 확인할 수 있어요" : "기다리는 중 · 언제부터인지 기록 없음") : "Brainy가 할 것";
-    return '<div class="ad-lack al-' + x.who + '"><dl>' + (x.known ? row("모자란 것", x.lack) + row(who, x.todo) + row("그 뒤 새 기록", x.fact) : row("마지막 기록", x.fact || "아직 없어요") + row("할 것", "모자란 것을 아직 정리하지 않았어요. 진행을 누르면 Brainy가 확인하고 이어서 해요.")) + '</dl><div class="al-b">' +
+    if (adHold(t,k)) return '<div class="ad-lack">'+head+'<dl>'+row("보류 이유",x.lack)+row("재개할 때",x.todo)+'</dl></div>';
+    var who = x.who === "me" ? "내가 할 일" : x.who === "wait" ? (x.early ? "기다리는 중 · " + when + "부터" : x.until ? "이제 확인할 수 있어요" : "기다리는 중 · 언제부터인지 기록 없음") : "Brainy가 할 일";
+    return '<div class="ad-lack al-' + x.who + '">' + head + '<dl>' + (x.known ? row("막힌 일", x.lack) + row(who, x.todo) + row("그 뒤 새 기록", x.fact) : row("마지막 기록", x.fact || "아직 없어요") + row("막힌 일", "아직 정리하지 않았어요. 채팅에서 진행을 누르면 Brainy가 확인해요.")) + '</dl><div class="al-b">' +
       (x.who === "me" ? '<button type="button" class="btn primary" ' + data + ' data-did="1" aria-label="했어요 — 한 내용 적기 · ' + nm + '">했어요 — 한 내용 적기</button>' : "") +
       '<button type="button" class="btn' + (x.who === "me" || (x.who === "wait" && (x.early || !x.until)) ? "" : " primary") + '" ' + data + ' aria-label="채팅에서 ' + (x.who === "me" ? "같이 하기" : "진행") + ' · ' + nm + '">▶ 채팅에서 ' + (x.who === "me" ? "같이 하기" : "진행") + "</button></div></div>";
   }

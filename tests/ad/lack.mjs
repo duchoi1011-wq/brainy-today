@@ -35,7 +35,7 @@ const PLAN = { title: "광고 실습", subtitle: "시험", channels: { n: { shor
   glossary: [], metrics: {}, metricSlots: [], learningLinks: [], boards: [], tools: [] };
 const TASKS = [
   task("C1", "전환 태그 설치와 측정 확인"), task("C2", "문의 기록표 칸 정하기"), task("C3", "캠페인 구조 만들기", { track: "n", products: ["p1", "p2"] }),
-  task("C4", "주간 성과 점검", { status: "보류", recurring: true }), task("C5", "기초 개념 읽기"), task("C6", "준비 체크 끝내기", { status: "완료" }), task("C7", "아무 단서 없는 과")
+  task("C4", "주간 성과 점검", { status: "보류", recurring: true }), task("C5", "기초 개념 읽기"), task("C6", "준비 체크 끝내기", { status: "완료" }), task("C7", "아무 단서 없는 과"), task("M2", "꾸민 광고 준비")
 ];
 const TALK = {
   C1: [u("C1 진행해 줘", -3600e3), a(LONG + "\n이렇게 바꿀게요.\n" + rpt({ say: "태그 설치 준비", decide: [] }) + "\n```approve\n제목: 전환 태그 켜기\n태그 · 꺼짐 · 켜짐 · 측정 시작\n```", -3500e3)],
@@ -62,6 +62,9 @@ const TRACE = { version: 1, lesson: "C7", steps: [{ box: 4, title: "꾸민 단�
 Object.assign(TASKS.find(x => x.id === "C7"), { crit: CR.map((t, box) => ({ box, t, done: box === 0 })) });
 SEED["ad.data/media"].works.C7 = [{ p: "과정.md", k: "md", at: iso(), x: "```json\n" + JSON.stringify(TRACE) + "\n```" }];
 SEED["ad.talk/C1"].turns = TALK.C1;
+const m2 = {version:1,lesson:"M2",steps:[{box:0,title:"지난 기록",result:"꾸민 근거",time:"2026-01-01 09:00"}],
+  checks:[],open:[op(0,{criterion:"꾸민 기준 하나 확인"})]};
+SEED["ad.data/media"].works.M2 = [{p:"과정.md", k:"md", at:iso(), x:"```json\n"+JSON.stringify(m2)+"\n```"}];
 
 const chrome = await launch({ width: 1280, height: 900 });
 const P = await openPage(chrome.port);
@@ -115,15 +118,17 @@ const said = async id => (await turns(id)).filter(x => x.role === "user").map(x 
 const press = (b, did) => ev(`document.querySelector('[data-lackbox="${b}"]${did ? '[data-did]' : ':not([data-did])'}').click()`);
 async function openCriteria(id) {
   await open("#book/"+id, `document.querySelector(".ad-lack")`);
-  await ev('document.querySelectorAll(".ad-step > summary").forEach(s=>s.click())');
+  ok(await ev('!document.querySelector(".ad-step[open], .ad-step .ad-lack")'), "남은 일은 기록을 열지 않아도 보여야 함");
 }
 const C7 = () => openCriteria("C7");
 
 await test(1, "남은 기준마다 모자란 것 · 할 것 · 누가 — 끝난 기준엔 없음 · 없는 정리는 지어내지 않음 · 보기만으로 안 보냄", async () => {
   await size(1280); await C7();
   ok(await ev(`document.querySelectorAll(".ad-lack").length`) === 5 && !(await card(0)), "남은 기준 다섯에만");
+  ok(await ev(`document.querySelector("[data-ad-action]").previousElementSibling.dataset.adCriterion==="6" &&
+    [...document.querySelectorAll(".al-me dt")].some(dt=>dt.innerText==="내가 할 일" && dt.nextElementSibling.innerText==="꾸민 할 것 1")`), "전체 기준 다음에 실제 내 할 일 표시");
   const c = []; for (let i = 0; i < 6; i++) c.push(await card(i));
-  ok(/꾸민 모자란 것 1/.test(c[1]) && /내가 할 것/.test(c[1]) && /꾸민 할 것 1/.test(c[1]) && /꾸민 새 기록/.test(c[1]), "내 것: " + c[1]);
+  ok(/꾸민 모자란 것 1/.test(c[1]) && /막힌 일/.test(c[1]) && /내가 할 일/.test(c[1]) && /꾸민 할 것 1/.test(c[1]) && /꾸민 새 기록/.test(c[1]), "내 것: " + c[1]);
   ok(/12\/30 09:30부터/.test(c[2]), "기다림: " + c[2]); ok(/이제 확인할 수 있어요/.test(c[3]), "지난 기다림: " + c[3]);
   ok(/꾸민 마지막 기록/.test(c[4]) && /아직 정리하지 않았어요/.test(c[4]), "정리 없음: " + c[4]);
   ok(!/꾸민 모자란 것/.test(c[5]), "원문이 다른 정리가 붙음: " + c[5]);
@@ -172,19 +177,52 @@ await test(7, "완료 기준 수정 실패 후 재시도 · 재접속 · 늦은 
   await ev(`localStorage.removeItem('__fail');document.querySelector('.ad-editor form').requestSubmit()`);
   const side = 'document.querySelector("#wt-side")';
   await waitFor(side + '.innerText.includes("정정한 기준")');
+  const beforeReload = await ev("performance.timeOrigin");
   await P.send("Page.reload");
+  await waitFor("performance.timeOrigin !== " + beforeReload);
   await waitFor(side + '.innerText.includes("정정한 기준")');
   const check = side + `.querySelector('[data-crit][data-box="1"]')`;
-  const other = side + `.querySelector('[data-ad-criterion="3"] .ad-step')`;
-  await ev(other + '.querySelector("summary").click()');
+  // 3번은 기다림만 있고, 5번에는 접어 둘 과거 기록이 있다.
+  const other = side + `.querySelector('[data-ad-criterion="5"] .ad-step')`;
+  await waitFor(check + '.disabled === false && ' + other);
+  // 새로고침 뒤 자리 복원은 실제 마우스나 키보드 입력에서 멈춘다.
+  const point = await ev(`(() => {
+    const s=${other}.querySelector("summary");
+    s.scrollIntoView({block:"center"});
+    const r=s.getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2};
+  })()`);
+  for (const type of ["mousePressed","mouseReleased"])
+    await P.send("Input.dispatchMouseEvent",{type,...point,button:"left",clickCount:1});
+  ok(await ev(other + '.open'), "체크 전 상세 열기 실패");
   await ev(check + '.click()');
   await waitFor('window.__fakeDocs()["taskwork/ad-C7"]?.data.steps[1] === true');
+  await sleep(300);
   ok(await ev(other + '.open'), "체크 뒤 상세 펼침 유지 실패");
   await ev(`window.__fakeRemoteSet("taskwork/ad-C7", {...window.__fakeDocs()["taskwork/ad-C7"].data,synced:true,steps:{}})`);
   await sleep(250);
   ok(await ev(check + '.getAttribute("aria-pressed")==="true"'), "늦게 도착한 이전 값으로 덮임");
   await ev(`window.__fakeRemoteSet("ad.data/main", {...window.__fakeDocs()["ad.data/main"].data,updatedAt:new Date(Date.now()+2000).toISOString()})`);
   await waitFor(check + '.getAttribute("aria-pressed")==="false"');
+});
+
+await test(8, "M2에서 막힌 일과 담당별 할 일은 처음부터 표시하고 기록만 접기", async () => {
+  for (const w of [320,390,1280]) {
+    await size(w); await openCriteria("M2");
+    if (w < 760) await ev('document.querySelector("[data-wt-tab=side]").click()');
+    await sleep(250);
+    for (const [step,expanded] of [false,true,false].entries()) {
+      if (step) await ev('document.querySelector(".ad-step summary").click()');
+      ok(await ev(`(() => {
+        const d=document.querySelector(".ad-todo"), s=d.innerText;
+        return d.querySelector(".ad-step").open===${expanded} && s.includes("지난 기록")===${expanded}
+          && ["완료 기준 0/1","막힌 일","꾸민 모자란 것 0","Brainy가 할 일","꾸민 할 것 0","내가 할 일","예산"].every(x=>s.includes(x))
+          && !s.includes("지금 맡은 일이 없어요") && d.scrollWidth<=d.clientWidth;
+      })()`), w+" 표시와 접기 "+expanded);
+      if (!step) await shot("m2-"+w);
+    }
+    ok(!(await said("M2")).length, "기록을 보면서 전송");
+  }
 });
 
 console.log("\n" + results.map(r => `${r[0]}. ${r[2] === "통과" ? "✓" : "✗"} ${r[1]} — ${r[2]} (${r[3]}ms)`).join("\n"));

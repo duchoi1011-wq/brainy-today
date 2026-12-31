@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "576692b564"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=576692b564"></script>
+<script>window.BRAINY_VERSION = "f16b32e45a"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=f16b32e45a"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1717,7 +1717,8 @@ tr:last-child td { border-bottom: 0; }
 @media(prefers-reduced-motion:reduce){ .ad-map.flow [data-ad-frame] { transition:none; } }
 
 /* 남은 기준 — 모자란 것 · 할 것 · 채팅에서 진행 (2026-12-29) */
-.ad-lack { margin:2px 0 8px 29px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font-size:14px; line-height:1.55; }
+.ad-lack > strong { display:block; margin-bottom:6px; color:var(--accent); }
+.ad-lack { margin:2px 0 8px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font-size:14px; line-height:1.55; }
 .ad-lack.al-me { border-color:var(--doing); }
 .ad-lack.al-wait { border-style:dashed; }
 .ad-lack dl { display:grid; gap:8px; margin:0 0 10px; }
@@ -9294,7 +9295,7 @@ var TB = (function () {
         if (insideControl(range.startContainer) || insideControl(range.endContainer)) return hide();
       } else if (range.cloneContents().querySelector(blocked)) return hide();
       lesson = view()==="book" ? curLesson()?.id : null;
-      const step = root.closest("[data-ad-criterion]")?.dataset.adCriterion;
+      const step = root.closest("[data-ad-criterion]")?.dataset.adCriterion || root.closest("[data-ad-action]")?.dataset.adAction;
       source = area && lesson && (popup || WT.cur()===lesson) ? adUnit.quoteSource(root) ||
         (step ? "완료 기준 "+step : "단원 진행") : "";
       if (!edit && !source) return hide();
@@ -9712,16 +9713,18 @@ var TB = (function () {
     return { known: true, who: adWho(x), lack: adPlainLabel(x.lack), todo: adPlainLabel(x.todo), until: until, early: early, fact: newer ? fact : "" };
   }
   function adLackSay(t, k, did) {
-    var x = adLack(t, k), no = (/^[①-⑳]/.exec(String(k.t)) || [""])[0], head = t.id + " " + (no ? no + " " : "") + "「" + adPlainLabel(adCriterion(t,k)) + "」";
+    var x = adLack(t, k), text = adCriterion(t,k), no = (/^[①-⑳]/.exec(text) || [""])[0];
+    var head = t.id + " " + (no ? no + " " : "") + "「" + adPlainLabel(no ? adStage({t:text}) : text) + "」";
     if (did) return head + "에서 내 몫을 했어. 결과를 직접 확인하고 이 기준을 이어서 끝내 줘.\n내가 정한 것 · 한 것: ";   // 보내지 않고 입력칸에만 — 정한 값을 사람이 적는다
     return head + " 진행 — " + (x.known ? "모자란 것: " + x.lack + " 할 것: " + x.todo + " " : "무엇이 모자란지 먼저 확인하고 ") + "이 기준부터 끝내 줘" + (adSt(t).k === "mine" ? ". 앞 답에서 나에게 부탁한 것은 했다고 말한 적이 없으면 아직 안 한 것이니 남은 일로 그대로 둬" : "");
   }
-  function adLackCard(t, k) {
-    var x = adLack(t, k), data = 'data-adlack="' + esc(t.id) + '" data-lackbox="' + k.box + '"', nm = esc(adPlainLabel(adCriterion(t,k))), when = x.until ? x.until.slice(5, 10).replace("-", "/") + " " + x.until.slice(11) : "";
+  function adLackCard(t, k, x, title) {
+    const head = title ? '<strong>'+esc(title)+'</strong>' : '';
+    var data = 'data-adlack="' + esc(t.id) + '" data-lackbox="' + k.box + '"', nm = esc(adPlainLabel(adCriterion(t,k))), when = x.until ? x.until.slice(5, 10).replace("-", "/") + " " + x.until.slice(11) : "";
     var row = function (label, text) { return text ? "<div><dt>" + label + "</dt><dd>" + esc(text) + "</dd></div>" : ""; };
-    if (adHold(t,k)) return '<div class="ad-lack"><dl>'+row("보류 이유",x.lack)+row("재개할 때",x.todo)+'</dl></div>';
-    var who = x.who === "me" ? "내가 할 것" : x.who === "wait" ? (x.early ? "기다리는 중 · " + when + "부터" : x.until ? "이제 확인할 수 있어요" : "기다리는 중 · 언제부터인지 기록 없음") : "Brainy가 할 것";
-    return '<div class="ad-lack al-' + x.who + '"><dl>' + (x.known ? row("모자란 것", x.lack) + row(who, x.todo) + row("그 뒤 새 기록", x.fact) : row("마지막 기록", x.fact || "아직 없어요") + row("할 것", "모자란 것을 아직 정리하지 않았어요. 진행을 누르면 Brainy가 확인하고 이어서 해요.")) + '</dl><div class="al-b">' +
+    if (adHold(t,k)) return '<div class="ad-lack">'+head+'<dl>'+row("보류 이유",x.lack)+row("재개할 때",x.todo)+'</dl></div>';
+    var who = x.who === "me" ? "내가 할 일" : x.who === "wait" ? (x.early ? "기다리는 중 · " + when + "부터" : x.until ? "이제 확인할 수 있어요" : "기다리는 중 · 언제부터인지 기록 없음") : "Brainy가 할 일";
+    return '<div class="ad-lack al-' + x.who + '">' + head + '<dl>' + (x.known ? row("막힌 일", x.lack) + row(who, x.todo) + row("그 뒤 새 기록", x.fact) : row("마지막 기록", x.fact || "아직 없어요") + row("막힌 일", "아직 정리하지 않았어요. 채팅에서 진행을 누르면 Brainy가 확인해요.")) + '</dl><div class="al-b">' +
       (x.who === "me" ? '<button type="button" class="btn primary" ' + data + ' data-did="1" aria-label="했어요 — 한 내용 적기 · ' + nm + '">했어요 — 한 내용 적기</button>' : "") +
       '<button type="button" class="btn' + (x.who === "me" || (x.who === "wait" && (x.early || !x.until)) ? "" : " primary") + '" ' + data + ' aria-label="채팅에서 ' + (x.who === "me" ? "같이 하기" : "진행") + ' · ' + nm + '">▶ 채팅에서 ' + (x.who === "me" ? "같이 하기" : "진행") + "</button></div></div>";
   }
@@ -10264,25 +10267,33 @@ var TB = (function () {
   function adTodo(t) {
     var proof = adProof(t, adTrace(t)), refs = adReferences(t);
     var c = adCrit(t), off = canWrite(t) ? "" : " disabled", nx = firstOpenCrit(t);
+    const flow = adFlowRows(t,refs), cards = [];
+    let showGuide = !!adGuides[t.id] && !!nx;
     var rows = (t.crit || []).map(function (k,i) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      const detail = (d ? "" : adLackCard(t,k)) + adReferenceButton(t,k.box,refs[k.box]);
+      const detail = adReferenceButton(t,k.box,refs[k.box]);
+      const action = d ? null : adLack(t,k);
+      if (action) {
+        if (action.who !== "ai" || adHold(t,k)) showGuide = false;
+        cards.push('<div data-ad-action="'+(i+1)+'">'+adLackCard(t,k,action,c.N > 1 ? flow[i].title : "")+'</div>');
+      }
       return '<div data-ad-criterion="'+(i+1)+'">'+adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic,detail)+"</div>";
     }).join("");
-    const next = nx && (adFlowRows(t, refs).find(r => r.box === nx.box)?.title || adCheckText(t,nx));
+    const next = nx && (flow.find(r => r.box === nx.box)?.title || adCheckText(t,nx));
     const wait = stateOf(t.id) === "기다림" && adWaiting(t,adBaseState(t.id));
     const hint = wait ? "기다림 · "+wait.when : next ? "다음 확인 · " + adClip(adPlainLabel(next), 40) :
       !c.N ? "등록된 기준 없음" : c.n === c.N ? "모두 확인했어요" : "남은 기준은 보류 중이에요";
-    const role = adGuides[t.id] && nx && adRoles(t).me;
+    // 단원 안내는 지금 맡은 일과 구별한다. 끝낸 일이나 보류한 일을 다시 권하지 않는다.
+    const role = showGuide && !wait && !["완료","보류"].includes(adBaseState(t.id)) && adGuides[t.id][2];
     const history = adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '">' + adRetryButton(t) +
       '<div class="ad-criteria-head"><strong>완료 기준' + (c.N ? ' ' + c.n + '/' + c.N : '') + '</strong>' +
       '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span>' +
       '<span class="ad-next">' + esc(hint) + '</span></div><div class="ad-criteria-body">' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
-      (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 네모를 누르면 체크, 글을 선택하면 수정">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
-      (role ? '<p class="small"><b>내 역할</b> ' + esc(role) + '</p>' : '') +
+      (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 네모를 누르면 체크, 글을 선택하면 수정">' + rows + cards.join("") + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
+      (role ? '<p class="small"><b>내가 할 일 · 단원 안내</b><br>' + esc(role) + '</p>' : '') +
       (history ? '<details class="ad-history" data-fold-key="history-'+esc(t.id)+'"><summary>단원 기록</summary>'+history+'</details>' : '') +
       '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div></div>";
   }
