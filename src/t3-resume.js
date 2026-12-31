@@ -2,7 +2,7 @@
    재료: 작업실 문서 pw.data/main 의 태스크 t3 = 맥 pw_t3.py 가 붙인 최소 메타데이터
      { env: 이 맥 T3 환경 번호, th: 원래 대화 번호, wk: 같은 일 번호, st: run|end|stop|idle, sent: 초안을 보낸 시각,
        last: 마지막 실행 시각, at: 맥이 본 시각(기준), more: 같은 일 번호의 다른 원래 대화 수 }
-   · 맥은 사용자가 홈 초안을 T3 「일진행」에 실제로 보낸 대화만 잇는다(같은 시작 문구 · 일 · 프로젝트 · 같은 일 번호 모두 대조 —
+   · 맥은 직접 담은 제안의 영수증과 첫 요청·실행을 대조하거나, 사용자가 홈 초안을 T3 「일진행」에 실제로 보낸 대화만 잇는다(같은 시작 문구 · 일 · 프로젝트 · 같은 일 번호 모두 대조 —
      인용 · 에이전트 · 위임 · 지운 대화 · 애매한 것은 버림). 여기서도 같은 일 번호(handKey)가 이 줄과 다르면 보이지 않는다.
    · 이어 열기 = t3code://threads/<env>/<th> (내 노트함과 같은 T3 공식 주소) — 그 대화를 그대로 열 뿐, 새 글 · 재실행 · 승인 없음.
      맥 T3 앱의 대화라 터치 기기(폰)에선 단추 대신 「맥 T3에서」 안내만.
@@ -20,12 +20,12 @@
   /* L: pw 태스크의 t3 · o: { wk: 이 줄의 같은 일 번호(TALKHUB.handKey), sent: 홈에서 초안 열기를 누른 시각(marks/prio.sent), now, touch } → 보일 것 | null */
   function view(L, o) {
     o = o || {};
-    if (!L || typeof L !== "object" || !ID_OK.test(String(L.env || "")) || !ID_OK.test(String(L.th || ""))) return null;
+    if (!L || typeof L !== "object" || !ID_OK.test(String(L.env || "")) || !(ID_OK.test(String(L.th || "")) || (L.pick && /^mcp:launch:[a-f0-9]{64}$/.test(String(L.th))))) return null;
     if (!WK_OK.test(String(L.wk || "")) || !o.wk || L.wk !== o.wk) return null;   /* 같은 이름 · 다른 프로젝트 등 — 다른 일이면 잇지 않는다 */
     var now = o.now || Date.now(), at = ms(L.at), age = at ? now - at : Infinity, notes = [], st = String(L.st || "");
     var verified = L.runVerified === true && typeof L.run === "string" && RUN_OK.test(L.run) && ST_OK.test(st) && !!at;   /* st unknown · 맥 확인 시각 없음도 미확인 */
     if (!verified) st = "unk";   /* 이 일의 그 실행을 맥이 확인한 표시가 없으면 상태를 말하지 않는다 */
-    var label = !verified ? "실행 상태 미확인 — 원래 대화만 열 수 있어요" : "보낸 초안 기준 " + (st === "run" ? (age <= FRESH_RUN ? "실행 중으로 보였어요" : "그때는 실행 중이었어요 · 지금 상태는 T3에서 확인")
+    var label = !verified ? "실행 상태 미확인 — 원래 대화만 열 수 있어요" : (L.pick ? "담은 제안 기준 " : "보낸 초안 기준 ") + (st === "run" ? (age <= FRESH_RUN ? "실행 중으로 보였어요" : "그때는 실행 중이었어요 · 지금 상태는 T3에서 확인")
       : st === "end" ? "실행이 끝났어요 — 승인 · 태스크 완료가 아니에요"
       : st === "stop" ? "실행이 멈췄어요(실패 · 중단)"
       : "보낸 뒤 실행 기록이 없어요");

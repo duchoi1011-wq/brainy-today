@@ -77,4 +77,13 @@ t("터치 기기 — 단추 없이 맥 안내만 · 줄 붙이기는 새 초안 
   const go3 = [], bits3 = []; R.put(go3, bits3, null, esc); assert.equal(go3.length + bits3.length, 0);
 });
 
+t("담은 제안으로 만든 대화만 시작 번호를 허용", () => {
+  const th = "mcp:launch:" + "a".repeat(64), pick = "2026-12-29";
+  const v = R.view(L({ th, pick }), { wk: WK, now: NOW });
+  assert.match(v.label, /^담은 제안 기준/);
+  assert.equal(v.href, "t3code://threads/" + ENV + "/" + encodeURIComponent(th));
+  assert.equal(R.view(L({ th }), { wk: WK }), null);
+  assert.equal(R.view(L({ th: th + "/x", pick }), { wk: WK }), null);
+});
+
 console.log(`\n${n - bad}/${n} 통과`); process.exit(bad ? 1 : 0);

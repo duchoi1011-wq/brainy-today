@@ -1,6 +1,6 @@
   /* ---------- 업무 세 탭 첫 화면 — ☀️ 제안 · ▶ 업무진행 (2026-12-30 동욱 「정말 단순한 공통 세 탭 '제안 | 업무진행 | 업무파악'」) ----------
      · 계산은 work-tabs.js(WTAB). 업무파악은 기존 단계별 보기 · 모든 태스크(home-map.js). 제안 위에 아침과 결산을 두고 나머지 보조 기능은 「세부」에 둔다.
-     · 제안: 필요한 일 → 프로젝트 › 미션 → 근거 한 줄 → 조직·스킬 다듬기(켬일 때만 스킬 이름) → 담기. 담기 = 오늘 할 일(day/<오늘>) 한 줄에 태스크 열쇠를 그대로(task) — 자동 진행은 이렇게 담긴 일만 고른다.
+     · 제안: 필요한 일 → 프로젝트 › 미션 → 근거 한 줄 → 조직·스킬 다듬기(켬일 때만 스킬 이름) → 담기. 담기 = 오늘 할 일(day/<오늘>) 한 줄에 태스크 열쇠를 그대로(task) — 선택한 제안은 pickWk와 pickDay를 붙여 맥에서 T3로 한 번만 시작한다.
        조직·스킬 다듬기 켬/끔은 기존 담당 전환 기록(brainy-dept:<wk> · home-department.js)의 스킬 칸 하나 — 업무진행 펼친 칸 맨 위 담당 줄과 같은 값이다.
      · 업무진행: 담은 일 + 진행 중 태스크를 프로젝트 › 미션으로 묶고 한 줄씩 접었다 편다(광고 실습처럼). 편 칸 = 기존 대화 칸(ttBox — 담당·스킬 줄 · 작업실과 같은 대화 · 실시간)
        → 맥락(끝나면 · 어디서) → 진행 · 결과(완료 기준 · 마지막 기록 · 내가 남긴 말 반영 여부) → 📒 학습 → 대화 방법(Brainy · Slack · T3 · 듀엣) → 자동 진행 상태.
@@ -70,13 +70,13 @@
   }
   function wtAddButton(x) {
     return x.opsId ? '<a class="btn wt-add" href="' + esc(opsHref(x.opsId)) + '">후속 제안 검토 →</a>'
-      : '<button type="button" class="btn primary wt-add" data-act="wtadd" data-k="' + esc(x.key) + '"' + (S.db && !S.readOnly && S.dayReady ? "" : " disabled") + ">담기</button>";
+      : '<button type="button" class="btn primary wt-add" data-act="wtadd" data-k="' + esc(x.key) + '"' + (S.db && !S.readOnly && S.dayReady ? "" : " disabled") + ">담고 T3 시작</button>";
   }
   function wtSugCard(x) {
     var t = x.opsId ? null : taskByKey(x.key);
     var need = x.need ? esc(clip(x.need, 120)) : esc(x.title);
     var why = x.basis === "ask" ? WTAB.LABEL.ask : (x.basis === "next" ? WTAB.LABEL.next : WTAB.LABEL.follow) + (x.ref ? " · " + esc(clip(noT(x.ref), 40)) : "");
-    var add = wtAddButton(x);
+    var add = t && adBlock(t) ? dayTkBtn(t) : wtAddButton(x);
     return '<li class="wt-sug" data-k="' + esc(x.key) + '"><p class="wt-need"><b>' + need + "</b></p>" + (x.need ? '<p class="small wt-tt">' + esc(x.title) + "</p>" : "") +
       '<p class="small muted wt-where">' + wtWhere(x.proj, x.mission) + ' · <span class="wt-why">' + why + "</span></p>" +
       '<div class="wt-row">' + (t ? '<span class="small wt-team">🏢 ' + esc(wtTeam(t.key)) + "</span>" + wtRefBtn(t.key) : "") + add + "</div></li>";
@@ -110,7 +110,7 @@
     var row = function (t) {
       var nx = nextOf(t), tx = nx && nx.tx ? String(nx.tx) : "", a = WTAB.act(tx), p = prioOf(t);
       return '<li class="wt-wr">' + (p ? '<span class="pill wt-p">' + esc(p) + "</span>" : "") + '<span class="wt-wt"><a href="' + esc("#work/tasks/" + encodeURIComponent(t.key)) + '"><b>' + esc(wtDisp(t)) + "</b></a>" +
-        (tx ? '<span class="small muted">' + (a ? '<span class="pill warn wt-act">' + a.label + "</span> " : "") + esc(clip(noT(tx), 90)) + "</span>" : "") + "</span>" + dayTkBtn(t) + "</li>" + (dayTkMsg(t) ? '<li>' + dayTkMsg(t) + "</li>" : "");
+        (tx ? '<span class="small muted">' + (a ? '<span class="pill warn wt-act">' + a.label + "</span> " : "") + esc(clip(noT(tx), 90)) + "</span>" : "") + "</span>" + dayTkBtn(t, { pick: true }) + "</li>" + (dayTkMsg(t) ? '<li>' + dayTkMsg(t) + "</li>" : "");
     };
     var grp = function (k, title, open) {
       var L = by[k].slice().sort(tSort); if (!L.length) return "";
@@ -128,7 +128,7 @@
   function wtSay() { return '<div class="wt-say"><a class="btn wt-sayb" href="#today/day" data-act="secsub" data-h="#today/day">＋ 새 일 말하기 · 적기</a><span class="small muted">확인 후에만 담겨요</span></div>'; }
   function wtSugBody() {
     var R = wtSug(), replies = wtReplies(R);
-    return replies + wtOtherSuggestions(R);
+    return '<p class="small muted">담은 일마다 맥에서 T3 대화가 시작돼요. 시작 후에는 T3에서 멈춰 주세요. <a href="#work/now">업무진행에서 결과 보기 →</a></p>' + replies + wtOtherSuggestions(R);
   }
   function wtOtherSuggestions(R) {
     var waitNote = !S.dayReady ? '<p class="small muted" role="status">오늘 목록을 받은 뒤 담을 수 있어요.</p>' : "";
@@ -197,7 +197,7 @@
     var A = typeof hfAuto === "function" ? hfAuto() : null;
     if (!A) return '<p class="small muted wt-ab">🛰 자동 진행 — ' + esc((typeof dcOpsWait === "function" && dcOpsWait()) || "맥 업무 판이 아직 없어요") + "</p>";
     var can = opsCanWrite();
-    return '<div class="wt-ab" role="group" aria-label="자동 진행 전체"><p class="small"><b>' + esc(A.label) + '</b> · 오늘 담고 켜 둔 일만 · 최대 24시간</p><div class="wt-abb">' +
+    return '<div class="wt-ab" role="group" aria-label="자동 진행 전체"><p class="small"><b>' + esc(A.label) + '</b> · 자료 준비용 설정이에요. T3 대화는 별도로 시작하고 중지는 T3에서 해요.</p><div class="wt-abb">' +
       (S.ops.paused ? opsPauseBtn(S.ops, can) : opsDelegateBtn(S.ops, can) + opsPauseBtn(S.ops, can)) + "</div>" + wtOpsMsg("*") + "</div>";
   }
   function wtNowBody_(x) {
@@ -212,12 +212,35 @@
       ('<details class="wt-learn"><summary class="wt-h">추천 단어 · 학습장</summary>' + learnBlock(ids, t.key) + "</details>") +
       (x.inDay ? wtAuto(t) : "");
   }
+  function wtPicked(x, t) {
+    if (!t) return "";
+    var row = x.inDay && dayItems().find(function (d) { return d.id === x.dayId; });
+    var wanted = row && row.pickDay === TODAY && row.pickWk;
+    var task = pwOf(t) || {}, link = task.t3;
+    var wk = TALKHUB.handKey({ title: t.key, proj: t.proj || "" });
+    var v = link && link.pick && T3R.view(link, { wk: wk, touch: t3Touch() });
+    if (wanted && link && link.wk === wk && link.pick === TODAY && link.st === "unconfirmed")
+      return '<div class="wt-pick small">T3 시작 미확인 · 중복 전송을 막기 위해 멈췄어요. 맥 T3에서 확인해 주세요.</div>';
+    if (!v || (wanted && link.pick !== TODAY && v.st !== "run")) {
+      if (!wanted) return "";
+      var why = wanted !== wk ? "소속이 바뀌어 대기 중" : S.ops && S.ops.paused ? "전체 일시정지" : "맥에서 시작 대기";
+      return '<div class="wt-pick small muted">T3 · ' + why + ' <a href="#today/run">오늘 목록 보기</a></div>';
+    }
+    var label = { run: Date.now() - Date.parse(v.at) > 1800000 ? "최근 상태 확인 필요" : link.waiting ? "답변 대기" : "실행 중", end: "결과 도착", stop: "중단됨" }[v.st] || "상태 미확인";
+    var prefix = "홈에서 담은 제안 · " + wk + " → 답: ";
+    var log = (task.log || []).slice().reverse().find(function (s) { return s.indexOf(prefix) >= 0 && s.indexOf("[" + link.pick + "]") === 0; });
+    var summary = v.st === "end" && log ? log.slice(log.indexOf(prefix) + prefix.length) : "";
+    return '<div class="wt-pick"><div class="wt-row"><span class="small"><b>T3 · ' + label + '</b> <span class="muted">맥 확인 ' + esc(kstText(v.at)) + '</span></span>' +
+      (v.href ? '<a class="btn wt-add" data-t3resume href="' + esc(v.href) + '">T3 대화 열기 ↗</a>' : '<span class="small muted">맥 T3에서 열기</span>') + '</div>' +
+      (summary ? '<p class="small">' + esc(summary) + '</p>' : "") + '</div>';
+  }
   function wtNowRow(x) {
     var t = x.task ? taskByKey(x.task) : null, on = S.wtOpen === x.k, nx = t && typeof nextOf === "function" ? nextOf(t) : null;
     var desc = x.part || (nx && nx.tx && !nx.all ? noT(nx.tx) : "") || "";
     var st = x.state === "doing" ? '<span class="pill wt-st doing">진행</span>' : '<span class="pill wt-st">담음</span>';
     return '<li class="wt-it' + (on ? " open" : "") + '"><button type="button" class="wt-ih" data-act="wtopen" data-k="' + esc(x.k) + '" aria-expanded="' + on + '"><span class="wt-it-t"><b>' + esc(x.title) + "</b>" + (desc ? '<span class="small muted wt-desc">' + esc(clip(desc, 90)) + "</span>" : "") + (t && typeof tkCount === "function" ? tkCount(stLive(t), critCount(t)) : "") + "</span>" + st + '<span class="fx" aria-hidden="true">' + (on ? "▴" : "▾") + "</span></button>" +
-      (x.inDay === false && t ? '<div class="wt-nd"><span class="small muted">자동 진행하려면 먼저 담으세요</span>' + dayTkBtn(t) + "</div>" + dayTkMsg(t) : "") +
+      wtPicked(x, t) +
+      (x.inDay === false && t ? '<div class="wt-nd"><span class="small muted">담으면 별도 대화에서 시작해요</span>' + dayTkBtn(t, { pick: true }) + "</div>" + dayTkMsg(t) : "") +
       (on ? '<div class="wt-ib">' + wtNowBody_(x) + "</div>" : "") + "</li>";
   }
   function wtNowBody() {
@@ -261,7 +284,7 @@
         }
         next.items.push(dayActStamp(dayNew({ text: nm }, tk, "제안"), dayTaskAct(tk)));
       }, { undo: true,
-        ok: function () { if (S.wtMsg === saving) S.wtMsg = { t: "업무진행에 담았어요 · " + nm, undo: undo, day: saved }; },
+        ok: function () { if (S.wtMsg === saving) S.wtMsg = { t: "업무진행에 담았어요 · 맥에서 T3 시작 대기 · " + nm, undo: undo, day: saved }; },
         fail: function () { if (S.wtMsg === saving) S.wtMsg = S.dayMsg; }
       });
       if (queued) { saved = S.day.updatedAt; undo = S.dayUndo; }

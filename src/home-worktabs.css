@@ -88,3 +88,7 @@
 .wt-inbox .wt-arrived{color:var(--accent)}
 .wt-inbox p{margin:6px 0 0}
 .wt-inbox summary{cursor:pointer;padding:12px 0}
+.wt-pick{margin:0 14px 10px;padding:8px 12px;background:var(--bg);border-radius:10px;line-height:1.55;overflow-wrap:anywhere}
+.wt-pick .wt-row{margin:0}
+.wt-pick p{margin:6px 0 2px;white-space:normal}
+.wt-pick a.btn{min-height:44px;display:inline-flex;align-items:center}
