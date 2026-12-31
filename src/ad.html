@@ -528,6 +528,7 @@ body.work .book { gap: 16px; }
       <select id="ad-t3-lesson"></select>
       <span id="ad-t3-action"></span>
     </div>
+    <section id="ad-blocks" aria-label="지금 막힌 일"></section>
     <section id="ad-system" aria-label="광고 정보 흐름도"></section>
     <a id="ad-glance" class="ad-glance" href="#story">진행 그림 불러오는 중…</a>
     <div id="ad-top"></div>
@@ -1124,7 +1125,12 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   }
 
   /* ---------- 실행: 요약 (입력칸 없음, 언제든 다시 그림) ---------- */
+  function refreshNotices() {
+    adUnit.updateNotices(TASKS);
+    $("ad-blocks").innerHTML = TASKS.map(t => adUnit.notice(t,"today")).join("");
+  }
   function renderSummary() {
+    refreshNotices();
     renderToday(); adBoard();
     renderPath(); adStoryPaint(); adSystem.paint();
 
@@ -1482,7 +1488,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         q.docs.forEach(function (d) { if (d.id === "_seen") sn = d.data() || {}; else if (d.id.indexOf("_ex-") === 0) ex[d.id.slice(4)] = d.data() || {}; else if (ADRV.parseKey(d.id)) rd[d.id] = d.data() || {}; else o[d.id] = d.data() || {}; });   // wk-<과>-<방> = 과에서 연 업무 대화 (ad-review.js)
         ROOMDOCS = rd; adRvReady = true; if (!(q.metadata && q.metadata.fromCache)) adTalkLive = true;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
-        TALKS = o; SEENS = sn; adRecent.clear(); adFromAds(); if (PLAN) { renderToday(); renderPath(); adBoard(); adRvBar(); adToc.sync(); syncRows(); WT.paint(); }
+        TALKS = o; SEENS = sn; adRecent.clear(); adFromAds(); if (PLAN) { refreshNotices(); renderToday(); renderPath(); adBoard(); adRvBar(); adToc.sync(); syncRows(); WT.paint(); }
       }, function () {});
       let mediaAt = 0;
       db.doc("ad.data/media").onSnapshot(function (s) {

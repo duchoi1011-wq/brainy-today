@@ -1,3 +1,20 @@
+  function adObstacle(x,r) {
+    const closed = /^(done|resolved|완료|해결|해소|보류|제외|취소|cancelled|canceled)$/i;
+    const delta = adTime(r?.time)-adTime(x?.at);
+    const recent = r && (!x || delta>0);
+    const status = recent ? r.status : x?.status || x?.decision;
+    if (closed.test(status) || (delta===0 && !x?.status && closed.test(r?.status))) return;
+    if (/^(waiting|관찰|대기)$/i.test(status) || (!recent && /^(기다림|wait)$/.test(x?.who))) return;
+    const reason = String((recent ? r.result : x?.lack) || "").trim();
+    if (!reason || /막힘\s*없|차단\s*해제|해결됐|해결됨|해소됨|필요하지 않|필요 없|실패하지 않/.test(reason)) return;
+    if (!/^(blocked|막힘|차단)$/i.test(status)) {
+      if (recent || /해결|해소|정상|관찰 중|집계 중/.test(reason)) return;
+      if (!/막혔|막혀|차단됨|차단됐|권한(?:이)?\s*(?:없|부족)|(?:로그인|인증|승인)(?:이|을|를)?\s*(?:필요|해야|만료|실패)|(?:접근|연결|조회|전송|접속)\s*(?:불가|실패|거부|거절|차단)/.test(reason)) return;
+    }
+    const action = recent ? r : x;
+    const who = ({Brainy:"Brainy",ai:"Brainy",me:"내가",동욱:"내가"})[action?.who];
+    return {reason,who,todo:who && action?.todo};
+  }
   // 오늘의 공통 흐름과 분리한다. 여기서는 현재 과의 기준·과정·광고만 읽는다.
   const adUnit = (() => {
     // 각 행은 [그림, 시스템, 주고받는 값] 세 칸과 그 사이의 동작이다.
@@ -93,9 +110,47 @@
         '<div class="au-detail">'+(active.status==="보류"?"":'<p>'+esc(adPlainLabel(active.result || active.detail))+'</p>')+
         (!active.done ? remaining(t,k) : '')+'</div>' : '<p>등록된 완료 기준이 없어요.</p>');
     }
+    // 상단과 목차에서 같은 근거를 사용한다. 미완료, 미래 관찰, 지나간 장애는 막힘이 아니다.
+    const notices = new Map();
+    function updateNotices(tasks) {
+      notices.clear();
+      for (const t of tasks) {
+        if (["완료","보류","기다림"].includes(stateOf(t.id))) continue;
+        const trace=adTrace(t), latest=new Map(), rows=[];
+        for (const raw of Array.isArray(trace.steps) ? trace.steps : []) {
+          if (!Number.isInteger(raw?.box)) continue;
+          const r=adRecord(t,raw);
+          if (adWorkLog.excluded(r) || /^(planned|예정|계획|미시작)$/i.test(r.status)) continue;
+          if (adTime(r.time)>=adTime(latest.get(r.box)?.time)) latest.set(r.box,r);
+        }
+        for (const k of t.crit || []) {
+          if (critDone(t.id,k) || adHold(t,k,trace)) continue;
+          const x=adOpenItem(t,k,trace), r=latest.get(k.box);
+          const n=adObstacle(x, r && (!r.criterion || r.criterion===adCriterion(t,k)) ? r : null);
+          if (!n) continue;
+          rows.push({box:k.box,title:adPlainLabel(adCriterion(t,k)),reason:adPlainLabel(n.reason),
+            action:n.todo ? n.who+" · "+adPlainLabel(n.todo) : "작업 모니터에서 다음 조치를 확인해요."});
+        }
+        if (rows.length) notices.set(t.id,rows);
+      }
+    }
+    function warning(id) {
+      const first=notices.get(id)?.[0];
+      return first ? "#book/"+encodeURIComponent(id)+"/log/"+first.box : "";
+    }
+    function notice(t,place) {
+      const all=notices.get(t.id) || [];
+      return (place==="phone" ? all.slice(0,1) : all).map(n=>{
+        const heading=(place==="today" ? t.id+" · " : "")+"⚠ 막힘 · "+n.title;
+        return '<a class="au-notice au-'+place+'" href="#book/'+esc(t.id)+'/log/'+n.box+'">'+
+          '<strong>'+esc(heading)+'</strong><span>이유 · '+esc(n.reason)+'</span><span>'+esc(n.action)+'</span></a>';
+      }).join("");
+    }
     function remaining(t,k) {
       const x = adLack(t,k);
       if (adHold(t,k)) return '<p><b>보류 이유</b> '+esc(x.lack)+'</p><p><b>재개할 때</b> '+esc(x.todo)+'</p>';
+      const n=notices.get(t.id)?.find(row=>row.box===k.box);
+      if (n) return '<p><b>⚠ 막힘</b> '+esc(n.reason)+'</p><p>'+esc(n.action)+'</p>';
       return (x.known && x.lack ? '<p><b>막힌 부분</b> '+esc(x.lack)+'</p>' : '')+
         (x.known && x.todo ? '<p><b>다음 확인</b> '+esc(x.todo)+'</p>' : '')+
         (x.fact ? '<p><b>최근 기록</b> '+esc(x.fact)+'</p>' : '');
@@ -217,5 +272,11 @@
     function link() {
       return location.origin+location.pathname+"#book/"+encodeURIComponent(id)+"/"+mode+(box==null ? "" : "/"+box);
     }
-    return {buttons,refresh,quoteSource,makeRoom,fromLink,link};
+    document.addEventListener("click",e=>{
+      const a=e.target.closest("a.au-notice,.ad-toc-row a");
+      if (a && a.hash===location.hash && /\/log\/\d+$/.test(a.hash) && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) {
+        e.preventDefault(); openedHash=null; fromLink();
+      }
+    });
+    return {buttons,refresh,quoteSource,makeRoom,fromLink,link,notice,warning,updateNotices};
   })();

@@ -166,10 +166,13 @@
     }
     function mark(id,st) {
       const el = marks.get(id);
-      if (!el || el.dataset.state === st) return;
+      const blocked = adUnit.warning(id);
+      if (!el || (el.dataset.state === st && el.dataset.obstacle === blocked)) return;
+      el.dataset.obstacle = blocked;
+      if (el.closest("a")) el.closest("a").href = blocked || "#book/" + encodeURIComponent(id);
       el.dataset.state = st;
       el.className = "state-mark "+st;
-      el.textContent = st === "할일" ? "" : st;
+      el.textContent = blocked ? "⚠ 막힘" : st === "할일" ? "" : st;
       if (anchor && el.closest(".ad-toc-row").contains(anchor)) show(anchor);
     }
     function sync() {

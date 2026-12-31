@@ -75,3 +75,14 @@ body:has(#ad-unit:not([hidden])) #lb .cap {order:-1;margin:0 0 10px}
 #lb .in {min-height:0;max-width:100%;overflow:auto}
 #lb .cap {overflow-wrap:anywhere;max-height:15dvh;overflow:auto}
 #ad-unit .ae-origin {display:inline-flex;align-items:center;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+#ad-blocks:empty {display:none}
+#ad-blocks {display:grid;gap:8px;min-width:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.au-notice,#wt .au-notice {box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);gap:3px;min-width:0;flex:none;width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--doing);background:color-mix(in srgb,var(--doing) 8%,var(--card));color:var(--ink);font-size:14px;line-height:1.45;overflow-wrap:anywhere;text-decoration:none}
+.au-notice strong,.state-mark[data-obstacle^="#"] {color:color-mix(in srgb,var(--doing) 50%,var(--ink));font-weight:700}
+.au-notice:hover strong {text-decoration:underline}
+#wt .au-phone {display:none}
+#wt .au-progress {margin-top:8px}
+@container (max-width:640px) {
+  #wt .au-phone {display:grid}
+  #wt .au-progress {display:none}
+}
