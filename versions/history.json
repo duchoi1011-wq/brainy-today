@@ -1075,6 +1075,11 @@
     "version": "ebc45525ef",
     "date": "2026-12-31",
     "prev": "fce404365b"
+   },
+   {
+    "version": "0a4073372c",
+    "date": "2026-12-31",
+    "prev": "ebc45525ef"
    }
   ],
   "ads": [
@@ -1542,6 +1547,11 @@
     "version": "107b9a2176",
     "date": "2026-12-31",
     "prev": "60dcda2c92"
+   },
+   {
+    "version": "b073cbaefb",
+    "date": "2026-12-31",
+    "prev": "107b9a2176"
    }
   ],
   "bigrock": [
@@ -1889,6 +1899,11 @@
     "version": "1aaeb1e5e1",
     "date": "2026-12-31",
     "prev": "1bb5892344"
+   },
+   {
+    "version": "cb09f2656b",
+    "date": "2026-12-31",
+    "prev": "1aaeb1e5e1"
    }
   ],
   "course": [
@@ -2806,6 +2821,11 @@
     "version": "f942b7a90f",
     "date": "2026-12-31",
     "prev": "783700c82b"
+   },
+   {
+    "version": "63c1e43ec7",
+    "date": "2026-12-31",
+    "prev": "f942b7a90f"
    }
   ],
   "cw": [
@@ -3538,6 +3558,11 @@
     "version": "2ae0ece3d7",
     "date": "2026-12-31",
     "prev": "9d76b8ce5d"
+   },
+   {
+    "version": "c467dd47a0",
+    "date": "2026-12-31",
+    "prev": "2ae0ece3d7"
    }
   ],
   "home": [
@@ -5055,6 +5080,11 @@
     "version": "f670ef6f9a",
     "date": "2026-12-31",
     "prev": "e713492fb8"
+   },
+   {
+    "version": "1c731c61eb",
+    "date": "2026-12-31",
+    "prev": "f670ef6f9a"
    }
   ],
   "hub": [
@@ -5527,6 +5557,11 @@
     "version": "3a2fe0b0e1",
     "date": "2026-12-31",
     "prev": "4294afd0e7"
+   },
+   {
+    "version": "a70ffc711e",
+    "date": "2026-12-31",
+    "prev": "3a2fe0b0e1"
    }
   ],
   "l3": [
@@ -5674,6 +5709,11 @@
     "version": "9522700959",
     "date": "2026-12-31",
     "prev": "0e7910d4a3"
+   },
+   {
+    "version": "41e3e7ec54",
+    "date": "2026-12-31",
+    "prev": "9522700959"
    }
   ],
   "notes": [
@@ -5781,6 +5821,11 @@
     "version": "176b8da055",
     "date": "2026-12-31",
     "prev": "db3b0c9f39"
+   },
+   {
+    "version": "1d523212b2",
+    "date": "2026-12-31",
+    "prev": "176b8da055"
    }
   ],
   "palace": [
@@ -6208,6 +6253,11 @@
     "version": "661418a6e6",
     "date": "2026-12-31",
     "prev": "6f50cf0c6b"
+   },
+   {
+    "version": "3d525dcff8",
+    "date": "2026-12-31",
+    "prev": "661418a6e6"
    }
   ],
   "pose": [
@@ -6825,6 +6875,11 @@
     "version": "5e882c28ae",
     "date": "2026-12-31",
     "prev": "af5e54a8b6"
+   },
+   {
+    "version": "b80fc7bef7",
+    "date": "2026-12-31",
+    "prev": "5e882c28ae"
    }
   ],
   "pw": [
@@ -7347,6 +7402,11 @@
     "version": "cde84ad231",
     "date": "2026-12-31",
     "prev": "eb797b6d16"
+   },
+   {
+    "version": "934b6576c2",
+    "date": "2026-12-31",
+    "prev": "cde84ad231"
    }
   ],
   "shortcuts": [
@@ -8099,6 +8159,11 @@
     "version": "f05b484b98",
     "date": "2026-12-31",
     "prev": "49e32c78ac"
+   },
+   {
+    "version": "22ac7c1b64",
+    "date": "2026-12-31",
+    "prev": "f05b484b98"
    }
   ],
   "vocab": [
@@ -8911,6 +8976,11 @@
     "version": "a72ee2bda9",
     "date": "2026-12-31",
     "prev": "a54f1c56e3"
+   },
+   {
+    "version": "87454a9244",
+    "date": "2026-12-31",
+    "prev": "a72ee2bda9"
    }
   ],
   "vocal": [
@@ -9183,6 +9253,11 @@
     "version": "c6259d2f10",
     "date": "2026-12-31",
     "prev": "756ccb1975"
+   },
+   {
+    "version": "d5fd3b6c36",
+    "date": "2026-12-31",
+    "prev": "c6259d2f10"
    }
   ]
  }
