@@ -320,6 +320,12 @@ t("[⑥] 초안만 있고 방법 확인을 제안한 옛 답은 같은 결과를
   const way = k.TALK_WAYS.of(r)[0];
   assert.equal(way.go,"견적 양식 만들고 모의 제출까지 시험하기");
   assert.ok(k.TALK_WAYS.say(way).endsWith(way.go));
+  const blocked = {...r, fix:{stuck:"양식이 없어요",you:"",then:"이메일 전달 기능을 확인해요."}};
+  const prepared = k.practicePrepareReport(blocked, []);
+  assert.equal(k.TALK_WAYS.of(prepared)[0].go,way.go);
+  assert.equal(prepared.fix.then,way.go);
+  assert.equal(blocked.fix.then,"이메일 전달 기능을 확인해요.");
+  assert.equal(k.TALK_WAYS.prepare(blocked,["보기"]).fix.then,blocked.fix.then);
   for (const extra of [{quiz:{q:"문제"}},{decide:[{q:"질문"}]},{fix:{you:"로그인"}},{done:[...r.done,{part:"대본 초안 작성"}]}, {done:[{part:"계정 삭제 초안 작성"}]}])
     assert.equal(k.TALK_WAYS.of({...r,...extra}).length,0);
   assert.equal(k.TALK_WAYS.of({...r, done:[{part:"대본 초안 작성"}]})[0].go,"대본 완성하고 검토하기");

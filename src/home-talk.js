@@ -137,7 +137,7 @@
       if (!y) e.querySelector(".tt-b").textContent = "";
     });
     if (!on) { TT.q = null; ttMedia(""); WT.mount(); return; }
-    if (!TT.set) { WT.setup({ coll: "", toast: ttToast, prepareReport: function (r, o) { return /^(ad|cr)\.talk\//.test(WT.cur() || "") ? practicePrepareReport(r, o) : r; } }); TT.set = true; }   /* 칸 id 가 곧 문서 주소 */
+    if (!TT.set) { WT.setup({ coll: "", toast: ttToast, prepareReport: function (r, o) { return /^(ad|cr)\.talk\//.test(WT.cur() || "") ? practicePrepareReport(r, o) : TALK_WAYS.prepare(r, o); } }); TT.set = true; }   /* 칸 id 가 곧 문서 주소 */
     var sm = S.sample || null, name = on.getAttribute("data-ttn"), p = pwByName(name), pd = on.getAttribute("data-ttd"), it = pd ? hprFind(pd) : null;
     if (TT.db !== S.db || TT.sm !== sm) { TT.db = S.db; TT.sm = sm; WT.connect(ttDb(S.db), sm); }
     if (it) { on.querySelector(".tt-b").innerHTML = WT.slot(pd, hprCfg(it)); WT.mount(); ttMedia("cr.data/media"); ttFlush(); return; }   /* 태스크가 없는 강의 칸도 — 강의 실습 그 칸과 같은 대화(home-practice-view.js) */

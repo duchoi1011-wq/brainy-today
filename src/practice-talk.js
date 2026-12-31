@@ -28,7 +28,7 @@
     const review = decisions.find(d => d.kind === "quiz" || !d.kind && /어느 서비스를 쓸까요|결제했는지 어디서 확인할까요|확인 문제|다음 중 .*정답|정답은/.test(d.q));
     const quiz = report.quiz && typeof report.quiz.q === "string" ? report.quiz : review;
     const attach = d => ({ ...d, pick: Array.isArray(d.pick) && d.pick.length ? d.pick : options });
-    return { ...report, quiz: quiz ? attach(quiz) : null, decide: decisions.filter(d => d !== review).map(attach) };
+    return TALK_WAYS.prepare({ ...report, quiz: quiz ? attach(quiz) : null, decide: decisions.filter(d => d !== review).map(attach) }, options);
   }
 
   function practiceHistory(text) {

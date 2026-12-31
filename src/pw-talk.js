@@ -7,7 +7,7 @@
   function pwDir(t) { return WT.dirName(t.name); }
   function pwPath(t) { var a = pwAdTalk(t); return a ? TTR.adPath(a, t.name) : TTR.pwPath(t.name); }
   function pwMedia(t) { return PWM[pwDir(t)] || []; }
-  WT.setup({ coll: "pw.talk", toast: function (m) { toast(m); } });
+  WT.setup({ coll: "pw.talk", prepareReport: TALK_WAYS.prepare, toast: function (m) { toast(m); } });
   function sayRun(t) { return TTR.sayRun(t, function (k) { return critDone(t, k); }); }
   /* 일을 그 태스크로 — 작업실을 열고 그 칸에 말을 넣어 보낸다 */
   function pwGo(t, text) {
