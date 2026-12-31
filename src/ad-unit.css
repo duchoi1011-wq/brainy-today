@@ -56,3 +56,19 @@
 #ad-unit .af-icon.meta,#ad-unit .af-icon.page,#ad-unit .af-icon.tag {background:#e1f1ff;color:#235e9c}
 
 .au-business {display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:600}
+
+/* 모니터의 근거는 단계 아래에서 바로 연다. 긴 목록도 창 안에서 한 번만 스크롤한다. */
+#ad-unit .ad-ref>ol {max-height:none;overflow:visible}
+#ad-unit .ae-focus {margin:0 0 14px}
+#ad-unit .ae-focus h3 {display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
+#ad-unit .ae-screen,#ad-unit .ae-doc {width:100%;padding:8px;overflow-wrap:anywhere}
+#ad-unit .ae-screen {display:flex;flex-direction:column;background:var(--sunk)}
+.ae-screen img {width:100%;max-height:min(24dvh,220px);object-fit:contain}
+.ae-focus>small {margin:5px 0}
+#ad-unit .ae-doc {margin-top:4px}
+#ad-unit .ae-files button {min-width:0;align-items:stretch;text-align:left}
+#ad-unit .ae-files img {max-height:145px}
+#ad-unit .ae-direct p {margin:5px 0 8px}
+#lb .in {min-height:0;max-width:100%;overflow:auto}
+#lb .cap {overflow-wrap:anywhere;max-height:15dvh;overflow:auto}
+#ad-unit .ae-origin {display:inline-flex;align-items:center;min-height:44px;color:var(--accent);text-decoration:underline;text-underline-offset:3px}

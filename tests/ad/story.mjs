@@ -233,7 +233,7 @@ await test(12, "단원 팝업 · 미완료 기준 · 머리에서만 열기 · �
     ok(await check() && /꼬리표/.test(await text(".au-current")) && !/C1 전용 근거/.test(await text("#ad-unit")),w+" 다른 기준의 근거 제외");
     await tap("[data-au-step='1']"); ok(await check() && /C1 전용 근거/.test(await text("#ad-unit")) && !/C2 전용/.test(await text("#ad-unit")),w+" 과별 근거");
     await shot("unit-log-"+w);
-    await tap("#ad-unit .ae-proof summary");await tap("#ad-unit [data-lb]");ok(/C1 자료/.test(await text("#lb .in")),"현재 과 자료");await tap("#lb [data-lbx]");
+    await tap("#ad-unit .ae-doc");ok(/C1 자료/.test(await text("#lb .in")),"현재 과 자료");await tap("#lb [data-lbx]");
     await tap("[data-au-fold]");ok(await ev('document.querySelector("#au-main").hidden'),"접기");
     await tap("[data-au-fold]");await tap("[data-au-close]");
     ok(await ev('document.querySelector("#ad-unit").hidden && document.querySelector("#wt-in").value==="유지할 초안" && window.beforeUnit[0]===scrollY && window.beforeUnit[1]===document.querySelector("#wt-msgs").scrollTop'),w+" 위치와 초안");
@@ -352,8 +352,7 @@ await test(15,"완료 기준 전체 표시와 개별 펼침 → 기준별 모니
     await tap('[data-au-step="2"]');
     ok(/집행 기록/.test(await text("#ad-unit")) && !/버튼 확인/.test(await text("#ad-unit")),"모니터 유지");
     await tap('[data-au-step="1"]');
-    await tap(".au-wide .ae-proof summary");await sleep(200);
-    await select(".au-wide .ae-proof p",w===1280);await shot("select-"+w);
+    await select(".au-wide .ae-direct p",w===1280);await shot("select-"+w);
     if (w===1280) {
       const [x,y]=await ev('(()=>{const r=document.querySelector(".ad-quote").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()');
       await mouse("mousePressed",x,y);await mouse("mouseReleased",x,y);

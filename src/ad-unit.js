@@ -101,9 +101,9 @@
         (x.fact ? '<p><b>최근 기록</b> '+esc(x.fact)+'</p>' : '');
     }
     function monitor(t,k,active) {
-      return (active ? '<div class="au-detail"><b>완료 기준</b><p>'+esc(adPlainLabel(adCheckText(t,k)))+'</p>'+
-        (active.done ? "" : remaining(t,k))+'</div>' : "")+
-        adWorkLog.lesson(t,true,active?.box);
+      const detail = active ? '<div class="au-detail"><b>완료 기준</b><p>'+esc(adPlainLabel(adCheckText(t,k)))+'</p>'+
+        (active.done ? "" : remaining(t,k))+'</div>' : "";
+      return adWorkLog.lesson(t,true,active?.box,detail);
     }
     // 넓은 창에서는 대화와 보내기 버튼을 덮지 않도록 오른쪽 칸에 맞춘다.
     function position() {

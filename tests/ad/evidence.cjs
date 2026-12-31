@@ -66,3 +66,22 @@ task.rows.push({title:"새 기록",time:at});
 assert.ok(log.lesson(task,true).includes(stable));
 assert.ok(log.lesson(task,true).includes(key));
 console.log("실습·단계·답별 더보기, 자료 범위, 광고 상태, 빈 기록·동기화 실패 통과");
+
+// 글이 더 새로워도 이전 캡처를 찾고, 자료는 선택한 기준에서만 직접 연다.
+ctx.URL=URL;
+const old = {...image,p:"실제 화면.png"}, next={...image,p:"작업 화면 2.png"};
+files.push(old,next);
+ctx.adReferences=()=>({0:[
+  {time:at,title:"조정",files:[old.p,next.p,"결제 화면.png"],screens:[next.p,old.p,"결제 화면.png"],page:"https://example.org/detail"},
+  {time:"2025-03-02 12:00",title:"대조",files:["증거.md"],result:"수치 일치",page:"javascript:alert(1)"}
+],1:[{title:"초안",files:[image.p],screens:[]}],2:[{title:"글",files:["증거.md"],page:"https://a:b@example.org/"}]});
+const popup=log.lesson({...task,ads:[]},true,0);
+assert.match(popup,/작업 화면 2.png · 크게 보기[\s\S]*증거.md 읽기[\s\S]*수치 일치/);
+assert.match(popup,/href="https:\/\/example.org\/detail" target="_blank" rel="noopener noreferrer"/);
+assert.doesNotMatch(popup,/결제 화면|소재.png|<details|href="javascript:|data-crit=|data-wt-send/);
+assert.deepEqual(Array.from(ctx.WM.lists["focus|unit|A|0"],f=>f.p),[next.p,old.p]);
+assert.equal(ctx.WM.lists["focus|unit|A|0|doc"][0].x,"확인 기록");
+assert.doesNotMatch(log.lesson(task,true,1),/ae-screen|ae-doc|실제 화면/);
+assert.doesNotMatch(log.lesson(task,true,2),/ae-screen|ae-origin|<details/);
+assert.match(log.rule,/screens.*소재 사진 제외/);
+console.log("작업 화면 순서·서면 자료·원본 링크와 민감 화면 분리 통과");
