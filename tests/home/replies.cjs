@@ -22,3 +22,8 @@ ctx.document.hidden=false;handlers.visibilitychange()
 const sync=()=>handlers.click({target:{closest:q=>q==='#bsync'}})
 sync();sync();assert.deepEqual(writes,['open','open','sync'])
 console.log('home replies OK')
+read(false,[{...ig,status:'reply'}]);ctx.S.replies.startError=true
+const partial=ctx.wtReplies(R)
+assert.match(partial,/맥에서 확인을 시작하지 못했어요/)
+assert.match(partial,/후속 할 일을 아직 만들지 못했어요/)
+assert.match(partial,/답장 열기/);assert.match(partial,/도착 1/)
