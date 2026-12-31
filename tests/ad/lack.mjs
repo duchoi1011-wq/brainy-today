@@ -113,7 +113,11 @@ const card = b => ev(`(() => { const c = document.querySelector('[data-lackbox="
 const turns = async id => ((await docOf("ad.talk/" + id)) || { turns: [] }).turns;
 const said = async id => (await turns(id)).filter(x => x.role === "user").map(x => x.content);
 const press = (b, did) => ev(`document.querySelector('[data-lackbox="${b}"]${did ? '[data-did]' : ':not([data-did])'}').click()`);
-const C7 = () => open("#book/C7", `document.querySelector(".ad-lack")`);
+async function openCriteria(id) {
+  await open("#book/"+id, `document.querySelector(".ad-lack")`);
+  await ev('document.querySelector(".ad-todo > details > summary").click()');
+}
+const C7 = () => openCriteria("C7");
 
 await test(1, "남은 기준마다 모자란 것 · 할 것 · 누가 — 끝난 기준엔 없음 · 없는 정리는 지어내지 않음 · 보기만으로 안 보냄", async () => {
   await size(1280); await C7();
@@ -143,7 +147,7 @@ await test(3, "내가 할 것 「했어요」 — 보내지 않고 입력칸에 
 });
 await test(4, "승인 · 고를 것이 열려 있으면 보내지 않고 그 자리만", async () => {
   await size(1280);
-  for (const id of ["C1", "C2"]) { await open("#book/" + id, `document.querySelector(".ad-lack")`); await sleep(600); const n = (await turns(id)).length; await press(0); await sleep(700); ok((await turns(id)).length === n, id + " 에서 보냄"); }
+  for (const id of ["C1", "C2"]) { await openCriteria(id); await sleep(600); const n = (await turns(id)).length; await press(0); await sleep(700); ok((await turns(id)).length === n, id + " 에서 보냄"); }
 });
 await test(6, "쓰던 글이 있으면 덮지 않고 뒤에 붙이기만", async () => {
   await size(1280); await C7(); await sleep(600); await ev(`(() => { const i = document.getElementById("wt-in"); i.value = "쓰던 글"; i.dispatchEvent(new Event("input")); })()`); await press(3); await sleep(700);
@@ -173,6 +177,7 @@ await test(7, "완료 기준 수정 실패 후 재시도 · 재접속 · 늦은 
   const check = side + `.querySelector('[data-crit][data-box="1"]')`;
   await ev(check + '.click()');
   await waitFor('window.__fakeDocs()["taskwork/ad-C7"]?.data.steps[1] === true');
+  ok(await ev('document.querySelector(".ad-todo > details").open'), "체크 뒤 상세 펼침 유지 실패");
   await ev(`window.__fakeRemoteSet("taskwork/ad-C7", {...window.__fakeDocs()["taskwork/ad-C7"].data,synced:true,steps:{}})`);
   await sleep(250);
   ok(await ev(check + '.getAttribute("aria-pressed")==="true"'), "늦게 도착한 이전 값으로 덮임");

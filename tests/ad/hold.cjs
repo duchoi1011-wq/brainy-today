@@ -6,6 +6,11 @@ const trace={open:[]}, t={id:"A",title:"T-기존",displayTitle:"현재",crit:[{b
 let edit;
 const ctx={DATA_AT:"",adGuides:{},adWho:()=>"ai",adTrace:()=>trace,adEdit:(_,key)=>key==="box-0"?edit:null,adPlainLabel:x=>x,esc:x=>String(x).replaceAll("<","&lt;").replaceAll('"',"&quot;"),TW:{},TTR:{adPath:(id,n)=>id+"/"+n}};
 vm.runInNewContext(fs.readFileSync(__dirname+"/../../src/ad-checks.js","utf8")+part(".html","name","md")+part(".html","tw","view")+part("-edit.js","adCriterion","adEditForm")+part("-guide.js","adRoles","adGuideIntro")+part("-talk.js","adPath","adMedia")+part("-talk.js","adHoldProposal","adCfg"),ctx);
+vm.runInNewContext(part("-visual.js","adStage","adReferences"),ctx);
+for (const prefix of ["", "② ", "2. ", "2) "]) {
+  assert.equal(ctx.adStage({t:prefix+"3일간 지출 확인 — 결과"}),"3일간 지출 확인");
+}
+assert.equal(ctx.adStage({t:"1.5만 원 확인"}),"1.5만 원 확인");
 assert.equal(ctx.name(t),"현재");
 assert.equal(ctx.adPath(t),"A/기존");
 const card=()=>ctx.adHoldProposal(t);

@@ -66,7 +66,7 @@
   }
   // 자료 연결은 체크 상태를 바꾸지 않는다. 기존 C1은 box가 없어서 제목으로 보완한다.
   function adStage(k) {
-    var text = String(k.t || "").replace(/^[①-⑳\d. )]+/, "");
+    var text = String(k.t || "").replace(/^\s*(?:[①-⑳]|\d+\)|\d+\.(?=\s))\s*/, "");
     return (/^\*\*(.+?)\*\*/.exec(text) || [null, text.split(" — ")[0]])[1].replace(/[*`]/g, "");
   }
   function adReferences(t) {
@@ -131,8 +131,7 @@
     if (!rows?.length) return "";
     return adWorkLog.section(t,key,rows);
   }
-  function adFlowRows(t) {
-    var refs = adReferences(t);
+  function adFlowRows(t, refs = adReferences(t)) {
     var goals = {
       "기준선":"광고 전 30일의 방문·결제·매출을 기록해 이후 성과와 비교할 기준을 만들어요.",
       "네이버 검색광고":"네이버 광고의 구매 수와 스토어의 검색광고 결제 수를 맞춰 실제 추적 여부를 판단해요.",

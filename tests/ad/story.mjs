@@ -210,7 +210,7 @@ await test(11, "읽던 위치가 아래에 있어도 흐름도와 오늘은 위�
     ok(await ev('JSON.parse(JSON.parse(localStorage.getItem("px.pos.ad")))["ad|book:C1"].y===500'),"과별 위치 보존");
   }
 });
-await test(12, "단원 팝업 · 미완료 기준 · 진행과 머리 양쪽 · 초안과 위치 유지 · 과 분리",async()=>{
+await test(12, "단원 팝업 · 미완료 기준 · 머리에서만 열기 · 초안과 위치 유지 · 과 분리",async()=>{
   const labels = ["기준선","네이버 검색광고","꼬리표 링크","메타 광고","구글","첫 예산"];
   const cases = TASKS.map(t=>t.id==="C1"?{...t,title:"T-광고 3채널 결제 추적 확인하기",crit:labels.map((label,box)=>({box,t:label,done:box!==1}))}:t);
   const log = (id, title) => ({...trace(id,[]), x:trace(id,[]).x.replace('"steps":[]','"steps":[{"box":1,"title":"'+title+'","result":"시험한 결과","time":"2026-01-01 12:00","files":["같은파일.md"]}]')});
@@ -238,7 +238,7 @@ await test(12, "단원 팝업 · 미완료 기준 · 진행과 머리 양쪽 · 
     await tap("[data-au-fold]");await tap("[data-au-close]");
     ok(await ev('document.querySelector("#ad-unit").hidden && document.querySelector("#wt-in").value==="유지할 초안" && window.beforeUnit[0]===scrollY && window.beforeUnit[1]===document.querySelector("#wt-msgs").scrollTop'),w+" 위치와 초안");
     if(w<760) await tap('[data-wt-tab=side]');
-    await tap("#wt-side [data-au=log]");ok(await check() && /C1 전용 근거/.test(await text("#ad-unit")),w+" 진행 칸");
+    await tap(".wt-head [data-au=log]");ok(await check() && /C1 전용 근거/.test(await text("#ad-unit")),w+" 단원 머리");
     ok(before===await ev("JSON.stringify(__fakeDocs())"),"조회 중 기록 변경");
     await ev('location.hash="#book/C2"');await waitFor('document.querySelector("#ad-unit").hidden && document.querySelector(".wt-head [data-unit=C2]")',4000,"단원 변경 시 닫기");
     await tap(".wt-head [data-au=flow]");ok(/설계표/.test(await text(".au-path")) && !/광고관리/.test(await text(".au-path")),"C2 설계 그림");
@@ -297,7 +297,7 @@ await test(14,"새 답이 없어도 맨 아래로 이동 · 읽기 위치와 초
   }
   PATCH=null;
 });
-await test(15,"전체 흐름 아이콘 → 기준별 모니터 → 선택한 글을 같은 과에 인용 · 초안 유지와 미전송",async()=>{
+await test(15,"접힌 완료 기준 → 기준별 모니터 → 선택한 글을 같은 과에 인용 · 초안 유지와 미전송",async()=>{
   const t=task("M2","광고 시험",{crit:["소재","이동","광고"].map((t,box)=>({box,t,done:box===0}))});
   const doc=trace("M2",[]), rows=[{box:1,title:"버튼 확인",result:"선택할 설명입니다."},{box:2,title:"집행 기록",result:"다른 기준입니다."}];
   doc.x=doc.x.replace('"steps":[]','"steps":'+JSON.stringify(rows)+',"ads":[{"name":"연습 광고","state":"준비 중","result":"광고 초안만 만들었어요."}]');
@@ -318,18 +318,30 @@ await test(15,"전체 흐름 아이콘 → 기준별 모니터 → 선택한 글
     ok(await ev('(()=>{const b=document.querySelector(".ad-quote"),r=b.getBoundingClientRect();return b===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) && r.x>=0 && r.right<=innerWidth})()'),"단추 누를 수 있음");
   }
   for (const w of [320,390,1280]){
-    await size(w,w===320?640:undefined);await open("#book/M2",'document.querySelector("#wt-side .ad-flow-preview")');
+    await size(w,w===320?640:undefined);await open("#book/M2",'document.querySelector("#wt-side .ad-todo > details")');
     const before=await ev('JSON.stringify(__fakeDocs())');
     await ev('document.querySelector("#wt-in").value="쓰던 글"');
     if(w<760)await tap('[data-wt-tab=side]');
     await sleep(180);
-    ok(await ev('document.querySelectorAll(".ad-flow-preview i.done").length===1 && document.querySelectorAll("[data-open-step]").length===3 && document.querySelector(".ad-flow-preview").innerText.includes("1/3")'),w+" 상태");
+    const summary=".ad-todo > details > summary";
+    ok(await ev(`(() => {
+      const d=document.querySelector(".ad-todo > details"), s=d.querySelector("summary");
+      return !d.open && s.offsetHeight>=44 && s.innerText.includes("1/3") && s.innerText.includes("이동") &&
+        !document.querySelector("#wt-side [data-au],#wt-side .practice-overview,.wt-head .wt-n") &&
+        !document.querySelector("#wt-side").innerText.includes("전체 흐름 보기") &&
+        ["flow","log"].every(k=>document.querySelectorAll("#wt [data-au="+k+"]").length===1);
+    })()`),w+" 한 곳에만 표시");
     await shot("preview-"+w);
-    await tap('[data-open-step="1"]');
+    await tap(summary);
+    ok(await ev('document.querySelector(".ad-criteria-body").offsetHeight>0 && document.querySelectorAll(".ad-todo [data-crit]").length===3'),w+" 상세");
+    await tap(summary);
+    ok(await ev('!document.querySelector(".ad-todo > details").open && document.querySelector("#wt-in").value==="쓰던 글"'),w+" 접기");
+    await tap(".wt-head [data-au=flow]");
+    ok(await ev('document.querySelectorAll(".au-steps i.done").length===1 && document.querySelectorAll("[data-au-step]").length===3'),w+" 단계");
     ok(await ev('document.querySelectorAll("[data-au-step]")[1].getAttribute("aria-pressed")==="true"'),"같은 기준");
     await tap('[data-au-tab=log]');
     ok(/버튼 확인/.test(await text("#ad-unit")) && !/집행 기록/.test(await text("#ad-unit")),"선택한 기준만");
-    await tap('[data-open-step="2"]');
+    await tap('[data-au-step="2"]');
     ok(/집행 기록/.test(await text("#ad-unit")) && !/버튼 확인/.test(await text("#ad-unit")),"모니터 유지");
     await tap('[data-au-step="1"]');
     await tap(".au-wide .ae-proof summary");await sleep(200);
@@ -360,6 +372,7 @@ await test(15,"전체 흐름 아이콘 → 기준별 모니터 → 선택한 글
     ok(await ev('!document.querySelector(".ad-quote")'),"해제");
     await tap("[data-au-close]");
     if(w<760)await tap('[data-wt-tab=side]');
+    await tap(summary);
     await select("#wt-side [data-ad-criterion='2'] .ad-select");await tap(".ad-quote");await sleep(400);
     ok((await val()).includes("완료 기준 2]"),"진행 칸에서 기준 번호 인용");
     ok(before===await ev("JSON.stringify(__fakeDocs())"),"인용으로 저장 또는 전송");

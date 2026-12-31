@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "a56dc9fc90"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=a56dc9fc90"></script>
+<script>window.BRAINY_VERSION = "9ed55ebdd5"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=9ed55ebdd5"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1556,8 +1556,16 @@ tr:last-child td { border-bottom: 0; }
 .today .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .today .acts .btn.primary, .ad-ok .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 /* 작업실 오른쪽 「진행」 — 완료 기준 할 일 목록 + 상태 (Cursor 할 일 목록 · 맨 아래에서 올림) */
-.ad-todo h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
-.ad-todo .meter { margin-bottom: 6px; }
+.ad-todo > details { margin:10px 0 16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.ad-todo > details > summary { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; padding:12px; min-height:44px; list-style:none; cursor:pointer; font-size:15px; border-radius:12px; }
+.ad-todo > details > summary::-webkit-details-marker { display:none; }
+.ad-todo > details > summary:hover { background:var(--sunk); }
+.ad-todo .ad-next { flex-basis:100%; font-size:14px; color:var(--muted); overflow-wrap:anywhere; }
+.ad-todo .ad-expand,.ad-todo .ad-collapse { margin-left:auto; font-size:14px; font-weight:650; color:var(--accent); }
+.ad-todo .ad-expand::after,.ad-todo .ad-collapse::after { content:""; display:inline-block; width:7px; height:7px; margin:0 2px 3px 8px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+.ad-todo .ad-collapse::after { transform:rotate(225deg); margin-bottom:0; }
+.ad-todo > details[open] > summary :is(.ad-expand,.ad-next),.ad-todo > details:not([open]) > summary .ad-collapse { display:none; }
+.ad-criteria-body { border-top:1px solid var(--line); padding:4px 12px 12px; overflow-wrap:anywhere; }
 .ad-todo .crit button { font-size: 14px; min-height: 40px; }
 .ad-todo .crit button.now + .ct { font-weight: 700; }
 .ad-todo .crit button.now .box { border-color: var(--doing); border-width: 2px; }
@@ -1624,10 +1632,6 @@ tr:last-child td { border-bottom: 0; }
 .ad-rich .prose { line-height: 1.55; }
 .ad-rich .prose > :first-child { margin-top: 0; }
 
-.ad-flow-preview { display:grid; grid-template-columns:1fr auto; width:100%; gap:10px; margin:10px 0 16px; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); text-align:left; font:inherit; color:var(--ink); }
-.ad-flow-preview b { color:var(--accent); }
-.ad-flow-preview span,.ad-flow-preview strong { font-size:14px; }
-.ad-flow-preview strong { grid-column:1/-1; overflow-wrap:anywhere; }
 .ad-track { grid-column:1/-1; display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
 .ad-track i { display:grid; place-items:center; border:1px dashed var(--muted); color:var(--muted); width:29px; height:29px; border-radius:50%; }
 .ad-track i.done { background:var(--ok); border:1px solid var(--ok); color:var(--on-color); }
@@ -1657,7 +1661,6 @@ tr:last-child td { border-bottom: 0; }
 .ad-map.flow [data-ad-frame] { align-content:start; height:100%; }
 @media(max-width:700px){ .ad-map.flow .ad-fact { display:none; } }
 
-.ad-flow-preview .ag-mini { grid-column:1/-1; line-height:1.55; font-weight:400; }
 .ad-map [hidden] { display:none; }
 .ad-map .ag-intro { margin:10px 0 18px; max-width:70ch; line-height:1.65; word-break:keep-all; }
 .ag-caption,.ag-paths h3 { font-size:16px; margin:16px 0 8px; }
@@ -1849,8 +1852,7 @@ tr:last-child td { border-bottom: 0; }
 [data-unit][data-au],#ad-unit button {font:inherit;cursor:pointer;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;font-size:14px;font-weight:650;display:inline-flex;gap:6px;align-items:center;justify-content:center;line-height:1.4}
 [data-unit][data-au] svg,#ad-unit button svg {width:19px;height:19px;flex:none}
 .au-links,.au-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.au-links {margin:8px 0}
-#wt .wt-head .au-links {margin:0}
+#wt .wt-head .au-links {margin-left:auto}
 .au-links button:hover,#ad-unit button:hover {border-color:var(--accent)}
 #ad-unit {position:fixed;z-index:45;right:max(14px,calc((100vw - 1380px)/2));top:clamp(58px,10vh,110px);width:min(44vw,550px);max-height:83vh;max-height:83dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;color:var(--ink);box-shadow:0 14px 58px rgb(0 25 20 / .22),0 2px 8px rgb(0 0 0 / .06);font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .au-head {display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--sunk)}
@@ -1866,25 +1868,17 @@ tr:last-child td { border-bottom: 0; }
 .au-arrow {display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:var(--accent)}
 .au-arrow b {font-size:21px;line-height:1}
 .au-fork {background:var(--sunk);color:var(--accent);font-size:14px;font-weight:600;text-align:center;margin-top:5px;padding:6px;border-radius:8px}
-#wt-side .ad-flow-preview {grid-template-columns:minmax(0,1fr) auto;align-items:center;cursor:default;gap:6px;padding:12px}
-.ad-flow-preview .au-links,.ad-flow-preview .au-next {grid-column:1/-1;min-width:0;margin:0;overflow-wrap:anywhere}
-.ad-flow-preview .au-next,.ad-flow-preview .ag-mini {font-size:14px;line-height:1.5}
-.ad-flow-preview .au-links {margin-top:5px}
-.ad-flow-preview .au-next {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#wt-side .ad-flow-preview .au-all {background:none;border:0;padding:0;justify-content:start;font-weight:750;font-size:16px}
-#wt-side .au-all::after {content:"›";font-size:19px}
 .ad-track i.held {border:2px dotted currentColor;background:var(--sunk)}
 .au-steps {gap:2px;align-items:start}
 #ad-unit .au-steps {margin:5px 0 9px}
-#ad-unit .au-steps button,.ad-flow-preview .au-steps button {display:flex;flex-direction:column;gap:2px;min-width:44px;min-height:44px;position:relative;padding:4px 0 2px;align-items:center;line-height:1.1;font-size:12px;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--muted);font-variant-numeric:tabular-nums}
-.ad-flow-preview .au-steps button span {font-size:12px}
+#ad-unit .au-steps button {display:flex;flex-direction:column;gap:2px;min-width:44px;min-height:44px;position:relative;padding:4px 0 2px;align-items:center;line-height:1.1;font-size:12px;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ad-track i.held::after {content:"Ⅱ";font-weight:bold}
 .ad-track i.held svg {display:none}
 .ad-track button span[aria-hidden] {white-space:nowrap}
-#ad-unit .au-steps button[aria-pressed=true],#ad-unit .au-steps button:hover,.ad-flow-preview .au-steps button:hover {border-color:var(--accent);color:var(--accent);background:var(--sunk)}
+#ad-unit .au-steps button[aria-pressed=true],#ad-unit .au-steps button:hover {border-color:var(--accent);color:var(--accent);background:var(--sunk)}
 .au-current {display:flex;justify-content:space-between;align-items:start;gap:10px;font-size:15px;color:var(--accent);margin:0 0 10px}
 .au-current>span {flex:none;font-size:13px;border:1px solid currentColor;border-radius:16px;padding:1px 8px}
-.au-body,.au-body p,.au-body .au-path,.ad-flow-preview strong {-webkit-user-select:text;user-select:text}
+.au-body,.au-body p,.au-body .au-path {-webkit-user-select:text;user-select:text}
 .au-detail {padding:13px 14px;border-radius:12px;background:var(--sunk);line-height:1.55;font-size:14px;margin-bottom:14px}
 .au-detail b {color:var(--accent)}
 .au-detail>div {padding:8px 0;border-top:1px solid var(--line);margin-top:7px}
@@ -2802,7 +2796,6 @@ textarea.tb-in { resize: vertical; min-height: 0; }
 .ag-go {font-weight:700;font-size:14px;justify-self:end}
 @media(max-width:480px){.ad-glance{gap:8px;padding:12px 10px}.ag-heading strong{font-size:16px}.ag-heading span{font-size:12px}.ag-step svg{border-radius:6px}.ag-step{font-size:12px}}
 @media(min-width:760px){.ad-glance{grid-template-columns:minmax(0,1fr) auto;align-items:center}.ag-heading,.ag-path{grid-column:1/-1}}
-#view-book #wt .wt-head .wt-n {flex-basis:auto;margin-right:auto}
 
 #ad-toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 #wt.panel .wt-h h2{font-size:16px}
@@ -9103,7 +9096,7 @@ var TB = (function () {
       const node = range.commonAncestorContainer;
       const root = node.nodeType===1 ? node : node.parentElement;
       const edit = root?.closest(".ad-select");
-      const area = root?.closest("#ad-unit .au-body,#wt-side .ad-flow-preview,#wt-side .ad-todo,#wt-side .ad-ref");
+      const area = root?.closest("#ad-unit .au-body,#wt-side .ad-todo,#wt-side .ad-ref");
       const blocked = "textarea,input,select,button,[contenteditable],[data-private],.ad-selection";
       if ((!edit && !area) || !root?.isConnected || root.closest(blocked)) return hide();
       const popup=area?.matches(".au-body");
@@ -9114,7 +9107,7 @@ var TB = (function () {
       lesson = view()==="book" ? curLesson()?.id : null;
       const step = root.closest("[data-ad-criterion]")?.dataset.adCriterion;
       source = area && lesson && (popup || WT.cur()===lesson) ? adUnit.quoteSource(root) ||
-        (step ? "완료 기준 "+step : area.matches(".ad-flow-preview") ? "전체 흐름" : "단원 진행") : "";
+        (step ? "완료 기준 "+step : "단원 진행") : "";
       if (!edit && !source) return hide();
       const r = range.getBoundingClientRect();
       if (!r.width || r.bottom < 0 || r.top > innerHeight) return hide();
@@ -9475,7 +9468,7 @@ var TB = (function () {
   }
   // 자료 연결은 체크 상태를 바꾸지 않는다. 기존 C1은 box가 없어서 제목으로 보완한다.
   function adStage(k) {
-    var text = String(k.t || "").replace(/^[①-⑳\d. )]+/, "");
+    var text = String(k.t || "").replace(/^\s*(?:[①-⑳]|\d+\)|\d+\.(?=\s))\s*/, "");
     return (/^\*\*(.+?)\*\*/.exec(text) || [null, text.split(" — ")[0]])[1].replace(/[*`]/g, "");
   }
   function adReferences(t) {
@@ -9540,8 +9533,7 @@ var TB = (function () {
     if (!rows?.length) return "";
     return adWorkLog.section(t,key,rows);
   }
-  function adFlowRows(t) {
-    var refs = adReferences(t);
+  function adFlowRows(t, refs = adReferences(t)) {
     var goals = {
       "기준선":"광고 전 30일의 방문·결제·매출을 기록해 이후 성과와 비교할 기준을 만들어요.",
       "네이버 검색광고":"네이버 광고의 구매 수와 스토어의 검색광고 결제 수를 맞춰 실제 추적 여부를 판단해요.",
@@ -10017,13 +10009,13 @@ var TB = (function () {
   function adCfg(t) {
     return { cls: "panel", skillInHead: true, title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
       head: function () {
-        var c = adCrit(t), st = stateOf(t.id);
+        var st = stateOf(t.id);
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
-          (c.N ? '<span class="wt-n">완료 기준 ' + c.n + "/" + c.N + "</span>" : "") + '<span class="au-links">' + adUnit.buttons(t) + '</span>' + (typeof adRoomTop === "function" ? adRoomTop(t) : "");   // 🎯 업무스킬 대화 — 맨 아래 접힌 칸을 찾지 않아도 (ad-review.js · 2026-12-29)   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
+          '<span class="au-links">' + adUnit.buttons(t) + '</span>' + (typeof adRoomTop === "function" ? adRoomTop(t) : "");   // 🎯 업무스킬 대화 — 맨 아래 접힌 칸을 찾지 않아도 (ad-review.js · 2026-12-29)   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
       },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
-      prog: function () { return adSw("prog") + adUnit.preview(t) + adWorkLog.lesson(t) + adTodo(t) + adMapButton(t) + practiceOverview(adFlowRows(t), adMedia(t), t.id) + adPwk(t); },   // 🧭 실습 → 일로 — 맨 아래에. 남은 기준(모자란 것 · 할 것)이 흐름보다 먼저 (practice-work.js · 2026-12-29)
+      prog: function () { return adSw("prog") + adTodo(t) + adWorkLog.lesson(t) + adMapButton(t) + adPwk(t); },
       extra: function () { return adHoldProposal(t) + (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
@@ -10061,7 +10053,7 @@ var TB = (function () {
       toast: adToast, repaint: function () { WT.paint(); } };
   }
   function adPwk(t) { return window.PWK ? PWK.panel(adPwkCfg(t)) : ""; }
-  /* 작업실 위 상태 줄 · 오른쪽 진행 막대 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
+  /* 오른쪽 완료 기준 (시안 A — 2026-12-05 동욱 컨펌). 체크·상태가 바뀌면 WT.paint 가 다시 그린다 */
   function adCrit(t) { var K = t.crit || []; return { n: K.filter(function (k) { return critDone(t.id, k); }).length, N: K.length }; }
   function adProg() { WT.paint(); }
   /* 오른쪽 「진행」 — 완료 기준을 할 일 목록으로(✓ 끝 · 굵게 = 다음 · 누르면 볼트 노트에 체크) + 상태. 누름은 ad.html 의 data-crit · stateseg 처리 그대로 */
@@ -10074,11 +10066,19 @@ var TB = (function () {
       return '<div data-ad-criterion="'+(i+1)+'">'+adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic) +
         (d ? "" : adLackCard(t,k)) + adReferenceButton(t,k.box,refs[k.box])+"</div>";
     }).join("");
-    return '<div class="ad-todo" data-row="' + esc(t.id) + '"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + ' <span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></h3>' +
-      adRetryButton(t) + (c.N ? '<div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div>' : "") +
+    const next = nx && (adFlowRows(t, refs).find(r => r.box === nx.box)?.title || adCheckText(t,nx));
+    const hint = next ? "다음 확인 · " + adClip(adPlainLabel(next), 40) :
+      !c.N ? "등록된 기준 없음" : c.n === c.N ? "모두 확인했어요" : "남은 기준은 보류 중이에요";
+    const role = adGuides[t.id] && nx && adRoles(t).me;
+    return '<div class="ad-todo" data-row="' + esc(t.id) + '">' + adRetryButton(t) +
+      '<details data-fold-key="criteria-' + esc(t.id) + '"><summary><strong>완료 기준' + (c.N ? ' ' + c.n + '/' + c.N : '') + '</strong>' +
+      '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span>' +
+      '<span class="ad-expand">자세히</span><span class="ad-collapse">접기</span>' +
+      '<span class="ad-next">' + esc(hint) + '</span></summary><div class="ad-criteria-body">' +
+      (role ? '<p class="small"><b>내 역할</b> ' + esc(role) + '</p>' : '') +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 네모를 누르면 체크, 글을 선택하면 수정">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
-      adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "") + '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div>";
+      adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "") + '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div></details></div>";
   }
   function adRich(text, t, room) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t, room) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
   /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */
@@ -11030,33 +11030,20 @@ var TB = (function () {
       return '<h3>'+chart[0]+'</h3><div class="au-path">'+path+'</div>'+
         (t.id==="C3" ? '<div class="au-fork">앰플리튜드 · 메타 픽셀 · 구글 태그</div>' : '');
     }
-    // 진행 카드와 두 탭 모두 같은 순서와 판정을 쓴다. 아이콘은 조회만 한다.
+    // 두 탭 모두 같은 순서와 판정을 쓴다. 아이콘은 조회만 한다.
     function caption(r,i) {
       const text=r.title.replace(/^보류 · /,"");
       if (text.length<=4) return text;
       return text.match(/기준선|네이버|링크|메타|구글|예산|설계표|요금제|기록표|광고비|입찰|캠페인|소재|퍼널|유튜브|전환율|계약|주문|계정|양식|키워드|이탈|클릭|가입|방문|추적|연결|영상|기록/)?.[0] || String(i+1);
     }
-    function track(t,rows,active,preview=false) {
+    function track(rows,active) {
       return '<div class="ad-track au-steps" role="group" aria-label="완료 기준별 흐름과 기록">'+rows.map((r,i)=>{
         const label = (i+1)+". "+r.title.replace(/^보류 · /,"")+" · "+(r.done?"완료":r.status==="보류"?"보류":"확인 필요");
-        const attr = preview ? 'data-unit="'+esc(t.id)+'" data-au="flow" data-open-step="'+i+'" aria-haspopup="dialog"' :
-          'data-au-step="'+i+'" aria-pressed="'+(active===r)+'"';
+        const attr = 'data-au-step="'+i+'" aria-pressed="'+(active===r)+'"';
         return '<button type="button" '+attr+' title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
           '<i class="'+(r.done?'done':r.status==='보류'?'held':'')+'">'+adIcon(i,i===rows.length-1)+'</i>'+
           '<span aria-hidden="true">'+esc(caption(r,i))+'</span><span class="wt-sr">'+esc(r.title)+'</span></button>';
       }).join("")+'</div>';
-    }
-    function preview(t) {
-      const rows=adFlowRows(t), next=rows.find(r=>!r.done && r.status!=="보류"), g=adGuides[t.id];
-      const count=rows.filter(r=>r.done).length+"/"+rows.length;
-      return '<section class="ad-flow-preview" aria-label="단원 전체 흐름">'+
-        '<button type="button" class="au-all" data-unit="'+esc(t.id)+'" data-au="flow" aria-haspopup="dialog">전체 흐름 보기</button>'+
-        '<span>완료 기준 '+count+'</span><strong>'+esc(g?.[0] || name(t))+'</strong>'+
-        track(t,rows,next,true)+
-        (next ? '<div class="au-next"><b>다음 확인</b> '+esc(next.title)+'</div>' :
-          '<div class="au-next">'+(rows.some(r=>r.status==='보류')?'남은 기준은 보류 중이에요.':rows.length?'모든 기준을 확인했어요.':'등록된 완료 기준이 없어요.')+'</div>')+
-        (g ? '<span class="ag-mini"><b>내 역할</b> '+esc(adRoles(t).me)+'</span>' : '')+
-        '<div class="au-links">'+buttons(t)+'</div></section>';
     }
     function flow(t,k,active) {
       return diagram(t,k)+(active ?
@@ -11096,7 +11083,7 @@ var TB = (function () {
       const active = rows.find(r=>r.box===box), k=t.crit?.find(c=>c.box===box);
       const done=rows.filter(r=>r.done).length;
       const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+done+' / '+rows.length+' · 남은 기준 '+(rows.length-done)+'개</div>'+
-        track(t,rows,active)+(active ? '<div class="au-current" aria-live="polite"><b>'+(rows.indexOf(active)+1)+'. '+adSelectable(t,active.box,esc(active.title.replace(/^보류 · /,"")))+'</b><span>'+(active.done?'완료':active.status==='보류'?'보류':'확인 필요')+'</span></div>' : '')+
+        track(rows,active)+(active ? '<div class="au-current" aria-live="polite"><b>'+(rows.indexOf(active)+1)+'. '+adSelectable(t,active.box,esc(active.title.replace(/^보류 · /,"")))+'</b><span>'+(active.done?'완료':active.status==='보류'?'보류':'확인 필요')+'</span></div>' : '')+
         (mode==="flow" ? flow(t,k,active) : monitor(t,k,active))+
         (id==="C5" ? '<a class="au-business" data-learnskip href="../l3/#biz/inquiry">사업 관제에서 보기 ↗</a>' : "");
       if (last===html && !reset) return;
@@ -11131,9 +11118,8 @@ var TB = (function () {
       if(!b || view()!=="book" || curLesson()?.id!==b.dataset.unit) return;
       const same = !panel.hidden && id===b.dataset.unit;
       opener=b; id=b.dataset.unit;
-      if (b.hasAttribute("data-open-step")) box=taskBy(id).crit[+b.dataset.openStep]?.box;
-      else if (!same) box=null;
-      panel.hidden=false; collapse(false); switchTo(same && b.hasAttribute("data-open-step") ? mode : b.dataset.au);
+      if (!same) box=null;
+      panel.hidden=false; collapse(false); switchTo(b.dataset.au);
       panel.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
     });
     panel.addEventListener("click",e=>{
@@ -11182,7 +11168,7 @@ var TB = (function () {
     function link() {
       return location.origin+location.pathname+"#book/"+encodeURIComponent(id)+"/"+mode+(box==null ? "" : "/"+box);
     }
-    return {buttons,preview,refresh,quoteSource,makeRoom,fromLink,link};
+    return {buttons,refresh,quoteSource,makeRoom,fromLink,link};
   })();
 
 

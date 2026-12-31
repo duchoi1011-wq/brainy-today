@@ -125,7 +125,7 @@
       const node = range.commonAncestorContainer;
       const root = node.nodeType===1 ? node : node.parentElement;
       const edit = root?.closest(".ad-select");
-      const area = root?.closest("#ad-unit .au-body,#wt-side .ad-flow-preview,#wt-side .ad-todo,#wt-side .ad-ref");
+      const area = root?.closest("#ad-unit .au-body,#wt-side .ad-todo,#wt-side .ad-ref");
       const blocked = "textarea,input,select,button,[contenteditable],[data-private],.ad-selection";
       if ((!edit && !area) || !root?.isConnected || root.closest(blocked)) return hide();
       const popup=area?.matches(".au-body");
@@ -136,7 +136,7 @@
       lesson = view()==="book" ? curLesson()?.id : null;
       const step = root.closest("[data-ad-criterion]")?.dataset.adCriterion;
       source = area && lesson && (popup || WT.cur()===lesson) ? adUnit.quoteSource(root) ||
-        (step ? "완료 기준 "+step : area.matches(".ad-flow-preview") ? "전체 흐름" : "단원 진행") : "";
+        (step ? "완료 기준 "+step : "단원 진행") : "";
       if (!edit && !source) return hide();
       const r = range.getBoundingClientRect();
       if (!r.width || r.bottom < 0 || r.top > innerHeight) return hide();

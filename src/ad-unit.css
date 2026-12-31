@@ -2,8 +2,7 @@
 [data-unit][data-au],#ad-unit button {font:inherit;cursor:pointer;color:var(--accent);background:var(--surface);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px;font-size:14px;font-weight:650;display:inline-flex;gap:6px;align-items:center;justify-content:center;line-height:1.4}
 [data-unit][data-au] svg,#ad-unit button svg {width:19px;height:19px;flex:none}
 .au-links,.au-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.au-links {margin:8px 0}
-#wt .wt-head .au-links {margin:0}
+#wt .wt-head .au-links {margin-left:auto}
 .au-links button:hover,#ad-unit button:hover {border-color:var(--accent)}
 #ad-unit {position:fixed;z-index:45;right:max(14px,calc((100vw - 1380px)/2));top:clamp(58px,10vh,110px);width:min(44vw,550px);max-height:83vh;max-height:83dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;color:var(--ink);box-shadow:0 14px 58px rgb(0 25 20 / .22),0 2px 8px rgb(0 0 0 / .06);font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere}
 .au-head {display:flex;align-items:center;gap:6px;padding:10px 14px;background:var(--sunk)}
@@ -19,25 +18,17 @@
 .au-arrow {display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:12px;color:var(--accent)}
 .au-arrow b {font-size:21px;line-height:1}
 .au-fork {background:var(--sunk);color:var(--accent);font-size:14px;font-weight:600;text-align:center;margin-top:5px;padding:6px;border-radius:8px}
-#wt-side .ad-flow-preview {grid-template-columns:minmax(0,1fr) auto;align-items:center;cursor:default;gap:6px;padding:12px}
-.ad-flow-preview .au-links,.ad-flow-preview .au-next {grid-column:1/-1;min-width:0;margin:0;overflow-wrap:anywhere}
-.ad-flow-preview .au-next,.ad-flow-preview .ag-mini {font-size:14px;line-height:1.5}
-.ad-flow-preview .au-links {margin-top:5px}
-.ad-flow-preview .au-next {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-#wt-side .ad-flow-preview .au-all {background:none;border:0;padding:0;justify-content:start;font-weight:750;font-size:16px}
-#wt-side .au-all::after {content:"›";font-size:19px}
 .ad-track i.held {border:2px dotted currentColor;background:var(--sunk)}
 .au-steps {gap:2px;align-items:start}
 #ad-unit .au-steps {margin:5px 0 9px}
-#ad-unit .au-steps button,.ad-flow-preview .au-steps button {display:flex;flex-direction:column;gap:2px;min-width:44px;min-height:44px;position:relative;padding:4px 0 2px;align-items:center;line-height:1.1;font-size:12px;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--muted);font-variant-numeric:tabular-nums}
-.ad-flow-preview .au-steps button span {font-size:12px}
+#ad-unit .au-steps button {display:flex;flex-direction:column;gap:2px;min-width:44px;min-height:44px;position:relative;padding:4px 0 2px;align-items:center;line-height:1.1;font-size:12px;background:transparent;border:1px solid transparent;border-radius:10px;color:var(--muted);font-variant-numeric:tabular-nums}
 .ad-track i.held::after {content:"Ⅱ";font-weight:bold}
 .ad-track i.held svg {display:none}
 .ad-track button span[aria-hidden] {white-space:nowrap}
-#ad-unit .au-steps button[aria-pressed=true],#ad-unit .au-steps button:hover,.ad-flow-preview .au-steps button:hover {border-color:var(--accent);color:var(--accent);background:var(--sunk)}
+#ad-unit .au-steps button[aria-pressed=true],#ad-unit .au-steps button:hover {border-color:var(--accent);color:var(--accent);background:var(--sunk)}
 .au-current {display:flex;justify-content:space-between;align-items:start;gap:10px;font-size:15px;color:var(--accent);margin:0 0 10px}
 .au-current>span {flex:none;font-size:13px;border:1px solid currentColor;border-radius:16px;padding:1px 8px}
-.au-body,.au-body p,.au-body .au-path,.ad-flow-preview strong {-webkit-user-select:text;user-select:text}
+.au-body,.au-body p,.au-body .au-path {-webkit-user-select:text;user-select:text}
 .au-detail {padding:13px 14px;border-radius:12px;background:var(--sunk);line-height:1.55;font-size:14px;margin-bottom:14px}
 .au-detail b {color:var(--accent)}
 .au-detail>div {padding:8px 0;border-top:1px solid var(--line);margin-top:7px}

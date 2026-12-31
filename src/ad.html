@@ -195,8 +195,16 @@ tr:last-child td { border-bottom: 0; }
 .today .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .today .acts .btn.primary, .ad-ok .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 /* 작업실 오른쪽 「진행」 — 완료 기준 할 일 목록 + 상태 (Cursor 할 일 목록 · 맨 아래에서 올림) */
-.ad-todo h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; display: flex; gap: 6px; align-items: center; }
-.ad-todo .meter { margin-bottom: 6px; }
+.ad-todo > details { margin:10px 0 16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.ad-todo > details > summary { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; padding:12px; min-height:44px; list-style:none; cursor:pointer; font-size:15px; border-radius:12px; }
+.ad-todo > details > summary::-webkit-details-marker { display:none; }
+.ad-todo > details > summary:hover { background:var(--sunk); }
+.ad-todo .ad-next { flex-basis:100%; font-size:14px; color:var(--muted); overflow-wrap:anywhere; }
+.ad-todo .ad-expand,.ad-todo .ad-collapse { margin-left:auto; font-size:14px; font-weight:650; color:var(--accent); }
+.ad-todo .ad-expand::after,.ad-todo .ad-collapse::after { content:""; display:inline-block; width:7px; height:7px; margin:0 2px 3px 8px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
+.ad-todo .ad-collapse::after { transform:rotate(225deg); margin-bottom:0; }
+.ad-todo > details[open] > summary :is(.ad-expand,.ad-next),.ad-todo > details:not([open]) > summary .ad-collapse { display:none; }
+.ad-criteria-body { border-top:1px solid var(--line); padding:4px 12px 12px; overflow-wrap:anywhere; }
 .ad-todo .crit button { font-size: 14px; min-height: 40px; }
 .ad-todo .crit button.now + .ct { font-weight: 700; }
 .ad-todo .crit button.now .box { border-color: var(--doing); border-width: 2px; }

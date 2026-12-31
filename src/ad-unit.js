@@ -72,33 +72,20 @@
       return '<h3>'+chart[0]+'</h3><div class="au-path">'+path+'</div>'+
         (t.id==="C3" ? '<div class="au-fork">앰플리튜드 · 메타 픽셀 · 구글 태그</div>' : '');
     }
-    // 진행 카드와 두 탭 모두 같은 순서와 판정을 쓴다. 아이콘은 조회만 한다.
+    // 두 탭 모두 같은 순서와 판정을 쓴다. 아이콘은 조회만 한다.
     function caption(r,i) {
       const text=r.title.replace(/^보류 · /,"");
       if (text.length<=4) return text;
       return text.match(/기준선|네이버|링크|메타|구글|예산|설계표|요금제|기록표|광고비|입찰|캠페인|소재|퍼널|유튜브|전환율|계약|주문|계정|양식|키워드|이탈|클릭|가입|방문|추적|연결|영상|기록/)?.[0] || String(i+1);
     }
-    function track(t,rows,active,preview=false) {
+    function track(rows,active) {
       return '<div class="ad-track au-steps" role="group" aria-label="완료 기준별 흐름과 기록">'+rows.map((r,i)=>{
         const label = (i+1)+". "+r.title.replace(/^보류 · /,"")+" · "+(r.done?"완료":r.status==="보류"?"보류":"확인 필요");
-        const attr = preview ? 'data-unit="'+esc(t.id)+'" data-au="flow" data-open-step="'+i+'" aria-haspopup="dialog"' :
-          'data-au-step="'+i+'" aria-pressed="'+(active===r)+'"';
+        const attr = 'data-au-step="'+i+'" aria-pressed="'+(active===r)+'"';
         return '<button type="button" '+attr+' title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
           '<i class="'+(r.done?'done':r.status==='보류'?'held':'')+'">'+adIcon(i,i===rows.length-1)+'</i>'+
           '<span aria-hidden="true">'+esc(caption(r,i))+'</span><span class="wt-sr">'+esc(r.title)+'</span></button>';
       }).join("")+'</div>';
-    }
-    function preview(t) {
-      const rows=adFlowRows(t), next=rows.find(r=>!r.done && r.status!=="보류"), g=adGuides[t.id];
-      const count=rows.filter(r=>r.done).length+"/"+rows.length;
-      return '<section class="ad-flow-preview" aria-label="단원 전체 흐름">'+
-        '<button type="button" class="au-all" data-unit="'+esc(t.id)+'" data-au="flow" aria-haspopup="dialog">전체 흐름 보기</button>'+
-        '<span>완료 기준 '+count+'</span><strong>'+esc(g?.[0] || name(t))+'</strong>'+
-        track(t,rows,next,true)+
-        (next ? '<div class="au-next"><b>다음 확인</b> '+esc(next.title)+'</div>' :
-          '<div class="au-next">'+(rows.some(r=>r.status==='보류')?'남은 기준은 보류 중이에요.':rows.length?'모든 기준을 확인했어요.':'등록된 완료 기준이 없어요.')+'</div>')+
-        (g ? '<span class="ag-mini"><b>내 역할</b> '+esc(adRoles(t).me)+'</span>' : '')+
-        '<div class="au-links">'+buttons(t)+'</div></section>';
     }
     function flow(t,k,active) {
       return diagram(t,k)+(active ?
@@ -138,7 +125,7 @@
       const active = rows.find(r=>r.box===box), k=t.crit?.find(c=>c.box===box);
       const done=rows.filter(r=>r.done).length;
       const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+done+' / '+rows.length+' · 남은 기준 '+(rows.length-done)+'개</div>'+
-        track(t,rows,active)+(active ? '<div class="au-current" aria-live="polite"><b>'+(rows.indexOf(active)+1)+'. '+adSelectable(t,active.box,esc(active.title.replace(/^보류 · /,"")))+'</b><span>'+(active.done?'완료':active.status==='보류'?'보류':'확인 필요')+'</span></div>' : '')+
+        track(rows,active)+(active ? '<div class="au-current" aria-live="polite"><b>'+(rows.indexOf(active)+1)+'. '+adSelectable(t,active.box,esc(active.title.replace(/^보류 · /,"")))+'</b><span>'+(active.done?'완료':active.status==='보류'?'보류':'확인 필요')+'</span></div>' : '')+
         (mode==="flow" ? flow(t,k,active) : monitor(t,k,active))+
         (id==="C5" ? '<a class="au-business" data-learnskip href="../l3/#biz/inquiry">사업 관제에서 보기 ↗</a>' : "");
       if (last===html && !reset) return;
@@ -173,9 +160,8 @@
       if(!b || view()!=="book" || curLesson()?.id!==b.dataset.unit) return;
       const same = !panel.hidden && id===b.dataset.unit;
       opener=b; id=b.dataset.unit;
-      if (b.hasAttribute("data-open-step")) box=taskBy(id).crit[+b.dataset.openStep]?.box;
-      else if (!same) box=null;
-      panel.hidden=false; collapse(false); switchTo(same && b.hasAttribute("data-open-step") ? mode : b.dataset.au);
+      if (!same) box=null;
+      panel.hidden=false; collapse(false); switchTo(b.dataset.au);
       panel.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
     });
     panel.addEventListener("click",e=>{
@@ -224,5 +210,5 @@
     function link() {
       return location.origin+location.pathname+"#book/"+encodeURIComponent(id)+"/"+mode+(box==null ? "" : "/"+box);
     }
-    return {buttons,preview,refresh,quoteSource,makeRoom,fromLink,link};
+    return {buttons,refresh,quoteSource,makeRoom,fromLink,link};
   })();
