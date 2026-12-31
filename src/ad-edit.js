@@ -50,8 +50,33 @@
     action.className = "btn primary ad-select-edit";
     action.type = "button";
     action.textContent = "수정";
-    let target, selected = "";
-    function hide() { action.remove(); target = null; }
+    const bar = document.createElement("div"), quote = document.createElement("button");
+    bar.className="ad-selection";
+    bar.setAttribute("role","group");
+    bar.setAttribute("aria-label","선택한 글");
+    quote.type="button";
+    quote.className="btn primary ad-quote";
+    quote.textContent="인용해서 대화하기";
+    let target, selected = "", source, lesson;
+    function hide() { bar.remove(); target = null; }
+    function quoteIntoChat() {
+      const t=curLesson();
+      if (!target?.isConnected || !source || !t || lesson!==t.id || WT.cur()!==t.id || view()!=="book") return hide();
+      const text = "[단원 인용 · "+t.id+" · "+name(t)+" · "+source+"]\n> "+selected.replace(/\r?\n/g,"\n> ")+"\n\n";
+      hide();
+      window.getSelection()?.removeAllRanges();
+      adUnit.makeRoom();
+      WT.fill(t.id,text,{append:true});
+      const input=$("wt-in");
+      if (input.disabled) { adToast("인용을 넣었어요. 답이 끝나면 질문을 이어 쓰세요."); return; }
+      input.focus({preventScroll:true});
+      input.setSelectionRange(input.value.length,input.value.length);
+      input.scrollTop=input.scrollHeight;
+      if (matchMedia("(max-width:760px)").matches) {
+        $("wt-form").scrollIntoView({block:"center",behavior:"instant"});
+      }
+    }
+    quote.addEventListener("click",quoteIntoChat);
     function open(el,text) {
       hide();
       if (!el?.isConnected) return;
@@ -63,24 +88,36 @@
       if (!selection?.rangeCount || selection.isCollapsed || !selection.toString().trim()) return hide();
       const range = selection.getRangeAt(0);
       const node = range.commonAncestorContainer;
-      const el = (node.nodeType===1 ? node : node.parentElement)?.closest(".ad-select");
-      if (!el || !el.isConnected) return hide();
+      const root = node.nodeType===1 ? node : node.parentElement;
+      const edit = root?.closest(".ad-select");
+      const area = root?.closest("#ad-unit .au-body,#wt-side .ad-flow-preview,#wt-side .ad-todo,#wt-side .ad-ref");
+      const blocked = "textarea,input,select,button,[contenteditable],[data-private],.ad-selection";
+      if ((!edit && !area) || !root?.isConnected || root.closest(blocked) || range.cloneContents().querySelector(blocked)) return hide();
+      lesson = view()==="book" ? curLesson()?.id : null;
+      const step = root.closest("[data-ad-criterion]")?.dataset.adCriterion;
+      source = area && lesson && WT.cur()===lesson ? adUnit.quoteSource(root) ||
+        (step ? "완료 기준 "+step : area.matches(".ad-flow-preview") ? "전체 흐름" : "단원 진행") : "";
+      if (!edit && !source) return hide();
       const r = range.getBoundingClientRect();
       if (!r.width || r.bottom < 0 || r.top > innerHeight) return hide();
-      target = el;
+      target = edit || area;
       selected = selection.toString().trim();
-      const host = el.closest("dialog") || document.body;
-      if (action.parentNode !== host) host.append(action);
+      const host = root.closest("dialog") || document.body;
+      if (bar.parentNode !== host) host.append(bar);
+      if (source && quote.parentNode!==bar) bar.prepend(quote);
+      if (!source) quote.remove();
+      if (edit && action.parentNode!==bar) bar.append(action);
+      if (!edit) action.remove();
       const below = r.top < 60 || matchMedia("(pointer: coarse)").matches;
-      const top = below && r.bottom+56 < innerHeight ? r.bottom+6 : r.top-action.offsetHeight-6;
-      action.style.top = Math.max(6,Math.min(innerHeight-action.offsetHeight-6,top))+"px";
-      action.style.left = Math.max(6,Math.min(innerWidth-action.offsetWidth-6,r.right-action.offsetWidth))+"px";
+      const top = below && r.bottom+56 < innerHeight ? r.bottom+6 : r.top-bar.offsetHeight-6;
+      bar.style.top = Math.max(6,Math.min(innerHeight-bar.offsetHeight-6,top))+"px";
+      bar.style.left = Math.max(6,Math.min(innerWidth-bar.offsetWidth-6,r.right-bar.offsetWidth))+"px";
     }
-    action.addEventListener("mousedown", e=>e.preventDefault());
+    bar.addEventListener("mousedown", e=>e.preventDefault());
     action.addEventListener("click", ()=>open(target,selected));
     document.addEventListener("selectionchange",show);
-    document.addEventListener("pointerup",e=>{ if(e.target!==action) show(); });
-    document.addEventListener("pointerdown",e=>{ if(e.target!==action) hide(); },true);
+    document.addEventListener("pointerup",e=>{ if(!bar.contains(e.target)) show(); });
+    document.addEventListener("pointerdown",e=>{ if(!bar.contains(e.target)) hide(); },true);
     document.addEventListener("keydown",e=>{
       if (e.key==="Escape" && target) { hide(); window.getSelection()?.removeAllRanges(); e.preventDefault(); return; }
       const el = e.target.closest(".ad-select");

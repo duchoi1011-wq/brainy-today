@@ -72,12 +72,37 @@
       return '<h3>'+chart[0]+'</h3><div class="au-path">'+path+'</div>'+
         (t.id==="C3" ? '<div class="au-fork">앰플리튜드 · 메타 픽셀 · 구글 태그</div>' : '');
     }
-    function flow(t,rows) {
-      const k = t.crit?.find(c=>c.box===box), active = rows.find(r=>r.box===box);
-      const steps = rows.map((r,i)=>'<button type="button" data-au-step="'+i+'" aria-pressed="'+(r===active)+'"><span>'+(r.done?'✓ ':'' )+(i+1)+'</span>'+esc(r.title)+'</button>').join("");
+    // 진행 카드와 두 탭 모두 같은 순서와 판정을 쓴다. 아이콘은 조회만 한다.
+    function caption(r,i) {
+      const text=r.title.replace(/^보류 · /,"");
+      if (text.length<=4) return text;
+      return text.match(/기준선|네이버|링크|메타|구글|예산|설계표|요금제|기록표|광고비|입찰|캠페인|소재|퍼널|유튜브|전환율|계약|주문|계정|양식|키워드|이탈|클릭|가입|방문|추적|연결|영상|기록/)?.[0] || String(i+1);
+    }
+    function track(t,rows,active,preview=false) {
+      return '<div class="ad-track au-steps" role="group" aria-label="완료 기준별 흐름과 기록">'+rows.map((r,i)=>{
+        const label = (i+1)+". "+r.title.replace(/^보류 · /,"")+" · "+(r.done?"완료":r.status==="보류"?"보류":"확인 필요");
+        const attr = preview ? 'data-unit="'+esc(t.id)+'" data-au="flow" data-open-step="'+i+'" aria-haspopup="dialog"' :
+          'data-au-step="'+i+'" aria-pressed="'+(active===r)+'"';
+        return '<button type="button" '+attr+' title="'+esc(label)+'" aria-label="'+esc(label)+'">'+
+          '<i class="'+(r.done?'done':r.status==='보류'?'held':'')+'">'+adIcon(i,i===rows.length-1)+'</i>'+
+          '<span aria-hidden="true">'+esc(caption(r,i))+'</span><span class="wt-sr">'+esc(r.title)+'</span></button>';
+      }).join("")+'</div>';
+    }
+    function preview(t) {
+      const rows=adFlowRows(t), next=rows.find(r=>!r.done && r.status!=="보류"), g=adGuides[t.id];
+      const count=rows.filter(r=>r.done).length+"/"+rows.length;
+      return '<section class="ad-flow-preview" aria-label="단원 전체 흐름">'+
+        '<button type="button" class="au-all" data-unit="'+esc(t.id)+'" data-au="flow" aria-haspopup="dialog">전체 흐름 보기</button>'+
+        '<span>완료 기준 '+count+'</span><strong>'+esc(g?.[0] || name(t))+'</strong>'+
+        track(t,rows,next,true)+
+        (next ? '<div class="au-next"><b>다음 확인</b> '+esc(next.title)+'</div>' :
+          '<div class="au-next">'+(rows.some(r=>r.status==='보류')?'남은 기준은 보류 중이에요.':rows.length?'모든 기준을 확인했어요.':'등록된 완료 기준이 없어요.')+'</div>')+
+        (g ? '<span class="ag-mini"><b>내 역할</b> '+esc(adRoles(t).me)+'</span>' : '')+
+        '<div class="au-links">'+buttons(t)+'</div></section>';
+    }
+    function flow(t,k,active) {
       return diagram(t,k)+(active ?
-        '<div class="au-steps" role="group" aria-label="완료 기준 선택">'+steps+'</div>'+
-        '<div class="au-detail" aria-live="polite"><b>'+adSelectable(t,active.box,esc(active.title))+' · '+(active.done?'확인함':active.status==='보류'?'재개 전':'확인 필요')+'</b>'+(active.status==='보류'?'':'<p>'+esc(adPlainLabel(active.result || active.detail))+'</p>')+
+        '<div class="au-detail">'+(active.status==="보류"?"":'<p>'+esc(adPlainLabel(active.result || active.detail))+'</p>')+
         (!active.done ? remaining(t,k) : '')+'</div>' : '<p>등록된 완료 기준이 없어요.</p>');
     }
     function remaining(t,k) {
@@ -87,12 +112,10 @@
         (x.known && x.todo ? '<p><b>다음 확인</b> '+esc(x.todo)+'</p>' : '')+
         (x.fact ? '<p><b>최근 기록</b> '+esc(x.fact)+'</p>' : '');
     }
-    function monitor(t,rows) {
-      const pending = rows.filter(r=>!r.done);
-      const todo = pending.map(r=>'<div><strong>'+adSelectable(t,r.box,esc(r.title))+'</strong>'+remaining(t,t.crit.find(c=>c.box===r.box))+'</div>').join("");
-      return '<h3>지금 어디까지 했나요?</h3><div class="au-detail">'+
-        (todo ? '<b>남은 기준 '+pending.length+'개</b>'+todo : (rows.length?'모든 기준을 확인했어요.':'등록된 완료 기준이 없어요.'))+
-        '</div><h3>이 단원에서 한 일과 근거</h3>'+adWorkLog.lesson(t,true);
+    function monitor(t,k,active) {
+      return (active ? '<div class="au-detail"><b>완료 기준</b><p>'+esc(adPlainLabel(adCheckText(t,k)))+'</p>'+
+        (active.done ? "" : remaining(t,k))+'</div>' : "")+
+        adWorkLog.lesson(t,true,active?.box);
     }
     // 넓은 창에서는 대화와 보내기 버튼을 덮지 않도록 오른쪽 칸에 맞춘다.
     function position() {
@@ -110,10 +133,13 @@
       if (!t || view()!=="book" || curLesson()?.id!==id) return close(false);
       position();
       const rows = adFlowRows(t);
-      if (!rows.some(r=>r.box===box)) box=(rows.find(r=>!r.done && r.status!=="보류")||rows[0])?.box;
+      if (!rows.some(r=>r.box===box)) box=(rows.find(r=>!r.done && r.status!=="보류")||rows.find(r=>!r.done)||rows[0])?.box;
       $("au-title").textContent=id+" · "+name(t);
-      const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+rows.filter(r=>r.done).length+' / '+rows.length+'</div>'+
-        (mode==="flow" ? flow(t,rows) : monitor(t,rows));
+      const active = rows.find(r=>r.box===box), k=t.crit?.find(c=>c.box===box);
+      const done=rows.filter(r=>r.done).length;
+      const html = '<div class="au-status">'+esc(stateOf(id))+' · 완료 기준 '+done+' / '+rows.length+' · 남은 기준 '+(rows.length-done)+'개</div>'+
+        track(t,rows,active)+(active ? '<div class="au-current" aria-live="polite"><b>'+(rows.indexOf(active)+1)+'. '+adSelectable(t,active.box,esc(active.title.replace(/^보류 · /,"")))+'</b><span>'+(active.done?'완료':active.status==='보류'?'보류':'확인 필요')+'</span></div>' : '')+
+        (mode==="flow" ? flow(t,k,active) : monitor(t,k,active));
       if (last===html && !reset) return;
       const scroll = reset ? 0 : body.scrollTop;
       const expanded = new Set(Array.from(body.querySelectorAll("details[open]"),el=>el.dataset.foldKey));
@@ -144,8 +170,11 @@
     document.addEventListener("click",e=>{
       const b=e.target.closest("[data-unit][data-au]");
       if(!b || view()!=="book" || curLesson()?.id!==b.dataset.unit) return;
-      opener=b; id=b.dataset.unit; box=null;
-      panel.hidden=false; collapse(false); switchTo(b.dataset.au);
+      const same = !panel.hidden && id===b.dataset.unit;
+      opener=b; id=b.dataset.unit;
+      if (b.hasAttribute("data-open-step")) box=taskBy(id).crit[+b.dataset.openStep]?.box;
+      else if (!same) box=null;
+      panel.hidden=false; collapse(false); switchTo(same && b.hasAttribute("data-open-step") ? mode : b.dataset.au);
       panel.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
     });
     panel.addEventListener("click",e=>{
@@ -156,14 +185,24 @@
       else if (b.dataset.auTab) switchTo(b.dataset.auTab);
       else if (b.dataset.auStep!=null) {
         box=taskBy(id)?.crit?.[+b.dataset.auStep]?.box;
-        refresh();
-        body.querySelector(".au-detail")?.scrollIntoView({block:"nearest"});
+        refresh(true);
       }
     });
     document.addEventListener("keydown",e=>{
-      if (e.key!=="Escape" || panel.hidden || document.querySelector("#lb:not([hidden]),dialog[open]")) return;
+      if (e.key!=="Escape" || document.querySelector(".ad-selection") || panel.hidden || document.querySelector("#lb:not([hidden]),dialog[open]")) return;
       if (panel.contains(e.target) || e.target===document.body) { e.stopPropagation(); close(true); }
     },true);
     window.addEventListener("hashchange",()=>close(false));
-    return {buttons,refresh};
+    function quoteSource(el) {
+      if (panel.hidden || !body.contains(el)) return "";
+      const area = mode==="flow" ? "정보 흐름도" : "작업 모니터";
+      const shared = el===body || el.closest(".au-wide,.au-status") ||
+        (mode==="flow" && id!=="C1" && el.closest(".au-path,.au-fork,h3"));
+      const title = shared ? "단원 공통" : body.querySelector(".au-current b")?.textContent;
+      return [area,title].filter(Boolean).join(" · ");
+    }
+    function makeRoom() {
+      if (!panel.hidden && (innerWidth<=760 || panel.getBoundingClientRect().left < $("wt-in").getBoundingClientRect().right)) collapse(true);
+    }
+    return {buttons,preview,refresh,quoteSource,makeRoom};
   })();

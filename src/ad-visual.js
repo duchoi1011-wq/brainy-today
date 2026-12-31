@@ -155,16 +155,8 @@
     var paths = ["M4 20V4M4 20H21M8 16v-4m5 4V7m5 9V3", "M10 17a7 7 0 1 1 0-14 7 7 0 0 1 0 14Zm5-2 6 6M7 10l2 2 4-4", "M9 14l6-6M8 9l-3 3a5 5 0 0 0 7 7l3-3M16 15l3-3a5 5 0 0 0-7-7L9 8", "M3 9v6h5l11 5V4L8 9H3Zm5 0v6m-3 0 2 6h3l-2-6", "M12 21V11m0 4-8-8m0 5V7h5m3 8 8-8m-5 0h5v5"];
     return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' + (last ? "M5 21V3h14l-4 5 4 5H5" : paths[i%paths.length]) + '"/></svg>';
   }
-  function adMapButton(t, preview) {
-    var rows = (t.crit || []).map(k => ({title:adEdit(t,"box-"+k.box)?.text || adStage(k),done:critDone(t.id,k)})), c = adCrit(t);
-    if (!rows.length) return "";
-    const g = adGuides[t.id], plan = adGuidePlan(t), roles = adRoles(t);
-    if (!preview) return '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">단계별 기록·재생</button>';
-    return '<button type="button" class="ad-flow-preview" data-ad-map="' + esc(t.id) + '"><b>단계별 기록·재생</b><span>완료 기준 ' + c.n + '/' + c.N + '</span>' +
-      '<strong>' + esc(g ? g[0] : name(t)) + '</strong>' +
-      (plan ? '<span class="ag-mini">' + plan.map(r => esc(r[1])).join(" → ") + '</span>' :
-      '<span class="ad-track">' + rows.map((r,i) => '<i class="' + (r.done ? 'done' : '') + '">' + adIcon(i,i===rows.length-1) + '</i>').join("") + '</span>') +
-      (g ? '<span class="ag-mini"><b>내 역할</b> ' + esc(roles.me) + '</span>' : '') + '</button>';
+  function adMapButton(t) {
+    return t.crit?.length ? '<button type="button" class="btn ad-map-open" data-ad-map="' + esc(t.id) + '">단계별 기록·재생</button>' : "";
   }
   var adMap, adMapItems = [], adMapIndex = 0, adMapTimer = 0;
   function adMapStop() {

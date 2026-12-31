@@ -93,8 +93,11 @@
       saver = st.on;
       if (PLAN) { WT.paint(); if (typeof adUnit!=="undefined") adUnit.refresh(); }
     });
-    function lesson(t, popup=false) {
-      const rows = adTraceRows(t).map(r=>adRecord(t,r)).filter(r=>r.status !== "planned").reverse().sort(byTime);
+    function lesson(t, popup=false, box) {
+      const groups = popup && box!=null ? adReferences(t) : null;
+      const recent = list => (list || []).filter(r=>r.status!=="planned").reverse().sort(byTime);
+      const rows = !popup ? [] : recent(groups ? groups[box] : adTraceRows(t).map(r=>adRecord(t,r)));
+      const other = recent(groups?.other);
       const ads = records(t).sort(byTime);
       const key = (popup?"unit|":"lesson|")+t.id;
       const summary = ads.map(a => {
@@ -106,8 +109,12 @@
       const notice = [lastSync,saver ? "절약 중에는 새 캡처 업로드가 멈춰요." : ""].filter(Boolean).join(" · ");
       // 진행 칸의 작업은 아래 완료 기준별로 한 번만 그린다.
       if (!popup && !summary) return notice ? '<small class="muted">'+esc(notice)+'</small>' : "";
-      return '<div class="ad-ref">'+summary+(notice ? '<small>'+esc(notice)+'</small>' : '')+
-        (popup ? (rows.length ? timeline(t,rows,key) : '<p>아직 단계별 작업 기록이 없어요.</p>') : "")+'</div>';
+      const syncText = notice ? '<small>'+esc(notice)+'</small>' : "";
+      if (!popup) return '<div class="ad-ref">'+summary+syncText+'</div>';
+      const related = rows.length ? timeline(t,rows,groups ? key+"|"+box : key) : '<p>아직 단계별 작업 기록이 없어요.</p>';
+      return '<h3>'+(groups?"이 기준에서 한 일과 근거":"단원에서 한 일과 근거")+'</h3><div class="ad-ref">'+related+'</div>'+
+        '<div class="au-wide ad-ref">'+(summary ? '<h3>단원 전체 광고 상태</h3>'+summary : '')+
+        (other.length ? '<h3>기준이 지정되지 않은 기록</h3>'+timeline(t,other,key+"|other") : '')+syncText+'</div>';
     }
     // 마지막 답은 입력칸에 가려지기 쉽다. 사용자가 펼친 칸 안에서만 필요한 만큼 옮긴다.
     document.addEventListener("click", e => {

@@ -44,8 +44,7 @@
 .ad-rich .prose { line-height: 1.55; }
 .ad-rich .prose > :first-child { margin-top: 0; }
 
-.ad-flow-preview { display:grid; grid-template-columns:1fr auto; width:100%; gap:10px; margin:10px 0 16px; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); text-align:left; font:inherit; color:var(--ink); cursor:pointer; }
-.ad-flow-preview:hover { border-color:var(--accent); }
+.ad-flow-preview { display:grid; grid-template-columns:1fr auto; width:100%; gap:10px; margin:10px 0 16px; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); text-align:left; font:inherit; color:var(--ink); }
 .ad-flow-preview b { color:var(--accent); }
 .ad-flow-preview span,.ad-flow-preview strong { font-size:14px; }
 .ad-flow-preview strong { grid-column:1/-1; overflow-wrap:anywhere; }
@@ -145,7 +144,6 @@
 .crit .ad-check-row button[data-crit] { flex:0 0 44px; width:44px; min-height:44px; justify-content:center; padding:9px 0; }
 .ad-check-row .ct { padding:9px 0; line-height:1.55; }
 .ad-select, .ad-select * { cursor:text; -webkit-user-select:text; user-select:text; }
-button.ad-select-edit { position:fixed; z-index:2147483647; min-width:64px; min-height:44px; padding:6px 14px; box-shadow:0 2px 12px #0003; }
 .ad-hold{padding:14px;border:1px solid var(--accent);border-radius:12px;overflow-wrap:anywhere;line-height:1.55;margin:12px 0}
 .ad-hold ul{padding-left:1.2em;margin:8px 0}
 .ad-hold li+li{margin-top:6px}
@@ -153,3 +151,6 @@ button.ad-select-edit { position:fixed; z-index:2147483647; min-width:64px; min-
 .ad-hold div .btn{min-height:44px}
 .ad-hold strong,.ad-hold .btn:first-child{color:var(--accent)}
 .ad-hold small{display:block;margin-top:6px;font-size:14px}
+.ad-selection {position:fixed;z-index:2147483647;display:flex;gap:5px;max-width:calc(100vw - 12px);background:var(--surface);border-radius:14px;box-shadow:0 3px 15px #0003;padding:3px}
+.ad-selection .btn {min-width:58px;min-height:44px;padding:6px 12px;white-space:nowrap;font-size:14px}
+.ad-selection .ad-select-edit:not(:only-child) {background:var(--sunk);color:var(--accent)}
