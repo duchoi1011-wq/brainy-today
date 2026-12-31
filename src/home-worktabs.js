@@ -68,12 +68,15 @@
     return '<button type="button" class="wt-ref' + (R.on ? " on" : "") + '" data-act="wtref" data-k="' + esc(key) + '" aria-pressed="' + R.on + '"' + (R.hard ? ' aria-disabled="true" title="' + esc(R.hard) + '"' : "") + '>' +
       '<span class="wt-sw" aria-hidden="true"></span>조직·스킬 다듬기 ' + (R.on ? "<b>켬</b> · " + esc(R.skill) : "끔") + "</button>";
   }
+  function wtAddButton(x) {
+    return x.opsId ? '<a class="btn wt-add" href="' + esc(opsHref(x.opsId)) + '">후속 제안 검토 →</a>'
+      : '<button type="button" class="btn primary wt-add" data-act="wtadd" data-k="' + esc(x.key) + '"' + (S.db && !S.readOnly && S.dayReady ? "" : " disabled") + ">담기</button>";
+  }
   function wtSugCard(x) {
     var t = x.opsId ? null : taskByKey(x.key);
     var need = x.need ? esc(clip(x.need, 120)) : esc(x.title);
     var why = x.basis === "ask" ? WTAB.LABEL.ask : (x.basis === "next" ? WTAB.LABEL.next : WTAB.LABEL.follow) + (x.ref ? " · " + esc(clip(noT(x.ref), 40)) : "");
-    var add = x.opsId ? '<a class="btn wt-add" href="' + esc(opsHref(x.opsId)) + '">후속 제안 검토 →</a>'
-      : '<button type="button" class="btn primary wt-add" data-act="wtadd" data-k="' + esc(x.key) + '"' + (S.db && !S.readOnly && S.dayReady ? "" : " disabled") + ">담기</button>";
+    var add = wtAddButton(x);
     return '<li class="wt-sug" data-k="' + esc(x.key) + '"><p class="wt-need"><b>' + need + "</b></p>" + (x.need ? '<p class="small wt-tt">' + esc(x.title) + "</p>" : "") +
       '<p class="small muted wt-where">' + wtWhere(x.proj, x.mission) + ' · <span class="wt-why">' + why + "</span></p>" +
       '<div class="wt-row">' + (t ? '<span class="small wt-team">🏢 ' + esc(wtTeam(t.key)) + "</span>" + wtRefBtn(t.key) : "") + add + "</div></li>";
@@ -112,10 +115,13 @@
   /* 내가 말로 일을 내기 — 기존 「＋ 새 일 말하기 · 적기」(#today/day · 말로 추가 → 확인 뒤 오늘 할 일)로. 입력칸은 그 칸에서만 연다 */
   function wtSay() { return '<div class="wt-say"><a class="btn wt-sayb" href="#today/day" data-act="secsub" data-h="#today/day">＋ 새 일 말하기 · 적기</a><span class="small muted">확인 후에만 담겨요</span></div>'; }
   function wtSugBody() {
-    var R = wtSug();
+    var R = wtSug(), replies = wtReplies(R);
+    return replies + wtOtherSuggestions(R);
+  }
+  function wtOtherSuggestions(R) {
     var waitNote = !S.dayReady ? '<p class="small muted" role="status">오늘 목록을 받은 뒤 담을 수 있어요.</p>' : "";
     if (R.wait && !R.list.length) return '<p class="muted wt-empty">태스크 기록을 읽는 중…</p>';
-    if (!R.list.length) return '<p class="wt-empty">지금 담을 제안이 없어요.' + (R.skipped ? ' <span class="small muted">다른 업무 ' + R.skipped + '개 · <a href="#work/tasks" data-act="secsub" data-h="#work/tasks">업무파악에서 직접 담기 →</a></span>' : "") + "</p>";
+    if (!R.list.length) return '<p class="wt-empty">지금 담을 다른 제안이 없어요.' + (R.skipped ? ' <span class="small muted">다른 업무 ' + R.skipped + '개 · <a href="#work/tasks" data-act="secsub" data-h="#work/tasks">업무파악에서 직접 담기 →</a></span>' : "") + "</p>";
     return waitNote + '<ul class="wt-list">' + R.list.map(wtSugCard).join("") + "</ul>" + (R.skipped ? '<p class="small muted wt-skip">다른 업무 ' + R.skipped + '개 · <a href="#work/tasks" data-act="secsub" data-h="#work/tasks">업무파악에서 직접 담기 →</a></p>' : "");
   }
 

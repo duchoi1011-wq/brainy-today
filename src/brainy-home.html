@@ -1563,6 +1563,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   /*@include home-org-dept.js*/
   /*@include home-talkopen.js*/
   /*@include home-skillmake.js*/
+  /*@include home-replies.js*/
   /*@include home-worktabs.js*/
   /*@include home-feedback-view.js*/
 
@@ -3998,6 +3999,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   cl.use("db").then(function (db) {
     if (!db) { clearTimeout(slowTimer); S.dbState = "none"; render(); return; }
     S.db = db; S.dbState = "ok"; render();
+    connectReplies(db);
     function fail(e) { clearTimeout(slowTimer); if (e && e.code === "revoked") { S.dbState = "none"; } render(); }
     db.doc("snapshot/main").onSnapshot(function (s) { S.main = s.exists ? s.data() : null; if (!s.metadata.fromCache) { S.loaded.main = true; clearTimeout(slowTimer); if (S.dbState === "slow") S.dbState = "ok"; } else if (S.main) S.loaded.main = true; render(); }, fail);
     db.doc("snapshot/wiki").onSnapshot(function (s) { S.wiki = s.exists ? s.data() : null; S.loaded.wiki = true; render(); }, fail);

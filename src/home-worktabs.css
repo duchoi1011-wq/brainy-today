@@ -70,3 +70,15 @@
 .ol-def { margin: 0 0 4px; }
 .ol-def > summary::after, .ol-l1d > summary::after { content: "▾"; }
 .ol-def[open] > summary::after, .ol-l1d[open] > summary::after { content: "▴"; }
+
+/* 문의 답장 */
+.wt-inbox{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.wt-inbox-head,.wt-inbox li,.wt-inbox-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.wt-inbox-head h2{margin:0;font-size:17px}
+.wt-inbox ul{list-style:none;padding:0;margin:10px 0 0}
+.wt-inbox li{padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.wt-inbox li b{display:block;margin-top:3px}
+.wt-inbox-actions .btn{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.wt-inbox .wt-arrived{color:var(--accent)}
+.wt-inbox p{margin:6px 0 0}
+.wt-inbox summary{cursor:pointer;padding:12px 0}
