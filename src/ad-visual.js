@@ -128,9 +128,7 @@
   }
   function adReferenceButton(t, key, rows) {
     if (!rows?.length) return "";
-    var count = rows.reduce((n,r) => n + (Array.isArray(r.files) ? r.files.filter(f => adTraceFile(t,f)).length : 0), 0);
-    return '<button type="button" class="ad-ref" data-ad-map="' + esc(t.id) + '" data-ref="' + key + '">' +
-      (key === "other" ? "기타 작업 기록" : "더보기 · 참고") + ' · ' + (count ? '자료 ' + count + '개' : '작업 기록') + ' ↗</button>';
+    return adWorkLog.section(t,key,rows);
   }
   function adFlowRows(t) {
     var refs = adReferences(t);

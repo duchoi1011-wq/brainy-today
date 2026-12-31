@@ -8,6 +8,7 @@
    앱이 주는 것 — WT.setup({coll, toast}) · WT.connect(db, sample) · WT.slot(id, cfg) 의 cfg:
      who(to) 받는 이 이름 · agent(to) {agent, agentName} 또는 null(볼트 Brainy) · rules(to) 맨 앞에 보낼 규칙+지금 상태 · chips() [[이름, 채울 말, to, 바로 보내기]]
      made(from, to) 그사이 생긴 자료 목록 · before() 대화 맨 위에 보일 앞 이야기 · extra() 칸 안에 더 보일 줄(도는 작업 등) · hello 첫 안내 html · foot 아랫줄 · title · switchTo 다른 받는 이(to 값) 이름
+     · turnLog(보고, 이 방 자료, 답 열쇠, 시각, 같은 시간 자료, 결과 폴더) 답마다 명시한 자료만 연결할 때 기존 접힌 기록을 대신한다.
      · deco(답 글, 마지막 답인가) 답 안의 정해진 블록을 카드 html 로(없으면 null — 그대로 글).  WT.turns() 지금 칸의 대화.
      · book() 오른쪽 「교과서」 칸 html (2026-12-05 강의 실습 — 광고 실습 UI·UX 2차의 [진행 | 교과서]를 공용으로): 주면 넓은 화면은 오른쪽 위 [결과 | 교과서] 전환,
        폰은 「대화 | 결과 | 교과서」 탭. 탭 값 book 을 같이 쓴다. 안 주면 아무것도 바뀌지 않는다(광고 실습은 자기 .adbk 를 쓴다).
@@ -487,7 +488,8 @@ window.WT = (() => {
       const question = c.questionCard && !x.err ? c.questionCard(r, choices(x.content), last, say) : "";
       const fx = !x.err ? fixOf(r) : null;
       body = (fx ? fixCard(fx, last, /\x60{3}approve/.test(x.content) || !!(c.wait && c.wait(x.content))) : "") + line + txt + (r && !x.err ? cards(r, i, last, cho) : "") + question + ((x.steps || []).length ? `<details class="wt-stepd"><summary>동작 ${x.nsteps || x.steps.length}개 — 무엇을 읽고 만들고 돌렸나</summary>${acts(x.steps, x.nsteps, false)}</details>` : ""); }
-    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${rp ? log(rp, i) : made(i)}</div></div>`;
+    const detail = c.turnLog && !live && !x.wait && !x.err && !unsent(x) ? c.turnLog(rp, c.made(), T.id + "|" + i, x.at, madeOf(i), c.folder) : "";
+    return `<div class="tm ai"><span class="av" aria-hidden="true">✦</span><div class="tb"><div class="tl"><b>${esc(c.who ? c.who(x.to) : "Brainy")}</b>${live ? `<span class="when live">작업 중</span>` : when}</div>${body}${last && !live && !x.wait && !x.err && !c.questionCard ? picks(x.content) : ""}${detail || (rp ? log(rp, i) : made(i))}</div></div>`;
   }
   function paintLast(t){
     if (t && t !== T) return;
@@ -534,7 +536,7 @@ window.WT = (() => {
     return ch;
   }
   function keepOpen(was, now){
-    const sum = d => { if (d.classList.contains("wt-log")) return "기록"; const s = d.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
+    const sum = d => { if (d.dataset.foldKey) return d.dataset.foldKey; if (d.classList.contains("wt-log")) return "기록"; const s = d.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
     const op = []; was.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && d.open) op.push(sum(d)); }));
     if (op.length) now.forEach(x => x.querySelectorAll && [x].concat(Array.from(x.querySelectorAll("details"))).forEach(d => { if (d.tagName === "DETAILS" && !d.open && op.includes(sum(d))) d.open = true; }));
   }

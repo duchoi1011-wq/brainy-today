@@ -69,7 +69,7 @@
         ["작업한 결과가 다시 보이는 길","line",
           N("folder","결과 폴더","표·캡처·과정","과별 폴더에 파일과 과정 기록을 남겨요. 진행 그림의 날짜별 장면은 별도 기록에서 읽어요."),
           N("db","맥 동기화","미리보기","맥이 결과 파일의 미리보기와 장면을 각각 만들어 Supabase에 올려요. 절약 모드에서는 새 캡처가 늦을 수 있어요."),
-          N("app","실습 앱","결과·모니터","앱이 받은 자료를 과 대화와 광고 모니터에 표시해요. 기록 시각과 실제 집행 여부를 나눠 보세요.")],
+          N("app","실습 앱","실습별 결과","앱이 받은 자료를 과 대화와 진행 칸의 더보기에 표시해요. 기록 시각과 실제 집행 여부를 나눠 보세요.")],
         ["완료 기준을 체크하면","line",
           N("app","실습 앱","체크 변경","앱에서 바꾼 상태와 체크는 Supabase에 과별로 저장돼요."),
           N("folder","맥의 볼트","태스크 노트","동기화 프로그램이 체크를 노트에 반영해요. 이 노트가 완료 기준의 원본이에요."),
@@ -117,10 +117,10 @@
     function explain() {
       const nodes = maps[current].rows.flatMap(row=>row.slice(2)), n = nodes[selected], note = n.key && PLAN?.systemNotes?.[n.key];
       root.querySelectorAll("[data-af]").forEach((el,i)=>el.setAttribute("aria-pressed",String(i===selected)));
-      const href = n.lesson && taskBy(n.lesson) ? '#book/'+n.lesson : '#monitor';
+      const href = n.lesson && taskBy(n.lesson) ? '#book/'+n.lesson : '#book';
       root.querySelector(".af-read").innerHTML = '<b>'+n.name+' · '+n.data+'</b><p>'+n.info+'</p>'+
         (note?.fact ? '<p class="af-fact"><strong>'+esc(note.at)+' 확인</strong> '+esc(note.fact)+'</p>' : '')+
-        '<div class="af-foot"><a href="'+href+'">'+(href==="#monitor"?'광고 모니터':n.lesson+' 과 열기')+' ↗</a><button type="button" data-af-next>'+ (selected+1===nodes.length?'처음으로':'다음 그림')+' →</button></div>';
+        '<div class="af-foot"><a href="'+href+'">'+(href==="#book"?'실습 열기':n.lesson+' 과 열기')+' ↗</a><button type="button" data-af-next>'+ (selected+1===nodes.length?'처음으로':'다음 그림')+' →</button></div>';
     }
     root.addEventListener("click",e=>{
       const b = e.target.closest("[data-af],[data-af-next]");

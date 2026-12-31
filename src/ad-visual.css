@@ -44,7 +44,6 @@
 .ad-rich .prose { line-height: 1.55; }
 .ad-rich .prose > :first-child { margin-top: 0; }
 
-.crit button.ad-ref, .ad-todo button.ad-ref { display:flex; align-items:center; width:fit-content; margin:0 0 5px 29px; padding:4px 10px; min-height:44px; font:inherit; font-size:14px; color:var(--accent); background:var(--sunk); border:0; border-radius:9px; cursor:pointer; }
 .ad-flow-preview { display:grid; grid-template-columns:1fr auto; width:100%; gap:10px; margin:10px 0 16px; padding:14px; border:1px solid var(--line); border-radius:14px; background:var(--surface); text-align:left; font:inherit; color:var(--ink); cursor:pointer; }
 .ad-flow-preview:hover { border-color:var(--accent); }
 .ad-flow-preview b { color:var(--accent); }
