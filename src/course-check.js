@@ -13,6 +13,9 @@ const togId = (cid, key, kind, id) => memoId(cid, key + "|" + kind + "|" + (id |
 function itemOn(c, x, kind, it){
   const w = TOG_WAIT[togId(c.id, x.key, kind, it.id)];
   if (w) return w.done;
+  return crSaved(x, it);
+}
+function crSaved(x, it){
   return !!it.ok || (x.st === "done" && !x.mine);   // Brainy가 끝낸 칸은 다 맞춘 칸
 }
 function cellOn(c, x){

@@ -56,6 +56,7 @@ function renderNow(c){
   } else {
     h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">남은 실습 칸이 없어요. 이 강의는 실습을 다 끝냈어요.</p></section>`;
   }
+  h += '<div id="course-story"></div>';
   h += crMineCard(c, jobs) + crRunCard(c, jobs) + crJobsCard(c, jobs);
   if (t) {
     const done = t.crit.filter(k => critOn(t, k)).length;
@@ -104,4 +105,22 @@ function critRow(c, t, k){
     ${x ? `<div class="meta">${pill(x.st)}${x.remain && !on ? ` <span>지도 카드의 남은 것: ${remainHtml(x.remain)}</span>` : ""}</div>
     ${on ? "" : `<div class="btns">${doBtn(x)}<button type="button" class="btn" data-cell="${esc(x.key)}">요구사항 보기</button></div>`}` : `<p class="small muted">지도에서 맞는 칸을 못 찾았어요 — 태스크 줄 그대로예요.</p>`}
   </div></div>`;
+}
+
+/* 기록을 읽는 동안 체크를 보내지 않는다. 맥이 확인하기 전의 체크는 별도 표시. */
+function crStory(c){
+  const rows = practice(c).filter(x => !["skip","merged"].includes(x.st)).map(x => {
+    const checks = ["req","chk"].flatMap(kind => (x[kind] || []).filter(crRequired).map(it => ({
+      it, done:crSaved(x,it), wait:!!TOG_WAIT[togId(c.id,x.key,kind,it.id)]
+    })));
+    const first = checks.find(k => !k.done)?.it;
+    return {
+      id:x.key, title:x.title, category:partOf(c,x), href:cellHref(c,x),
+      done:checks.filter(k => k.done).length, total:checks.length,
+      wait:checks.some(k => k.wait) || !!TOG_WAIT[togId(c.id,x.key,"cell")],
+      records:WM.steps(crMedia(c,x)).map(r => WorkStory.entry([r.time,r.step,r.file].filter(Boolean).join(" "))),
+      fact:ST[x.st]?.name, next:first?.q || first?.t
+    };
+  });
+  return WorkStory.mount(document.getElementById("course-story"), c.name, rows, true);
 }

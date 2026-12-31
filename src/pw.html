@@ -354,6 +354,7 @@ html.pwx-on, html.pwx-on body { overflow: hidden; }
 }
 body.work .wrap { gap: 12px; padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } .pgroup > summary .chev { transition: none; } }
+/*@include work-story.css*/
 /*@include work.css*/
 /*@include practice-skill.css*/
 /*@include task-tidy.css*/
@@ -430,6 +431,7 @@ html.embed body { padding-bottom: 0; }
       </section>
       <section id="all-sec" aria-labelledby="all-h">
         <div class="sec-head"><h2 id="all-h">프로젝트별 태스크</h2><span class="small muted" id="all-sum"></span></div>
+        <p><a href="#p">프로젝트를 골라 한 일 이야기 보기 →</a></p>
         <div class="filt" id="filt" role="group" aria-label="상태로 거르기"></div>
         <div id="groups" style="display:grid;gap:10px"></div>
       </section>
@@ -614,7 +616,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       var p = proj(n), op = all.filter(isOpen).length, dn = all.filter(function (t) { return stateOf(t) === "진행"; }).length, mine = all.filter(function (t) { return pwSt(t).k === "mine"; }).length;
       return '<details class="panel pgroup" data-pg="' + esc(n) + '"' + (ui.open[n] ? " open" : "") + '><summary><span class="pn"><span class="chev" aria-hidden="true">▸</span>' + esc(n || "프로젝트 없음") + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" : "") + (mine ? '<span class="st mine">✋ ' + mine + "</span>" : "") + "</span>" +
         '<span class="pc">' + ["진행", "할일", "보류"].map(function (k) { var c = all.filter(function (t) { return isOpen(t) && stateOf(t) === k; }).length; return c ? k + " " + c : ""; }).filter(Boolean).join(" · ") + (op ? "" : "열린 태스크 없음") + "</span>" + (p && p.deliverable ? '<span class="pm small muted">' + esc(p.deliverable.length > 90 ? p.deliverable.slice(0, 89) + "…" : p.deliverable) + "</span>" : "") + "</summary>" +
-        '<div class="trows">' + L.map(trow).join("") + "</div>" + (n ? '<p class="pmore"><a href="#p/' + enc(n) + '">프로젝트 화면 →</a></p>' : "") + "</details>";
+        '<div class="trows">' + L.map(trow).join("") + "</div>" + (n ? '<p class="pmore"><a href="#p/' + enc(n) + '">프로젝트와 한 일 이야기 →</a></p>' : "") + "</details>";
     }).join("");
     $("all-sum").textContent = "프로젝트 " + PROJ.length + " · 열린 태스크 " + TASKS.filter(isOpen).length + " (보류 " + TASKS.filter(function (t) { return isOpen(t) && stateOf(t) === "보류"; }).length + " 포함)";
     var el = $("groups"); h = h || '<p class="panel empty">이 상태의 태스크가 없어요.</p>';
@@ -627,16 +629,27 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (!n) {
       h = '<section><div class="sec-head"><h2>프로젝트 ' + PROJ.length + '</h2><span class="small muted">볼트 3_Action/31_프로젝트 — 핵심 먼저</span></div><div class="pcards">' + projOrder().map(function (p) {
         var L = TASKS.filter(function (t) { return t.project === p.name; }), op = L.filter(isOpen), dn = op.filter(function (t) { return stateOf(t) === "진행"; });
-        return '<a class="panel pcard" href="#p/' + enc(p.name) + '"><div class="meta"><span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "—") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.about || p.deliverable || "") + '</p><span class="small num">열린 태스크 ' + op.length + (dn.length ? " · 진행 " + dn.length : "") + "</span></a>";
+        return '<a class="panel pcard" href="#p/' + enc(p.name) + '"><div class="meta"><span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "—") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + "</div><h3>" + esc(p.name) + "</h3><p>" + esc(p.about || p.deliverable || "") + '</p><span class="small num">열린 태스크 ' + op.length + (dn.length ? " · 진행 " + dn.length : "") + (L.length ? " · 한 일 이야기 →" : "") + "</span></a>";
       }).join("") + "</div></section>";
     } else {
       var L = sortT(TASKS.filter(function (t) { return t.project === n; }));
       h = '<article class="panel phead"><div class="meta">' + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + (p.status ? '<span class="pill plain">' + esc(p.status) + "</span>" : "") : "") + "</div><h2>" + esc(n) + "</h2>" +
         (p && p.about ? '<p class="small">' + esc(p.about) + "</p>" : "") + (p && p.deliverable ? '<p class="small muted"><b>끝났다고 말할 결과</b> ' + esc(p.deliverable) + "</p>" : "") +
         '<p class="small muted">정본: 볼트 <code>3_Action/31_프로젝트/' + esc(n) + '.md</code> · 새 태스크는 아무 태스크 작업실에서 「/task-next 로 이 프로젝트 다음 태스크 만들어 줘」</p></article>' +
-        '<section><div class="sec-head"><h2>태스크 ' + L.length + '</h2><span class="small muted">진행 → 할일 → 보류 → 끝남(14일)</span></div><div class="panel trows" style="border-top:1px solid var(--line)">' + (L.length ? L.map(trow).join("") : '<p class="empty">이 프로젝트에 열린 태스크가 없어요.</p>') + "</div></section>" + bkProjHtml(n);
+        '<div id="pw-story"></div><section><div class="sec-head"><h2>태스크 ' + L.length + '</h2><span class="small muted">진행 → 할일 → 보류 → 끝남(14일)</span></div><div class="panel trows" style="border-top:1px solid var(--line)">' + (L.length ? L.map(trow).join("") : '<p class="empty">이 프로젝트에 열린 태스크가 없어요.</p>') + "</div></section>" + bkProjHtml(n);
     }
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
+    if (n) WorkStory.mount($("pw-story"), n, L.map(pwStoryRow), false);
+  }
+  function pwStoryRow(t) {
+    const checks = t.crit || [], first = checks.find(k => !k.done);
+    const status = t.archived ? "보관됨" : t.status || "할일";
+    return {
+      id:t.key, title:t.displayTitle || t.name, category:status, href:tHref(t),
+      done:checks.filter(k => k.done).length, total:checks.length, wait:!!pending(t),
+      records:(t.log || []).map(WorkStory.entry), fact:t.why,
+      next:["할일","진행"].includes(status) ? first?.t || t.next : ""
+    };
   }
 
   /* ---------- 태스크 작업실 — #t/<이름> ----------
@@ -673,6 +686,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     project: function (n) { return proj(n); }, state: function (t) { return stateOf(t); }, open: function (n) { location.hash = "#t/" + enc(n); }, today: function () { return picks().map(function (p) { return p.t; }); }
   };
   var askKey = "";
+/*@include work-story.js*/
 /*@include pw-talk.js*/
 /*@include pw-explain.js*/
 /*@include pw-book.js*/

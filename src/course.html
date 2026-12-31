@@ -234,6 +234,7 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 #toast{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
 @media (max-width:420px){.sum{gap:4px}.sum button{padding:5px 6px}.sum b{font-size:16px}.card{padding:16px}h3{font-size:20px}}
 @media (prefers-reduced-motion:no-preference){main>.card{animation:fade .18s ease-out}@keyframes fade{from{opacity:.5}to{opacity:1}}}
+/*@include work-story.css*/
 /*@include work.css*/
 /*@include practice-skill.css*/
 /*@include practice-talk.css*/
@@ -586,7 +587,14 @@ function render(){
   const main = document.getElementById("view");
   if (!c) { main.innerHTML = `<section class="card"><p class="empty">${loaded ? "볼트에 강의 지도가 아직 없어요.<br>Brainy에게 「이 강의 분류해 줘」라고 하면 지도 카드를 만들어요." : "강의를 불러오는 중이에요…"}</p></section>`; WT.mount(); return; }
   if (v === "cell" && !cellBy(c, S.cell)) { main.innerHTML = `<section class="card"><p class="empty">칸을 불러오는 중이에요…</p></section>`; return; }
+  const story = v === "now" && main.querySelector("#course-story");
+  const storyFocus = story && story.contains(ae);
   main.innerHTML = v === "book" ? renderBook(c) : v === "map" ? renderMap(c) : v === "notes" ? logSeg(v) + renderNotes(c) : v === "memo" ? logSeg(v) + renderMemo(c) : v === "cell" ? renderCell(c, cellBy(c, S.cell)) : renderNow(c);
+  if (v === "now") {
+    if (story) main.querySelector("#course-story").replaceWith(story);
+    crStory(c);
+    if (storyFocus && ae.isConnected) ae.focus({preventScroll:true});
+  }
   if (v !== "cell") { S.lastV = v; S.lastHash = location.hash.slice(1) || v; }
   if (v === "cell") { paintMemoState(); studyLoad(c); }
   WT.mount();   // 같이 하기 칸을 이 화면 자리로 (course-talk.js)
@@ -672,6 +680,7 @@ document.addEventListener("focusout", e => { if (e.target.id === "wt-in" || e.ta
 /*@include course-check.js*/
 /*@include course-book.js*/
 /*@include course-task.js*/
+/*@include work-story.js*/
 /*@include course-now.js*/
 /*@include course-map.js*/
 /*@include course-detail.js*/
