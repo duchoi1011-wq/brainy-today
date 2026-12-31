@@ -24,13 +24,45 @@
     const last = adLatest(t);
     return !!last && (!reset || adTime(last.time) > reset);
   }
+  // 기록과 링크는 그대로 둔다. 글쓴이가 표시한 핵심을 먼저 쓰고, 기존 글은 짧은 구절만 고른다.
+  function adTocText(value, cls, limit) {
+    const plain = adPlainLabel(value).replace(/\s+/g," ").trim();
+    const marker = /(?<![\w=])==([^=\s](?:[^=]{0,42}[^=\s])?)==(?!=)/;
+    const authored = /`|https?:\/\//.test(value) ? null : marker.exec(plain);
+    const text = authored ? plain.replace(new RegExp(marker.source,"g"),"$1") : plain;
+    let focus = authored?.[1];
+    if (!focus && cls) {
+      const clauses = text.split(/(?:[.!?。]|지만|했고|이고|도록|하면|에서|뒤에|후에|후|,)\s+/).filter(Boolean);
+      const issue = /아직|못했|미정|미확인|없어|없다|않았|필요|남았|대기|막혔|전이에요|멈췄|실패|보류|거절|오류|중단|불가/;
+      const part = cls === "toc-warn" ? clauses.find(x=>issue.test(x)) : clauses.at(-1);
+      if (!part) return esc(adClip(text,limit));
+      focus = part.replace(/[.!?。]+$/,"").trim();
+      if (focus.length > 30) {
+        const words = focus.split(" ");
+        while (words.length > 1 && words.join(" ").length > 30) {
+          if (/아직|미확인|미정|승인|못|안$|않|금지|없|제외|보류|\d/.test(words[0])) break;
+          words.shift();
+        }
+        focus = words.join(" ");
+      }
+    }
+    const start = focus ? (authored ? authored.index : text.lastIndexOf(focus)) : -1;
+    if (start < 0 || focus.length > limit-2) return esc(adClip(text,limit));
+    const end = start + focus.length;
+    // 짧은 화면에서도 판단할 구절은 말줄임표로 잘리지 않게 한다.
+    const from = Math.max(0,end-limit+2);
+    const before = (from ? "…" : "") + text.slice(from,start);
+    const room = limit-before.length-focus.length;
+    const after = text.length-end > room ? text.slice(end,end+room-1)+"…" : text.slice(end);
+    return esc(before)+"<mark>"+esc(focus)+"</mark>"+esc(after);
+  }
   function adTocSummary(t) {
     const status = stateOf(t.id), all = t.crit || [], left = all.filter(k=>!critDone(t.id,k));
     const trace = adTrace(t), active = left.filter(k=>!adHold(t,k,trace));
     const k = active.find(item=>adOpenItem(t,item,trace)) || active[0] || left[0];
     const open = k && adOpenItem(t,k,trace), recent = adLatest(t), chat = adSt(t);
     const limit = innerHeight < 480 ? 38 : innerWidth < 400 ? 85 : 120;
-    const line = (label,value,cls="") => value ? '<div class="'+cls+'"><b>'+label+'</b><span>'+esc(adClip(adPlainLabel(value),limit))+'</span></div>' : "";
+    const line = (label,value,cls="") => value ? '<div class="'+cls+'"><b>'+label+'</b><span>'+adTocText(value,cls,limit)+'</span></div>' : "";
     const flag = status !== "진행" ? "" : chat.k === "stop" ? "대화 멈춤" :
       !active.length && left.length ? "보류 중" : open ? ({me:"내 차례",wait:"대기 중",ai:"확인 필요"})[adWho(open)] :
       chat.k === "mine" ? "내 차례" : /^(blocked|막힘)$/.test(recent?.status) && k && k.box === recent.box ? "막힘" : "";
@@ -42,7 +74,7 @@
     if (status === "완료") return html + line("결과","완료 기준을 모두 확인했어요.");
     if (chat.k === "stop") html += line("대화 멈춤",chat.why,"toc-warn");
     if (status === "보류" || (left.length && !active.length)) {
-      return html + line("보류",open?.lack || "다시 시작할 때까지 기다려요.","toc-warn") + line("재개 조건",open?.todo);
+      return html + line("보류",open?.lack || "다시 시작할 때까지 기다려요.","toc-warn") + line("재개 조건",open?.todo,"toc-next");
     }
     if (open) {
       html += line(adWho(open)==="wait" ? "대기 중" : "막힌 부분",open.lack,"toc-warn");

@@ -22,3 +22,11 @@
 #ad-toc-tip b { color:var(--muted); font-size:13px; padding-top:1px; }
 #ad-toc-tip .toc-warn b { color:color-mix(in srgb, var(--doing) 65%, var(--ink)); }
 #ad-toc-tip .toc-next b { color:var(--accent); }
+/* 상태 이름은 남기고, 문장에서는 막힌 지점과 행동을 형광펜으로 구분한다. */
+#ad-toc-tip mark {
+  background:color-mix(in srgb,#f5cc38 32%,var(--surface)); color:var(--ink);
+  font-weight:700; padding:0 .08em; border-radius:3px;
+  -webkit-box-decoration-break:clone; box-decoration-break:clone;
+}
+#ad-toc-tip .toc-next mark { background:color-mix(in srgb,#50c898 33%,var(--surface)); }
+#ad-toc-tip > div[class=""] span { font-weight:600; }
