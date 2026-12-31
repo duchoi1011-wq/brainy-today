@@ -135,8 +135,23 @@
       }
     });
     // 공통 위치 복원보다 먼저 고른 흐름도의 시작 위치를 지정한다.
-    function ownPosition() { window.BRAINY_OWN_RESTORE = location.hash.startsWith("#flow/"); }
+    function ownPosition() {
+      window.BRAINY_OWN_RESTORE = !location.hash || location.hash==="#run" || location.hash.startsWith("#flow/");
+    }
     ownPosition();
+    // 글 위치 복원(PX)은 모든 흐름도와 오늘을 ad|run 하나로 저장한다.
+    // 첫 진입 때 이 화면의 스크롤 좌표와 글 기준점만 초기화한다. 과별 위치와 펼침 상태는 보존한다.
+    if (window.BRAINY_OWN_RESTORE) {
+      try {
+        const positions = JSON.parse(lsGet("px.pos.ad") || "{}");
+        const run = positions?.["ad|run"];
+        if (run && (run.y || run.k)) {
+          run.y = 0;
+          delete run.t; delete run.k; delete run.dy;
+          lsPut("px.pos.ad",JSON.stringify(positions));
+        }
+      } catch { /* 기기 저장소를 쓸 수 없어도 흐름도는 표시한다. */ }
+    }
     window.addEventListener("hashchange",ownPosition,true);
     function route() {
       const key = location.hash.split("/")[1];
@@ -145,7 +160,10 @@
         signature = "";
         paint();
         requestAnimationFrame(()=>{ if (location.hash==="#flow/"+key) root.scrollIntoView({block:"start"}); });
-      } else paint();
+      } else {
+        paint();
+        if (window.BRAINY_OWN_RESTORE) window.scrollTo(0,0);
+      }
     }
     return { paint,route,link };
   })();

@@ -62,9 +62,10 @@ const ev = x => Promise.race([P.evaluate(x), sleep(15000).then(() => { throw new
 async function waitFor(expr, ms = 10000, what = expr) { const t0 = Date.now(); while (Date.now() - t0 < ms) { try { if (await ev(`!!(${expr})`)) return; } catch (e) {} await sleep(80); } throw new Error("기다려도 안 됨: " + what); }
 async function size(w, h) { h = h || (w < 700 ? 844 : 900); await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: w < 700 }); await P.send("Emulation.setTouchEmulationEnabled", { enabled: w < 700 }); }
 let PATCH = null;
-async function open(hash, ready) {
+async function open(hash, ready, saved) {
   await P.send("Page.navigate", { url: BASE + "/__blank" }); await sleep(120);
   await ev(`localStorage.clear(), sessionStorage.clear(), indexedDB.deleteDatabase("brainy-cache"), ${PATCH ? `sessionStorage.setItem("__seedPatch", ${JSON.stringify(JSON.stringify(PATCH))}),` : ""} true`);
+  if (saved) await ev(`localStorage.setItem("px.pos.ad", JSON.stringify(JSON.stringify(${JSON.stringify(saved)})))`);
   await P.send("Page.navigate", { url: BASE + "/ad/index.html" + hash }); await sleep(200);
   await waitFor(ready || `document.getElementById("ad-review") && !/불러오는 중/.test(document.getElementById("ad-review").textContent)`, 12000, "광고 실습 첫 화면 내 검수");
   await sleep(200);
@@ -195,6 +196,17 @@ await test(10, "네 가지 정보 흐름 · 표시와 설명 · 검증 기록은
   }
   ok(before===await ev("JSON.stringify(window.__fakeDocs())"), "그림만 보면서 저장함");
   PATCH=null;
+});
+await test(11, "읽던 위치가 아래에 있어도 흐름도와 오늘은 위에서 시작 · 과별 위치 보존", async () => {
+  PATCH = null;
+  const saved = {"ad|run":{y:1540,k:"old",t:"예전 화면",dy:2}, "ad|book:C1":{y:500}};
+  await size(390);
+  for (const hash of ["#flow/lead","#run"]) {
+    await open(hash, 'document.querySelector("#ad-glance .ag-gauge")', saved);
+    await sleep(3300);
+    ok(await ev('document.querySelector(".af-nav").getBoundingClientRect().top>=0 && document.querySelector(".af-three").getBoundingClientRect().bottom<innerHeight-60'),hash+" 첫 그림 복원");
+    ok(await ev('JSON.parse(JSON.parse(localStorage.getItem("px.pos.ad")))["ad|book:C1"].y===500'),"과별 위치 보존");
+  }
 });
 console.log("\n" + results.map(r => `${r[0]}. ${r[2] === "통과" ? "✓" : "✗"} ${r[1]} — ${r[2]} (${r[3]}ms)`).join("\n"));
 chrome.close(); server.close();
