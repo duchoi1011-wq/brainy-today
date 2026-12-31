@@ -149,22 +149,23 @@
     var rows = (t.crit || []).map(function (k,i) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      return '<div data-ad-criterion="'+(i+1)+'">'+adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic) +
-        (d ? "" : adLackCard(t,k)) + adReferenceButton(t,k.box,refs[k.box])+"</div>";
+      const detail = (d ? "" : adLackCard(t,k)) + adReferenceButton(t,k.box,refs[k.box]);
+      return '<div data-ad-criterion="'+(i+1)+'">'+adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic,detail)+"</div>";
     }).join("");
     const next = nx && (adFlowRows(t, refs).find(r => r.box === nx.box)?.title || adCheckText(t,nx));
     const hint = next ? "다음 확인 · " + adClip(adPlainLabel(next), 40) :
       !c.N ? "등록된 기준 없음" : c.n === c.N ? "모두 확인했어요" : "남은 기준은 보류 중이에요";
     const role = adGuides[t.id] && nx && adRoles(t).me;
+    const history = adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '">' + adRetryButton(t) +
-      '<details data-fold-key="criteria-' + esc(t.id) + '"><summary><strong>완료 기준' + (c.N ? ' ' + c.n + '/' + c.N : '') + '</strong>' +
+      '<div class="ad-criteria-head"><strong>완료 기준' + (c.N ? ' ' + c.n + '/' + c.N : '') + '</strong>' +
       '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span>' +
-      '<span class="ad-expand">자세히</span><span class="ad-collapse">접기</span>' +
-      '<span class="ad-next">' + esc(hint) + '</span></summary><div class="ad-criteria-body">' +
-      (role ? '<p class="small"><b>내 역할</b> ' + esc(role) + '</p>' : '') +
+      '<span class="ad-next">' + esc(hint) + '</span></div><div class="ad-criteria-body">' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 네모를 누르면 체크, 글을 선택하면 수정">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
-      adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "") + '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div></details></div>";
+      (role ? '<p class="small"><b>내 역할</b> ' + esc(role) + '</p>' : '') +
+      (history ? '<details class="ad-history" data-fold-key="history-'+esc(t.id)+'"><summary>단원 기록</summary>'+history+'</details>' : '') +
+      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div></div>";
   }
   function adRich(text, t, room) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t, room) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
   /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */

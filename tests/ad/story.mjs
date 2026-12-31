@@ -297,7 +297,7 @@ await test(14,"새 답이 없어도 맨 아래로 이동 · 읽기 위치와 초
   }
   PATCH=null;
 });
-await test(15,"접힌 완료 기준 → 기준별 모니터 → 선택한 글을 같은 과에 인용 · 초안 유지와 미전송",async()=>{
+await test(15,"완료 기준 전체 표시와 개별 펼침 → 기준별 모니터 → 선택한 글을 같은 과에 인용 · 초안 유지와 미전송",async()=>{
   const t=task("M2","광고 시험",{crit:["소재","이동","광고"].map((t,box)=>({box,t,done:box===0}))});
   const doc=trace("M2",[]), rows=[{box:1,title:"버튼 확인",result:"선택할 설명입니다."},{box:2,title:"집행 기록",result:"다른 기준입니다."}];
   doc.x=doc.x.replace('"steps":[]','"steps":'+JSON.stringify(rows)+',"ads":[{"name":"연습 광고","state":"준비 중","result":"광고 초안만 만들었어요."}]');
@@ -318,25 +318,32 @@ await test(15,"접힌 완료 기준 → 기준별 모니터 → 선택한 글을
     ok(await ev('(()=>{const b=document.querySelector(".ad-quote"),r=b.getBoundingClientRect();return b===document.elementFromPoint(r.x+r.width/2,r.y+r.height/2) && r.x>=0 && r.right<=innerWidth})()'),"단추 누를 수 있음");
   }
   for (const w of [320,390,1280]){
-    await size(w,w===320?640:undefined);await open("#book/M2",'document.querySelector("#wt-side .ad-todo > details")');
+    await size(w,w===320?640:undefined);await open("#book/M2",'document.querySelector("#wt-side .ad-todo .ad-step")');
     const before=await ev('JSON.stringify(__fakeDocs())');
     await ev('document.querySelector("#wt-in").value="쓰던 글"');
     if(w<760)await tap('[data-wt-tab=side]');
     await sleep(180);
-    const summary=".ad-todo > details > summary";
+    const summary="[data-ad-criterion='2'] .ad-step > summary";
     ok(await ev(`(() => {
-      const d=document.querySelector(".ad-todo > details"), s=d.querySelector("summary");
-      return !d.open && s.offsetHeight>=44 && s.innerText.includes("1/3") && s.innerText.includes("이동") &&
+      const d=document.querySelector(".ad-todo"), rows=[...d.querySelectorAll(".ad-check-row")];
+      return !d.querySelector("details[open]") && d.innerText.includes("1/3") &&
+        rows.length===3 && rows.every((row,i)=>row.querySelector(".ct").offsetHeight && row.querySelector("[data-crit]").offsetHeight>=44 &&
+          row.querySelector(".ct").innerText.includes(["소재","이동","광고"][i])) &&
+        [...d.querySelectorAll(".ad-step > summary")].every(s=>s.offsetHeight>=44) &&
+        !d.innerText.includes("버튼 확인") && d.scrollWidth<=d.clientWidth &&
         !document.querySelector("#wt-side [data-au],#wt-side .practice-overview,.wt-head .wt-n") &&
         (document.querySelector("#wt-side").innerText.match(/완료 기준 *[0-9]+[/][0-9]+/g)||[]).length===1 &&
         !document.querySelector("#wt-side").innerText.includes("전체 흐름 보기") &&
         ["flow","log"].every(k=>document.querySelectorAll("#wt [data-au="+k+"]").length===1);
     })()`),w+" 한 곳에만 표시");
     await shot("preview-"+w);
+    await tap(summary+" .ad-select");
+    ok(await ev(`document.querySelectorAll(".ad-step[open]").length===1 &&
+      document.querySelector(".ad-step[open]").innerText.includes("버튼 확인") &&
+      !document.querySelector(".ad-todo").innerText.includes("집행 기록") &&
+      document.querySelectorAll(".ad-todo [aria-pressed=true][data-crit]").length===1`),w+" 해당 기준만 펼침");
     await tap(summary);
-    ok(await ev('document.querySelector(".ad-criteria-body").offsetHeight>0 && document.querySelectorAll(".ad-todo [data-crit]").length===3'),w+" 상세");
-    await tap(summary);
-    ok(await ev('!document.querySelector(".ad-todo > details").open && document.querySelector("#wt-in").value==="쓰던 글"'),w+" 접기");
+    ok(await ev('!document.querySelector(".ad-step[open]") && document.querySelector("#wt-in").value==="쓰던 글"'),w+" 접기");
     await tap(".wt-head [data-au=flow]");
     ok(await ev('document.querySelectorAll(".au-steps i.done").length===1 && document.querySelectorAll("[data-au-step]").length===3'),w+" 단계");
     ok(await ev('document.querySelectorAll("[data-au-step]")[1].getAttribute("aria-pressed")==="true"'),"같은 기준");
@@ -386,7 +393,6 @@ await test(15,"접힌 완료 기준 → 기준별 모니터 → 선택한 글을
     ok(await ev('!document.querySelector(".ad-quote")'),"해제");
     await tap("[data-au-close]");
     if(w<760)await tap('[data-wt-tab=side]');
-    await tap(summary);
     const stepText="#wt-side [data-ad-criterion='2'] .ad-select";
     await select(stepText);await tap('[data-ad-rewrite="px-easy"]');
     ok(await text(".px-dlg[open] .px-q")==="이동" && await ev('!!document.querySelector(".px-dlg[open] [data-pxgo]")'),"진행 칸에서 설명");

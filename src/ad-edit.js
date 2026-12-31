@@ -40,12 +40,20 @@
   function adSelectable(t,box,html) {
     return '<span class="ad-select" data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
   }
-  function adCheckRow(t,k,done,cls,off,automatic=false) {
+  function adCheckRow(t,k,done,cls,off,automatic=false,detail="") {
     const text = adCheckText(t,k), held = adHold(t,k);
+    const label = '<span class="ct">'+adCheckLabel(t,k)+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span>';
+    const content = detail ? '<details class="ad-step" data-fold-key="criterion-'+esc(t.id)+'-'+k.box+'"><summary>'+label+'</summary>'+detail+'</details>' : label;
     return '<div class="ad-check-row"><button type="button" data-crit="'+esc(t.id)+'" data-box="'+k.box+
       '" aria-pressed="'+done+'" aria-label="'+esc(adPlainLabel(text))+(held?' 보류 중':' 완료')+'" class="'+cls+'"'+off+'><span class="box" aria-hidden="true">'+(done?"✓":"")+
-      '</span></button><span class="ct">'+adCheckLabel(t,k)+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span></div>';
+      '</span></button>'+content+'</div>';
   }
+  // 기준을 드래그해 인용하거나 수정할 때는 펼침 상태를 유지한다.
+  document.addEventListener("click",e=>{
+    const summary = e.target.closest(".ad-step > summary");
+    const selection = summary && window.getSelection();
+    if (e.detail && selection?.rangeCount && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(summary)) e.preventDefault();
+  });
   (() => {
     const action = document.createElement("button");
     action.className = "btn primary ad-select-edit";

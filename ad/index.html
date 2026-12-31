@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "bd8aacd8d0"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=bd8aacd8d0"></script>
+<script>window.BRAINY_VERSION = "e9ac61cfed"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=e9ac61cfed"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1556,18 +1556,25 @@ tr:last-child td { border-bottom: 0; }
 .today .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .today .acts .btn.primary, .ad-ok .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 /* 작업실 오른쪽 「진행」 — 완료 기준 할 일 목록 + 상태 (Cursor 할 일 목록 · 맨 아래에서 올림) */
-.ad-todo > details { margin:10px 0 16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
-.ad-todo > details > summary { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; padding:12px; min-height:44px; list-style:none; cursor:pointer; font-size:15px; border-radius:12px; }
-.ad-todo > details > summary::-webkit-details-marker { display:none; }
-.ad-todo > details > summary:hover { background:var(--sunk); }
+.ad-todo { margin:10px 0 16px; background:var(--surface); border:1px solid var(--line); border-radius:12px; }
+.ad-criteria-head { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding:10px 12px; font-size:15px; }
 .ad-todo .ad-next { flex-basis:100%; font-size:14px; color:var(--muted); overflow-wrap:anywhere; }
-.ad-todo .ad-expand,.ad-todo .ad-collapse { margin-left:auto; font-size:14px; font-weight:650; color:var(--accent); }
-.ad-todo .ad-expand::after,.ad-todo .ad-collapse::after { content:""; display:inline-block; width:7px; height:7px; margin:0 2px 3px 8px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg); }
-.ad-todo .ad-collapse::after { transform:rotate(225deg); margin-bottom:0; }
-.ad-todo > details[open] > summary :is(.ad-expand,.ad-next),.ad-todo > details:not([open]) > summary .ad-collapse { display:none; }
+.ad-todo [data-ad-criterion] + [data-ad-criterion] { border-top:1px solid var(--line); }
+.ad-todo .ad-check-row { position:relative; }
+.ad-todo .ad-check-row > button[data-crit] { position:absolute; top:0; left:0; }
+.ad-todo .ad-check-row > .ct { padding-left:44px; min-height:44px; }
+.ad-step { width:100%; min-width:0; }
+.ad-step > summary, .ad-history > summary { display:flex; align-items:baseline; gap:8px; min-height:44px; cursor:pointer; list-style:none; }
+.ad-step > summary { margin-left:44px; }
+.ad-step > summary::-webkit-details-marker, .ad-history > summary::-webkit-details-marker { display:none; }
+.ad-step > summary:hover, .ad-history > summary:hover { background:var(--sunk); }
+.ad-step > summary::after, .ad-history > summary::after { content:""; flex:none; width:7px; height:7px; margin:0 5px 3px auto; border:solid var(--accent); border-width:0 2px 2px 0; transform:rotate(45deg); }
+.ad-step[open] > summary::after, .ad-history[open] > summary::after { transform:rotate(225deg); margin-bottom:0; }
+.ad-history > summary { padding:10px 0; color:var(--accent); font-weight:650; }
+.ad-todo .crit button[aria-pressed="true"] + .ct, .ad-todo .crit button[aria-pressed="true"] + .ad-step > summary .ct { color:var(--muted); text-decoration:none; }
 .ad-criteria-body { border-top:1px solid var(--line); padding:4px 12px 12px; overflow-wrap:anywhere; }
 .ad-todo .crit button { font-size: 14px; min-height: 40px; }
-.ad-todo .crit button.now + .ct { font-weight: 700; }
+.ad-todo .crit button.now + .ct, .ad-todo .crit button.now + .ad-step > summary .ct { font-weight: 700; }
 .ad-todo .crit button.now .box { border-color: var(--doing); border-width: 2px; }
 .ad-todo .lstate { display: grid; gap: 6px; margin-top: 10px; }
 .ad-todo .stateseg button { padding: 8px 10px; }
@@ -9112,12 +9119,20 @@ var TB = (function () {
   function adSelectable(t,box,html) {
     return '<span class="ad-select" data-lesson="'+esc(t.id)+'" data-edit-box="'+esc(box)+'" tabindex="0" aria-keyshortcuts="F2" title="글을 선택하거나 F2를 눌러 수정">'+html+'</span>';
   }
-  function adCheckRow(t,k,done,cls,off,automatic=false) {
+  function adCheckRow(t,k,done,cls,off,automatic=false,detail="") {
     const text = adCheckText(t,k), held = adHold(t,k);
+    const label = '<span class="ct">'+adCheckLabel(t,k)+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span>';
+    const content = detail ? '<details class="ad-step" data-fold-key="criterion-'+esc(t.id)+'-'+k.box+'"><summary>'+label+'</summary>'+detail+'</details>' : label;
     return '<div class="ad-check-row"><button type="button" data-crit="'+esc(t.id)+'" data-box="'+k.box+
       '" aria-pressed="'+done+'" aria-label="'+esc(adPlainLabel(text))+(held?' 보류 중':' 완료')+'" class="'+cls+'"'+off+'><span class="box" aria-hidden="true">'+(done?"✓":"")+
-      '</span></button><span class="ct">'+adCheckLabel(t,k)+(automatic ? '<small class="muted"> · 근거 확인</small>' : "")+'</span></div>';
+      '</span></button>'+content+'</div>';
   }
+  // 기준을 드래그해 인용하거나 수정할 때는 펼침 상태를 유지한다.
+  document.addEventListener("click",e=>{
+    const summary = e.target.closest(".ad-step > summary");
+    const selection = summary && window.getSelection();
+    if (e.detail && selection?.rangeCount && !selection.isCollapsed && selection.getRangeAt(0).intersectsNode(summary)) e.preventDefault();
+  });
   (() => {
     const action = document.createElement("button");
     action.className = "btn primary ad-select-edit";
@@ -10186,22 +10201,23 @@ var TB = (function () {
     var rows = (t.crit || []).map(function (k,i) {
       var d = critDone(t.id, k);
       var automatic = d && proof.some(function (p) { return p.box === k.box; });
-      return '<div data-ad-criterion="'+(i+1)+'">'+adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic) +
-        (d ? "" : adLackCard(t,k)) + adReferenceButton(t,k.box,refs[k.box])+"</div>";
+      const detail = (d ? "" : adLackCard(t,k)) + adReferenceButton(t,k.box,refs[k.box]);
+      return '<div data-ad-criterion="'+(i+1)+'">'+adCheckRow(t,k,d,(critPending(t.id,k) ? "pend" : "")+(k === nx ? " now" : ""),off,automatic,detail)+"</div>";
     }).join("");
     const next = nx && (adFlowRows(t, refs).find(r => r.box === nx.box)?.title || adCheckText(t,nx));
     const hint = next ? "다음 확인 · " + adClip(adPlainLabel(next), 40) :
       !c.N ? "등록된 기준 없음" : c.n === c.N ? "모두 확인했어요" : "남은 기준은 보류 중이에요";
     const role = adGuides[t.id] && nx && adRoles(t).me;
+    const history = adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "");
     return '<div class="ad-todo" data-row="' + esc(t.id) + '">' + adRetryButton(t) +
-      '<details data-fold-key="criteria-' + esc(t.id) + '"><summary><strong>완료 기준' + (c.N ? ' ' + c.n + '/' + c.N : '') + '</strong>' +
+      '<div class="ad-criteria-head"><strong>완료 기준' + (c.N ? ' ' + c.n + '/' + c.N : '') + '</strong>' +
       '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span>' +
-      '<span class="ad-expand">자세히</span><span class="ad-collapse">접기</span>' +
-      '<span class="ad-next">' + esc(hint) + '</span></summary><div class="ad-criteria-body">' +
-      (role ? '<p class="small"><b>내 역할</b> ' + esc(role) + '</p>' : '') +
+      '<span class="ad-next">' + esc(hint) + '</span></div><div class="ad-criteria-body">' +
       (t.exists ? "" : '<p class="small warn">볼트에 「' + esc(t.title) + '」 노트가 없어 체크할 수 없어요.</p>') +
       (rows ? '<div class="crit" role="group" aria-label="' + esc(t.id) + ' 완료 기준 — 네모를 누르면 체크, 글을 선택하면 수정">' + rows + "</div>" : '<p class="small muted">노트에 완료 기준 칸이 없어요.</p>') +
-      adReferenceButton(t, "other", refs.other) + (t.log?.length ? '<div class="logs"><b>최근 기록</b>' + adLogs(t) + "</div>" : "") + '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div></details></div>";
+      (role ? '<p class="small"><b>내 역할</b> ' + esc(role) + '</p>' : '') +
+      (history ? '<details class="ad-history" data-fold-key="history-'+esc(t.id)+'"><summary>단원 기록</summary>'+history+'</details>' : '') +
+      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div></div></div>";
   }
   function adRich(text, t, room) { return '<div class="ad-rich">' + mdBlock(text, t ? adMedia(t, room) : []) + '</div>'; }   // t: 그 과 결과 폴더 캡처를 ```사진 · ![](파일)로 보인다
   /* 승인 카드 — Brainy 답 끝의 ```approve 블록을 노란 카드로 (UI·UX 기준 §3 되돌릴 수 없는 동작). 마지막 답일 때만 단추 */

@@ -115,7 +115,7 @@ const said = async id => (await turns(id)).filter(x => x.role === "user").map(x 
 const press = (b, did) => ev(`document.querySelector('[data-lackbox="${b}"]${did ? '[data-did]' : ':not([data-did])'}').click()`);
 async function openCriteria(id) {
   await open("#book/"+id, `document.querySelector(".ad-lack")`);
-  await ev('document.querySelector(".ad-todo > details > summary").click()');
+  await ev('document.querySelectorAll(".ad-step > summary").forEach(s=>s.click())');
 }
 const C7 = () => openCriteria("C7");
 
@@ -175,9 +175,11 @@ await test(7, "완료 기준 수정 실패 후 재시도 · 재접속 · 늦은 
   await P.send("Page.reload");
   await waitFor(side + '.innerText.includes("정정한 기준")');
   const check = side + `.querySelector('[data-crit][data-box="1"]')`;
+  const other = side + `.querySelector('[data-ad-criterion="3"] .ad-step')`;
+  await ev(other + '.querySelector("summary").click()');
   await ev(check + '.click()');
   await waitFor('window.__fakeDocs()["taskwork/ad-C7"]?.data.steps[1] === true');
-  ok(await ev('document.querySelector(".ad-todo > details").open'), "체크 뒤 상세 펼침 유지 실패");
+  ok(await ev(other + '.open'), "체크 뒤 상세 펼침 유지 실패");
   await ev(`window.__fakeRemoteSet("taskwork/ad-C7", {...window.__fakeDocs()["taskwork/ad-C7"].data,synced:true,steps:{}})`);
   await sleep(250);
   ok(await ev(check + '.getAttribute("aria-pressed")==="true"'), "늦게 도착한 이전 값으로 덮임");
