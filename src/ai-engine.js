@@ -79,8 +79,10 @@
     var controls = dialog.querySelectorAll("select"), status = dialog.querySelector(".be-status");
     function lock(on) { controls.forEach(function (el) { el.disabled = on; }); dialog.querySelector("form button").disabled = pending; }
     function paint(s) { controls[0].value = s.global; controls[1].value = s.app; controls[2].value = s.profile;
-      var models = effective(s) === "gpt" ? ["GPT-6.2 Sol · 낮음", "GPT-6.2 Sol · 보통", "GPT-6.2 Astra · 높음"] : ["Haiku", "Sonnet", "Opus"];
-      ["가볍게", "표준", "깊게"].forEach(function (label, i) { controls[2].options[i+1].text = label + " · " + models[i]; });
+      var models = effective(s) === "gpt"
+        ? ["GPT-6.3 Astra · 낮음 (low)", "GPT-6.3 Astra · 보통 (medium)", "GPT-6.3 Astra · 높음 (high)"]
+        : ["가볍게 · Haiku", "표준 · Sonnet", "깊게 · Opus"];
+      models.forEach(function (label, i) { controls[2].options[i+1].text = label; });
       status.textContent = scope === "global" ? "전체 기본값은 " + name(s.global) + "예요" : "이 앱은 " + name(effective(s)) + "가 답해요"; }
     var retry = dialog.querySelector("[data-engine-retry]");
     function refresh() { lock(true); retry.hidden = true; read().then(function (s) { paint(s); lock(false); }, function (e) { status.textContent = e.message; retry.hidden = false; }); }
