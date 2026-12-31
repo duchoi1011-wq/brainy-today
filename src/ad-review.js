@@ -35,11 +35,11 @@
   function adRoomLabel(t, r) { var g = r && r.free ? adGoalOf(t, r) : null; return (g && g.name) || (r ? r.label : ""); }
   /* 과 대화 머리 — 🎯 업무스킬 대화 열기/이어가기 + 지금 과 · 사업/매체 · 담당. 누르면 아래 접힌 선택기를 펼쳐 그 자리로 */
   function adRoomTop(t) {
-    var picker = PracticeSkill.button({ scope: "ad.talk/" + t.id });
+    var picker = PracticeSkill.button({ teamOnly: true, scope: "ad.talk/" + t.id });
     if (!PLAN || !ADRV.key(t.id, "conv")) return picker;
-    var c = adCard(t), has = adRoomsOf(t).length, d = c.r ? ADRV.deptName(c.r) : "직접 고르기";
+    var c = adCard(t), has = adRoomsOf(t).length, team = PracticeSkill.teamChoice("ad.talk/" + t.id);
     return '<span class="adrm-top">' + picker + '<button type="button" class="btn sm" data-adrm-top="' + esc(t.id) + '"><span class="adrm-wide">🎯 업무스킬 대화 ' + (has ? "이어가기" : "열기") + '</span><span class="adrm-short">업무 대화</span></button>' +
-      '<span class="small muted">' + esc(t.id) + " · " + esc(c.rec.scope) + " / " + esc(c.rec.medium) + " · 담당 " + esc(d) + "</span></span>";
+      '<span class="small muted">' + esc(t.id) + " · " + esc(c.rec.scope) + " / " + esc(c.rec.medium) + (team ? "" : " · 담당 " + esc(c.r ? ADRV.deptName(c.r) : "자동 추천")) + "</span></span>";
   }
   var LV = { up: "상위 · 전체 절차", down: "세부 · 작업 하나" };
   /* 카드 값 — 과 대화의 후보 문장(실습 → 일로와 같은 뽑기) · 추천 · 고른 값 */
@@ -80,7 +80,7 @@
       " · 범위: " + c.rec.scope + " · 매체: " + c.rec.medium + " — 이 방에서 이어서 정리해 줘.";
   }
   function adPicked(t, r) {
-    return PracticeSkill.selected("ad.talk/" + (r ? ADRV.key(t.id, r.id) : t.id));
+    return r ? PracticeSkill.selected("ad.talk/" + ADRV.key(t.id, r.id)) : null;
   }
   function adSkillLine(t, c, r) {   // r: 업무방 안에서 — 근거는 그 방 · 같은 일 키
     var chosen = adPicked(t, r);
@@ -90,20 +90,27 @@
       " · 개선할 업무 방식: 「" + adCut(c.method, 120) + "」 · " + (c.once ? "이번 수정만" : "반복 개선") + " · 범위: " + c.rec.scope + " · 근거: " + t.id + " 과" + (r ? " · " + adRoomLabel(t, r) + " 업무방 대화(같은 일 키 " + ADRV.key(t.id, r.id) + ")" : " 대화") + (c.st ? " 「" + adCut(c.st, 100) + "」" : "") + (ev ? " · 근거 파일 「" + ev + "」" : "") +
       " · 기존 지침과 겹치는지 대조 · 내가 검수한 뒤에만 반영 · 새 자료로 다시 시험할 방법까지" + (c.crit ? " · 다음 검수 기준: 「" + adCut(c.crit, 100) + "」" : "");
   }
+  function adRecommendedSkill(c) {
+    return (c.r || c.src?.kind === "learn") && ADRV.SKILL[c.skill] ? c.skill : "";
+  }
   /* 과 대화 칸 아래 접힌 「🧭 다음 대화」 — 상세는 접어 두어 입력칸 · 첫 화면을 가리지 않는다 */
   function adRoomCard(t) {
     if (!PLAN || !ADRV.key(t.id, "conv")) return "";
-    var picked = adPicked(t);
+    var team = PracticeSkill.teamChoice("ad.talk/" + t.id);
     var c = adCard(t), R = adRoomsOf(t), r = c.r, rec = c.rec, k = r ? ADRV.key(t.id, r.id) : "", have = R.some(function (x) { return x.key === k; });
+    var suggested = adRecommendedSkill(c);
+    var skill = suggested ? "추천 스킬 · " + ADRV.SKILL[suggested] : "대화를 시작하면 스킬을 추천해요";
     var ex = adRoomExisting(t, c), exG = ex && adGoalOf(t, ex.r);
     var one = (ex ? "기존 업무방 바로가기 · " : "이 과에서 바로 · ") + (ex ? (exG && exG.level === "up" ? "상위" : "세부") + " · " + adRoomLabel(t, ex.r) + " · " + ADRV.deptName(ex.r)
-      : r ? LV[c.level].split(" · ")[0] + " · " + r.label + " · " + ADRV.deptName(r) : rec.ambiguous ? "방 후보 " + rec.tied.length + "개 — 고르기 전" : "추천 보류 — 단서 부족");
+      : r ? LV[c.level].split(" · ")[0] + " · " + r.label + " · " + (team?.uLabel || team?.dLabel || ADRV.deptName(r)) : rec.ambiguous ? "방 후보 " + rec.tied.length + "개 — 고르기 전" : "추천 보류 — 단서 부족");
     var opt = function (v, l, on) { return '<option value="' + esc(v) + '"' + (on ? " selected" : "") + ">" + esc(l) + "</option>"; };
     var rooms = (rec.ambiguous ? rec.tied.map(ADRV.room).concat([ADRV.room("new")]) : ADRV.ROOMS).filter(Boolean);
     var same = r ? TASKS.filter(function (x) { if (x.archived || x.id === t.id || /완료|보류/.test(stateOf(x.id))) return false; var q = ADRV.recommend(adRoomTask(x), ""); return q.room && q.room.id === r.id && !q.ambiguous; })[0] : null;
-    var h = '<details class="adrm" data-adrm="' + esc(t.id) + '"' + (CARDOPEN[t.id] ? " open" : "") + '><summary><span>🧭 다음 대화</span> <b>' + esc(one) + "</b></summary><div class=\"adrm-in\">" +
-      '<p class="small adrm-it"><b>이번 건 추천</b> ' + (c.it.kind ? esc(ADRV.INTENT_LABEL[c.it.kind]) + ' <span class="muted">· 근거 ' + esc(c.it.why) + " · 다음 검수 「" + esc(c.it.crit) + "」</span>" : '<span class="muted">' + esc(c.it.why) + "</span>") + "</p>" +
+    var h = '<details class="adrm" data-adrm="' + esc(t.id) + '"' + (CARDOPEN[t.id] ? " open" : "") + '><summary><span>🧭 다음 대화</span> <b>' + esc(one) + '</b><span class="adrm-skill-name">' + esc(skill) + "</span></summary><div class=\"adrm-in\">" +
+      '<p class="small muted">' + (suggested ? "요청을 보내면 이 스킬을 쓸 수 있는지 먼저 확인해요." : "부서나 팀을 고르지 않아도 바로 진행할 수 있어요.") + '</p>' +
       (R.length ? '<p class="small"><b>이 과의 업무 대화</b> ' + R.map(function (x) { var g = adGoalOf(t, x.r); return '<a href="#book/' + esc(t.id) + "/wk/" + x.r.id + '">' + esc((g && g.level === "up" ? "상위" : "세부") + " · " + adRoomLabel(t, x.r)) + "</a>" + (x.has ? "" : ' <span class="muted">(저장 전)</span>'); }).join(" · ") + "</p>" : "") +
+      '<details class="adrm-settings"><summary>업무 방식과 검수 기준</summary><div class="adrm-in">' +
+      '<p class="small adrm-it"><b>이번 건 추천</b> ' + (c.it.kind ? esc(ADRV.INTENT_LABEL[c.it.kind]) + ' <span class="muted">· 근거 ' + esc(c.it.why) + " · 다음 검수 「" + esc(c.it.crit) + "」</span>" : '<span class="muted">' + esc(c.it.why) + "</span>") + "</p>" +
       (c.C.length ? '<label class="adrm-f"><span>출발 문장</span><select data-adrm-f="si">' + c.C.map(function (x, i) { return opt(i, ({ way: "반복 후보 · ", do: "이번 할 일 · ", learn: "배운 것 · " })[x.kind] + adCut(x.text, 60), i === c.si); }).join("") + "</select></label>"
         : '<p class="small muted">대화에서 고를 문장이 아직 없어요 — 과 이름 · 완료 기준으로만 추천해요.</p>') +
       '<label class="adrm-f"><span>개선할 업무 방식</span><input data-adrm-f="method" value="' + esc(c.method) + '" maxlength="200" autocomplete="off"></label>' +
@@ -111,11 +118,11 @@
       '<label class="adrm-f"><span>이번 건</span><select data-adrm-f="once">' + opt("1", "이번 수정만", c.once) + opt("0", "반복 개선(업무 방식)", !c.once) + "</select></label></div>" +
       '<label class="adrm-f"><span>다음 검수 기준</span><input data-adrm-f="crit" value="' + esc(c.crit) + '" maxlength="200" autocomplete="off"></label>' +
       '<p class="small muted">' + (r ? "왜: " + esc(rec.room && rec.room.id === r.id ? rec.why : "직접 고름") + " · " : esc(rec.why) + " · ") + "범위 " + esc(rec.scope) + " · 매체 " + esc(rec.medium) +
-        (rec.goal ? " · 목표 " + esc(rec.goal) : "") + "<br>보완 후보 스킬: " + esc(picked ? picked.team.label + " · " + picked.label : ADRV.skillName(c.skill)) + " — 후보일 뿐, 있는지 · 내용은 맥에서 확인 전</p>" +
+        (rec.goal ? " · 목표 " + esc(rec.goal) : "") + "</p></div></details>" +
       /* 이번 결과 검수 · 기존 스킬 보완 — 원래 과에서 바로. 같은 과에 업무방이 있으면 그 방 바로가기가 맨 앞 */
       '<div class="adrm-b adrm-here">' + (ex ? '<a class="btn primary" data-adrm-go="' + esc(ex.key) + '" href="#book/' + esc(t.id) + "/wk/" + ex.r.id + '">기존 업무방 대화 바로가기 →</a>' : "") +
         '<button type="button" class="btn' + (ex ? "" : " primary") + '" data-adrm-check="' + esc(t.id) + '">이번 결과 검수 — 이 과에서</button>' +
-        '<button type="button" class="btn" data-adrm-skill="' + esc(t.id) + '">' + (picked?.fresh ? "새 스킬 초안 요청" : "기존 스킬 보완 제안") + '</button></div>' +
+        (suggested ? '<button type="button" class="btn" data-adrm-skill="' + esc(t.id) + '">기존 스킬 보완 제안</button>' : "") + '</div>' +
       '<p class="small muted">검수 · 보완은 이 과 입력칸 쓰던 글 뒤에 붙이기만 해요' + (ex ? " · 바로가기는 그 방 대화와 초안을 그대로 열어요" : "") + " — 보내기 · 체크 · 승인 · 태스크 등록 · /log · 스킬 변경은 하지 않아요. 스킬 반영은 광고 승인과 별도로 /log에서 결정해요.</p>" +
       /* 다른 업무방 — 별도 산출물 · 독립 검수 기준일 때만. 접어 두어 위 길과 구분 */
       '<details class="adrm-sep" data-adrm-sep="' + esc(t.id) + '"' + (c.sep ? " open" : "") + '><summary class="small">다른 업무방 열기 — 별도 산출물 · 독립 검수 기준일 때만</summary><div class="adrm-in">' +

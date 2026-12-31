@@ -176,7 +176,7 @@ await test(5, "🧭 다음 대화 — 접힌 한 줄 · 추천 · 담당 보조 
   ok(/다음 대화/.test(await text("#wt .adrm summary")) && /문의 기록 · 영업팀/.test(await text("#wt .adrm summary")), "한 줄: " + await text("#wt .adrm summary"));
   await ev(`document.querySelector("#wt .adrm summary").click()`); await sleep(200);
   const box = await text("#wt .adrm-in");
-  ok(/course-practice\(실습 절차\) — 후보일 뿐/.test(box), "후보 스킬 단정: " + box.slice(0, 200));
+  ok(/추천 스킬 · 실습 절차/.test(await text("#wt .adrm summary")) && /쓸 수 있는지 먼저 확인/.test(box), "후보 스킬 단정: " + box.slice(0, 200));
   ok(/기존 방에서 이어 쓰기/.test(box) && /이 과의 업무 대화/.test(box), "기존 방 먼저");
   ok(/^기존 업무방 바로가기/.test(await text("#wt .adrm summary b")), "요약이 바로가기 먼저: " + await text("#wt .adrm summary b"));
   ok(await ev(`(() => { const b = document.querySelector("#wt .adrm-here .btn"); return b && b.matches("a.primary[data-adrm-go]") && b.getAttribute("href") === "#book/C2/wk/lead"; })()`), "기존 업무방 바로가기가 맨 앞이 아님");
@@ -185,6 +185,7 @@ await test(5, "🧭 다음 대화 — 접힌 한 줄 · 추천 · 담당 보조 
   await go("#book/C7"); await waitFor(`WT.cur() === "C7" && document.querySelector("#wt .adrm")`, 6000, "C7");
   ok(/추천 보류 — 단서 부족/.test(await text("#wt .adrm summary")) && !(await ev(`!!document.querySelector("#wt [data-adrm-open]")`)), "단서 없는 과에 방을 단정");
   await go("#book/C3"); await waitFor(`WT.cur() === "C3" && document.querySelector("#wt .adrm")`, 6000, "C3");
+  ok(/추천 스킬 · 캠페인 기획/.test(await text("#wt .adrm summary")), "캠페인 스킬 누락");
   ok(/매체별 캠페인/.test(await text("#wt .adrm summary")), "C3 추천: " + await text("#wt .adrm summary"));
   await ev(`(() => { const d = document.querySelector("#wt .adrm"); d.open = true; })()`); await sleep(150);
   ok(/여러 사업 공통/.test(await text("#wt .adrm-in")) && /반복 후보 · /.test(await text("#wt .adrm-in select")), "여러 사업 · 반복 후보 문장");
@@ -313,7 +314,8 @@ await test(10, "🎯 업무스킬 — 결과 검수 · 스킬 보완은 원래 �
   await size(1280); await open("#book/C1", `WT.cur() === "C1" && document.querySelector("#wt [data-adrm-top]")`);
   const chips = await text("#wt-chips");
   ok(!chips.includes("▶ 진행") && chips.includes("다음 단계"), "과 대화 단추: " + chips);
-  ok(await ev(`!!document.querySelector('#wt-head [data-ps-open="ad.talk/C1"]')`), "과 스킬 선택 누락");
+  ok(await ev(`document.querySelector('#wt-head [data-ps-open="ad.talk/C1"]').textContent.includes("부서 · 팀") && !document.querySelector("#wt .adrm [data-ps-open]")`), "처음에는 부서와 팀만 선택");
+  ok(await ev(`!document.querySelector("#wt .adrm-settings").open`), "세부 양식은 처음에 접힘");
   ok(!(await text("#wt")).includes("▶ 진행을 누르면"), "과 대화에 삭제한 단추 안내가 남음");
   const top = await text("#wt .adrm-top");
   ok(/업무스킬 대화 열기/.test(top) && /C1 · 사업 「상품 A」 한정 \/ 공통 · 담당 개발팀/.test(top), "머리 한 줄: " + top);

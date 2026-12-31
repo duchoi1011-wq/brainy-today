@@ -70,8 +70,11 @@
   function adRoomRule(t) {
     if (typeof adCard !== "function" || !ADRV.key(t.id, "conv")) return "";
     var c = adCard(t);
-    return "- 위치: 광고 실습 #book/" + t.id + " 과 대화. 업무 대화는 같은 과 안의 방(#book/" + t.id + "/wk/<방>)이고, 지금 추천 방은 " + (c.r ? "「" + c.r.label + "」 · 담당 " + ADRV.deptName(c.r) : "없음(사용자가 직접 고름)") +
-      ". 이번 건 추천: " + (c.it.kind ? ADRV.INTENT_LABEL[c.it.kind] + " — 근거 " + c.it.why : "근거 부족 — 추측하지 말고 사용자에게 고르게") + (adPicked(t) ? ". 광고 승인과 스킬 반영 절차는 분리한다." : ". 스킬을 설치 · 등록하거나 보내기 · 결재하지 않는다.");
+    var team = PracticeSkill.teamChoice("ad.talk/" + t.id), suggested = adRecommendedSkill(c);
+    return "- 위치: 광고 실습 #book/" + t.id + " 과 대화. 업무 대화는 같은 과 안의 방(#book/" + t.id + "/wk/<방>)이고, 지금 추천 방은 " + (c.r ? "「" + c.r.label + "」 · 담당 " + (team?.label || ADRV.deptName(c.r)) : "없음") +
+      (team ? ". 선택한 담당은 " + team.label + " (" + team.path + "). 이 범위에 맞는 스킬을 우선 제안하되 과의 사업·대상과 완료 기준은 바꾸지 않는다" : ". 담당을 지정하지 않아도 그대로 진행하고 과와 대화에 맞는 스킬을 자동 제안한다") +
+      (suggested ? ". 추천 스킬은 " + ADRV.skillName(suggested) + ". 원본과 요청에 맞는지 확인한 뒤 맞을 때만 이번 작업에 함께 쓴다. 확인 전에는 적용했다고 말하지 않는다" : "") +
+      ". 이번 건 추천: " + (c.it.kind ? ADRV.INTENT_LABEL[c.it.kind] + " — 근거 " + c.it.why : "근거 부족 — 목적을 단정하지 말고 스킬 선택 없이 요청부터 진행") + ". 추천만으로 스킬을 설치·변경하거나 광고를 집행하지 않는다. 반영은 /log에서 별도로 확인한다.";
   }
   function adHoldProposal(t) {
     const rows = adHeldRows(t).filter(x => x.keep !== true);
@@ -103,7 +106,7 @@
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
-        return (done || (!firstOpenCrit(t) && adHeldRows(t).length) ? [] : [["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
+        return (done || (!firstOpenCrit(t) && adHeldRows(t).length) ? [] : [["다음 단계", adTalk(t.id)?.turns?.length ? "다음 단계 해 줘." : sayRun(t), "", true]]).concat([
           ["지금 어디까지?", "이 과 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false],
           ["보고서 써 줘", "지금까지 한 것으로 「" + t.id + " " + name(t) + "」 보고서를 결과 폴더에 써 줘.", "", !!done],
           ["더 쉽게 설명", "(" + t.id + " " + name(t) + ") 이 과를 더 쉽게 설명해 줘", "", true],
@@ -112,7 +115,7 @@
       sideName: "진행",
       turnLog: (...args) => adWorkLog.turn(...args,adTrace(t).steps || []),
       made: function () { return adMedia(t); },
-      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>위에서 추천 스킬을 확인하고 원하는 작업을 적어 ↑로 보내세요. 추천이 없으면 직접 스킬을 고를 수 있어요.</p><p>완료 기준 체크·상태와 지금 단계는 오른쪽 「진행」(폰은 진행 탭), 교과서 내용은 오른쪽 「교과서」(폰은 교과서 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
+      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>부서나 팀을 고르지 않아도 스킬을 추천해요. 「다음 단계」를 누르거나 원하는 작업을 적어 보내세요.</p><p>완료 기준 체크·상태와 지금 단계는 오른쪽 「진행」(폰은 진행 탭), 교과서 내용은 오른쪽 「교과서」(폰은 교과서 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
       foot: "완료 기준 체크·상태는 오른쪽 「진행」, 한눈에·외울 것·확인 문제는 오른쪽 「교과서」에서 봐요(폰은 위 탭). 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
   /* 🧭 실습 → 일로 (2026-12-29 — 같이 배우는 과 대화를 새 일 · 반복 업무 방식을 만드는 대화로)

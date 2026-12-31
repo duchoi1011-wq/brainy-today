@@ -60,6 +60,10 @@
 .adrm-top .btn{min-height:44px;white-space:nowrap}
 .adrm-top .small{min-width:0;overflow-wrap:anywhere}
 .adrm-it{margin:0 0 6px}
+.adrm > summary .adrm-skill-name{flex-basis:100%;overflow-wrap:anywhere}
+.adrm-settings{min-width:0}
+.adrm-settings>summary{cursor:pointer;line-height:24px;padding:10px 0;font-size:14px;font-weight:600}
+.adrm-settings>.adrm-in{padding:0 0 8px}
 /* 12-29 다른 업무방 — 접힌 칸으로 「이 과에서 바로」와 구분 */
 .adrm-sep{border-top:1px dashed var(--line);padding-top:4px;min-width:0}
 .adrm-sep>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-weight:600}

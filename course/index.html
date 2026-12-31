@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "775b0a4cbd"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=775b0a4cbd"></script>
+<script>window.BRAINY_VERSION = "7130687786"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=7130687786"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -5637,6 +5637,10 @@ const PracticeSkill = (() => {
   const key = scope => "practice-skill:1:" + scope;
   const saved = scope => lsGet(key(scope), null);
   const skillName = id => Object.hasOwn(ORGDEPT.SKN, id) ? ORGDEPT.SKN[id] : id;
+  // 부서·팀만 고르는 실습은 기존 스킬(빈 값은 새 스킬)과 분리해 기억한다.
+  const choiceKey = ctx => ctx.teamOnly ? "practice-team:1:" + ctx.scope : key(ctx.scope);
+  const choice = ctx => lsGet(choiceKey(ctx), null);
+  const teamChoice = scope => TOPEN.team(org, choice({scope, teamOnly:true})?.path);
   let org, loading, current;
   function load(refresh) {
     if (loading) return loading;
@@ -5694,18 +5698,23 @@ const PracticeSkill = (() => {
     return TOPEN.ownTeam(o, { title: rows[0].name, proj: rows[0].proj });
   }
   function button(ctx) {
+    if (ctx.teamOnly) {
+      const team = teamChoice(ctx.scope);
+      const label = team ? team.dLabel + (team.u ? " · " + (team.u === "common" ? "공통" : team.uLabel) : "") : choice(ctx) ? (loading ? "담당 확인 중…" : "부서 · 팀 다시 확인") : "부서 · 팀 (선택)";
+      return '<button type="button" class="ps-open" aria-haspopup="dialog" data-ps-open="' + esc(ctx.scope) + '" title="부서와 팀을 지정하지 않아도 진행할 수 있어요">' + esc(label) + '</button>';
+    }
     const p = saved(ctx.scope), t = target(org, p);
     const text = t ? "스킬 · " + (t.team.uLabel || t.team.dLabel) + " · " + t.label : p ? (loading ? "스킬 확인 중…" : "부서 스킬 다시 확인") : "부서 스킬 키우기";
     return '<button type="button" class="ps-open" aria-haspopup="dialog" data-ps-open="' + esc(ctx.scope) + '" title="' + esc(t ? describe(t) : text) + '">✦ ' + esc(text) + '</button>';
   }
   function slot(id, cfg, ctx) {
     const head = cfg.head, rules = cfg.rules;
-    if (saved(ctx.scope) && !org && !loading) load();
+    if (choice(ctx) && !org && !loading) load();
     cfg.head = () => {
       current = { id, ctx };
       return head() + (cfg.skillInHead ? "" : button(ctx));
     };
-    cfg.rules = to => [rules(to), rule(ctx, selected(ctx.scope), saved(ctx.scope))].join("\n");
+    cfg.rules = to => [rules(to), ctx.teamOnly ? rule(ctx, null, false) : rule(ctx, selected(ctx.scope), saved(ctx.scope))].join("\n");
     return WT.slot(id, cfg);
   }
   const option = (v, text, on) => '<option value="' + esc(v) + '"' + (on ? " selected" : "") + '>' + esc(text) + '</option>';
@@ -5713,7 +5722,7 @@ const PracticeSkill = (() => {
     const d = document.createElement("dialog");
     d.className = "ps-dialog";
     d.setAttribute("aria-labelledby", "ps-title");
-    d.innerHTML = '<div class="ps-row"><h2 id="ps-title">부서 스킬 키우기</h2><button type="button" data-ps-close aria-label="닫기">닫기</button></div>' +
+    d.innerHTML = '<div class="ps-row"><h2 id="ps-title">' + (ctx.teamOnly ? "부서와 팀 선택" : "부서 스킬 키우기") + '</h2><button type="button" data-ps-close aria-label="닫기">닫기</button></div>' +
       '<p class="ps-where"></p><div class="ps-body" aria-live="polite"></div><p class="ps-error" role="alert"></p><div class="ps-foot"></div>';
     d.querySelector(".ps-where").textContent = ctx.title;
     const body = d.querySelector(".ps-body"), footer = d.querySelector(".ps-foot");
@@ -5726,17 +5735,20 @@ const PracticeSkill = (() => {
     d.showModal();
     function apply(pick, draft, handoff = false) {
       if (!active()) { close(); return; }
-      if (pick && !target(org, pick)) { show(); return; }
+      if (pick && !(ctx.teamOnly ? TOPEN.team(org, pick.path) : target(org, pick))) { show(); return; }
       try {
-        if (handoff) {
+        // 광고 과로는 초안만 보낸다. 과의 담당과 예전 스킬 선택은 그대로 둔다.
+        if (handoff && !ctx.room.draftOnly) {
           const old = saved(ctx.room.scope);
           if (old && (old.path !== pick.path || old.skill !== pick.skill)) {
             d.querySelector(".ps-error").textContent = "원래 실습에 다른 선택이 있어요. 원래 실습에서 먼저 확인해 주세요.";
             return;
           }
           localStorage.setItem(key(ctx.room.scope), JSON.stringify(pick));
-        } else if (pick) localStorage.setItem(key(ctx.scope), JSON.stringify(pick));
-        else localStorage.removeItem(key(ctx.scope));
+        } else if (!handoff) {
+          if (pick) localStorage.setItem(choiceKey(ctx), JSON.stringify(pick));
+          else localStorage.removeItem(choiceKey(ctx));
+        }
       } catch (_) { d.querySelector(".ps-error").textContent = "선택을 저장하지 못했어요. 이 기기의 저장 공간을 확인해 주세요."; return; }
       close();
       if (handoff) {
@@ -5747,9 +5759,9 @@ const PracticeSkill = (() => {
     }
     async function show() {
       body.textContent = "부서와 팀을 불러오고 있어요…";
-      footer.innerHTML = saved(ctx.scope) ? '<button type="button" data-ps-clear>선택 해제</button>' : "";
+      footer.innerHTML = choice(ctx) ? '<button type="button" data-ps-clear>선택 해제</button>' : "";
       if (footer.firstChild) footer.firstChild.onclick = () => apply(null);
-      const task = !saved(ctx.scope) && ctx.linkedTask ? Promise.resolve().then(ctx.linkedTask).catch(() => []) : [];
+      const task = !ctx.teamOnly && !saved(ctx.scope) && ctx.linkedTask ? Promise.resolve().then(ctx.linkedTask).catch(() => []) : [];
       const [, linked] = await Promise.all([load(true), task]);
       if (!active()) { close(); return; }
       if (!org) {
@@ -5757,15 +5769,33 @@ const PracticeSkill = (() => {
         body.querySelector("button").onclick = show;
         return;
       }
-      const prev = saved(ctx.scope), chosen = target(org, prev);
-      const rec = prev ? "" : recommend(org, ctx, linked);
-      const path = chosen ? chosen.team.path : rec;
+      const prev = choice(ctx), chosen = ctx.teamOnly ? null : target(org, prev);
+      const rec = prev || ctx.teamOnly ? "" : recommend(org, ctx, linked);
+      const path = ctx.teamOnly ? prev?.path : chosen ? chosen.team.path : rec;
       const teams = TOPEN.teams(org), first = TOPEN.team(org, path);
-      body.innerHTML = (prev && !chosen ? '<p>지난 선택을 확인할 수 없어 적용하지 않았어요. 다시 골라 주세요.</p>' : "") +
-        '<div class="ps-org"><label>부서<select data-ps-dept>' + option("", "부서 고르기", !first) +
+      body.innerHTML = (prev && !(ctx.teamOnly ? first : chosen) ? '<p>지난 선택을 확인할 수 없어 적용하지 않았어요. 다시 골라 주세요.</p>' : "") +
+        '<div class="ps-org"><label>부서<select data-ps-dept>' + option("", ctx.teamOnly ? "자동 추천" : "부서 고르기", !first) +
         teams.filter(t => !t.u).map(t => option(t.path, t.label, t.path === first?.d)).join("") + '</select></label>' +
         '<label>팀<select data-ps-team></select></label></div><div class="ps-fields"></div>';
       const dept = body.querySelector("[data-ps-dept]"), team = body.querySelector("[data-ps-team]"), fields = body.querySelector(".ps-fields");
+      if (ctx.teamOnly) {
+        // 브랜드·채널과 공통 팀만 노출한다. 매체나 세부 제작 단계는 스킬 추천에 맡긴다.
+        const group = {ads: "brands", content: "channels"};
+        function teamOptions(initial) {
+          const id = dept.value, parent = group[id];
+          team.disabled = !id;
+          const rows = teams.filter(t => t.d === id && t.u && (!parent || t.u === "common" || t.parent === id + "/" + parent))
+            .sort((a,b) => Number(b.u === "common") - Number(a.u === "common"));
+          team.innerHTML = option("", "자동 추천", !initial?.u) + rows.map(t =>
+            option(t.path, t.u === "common" ? "공통" : t.uLabel, t.path === initial?.path)).join("");
+        }
+        dept.onchange = () => teamOptions(null);
+        teamOptions(first);
+        fields.innerHTML = '<p>둘 다 비워 둬도 바로 진행할 수 있어요. 스킬은 과와 대화에 맞춰 자동으로 제안해요.</p><button class="ps-primary" type="button" data-ps-use>확인</button>';
+        fields.querySelector("button").onclick = () => apply(dept.value ? {path: team.value || dept.value} : null);
+        footer.insertAdjacentHTML("afterbegin", "<span>이 기기에서 과별로 기억해요.</span>");
+        return;
+      }
       function units() {
         team.disabled = !dept.value;
         team.innerHTML = dept.value ? teams.filter(t => t.d === dept.value).map(t => {
@@ -5812,7 +5842,7 @@ const PracticeSkill = (() => {
         if (ctx.room && chosen) {
           const back = document.createElement("button");
           back.type = "button";
-          back.textContent = "같은 스킬로 원래 실습에서 검토";
+          back.textContent = ctx.room.draftOnly ? "원래 실습에서 초안 검토" : "같은 스킬로 원래 실습에서 검토";
           back.onclick = () => {
             const msg = "업무 대화(" + ctx.scope + ")에 " + chosen.team.label + " · " + (chosen.skill || "새 스킬") + " 초안이 있는지 확인해 줘. 있으면 /log 검토안을 보여 주고, 없으면 알려 줘. 아직 반영하지 마.";
             apply(prev, msg, true);
@@ -5844,12 +5874,12 @@ const PracticeSkill = (() => {
     if (b && current && b.dataset.psOpen === current.ctx.scope && WT.cur() === current.id) open(current.id, current.ctx);
   });
   window.addEventListener("storage", e => {
-    if (current && e.key === key(current.ctx.scope)) {
+    if (current && e.key === choiceKey(current.ctx)) {
       if (e.newValue) load(true);
       WT.paint();
     }
   });
-  return { slot, button, selected, request, target, rule, recommend };
+  return { slot, button, selected, teamChoice, request, target, rule, recommend };
 })();
 
 window.WORK_KINDS_DATA = {

@@ -50,6 +50,20 @@ setImmediate(()=>{
     assert.match(windows[id].rules("A"),/기존 규칙 A[\s\S]+d\/a[\s\S]+local/);
   }
   assert.doesNotMatch(windows.other.rules(),/d\/a|local/);
+  // 광고 과의 첫 선택은 예전 수동 스킬과 독립적이며, 지정 없이도 규칙이 만들어진다.
+  const lessonCtx = {scope:"ad.talk/C3", teamOnly:true};
+  ps.slot("lesson",{head:()=>"진행",rules:()=>"과 자동 추천"},lessonCtx);
+  assert.match(windows.lesson.head(),/부서 · 팀/);
+  assert.doesNotMatch(windows.lesson.rules(),/local|이번 대화의 부서 스킬/);
+  assert.match(windows.lesson.rules(),/과 자동 추천/);
+  state.set("practice-team:1:ad.talk/C3", JSON.stringify({path:"d/a"}));
+  assert.equal(ps.teamChoice(lessonCtx.scope).path,"d/a");
+  assert.match(windows.lesson.head(),/팀 하나/);
+  assert.equal(ps.teamChoice("ad.talk/C4"),null);
+  assert.match(windows.C3.rules(),/local/);
+  state.set("practice-team:1:ad.talk/C3", JSON.stringify({path:"d/missing"}));
+  assert.equal(ps.teamChoice(lessonCtx.scope),null);
+  assert.doesNotMatch(windows.lesson.rules(),/local|새 스킬 설계/);
   save("ad.talk/C3",{path:"d/b",skill:"local"});
   assert.doesNotMatch(windows.C3.rules(),/d\/a|local/);
   for (const name of ["ad.html","course-detail.js","course-book.js","course-now.js","pw.html"]) {
