@@ -99,11 +99,11 @@
     }
     function card(c, ix, t, now) {
       var last = cur === S.length - 1, vs = c.v.filter(function (v) { return v.at <= t || last; }); if (!vs.length) return null;
-      var done = c.done && c.done <= t, v = vs[vs.length - 1], olds = vs.slice(0, -1).reverse(), passed = !done && !!v.u && last && (due === ix || now >= v.u), stale = !done && last && c.old;
+      var done = last && typeof c.currentDone === "boolean" ? c.currentDone : c.done && c.done <= t, v = vs[vs.length - 1], olds = vs.slice(0, -1).reverse(), passed = !done && !!v.u && last && (due === ix || now >= v.u), stale = !done && last && c.old;
       var who = passed ? "Brainy" : v.who, W = WHO[who] || ["ai", "·", who], past = done ? vs.slice().reverse() : olds;
       var h = '<article class="sv-card" data-svcard="' + esc(c.c + "-" + c.b) + '"><div class="sv-top">' + (done ? '<span class="sv-pill ok">✓ 풀렸어요</span>' : '<span class="sv-pill ' + W[0] + '">' + W[1] + " " + esc(W[2]) + "</span>") +
         (passed ? '<span class="sv-pill new">대조할 차례예요</span>' : "") + (passed && now < v.u ? '<span class="sv-pill wait">미리 보는 모습</span>' : "") + (stale ? '<span class="sv-pill new">다시 볼 때가 됐어요</span>' : "") + "<strong>" + esc(nameOf(c.c)) + ' <span class="sv-meta">' + (c.b + 1) + "번 기준</span></strong></div>";
-      if (done) h += '<p class="sv-note">' + when(c.done) + "에 기준을 확인해서 할 일에서 빠졌어요.</p>";
+      if (done) h += '<p class="sv-note">' + (c.done ? when(c.done) + "에 " : "") + "기준을 확인해서 할 일에서 빠졌어요.</p>";
       else {
         h += '<dl class="sv-kv"><dt>지금 막힌 것</dt><dd>' + esc(v.l) + "</dd><dt>지금 내가 할 것</dt><dd>" + (who === "동욱" ? esc(v.d) : "없어요.") + "</dd>" + (who !== "동욱" && v.d ? "<dt>" + (who === "기다림" ? "기다렸다가 할 것" : "Brainy가 할 것") + "</dt><dd>" + esc(v.d) + "</dd>" : "") + "</dl>";
         h += '<div class="sv-why"><b>' + (olds.length || passed ? "왜 바뀌었나" : "왜 이 글인가") + (BY[v.by] && !passed ? " · " + BY[v.by] : "") + "</b>" +

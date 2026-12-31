@@ -625,7 +625,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
      book = {glance 「## 한눈에」, memo 「## 외울 것」 줄들, more 「## 더보기」, quiz [{q, a}] 「## 확인 문제」} — 교과서 화면(#book/<번호>)이 요약집처럼 보여 준다.
      과 진행·질문은 교과서 과 화면 본문의 「같이 하기」 칸(ad-talk.js · 대화 ad.talk/<과 번호>)으로 — 지금 과의 내용은 ad-brainy.js 의 work()·ctx() 가 같이 보낸다.
      결과 폴더 미리보기 ad.data/media (맥 practice_media.py). 옆 Brainy 대화창은 앱 고치기 전용 (2026-12-05).
-   쓰는 것: taskwork/ad-<번호> 하나뿐 {task, from, status, steps{본문 체크칸 번호: 참/거짓}, log[{at,text}], synced:false, updatedAt}
+   쓰는 것: ad.data/edit-<번호> (앱에서 바로 고친 칸) · taskwork/ad-<번호> {task, from, status, steps{본문 체크칸 번호: 참/거짓}, log[{at,text}], synced:false, updatedAt}
      → 맥의 task_sync.py 가 노트의 status·체크·로그(허브·데일리 노트·실행 로그까지)에 넣고 synced=true 로 바꾼다.
      넣기 전까지는 누른 값을 「볼트에 넣는 중」으로 보여 주고, 넣은 뒤엔 노트에서 다시 읽은 값을 보여 준다. */
 (function () {
@@ -659,10 +659,16 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   }
   // 「넣는 중」은 노트 사본과 비교하지 않고 보낸 값이 있는지로 정한다 — 사본(ad.data)이 늦으면 표시가 일찍 꺼진다 (11-28 검증 F9)
   function statePending(id) { var p = pending(id); return !!(p && STATES.indexOf(p.status) >= 0); }
-  function critDone(id, k) { var p = pending(id); return p && p.steps && typeof p.steps[k.box] === "boolean" ? p.steps[k.box] : !!k.done; }
+  function critDone(id, k) {
+    const mark = tw(id)?.adChecks?.[k.box], step = pending(id)?.steps?.[k.box];
+    if (typeof step === "boolean") return step;
+    // 맥이 보낸 새 노트가 도착할 때까지만 내 체크를 먼저 보여 준다.
+    if (mark && adTime(DATA_AT) <= adTime(mark.sourceAt || mark.at)) return mark.done;
+    return !!k.done;
+  }
   function critPending(id, k) { var p = pending(id); return !!(p && p.steps && typeof p.steps[k.box] === "boolean"); }
   function firstOpenCrit(t) { return (t.crit || []).filter(function (k) { return !critDone(t.id, k); })[0]; }
-  function canWrite(t) { return !!(DB && t && t.exists); }
+  function canWrite(t) { return !!(DB && adChecklistReady && t && t.exists); }
 
   /* ---------- 화면 전환 ---------- */
   function view() { var h = location.hash; return h.indexOf("#book") === 0 ? "book" : h === "#learn" ? "learn" : "run"; }
@@ -737,7 +743,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     $("toc-sum").textContent = isMemo ? "목차 · 외울 것 모음" : cur ? "목차 · " + cur.id + " " + name(cur) : "목차";
     // 본문은 내용이 바뀔 때만 새로 그린다 — 펼친 더보기·확인 문제 답, 쓰던 질문이 사라지지 않게. 체크·상태 값은 syncRows 가 맞춘다
     var sig = isMemo ? "memo|" + JSON.stringify(list.map(function (t) { return [t.id, (t.book || {}).memo]; })) + JSON.stringify(PLAN.glossary) :
-      cur ? cur.id + "|" + (ui.wk && ADRV.room(ui.wk) ? "wk:" + ui.wk + "|" : "") + JSON.stringify(cur.book || {}) + "|" + (cur.crit || []).map(function (k) { return k.box + k.t; }).join(",") + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
+      cur ? cur.id + "|" + (ui.wk && ADRV.room(ui.wk) ? "wk:" + ui.wk + "|" : "") + JSON.stringify(cur.book || {}) + "|" + cur.exists + "|" + (ui.text ? "T" : "") + TB.sig("ad-" + cur.id) : "none";
     var want = cur ? (ui.wk && ADRV.room(ui.wk) ? ADRV.key(cur.id, ui.wk) : cur.id) : "";
     var typing = document.activeElement && document.activeElement.id === "wt-in" && (!want || WT.cur() === want);   // 같이 하기 칸에 쓰는 중엔 다시 그리지 않는다 (한글 조합·자판 보호) — 다른 대화로 옮겨 갈 때는 그린다(쓰던 글은 칸마다 WT 가 지킴 · 2026-12-29)
     if (sig !== bookSig && !typing) { bookSig = sig; $("lesson").innerHTML = isMemo ? memoHtml(list) : cur ? lessonHtml(cur, list) : '<p class="empty">' + ((ui.rv || ui.wk) && ui.lesson ? "이 주소의 과를 찾지 못했어요 — 위 띠에서 목록으로 가요." : "아직 과가 없어요.") + "</p>"; WT.mount(); }
@@ -828,8 +834,10 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   var askId = "";   // ▶ Brainy 진행으로 부탁한 과 — 교과서 밖에서도 ctx() 가 그 과 내용을 보낸다
   window.AD_APP = {   // ad-brainy.js 가 읽는 것 — 지금 화면·과
     view: view, lesson: function () { return view() === "book" ? curLesson() : askId ? taskBy(askId) : null; }, lessons: function () { return PLAN ? lessonList() : []; },
+    criteria: adCurrentCriteria, logs: adLogLines,
     state: function (id) { return stateOf(id); }, open: function (id) { location.hash = "#book/" + id; }
   };
+/*@include ad-edit.js*/
 /*@include ad-guide.js*/
 /*@include ad-visual.js*/
 /*@include practice-talk.js*/
@@ -1053,7 +1061,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function buildWeek(force) {
     var list = weekTasks();
     // 체크 칸 수·이름이 그대로면 다시 만들지 않는다 (쓰던 기록 칸이 사라지지 않게) — 값은 syncRows 가 맞춘다
-    var sig = ui.week + "|" + list.map(function (t) { return t.id + ":" + t.exists + ":" + (t.crit || []).map(function (k) { return k.box + k.t; }).join(",") + ":" + (t.log || []).join("¶"); }).join("|");
+    var sig = ui.week + "|" + list.map(function (t) { return t.id + ":" + t.exists + ":" + (t.crit || []).map(function (k) { return k.box + adCriterion(t,k); }).join(",") + ":" + (t.log || []).join("¶"); }).join("|");
     if (!force && sig === builtSig) { syncRows(); return; }
     var typing = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-note");
     if ((typing || pressing) && !force) { syncRows(); return; }
@@ -1069,7 +1077,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       var trackChip = isCh(t.track) ? '<span class="pill ' + t.track + '">' + esc(PLAN.channels[t.track].short) + "</span>" : '<span class="pill plain">' + esc(track(t.track).name) + "</span>";
       var off = canWrite(t) ? "" : " disabled";
       var crit = (t.crit || []).map(function (k) {
-        return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(adCheckText(t,k)) + "</span></button>";
+        return '<button type="button" data-crit="' + esc(t.id) + '" data-box="' + k.box + '" aria-pressed="false"' + off + '><span class="box" aria-hidden="true"></span><span class="ct">' + md(adCheckText(t,k)) + "</span></button>" + adEditButton(t,"box-"+k.box,"기준 수정");
       }).join("");
       return '<div class="trow2" data-row="' + esc(t.id) + '"><div class="info"><div class="head"><span class="tid">' + esc(t.id) + "</span>" + trackChip + t.products.map(prodChip).join("") +
         '<span class="small muted num">' + esc(t.estimate || "") + (t.owner ? " · " + esc(t.owner) : "") + '</span><a class="book-link" href="#book/' + esc(t.id) + '/text">📘 참고서</a>' + runBtn(t) + '<span class="pill pend" data-pend="' + esc(t.id) + '" hidden>볼트에 넣는 중</span></div>' +
@@ -1093,6 +1101,9 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-row]"), function (row) {
       var id = row.getAttribute("data-row"), t = taskBy(id); if (!t) return;
+      const retry = row.querySelector("[data-ad-retry]");
+      if (retry && !unsent["ad-"+id]) retry.remove();
+      if (!retry && unsent["ad-"+id]) row.insertAdjacentHTML("afterbegin",adRetryButton(t));
       row.classList.toggle("is-done", stateOf(id) === "완료");
       var anyPend = statePending(id) || (t.crit || []).some(function (k) { return critPending(id, k); }) || pendLogs(id).length > 0;
       var pc = row.querySelector("[data-pend]"); if (pc) pc.hidden = !anyPend;
@@ -1105,7 +1116,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         b.disabled = !canWrite(t);
       });
       var lg = row.querySelector("[data-logs]");
-      if (lg) lg.innerHTML = ((t.log || []).length || pendLogs(id).length ? '<b class="lh">최근 기록 (노트 「로그」 끝 3줄)</b>' : "") + (t.log || []).map(function (l) { return "<span>" + md(l) + "</span>"; }).join("") +
+      if (lg) lg.innerHTML = ((t.log || []).length || pendLogs(id).length ? '<b class="lh">최근 기록 (노트 「로그」 끝 3줄)</b>' : "") + adLogs(t) +
         pendLogs(id).map(function (l) { return '<span class="p">넣는 중 · ' + esc(l.text) + "</span>"; }).join("");
       Array.prototype.forEach.call(row.querySelectorAll(".note,[data-addlog]"), function (el) { el.disabled = !canWrite(t); });
     });
@@ -1151,24 +1162,51 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function twChange(id, mutate) {
     var t = taskBy(id);
     if (!canWrite(t)) { $("sync").textContent = DB ? "볼트에 이 태스크 노트가 없어 바꿀 수 없어요." : "로그인하지 않아 바꿀 수 없어요."; return; }
+    const q = queue["ad-"+id] ||= {};
+    if (!q.busy && !unsent["ad-"+id]) q.base = tw(id) || {};
     var cur = JSON.parse(JSON.stringify(tw(id) || {}));
     if (cur.synced !== false) { cur.steps = {}; cur.status = ""; cur.log = []; }   // 지난번 것은 이미 노트에 들어감 — 새로 시작 (지난 기록을 안고 가면 「넣는 중」 유령이 됨)
     cur.task = name(t); cur.from = "광고 실습"; cur.steps = cur.steps || {}; cur.log = cur.log || [];
     mutate(cur, t);
     // 누른 상태는 노트와 같아 보여도 보낸다 — 앱의 노트 사본(ad.data)은 맥이 방금 넣은 값을 늦게 받으므로, 「같음」으로 버리면 바로 되돌린 값이 사라진다 (11-28 검증 F2). 같은 값이면 맥이 아무것도 안 쓴다.
-    cur.synced = false; cur.updatedAt = new Date().toISOString();
+    cur.synced = false; cur.updatedAt = new Date(Math.max(Date.now(),adTime(cur.updatedAt)+1)).toISOString();
+    cur.writeId = crypto.randomUUID();
     TW["ad-" + id] = cur;
     save("ad-" + id);
-    renderSummary(); syncRows(); renderLearn(); renderBook(); syncLine();
+    adRepaint();
   }
   function save(docId) {
     var q = queue[docId] || (queue[docId] = {});
     if (q.busy) { q.again = true; return; }
     q.busy = true; q.again = false;
-    DB.collection("taskwork").doc(docId).set(JSON.parse(JSON.stringify(TW[docId]))).then(function () { delete unsent[docId]; }, function () {
+    const path = "taskwork/"+docId, value = TW[docId];
+    BRAINY.read(path).then(server => {
+      const latest = server.data || {};
+      if (value.writeId && latest.writeId === value.writeId) { q.base = latest; return; }
+      if ((latest.updatedAt || "") !== (q.base.updatedAt || "") || latest.synced !== q.base.synced) {
+        // 다른 기기에서 수정했거나 맥이 먼저 반영했다. 기존 저장을 되풀이하지 않는다.
+        const cur = TW[docId], base = q.base;
+        const draft = (cur.log || []).filter(x => ![...(base.log || []), ...(latest.log || [])].some(y => y.at === x.at && y.text === x.text));
+        TW[docId] = latest;
+        q.base = latest;
+        q.again = false;
+        delete unsent[docId];
+        const input = document.querySelector('.note[data-note="'+docId.slice(3)+'"]');
+        if (input && draft.length) input.value = [...draft.map(x=>x.text),input.value].filter(Boolean).join("\n");
+        adToast("다른 곳에서 바뀌어 최신 값을 불러왔어요. 확인 후 다시 눌러 주세요.");
+        return;
+      }
+      return BRAINY.put(path,value,server.at).then(() => { q.base = value; });
+    }).then(() => {
+      delete unsent[docId];
+    }, err => {
       unsent[docId] = true;
-      $("sync").textContent = "인터넷이 끊겨 아직 못 보냈어요 — 다시 연결되면 저절로 보내요.";
-    }).then(function () { q.busy = false; if (q.again) save(docId); });
+      adToast(err.code === "conflict" ? "다른 곳에서 먼저 바뀌었어요. 다시 시도하면 최신 값을 확인해요." : "저장하지 못했어요. 다시 시도해 주세요.");
+    }).finally(() => {
+      q.busy = false;
+      if (q.again) save(docId);
+      if (PLAN) adRepaint();
+    });
   }
   var unsent = {};   // 못 보낸 문서 — 다시 연결되면 보낸다
   window.addEventListener("online", function () { Object.keys(unsent).forEach(save); });
@@ -1180,6 +1218,8 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   }
 
   document.addEventListener("click", function (e) {
+    var retry = e.target.closest("[data-ad-retry]");
+    if (retry) { save("ad-"+retry.dataset.adRetry); return; }
     var wb = e.target.closest("[data-week]");
     if (wb) { ui.week = +wb.getAttribute("data-week"); store("ad.week", String(ui.week)); buildWeek(true); return; }
     var pb = e.target.closest("[data-p]");
@@ -1200,7 +1240,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       twChange(tid, function (cur, t) {
         var k = (t.crit || []).filter(function (x) { return x.box === box; })[0]; if (!k) return;
         var want = !critDone(tid, k);
-        cur.steps[box] = want;   // 노트와 같아 보여도 보낸다 (위 상태와 같은 까닭)
+        adMark(cur,k,want,new Date().toISOString());   // 노트와 같아 보여도 보낸다 (위 상태와 같은 까닭)
       });
       return;
     }
@@ -1253,7 +1293,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(900, room))) + "px");
   }
   window.addEventListener("resize", adFit);
-  if (window.ResizeObserver) new ResizeObserver(function () { adFit(); }).observe(document.body);
+  if (window.ResizeObserver) new ResizeObserver(function () { requestAnimationFrame(adFit); }).observe(document.body);
   /* 맥 동기화 알약(공통 받침 #bsync)을 떠 있는 자리 대신 머리말 안으로 — 떠 있는 것은 ✦ Brainy 하나 (UI·UX 기준 §3 떠 있는 단추) */
   (function () {
     function put() { var b = document.getElementById("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); }
@@ -1263,13 +1303,21 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function apply(v) {
     if (!v || !v.plan || !Array.isArray(v.tasks)) return false;
     var first = !PLAN;
-    PLAN = v.plan; TASKS = v.tasks; CH = (PLAN.order && PLAN.order.channels) || Object.keys(PLAN.channels); DATA_AT = v.updatedAt || "";
+    if (DATA_AT && v.updatedAt && adTime(v.updatedAt) < adTime(DATA_AT)) return true;
+    // 열려 있는 같이 하기 칸도 같은 과 객체를 참조한다.
+    const prior = new Map(TASKS.map(t => [t.id,t]));
+    PLAN = v.plan; TASKS = v.tasks.map(t => {
+      const old = prior.get(t.id);
+      if (!old) return t;
+      Object.keys(old).forEach(key => { if (!(key in t)) delete old[key]; });
+      return Object.assign(old,t);
+    }); CH = (PLAN.order && PLAN.order.channels) || Object.keys(PLAN.channels); DATA_AT = v.updatedAt || "";
     if (first) {
       var w = parseInt(store("ad.week"), 10); ui.week = w >= 1 && w <= PLAN.weeks.length ? w : 1;
       var p = store("ad.prod"); ui.prod = p === "both" || PLAN.products[p] ? p : "both";
       document.title = PLAN.title || "광고 실습"; $("app-title").textContent = PLAN.title || "광고 실습"; $("app-sub").textContent = PLAN.subtitle || "";
     }
-    refresh();
+    adRepaint();
     if (first && location.hash === "#review") adRvShow();
     if (first && ui.rv) adRvFocus();
     if (first) adFromAds();
@@ -1280,6 +1328,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     window.claude.use("db").then(function (db) {
       if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
+      adEditWatch(db);
       NX.marks(function (d) { PRIO = d; if (PLAN) renderSummary(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js)
       TV.connect(db);   // 체화 단어장으로 보낸 것(vo.in) — 단추가 「✓ 있어요」로
       TB.init(db, function () { if (PLAN && view() === "book" && !TB.typing()) { bookSig = ""; renderBook(); } });   // 📘 참고서 (textbook.js) — tb.page · tb.req
@@ -1293,7 +1342,14 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         Object.keys(ex).forEach(function (id) { if (exItems(id).some(function (x) { return EX_RUN[x.at]; })) return; if (JSON.stringify(EX[id] || {}) !== JSON.stringify(ex[id])) { EX[id] = ex[id]; exPaint(id); } });   // 개념 더 설명 — 묻는 중인 칸은 이 화면 것이 앞선다
         TALKS = o; SEENS = sn; adFromAds(); if (PLAN) { renderToday(); adBoard(); adRvBar(); }
       }, function () {});
-      db.doc("ad.data/media").onSnapshot(function (s) { ADM = (s.exists && (s.data() || {}).works) || {}; if (PLAN) { adStoryPaint(); adApplyProofs(); adProg(); adPeeks(); adRefreshOpenMap(); if (view() === "book") renderBook(); } WT.paint(); }, function () {});   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
+      let mediaAt = 0;
+      db.doc("ad.data/media").onSnapshot(function (s) {
+        const data = s.exists && s.data(), at = adTime(data?.updatedAt);
+        if (at && at < mediaAt) return;
+        mediaAt = at || mediaAt;
+        ADM = data?.works || {};
+        if (PLAN) { adApplyProofs(); adRepaint(); }
+      }, function () { adToast("진행 기록을 불러오지 못했어요."); });   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
       db.doc("ad.data/story").onSnapshot(function (s) { STORYD = s.exists ? s.data() : null; adStoryPaint(); }, function () {});   // 한 일 이야기 (맥 ad_story.py)
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;
@@ -1304,11 +1360,11 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         var o = {};
         q.docs.forEach(function (d) { if (d.id.indexOf("ad-") === 0) o[d.id] = d.data(); });
         // 저장 중이거나 이 화면에서 더 나중에 고친 것은 이 화면 값을 지킨다
-        Object.keys(TW).forEach(function (k) { var qq = queue[k]; if ((qq && qq.busy) || (o[k] && (o[k].updatedAt || "") < (TW[k].updatedAt || "")) || !o[k]) o[k] = TW[k]; });
+        Object.keys(TW).forEach(function (k) { var qq = queue[k]; if (unsent[k] || (qq && qq.busy) || (o[k] && (o[k].updatedAt || "") < (TW[k].updatedAt || "")) || !o[k]) o[k] = TW[k]; });
         TW = o;
-        adChecklistReady = true;
+        if (!q.metadata?.fromCache) adChecklistReady = true;
         adApplyProofs();
-        if (PLAN) { renderSummary(); syncRows(); renderLearn(); renderBook(); syncLine(); }
+        if (PLAN) adRepaint();
       }, function () {});
     });
   } else {

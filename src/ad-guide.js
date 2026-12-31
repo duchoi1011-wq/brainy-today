@@ -32,6 +32,7 @@
   function adC2(t) { return t.id === "C2" && (t.crit || []).some(k => /이벤트 설계표/.test(k.t)); }
   function adC2Design(t,k) { return adC2(t) && /이벤트 설계표/.test(k.t); }
   function adCheckText(t,k) {
+    if (adEdit(t,"box-"+k.box)?.text) return adCriterion(t,k);
     if (adC2(t) && t.crit.length > 1) return adC2Design(t,k) ? "고객 행동 5가지의 이벤트 설계표 확정하기 (가입·프로젝트·요금제 확인은 아래 항목에서)" : k.t;
     return adC2(t) ? "앰플리튜드 가입을 마치고 고객 행동 5가지의 설계표 확정하기" : k.t.replace(/스토어이동_클릭/g,"스토어 이동 버튼 클릭").replace(/주문_완료/g,"주문 완료");
   }
@@ -46,11 +47,20 @@
   function adGuidePlan(t) {
     return t.crit?.length === 1 && (t.id !== "C2" || adC2(t)) ? adSinglePlans[t.id] : null;
   }
+  function adRoles(t) {
+    const g = adGuides[t.id], trace = adTrace(t), remaining = (t.crit || []).filter(k => !critDone(t.id,k));
+    const rows = remaining.map(k=>adOpenItem(t,k,trace)).filter(Boolean);
+    if (!remaining.length && t.crit?.length) return {me:"완료 기준을 모두 확인했어요.",ai:"남은 기준이 없어요."};
+    if (!rows.length) return {me:g?.[2],ai:g?.[3]};
+    const mine = rows.find(x=>adWho(x) === "me");
+    const ai = rows.find(x=>adWho(x) === "ai");
+    return {me:mine?.todo || "지금 맡은 일이 없어요.",ai:ai?.todo || "지금 맡은 일이 없어요."};
+  }
   function adGuideIntro(t, plan) {
-    const g = adGuides[t.id];
+    const g = adGuides[t.id], roles = adRoles(t);
     if (!g) return "";
     return '<p class="ag-intro">' + esc(g[1]) + '</p>' +
-      (plan ? "" : '<div class="ag-roles"><div><b>내가 할 일</b>' + esc(g[2]) + '</div><div><b>AI가 할 일</b>' + esc(g[3]) + '</div></div>') +
+      (plan ? "" : '<div class="ag-roles"><div><b>내가 할 일</b>' + esc(roles.me) + '</div><div><b>AI가 할 일</b>' + esc(roles.ai) + '</div></div>') +
       '<h3 class="ag-caption">' + (plan ? "진행 순서" : "완료 기준별 진행 상황") + '</h3>';
   }
   function adGuideDetail(t,r) {

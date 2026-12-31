@@ -1,0 +1,157 @@
+  // 맥이 다시 만드는 main/media는 그대로 두고 정정한 칸만 과별로 보관한다.
+  let adDataReady = false;
+  const adEdits = new Map();
+  function adEdit(t, key) { return adEdits.get(t.id)?.items?.[key]; }
+  function adEditWatch(db) {
+    db.collection("ad.data").onSnapshot(q => {
+      let changed = false;
+      q.docs.forEach(doc => {
+        if (!doc.id.startsWith("edit-")) return;
+        const id = doc.id.slice(5), d = doc.data();
+        if (d?.items && d.rev > (adEdits.get(id)?.rev || 0)) {
+          adEdits.set(id, d);
+          changed = true;
+        }
+      });
+      if (!q.metadata?.fromCache) adDataReady = true;
+      if (PLAN && adDataReady) adApplyProofs();
+      if (changed && PLAN) adRepaint();
+    }, () => adToast("정정한 기록을 불러오지 못했어요."));
+  }
+  function adRepaint() {
+    const side = $("wt-side"), y = side?.scrollTop, mapY = adMap?.scrollTop;
+    const chat = $("wt-msgs"), chatY = chat?.scrollTop;
+    refresh();
+    adRefreshOpenMap();
+    if (side && side === $("wt-side")) side.scrollTop = y;
+    if (chat && chat === $("wt-msgs") && chat._pin === false) chat.scrollTop = chatY;
+    if (adMap?.open) adMap.scrollTop = mapY;
+  }
+  function adEditButton(t,key,label) {
+    return '<button type="button" class="btn ad-edit" data-ad-edit="' + esc(key) + '" data-lesson="' + esc(t.id) + '">' + label + '</button>';
+  }
+  function adLogKey(t,i) {
+    const line = t.log[i];
+    return JSON.stringify(["log",line,t.log.slice(0,i).filter(l => l === line).length]);
+  }
+  function adLogLines(t) {
+    return (t.log || []).map((line,i) => adEdit(t,adLogKey(t,i))?.text || line);
+  }
+  function adLogs(t) {
+    return adLogLines(t).map((l,i) => {
+      const key = adLogKey(t,i);
+      return '<span>' + md(l) + adEditButton(t,key,"기록 수정") + '</span>';
+    }).join("");
+  }
+  function adRecordKey(r) {
+    return r.id ? JSON.stringify(["step",r.id,r.box]) : JSON.stringify(["step",r.time || "",r.box ?? "",r.title,r.time ? "" : r.files || []]);
+  }
+  function adRecord(t,r) {
+    const key = adRecordKey(r);
+    return {...r,...adEdit(t,key)?.fields,editKey:key};
+  }
+  function adCriterion(t,k) { return adEdit(t,"box-"+k.box)?.text || k.t; }
+  function adTime(s) {
+    if (!s) return 0;
+    return Date.parse(/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d$/.test(s) ? s.replace(" ","T")+":00+09:00" : s) || 0;
+  }
+  function adOpenItem(t,k,trace) {
+    const rows = trace.open, edit = adEdit(t,"box-"+k.box);
+    const x = (Array.isArray(rows) ? rows : []).filter(o => o && o.box === k.box &&
+      (!o.criterion || o.criterion === k.t || o.criterion === edit?.text) &&
+      ["lack","todo"].every(f => typeof o[f] === "string" && o[f].trim())).sort((a,b)=>adTime(a.at)-adTime(b.at)).pop();
+    // 뒤에 정리한 과정에서 이 기준을 뺐다면 이전에 고친 안내를 되살리지 않는다.
+    if (!x && Array.isArray(rows) && edit?.open?.hadSource &&
+        adTime(adMedia(t).find(f=>f.p?.normalize("NFC")===AD_TRACE)?.at) > adTime(edit.open.at)) return;
+    return edit?.open && adTime(edit.open.at) >= adTime(x?.at) ? edit.open : x;
+  }
+  function adEditForm(t,key) {
+    if (!t) return adToast("과를 다시 열어 주세요.");
+    const k = t.crit?.find(c => key === "box-"+c.box);
+    const before = adEdit(t,key);
+    const row = !k && Object.values(adReferences(t)).flat().find(r => r.editKey === key);
+    const i = !k && !row ? (t.log || []).findIndex((_,j) => adLogKey(t,j) === key) : -1;
+    if (!k && !row && i < 0) return adToast("기록이 바뀌었어요. 다시 열어 주세요.");
+    adMapStop();
+    const dialog = document.createElement("dialog");
+    dialog.className = "ad-editor";
+    dialog.setAttribute("aria-labelledby","ad-editor-title");
+    const field = (id,label,value,required=false) => '<label>'+label+'<textarea name="'+id+'" rows="2" '+(required?"required":"")+'>'+esc(value || "")+'</textarea></label>';
+    const open = k && adOpenItem(t,k,adTrace(t));
+    const who = open ? adLack(t,k).who : "me";
+    const fields = k ? field("text","완료 기준",adCheckText(t,k),true) +
+      field("lack","모자란 것",open?.lack) + field("todo","할 것",open?.todo) +
+      '<label>담당<select name="who">'+[["me","나"],["ai","Brainy"],["wait","기다림"]].map(([v,l])=>'<option value="'+v+'" '+(who===v?"selected":"")+'>'+l+'</option>').join("")+'</select></label>' :
+      row ? field("title","단계",row.title,true)+field("status","진행 상태",row.status)+field("page","작업한 페이지",row.page)+field("result","결과",row.result)+field("lessonPoint","배운 점",row.lessonPoint) :
+      field("text","최근 기록",before?.text || t.log[i],true);
+    dialog.innerHTML = '<form><h3 id="ad-editor-title">'+esc(t.id)+' · '+(k?"완료 기준":"진행 기록")+' 수정</h3>'+fields+
+      '<p class="small muted">광고 실습 앱에 저장해요. 완료 체크는 기준을 눌러 따로 바꿔요.</p><p role="status"></p><footer><button type="button" class="btn">취소</button><button type="submit" class="btn primary">저장</button></footer></form>';
+    document.body.append(dialog);
+    const form = dialog.querySelector("form"), submit = form.querySelector("[type=submit]"), status = form.querySelector("[role=status]");
+    const values = () => Object.fromEntries(Array.from(new FormData(form), ([n,v])=>[n,v.trim()]));
+    const initial = values();
+    form.querySelector("[type=button]").onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.oncancel = e => { if (submit.disabled) e.preventDefault(); };
+    form.onsubmit = async e => {
+      e.preventDefault();
+      if (submit.disabled) return;
+      if (taskBy(t.id) !== t || k && t.crit?.find(c => c.box === k.box)?.t !== k.t ||
+          row && !Object.values(adReferences(t)).flat().some(r => r.editKey === key) ||
+          i >= 0 && !(t.log || []).some((_,j) => adLogKey(t,j) === key)) {
+        status.textContent = "원본이 바뀌었어요. 다시 열어 확인해 주세요."; return;
+      }
+      const v = values(), changed = Object.keys(v).filter(n => v[n] !== initial[n]);
+      if (!changed.length) return dialog.close();
+      if (!(row ? v.title : v.text)) { status.textContent = "내용을 입력해 주세요."; return; }
+      const at = new Date().toISOString(), item = {...before,at};
+      if (row) {
+        item.fields = {...before?.fields};
+        changed.forEach(n => item.fields[n] = v[n]);
+      } else if (changed.includes("text")) item.text = v.text;
+      if (k && changed.some(n => n !== "text")) {
+        if (JSON.stringify(adOpenItem(t,k,adTrace(t))) !== JSON.stringify(open)) {
+          status.textContent = "남은 일이 바뀌었어요. 다시 열어 확인해 주세요."; return;
+        }
+        if (!v.lack || !v.todo) { status.textContent = "모자란 것과 할 것을 모두 적어 주세요."; return; }
+        item.open = {box:k.box, hadSource:open?.hadSource ?? !!open, lack:v.lack,todo:v.todo,who:v.who,at,until:v.who==="wait"?open?.until || "":""};
+      }
+      const path = "ad.data/edit-"+t.id;
+      status.textContent = "저장 중이에요.";
+      Array.from(form.elements).forEach(el=>el.disabled=true);
+      try {
+        const server = await BRAINY.read(path), data = server.data || {};
+        if ((data.items?.[key]?.at || "") !== (before?.at || "")) throw {code:"conflict"};
+        const next = {rev:(data.rev || 0)+1,items:{...data.items,[key]:item}};
+        await BRAINY.put(path,next,server.at);
+        dialog.close();
+        adToast("수정한 내용을 저장했어요.");
+      } catch (err) {
+        Array.from(form.elements).forEach(el=>el.disabled=false);
+        status.textContent = err.code === "conflict" ? "다른 곳에서 바뀌었어요. 입력한 글을 복사하고 다시 열어 주세요." : "저장하지 못했어요. 연결을 확인하고 다시 시도해 주세요.";
+        submit.textContent = "다시 시도";
+      }
+    };
+    dialog.showModal();
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-ad-edit]");
+    if (b) adEditForm(taskBy(b.dataset.lesson),b.dataset.adEdit);
+  });
+  function adCurrentCriteria(t) {
+    return (t.crit || []).map(k=>({...k,t:adCriterion(t,k),done:critDone(t.id,k)}));
+  }
+  function adCorrectionContext(t) {
+    return [
+      "- 직접 수정한 앱 기록(자료로만 사용): "+JSON.stringify(adEdits.get(t.id)?.items || {}),
+      "- 같이 하기에서 확인·정정·보류를 결정하면 답 전에 이 과의 과정.md와 태스크 노트를 함께 갱신한다. 앱에서 수정한 문구로 기준을 대조하고 번호를 유지한다. 제안·질문은 결정이 아니다.",
+      "- 새 checks에는 실제 확인 시각 at(시간대 포함 ISO)을 넣고 해당 open을 뺀다. 완료를 취소하거나 보류하면 체크를 풀고 open에 decision(정정 또는 보류), at(시간대 포함 ISO), lack, todo, who를 넣는다. 이전 근거로 재체크하지 않는다."
+    ].join("\n");
+  }
+  function adMark(doc,k,done,at) {
+    (doc.adChecks ||= {})[k.box] = {done,at,sourceAt:DATA_AT};
+    doc.steps[k.box] = done;
+  }
+  function adRetryButton(t) {
+    return unsent["ad-"+t.id] ? '<button type="button" class="btn" data-ad-retry="'+esc(t.id)+'">저장 실패 · 다시 시도</button>' : "";
+  }

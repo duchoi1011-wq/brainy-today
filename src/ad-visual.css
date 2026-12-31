@@ -134,3 +134,10 @@
 .ad-lack .al-b { display:flex; flex-wrap:wrap; gap:8px; }
 .crit .ad-lack button { display:inline-flex; align-items:center; justify-content:center; width:auto; min-height:44px; padding:6px 14px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font-weight:700; }
 .crit .ad-lack button.primary { background:var(--accent); border-color:var(--accent); color:var(--on-color); }
+.ad-editor {width:min(92vw,460px);max-height:88dvh;border:1px solid var(--line);border-radius:16px;color:var(--ink);background:var(--surface);padding:18px;box-sizing:border-box}
+.ad-editor::backdrop {background:#0006}
+.ad-editor label {display:grid;gap:5px;margin:10px 0;font-size:14px}
+.ad-editor textarea,.ad-editor select {width:100%;box-sizing:border-box;font:inherit;font-size:16px;color:inherit;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:9px;min-height:44px}
+.ad-editor footer {display:flex;justify-content:flex-end;gap:8px}
+.ad-editor button,.logs .ad-edit,.crit button.ad-edit {min-height:44px}
+.crit button.ad-edit,.logs .ad-edit {display:inline-flex;width:auto;align-self:flex-end;align-items:center;color:var(--accent);font-size:14px;padding:5px 10px}

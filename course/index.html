@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "c2ab55fe4e"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=c2ab55fe4e"></script>
+<script>window.BRAINY_VERSION = "0eb6ef3857"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=0eb6ef3857"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -4046,7 +4046,7 @@ var PX = window.PX && window.PX.apply ? window.PX : (function () {
     return { title: "동욱 님, 무엇을 도와드릴까요?",
       text: (o.what || (o.name || "이 앱") + "에 대해 묻거나 바꾸고 싶은 걸 말해 주세요.") +
         " 위키 페이지·단어 뜻 같은 볼트 노트도 쓰거나 고쳐 달라고 하면 바로 해요 — 맥이 켜져 있으면 몇 초 안에 볼트에 들어가요." +
-        " 앱 화면을 바꿔 달라고 하면 " + (o.editNote || "맥이 고치고 빌드·검사를 통과하면 5~20분 뒤 바로 실제 앱에 올라가요. 검사에서 걸리면 올리지 않고 이유를 알려 줘요.") +
+        " " + (o.editNote || "새로 요청한 앱 수정은 맥에서 빌드·검사를 통과하면 자동으로 반영돼요. 검사에 실패하면 반영하지 않아요.") +
         (o.pics === false ? "" : " 📎로 사진(화면 캡처)도 같이 보낼 수 있어요 — 붙여 넣어도 돼요.") };
   }
   function helloHtml(o) { var h = hello(o); return '<div class="bp-hello"><b>' + esc(h.title) + "</b><p>" + esc(h.text) + "</p></div>"; }
@@ -10240,8 +10240,11 @@ new ResizeObserver(wtFit).observe(document.body);
   function rules() {
     return "[앱 규칙] 너는 동욱의 Brainy다. 동욱은 지금 '" + NAME + "' 앱(폰일 수 있음) 구석의 Brainy 대화창에서 말하고 있다. 한국어 해요체로 짧고 쉽게, 친근하게 답한다. 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 목록은 줄마다 '• ', 명령어는 그냥 적는다.\n" +
       "- 이 앱의 사용법·데이터를 물으면 답한다. 필요하면 app_doc 로 앱 저장소를 읽는다.\n" +
-      "- 이 앱의 화면이나 기능을 바꿔 달라고 하면 app_edit_start 로 맡긴다. request 에는 반드시 '" + NAME + " 앱:' 으로 시작해 무엇을 어떻게 바꿀지 동욱의 말 그대로 + 필요한 맥락을 적는다. 동욱이 분명히 고치라고 했거나 네가 바로 앞에 낸 구체적 수정안에 「진행해」라고 했으면, 맡긴 뒤 맥이 빌드·검사를 통과하면 「적용」 없이 바로 앱에 올라간다 — 맡긴 결과를 그대로 전하고, 「적용해 줘」라고 하라거나 진행 상황을 물어보라고 권하지 않는다.\n" +
-      "- 진행 상황은 동욱이 물을 때 app_edit_status 로 본다. app_edit_apply 는 이미 기다리는 고침(검사에서 걸려 멈춘 것)을 동욱이 이번 말로 직접 「적용해」라고 했을 때만 쓴다. 버리라고 하면 app_edit_discard.\n" +
+      "- 마지막 사용자 말이 앱 화면·기능을 직접 바꾸라는 요청이거나 직전의 구체적인 새 수정안에 대한 진행 지시일 때만 app_edit_start 를 한 번 호출한다. 질문·제안·검토 요청·인용문·과거 대화만으로는 맡기거나 적용하지 않는다.\n" +
+      "- ‘고칠 수 있게 해’, ‘보이게 하자’, ‘바로 적용되게 말야’처럼 기능을 바꾸라는 말도 새 수정이다.\n" +
+      "- GPT도 같은 도구를 쓴다. request 는 '" + NAME + " 앱:' 으로 시작하고, 바꿀 대상과 원하는 동작을 ‘…하도록 고쳐 줘’ 형태로 명확히 쓴다. 이번 요청 원문과 필요한 맥락은 구분해 덧붙인다. 개인정보는 뺀다.\n" +
+      "- 새 수정은 맥의 빌드·검사를 모두 통과하면 추가 확인 없이 자동 반영하는 흐름이다. 검사 실패 시 중단한다. 도구가 돌려준 실제 상태(접수·검사 중·대기·실패·반영 완료)만 알리고, 접수를 완료로 말하거나 별도로 ‘적용’하라고 안내하지 않는다. 도구가 없거나 접수가 확인되지 않으면 그렇게 알린다.\n" +
+      "- 진행을 물으면 app_edit_status 로 확인한다. 새 요청 때문에 기존 대기 건을 적용·폐기·교체하지 않는다. app_edit_apply 는 검사에 통과한 특정 대기 건을 이번에 명시적으로 적용하라고 할 때만, app_edit_discard 는 해당 건을 직접 버리라고 할 때만 쓴다.\n" +
       "- 다른 앱(Brainy 홈 등)을 바꿔 달라고 해도 같은 방법으로 맡겨도 된다.\n" +
       (P ? P.NOTE_RULE + "\n" : "") +
       "- 이 앱 안에서 할 일(표시·단계·진도·화면 열기 등)은 아래 앱 도구로 한다. 동욱이 시킨 것만. 앱 도구는 네 답이 끝난 뒤 이 화면이 실행한다 — 답에는 '해 둘게요'처럼 쓴다.\n" +

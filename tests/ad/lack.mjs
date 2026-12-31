@@ -156,6 +156,28 @@ await test(5, "폰 320 · 390 — 가로 넘침 없음 · 누를 곳 44", async 
     const s = await small(".ad-lack button"); ok(!s.length, w + " 작은 단추 " + s); await shot("lack-" + w); }
 });
 
+await test(7, "완료 기준 수정 실패 후 재시도 · 재접속 · 늦은 사본과 새 노트 구분", async () => {
+  await size(1280); await C7();
+  await ev(`document.querySelector('#wt-side [data-ad-edit="box-1"]').click();
+    localStorage.setItem('__fail', JSON.stringify({insert:'ad.data/edit-C7'}));
+    document.querySelector('.ad-editor textarea').value='정정한 기준';
+    document.querySelector('.ad-editor form').requestSubmit()`);
+  await waitFor(`document.querySelector('.ad-editor').innerText.includes("다시 시도")`);
+  await ev(`localStorage.removeItem('__fail');document.querySelector('.ad-editor form').requestSubmit()`);
+  const side = 'document.querySelector("#wt-side")';
+  await waitFor(side + '.innerText.includes("정정한 기준")');
+  await P.send("Page.reload");
+  await waitFor(side + '.innerText.includes("정정한 기준")');
+  const check = side + `.querySelector('[data-crit][data-box="1"]')`;
+  await ev(check + '.click()');
+  await waitFor('window.__fakeDocs()["taskwork/ad-C7"]?.data.steps[1] === true');
+  await ev(`window.__fakeRemoteSet("taskwork/ad-C7", {...window.__fakeDocs()["taskwork/ad-C7"].data,synced:true,steps:{}})`);
+  await sleep(250);
+  ok(await ev(check + '.getAttribute("aria-pressed")==="true"'), "늦게 도착한 이전 값으로 덮임");
+  await ev(`window.__fakeRemoteSet("ad.data/main", {...window.__fakeDocs()["ad.data/main"].data,updatedAt:new Date(Date.now()+2000).toISOString()})`);
+  await waitFor(check + '.getAttribute("aria-pressed")==="false"');
+});
+
 console.log("\n" + results.map(r => `${r[0]}. ${r[2] === "통과" ? "✓" : "✗"} ${r[1]} — ${r[2]} (${r[3]}ms)`).join("\n"));
 chrome.close(); server.close();
 process.exit(results.some(r => r[2] !== "통과") ? 1 : 0);

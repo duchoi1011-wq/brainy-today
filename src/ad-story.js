@@ -5,8 +5,13 @@
     D.cards = (D.cards || []).filter(function (c) { return Array.isArray(c.v) && c.v.length; });
     D.cards.forEach(function (c) {
       var t = taskBy(c.c), k = t && (t.crit || []).filter(function (x) { return x.box === c.b; })[0], x = k && adLack(t, k), last = c.v[c.v.length - 1];
-      if (!x || !x.known || c.done) return;
-      var raw = (adTrace(t).open || []).filter(function (o) { return o && o.box === c.b; }).pop() || {}, at = adStamp(raw.at).trim(), same = at === last.at || !at;
+      if (!k) return;
+      const mark = tw(t.id)?.adChecks?.[k.box];
+      if (mark || critDone(t.id,k)) c.currentDone = critDone(t.id,k);
+      if (!x.known || c.currentDone || (c.done && c.currentDone !== false)) return;
+      var raw = adOpenItem(t,k,adTrace(t)) || {}, at = adStamp(raw.at).trim();
+      if (adTime(raw.at) && /Z$|[+-]\d\d:\d\d$/.test(raw.at)) at = new Date(adTime(raw.at)+9*3600000).toISOString().slice(0,16).replace("T"," ");
+      var same = at === last.at || !at;
       if (!same && at < last.at) return;   /* 결과 폴더 사본이 아직 옛것 — 더 새 글을 지키고 다음 갱신을 기다린다 */
       var y = raw.why && raw.why.text;
       if (!same) { c.v.push(last = { at: at, y: y ? String(y) : c.c + " 과정 기록이 새로 적혔어요.", src: c.c + " 과정 기록", by: (raw.why || {}).by || "" }); c.old = null; }

@@ -19,12 +19,12 @@
     title: function () { return "Brainy · 고치기"; },
     sub: function () { return "앱이 이상할 때 — 실습은 교과서 과의 「같이 하기」에서"; },
     chips: ["이 화면이 이상해요 — 봐 줘", "체크가 볼트에 안 들어가요", "이 앱에서 ○○ 고쳐 줘"],
-    editNote: "이 창은 앱 오류를 고치는 곳이에요. 과 진행·질문은 교과서 과 화면 본문의 「같이 하기」 칸에서 해요.",
+    editNote: "새로 요청한 앱 수정은 검사를 통과하면 따로 ‘적용’이라고 말할 필요 없이 반영돼요. 검사에 실패하면 멈춰요. 과 진행·질문은 교과서 과 화면 본문의 「같이 하기」 칸에서 해요.",
     rules: function () {
       return ["[광고 실습 — 이 창은 오류·고치기 전용이다 (2026-12-05 동욱 「채팅은 모든일들의 오류등 수정할대 하는거야」)]",
-        "- 앱 화면·체크 반영·동기화(볼트 .claude/scripts/ad_app.py · practice_media.py · task_sync.py)가 이상하면 찾아서 고친다. 앱 원본은 ~/Downloads/brainy-today (src/ad.html · ad-talk.js · ad-brainy.js · work-talk.js · work-media.js).",
+        "- 앱 화면·체크 반영·동기화(볼트 .claude/scripts/ad_app.py · practice_media.py · task_sync.py) 오류는 원인을 확인하고, 수정을 요청한 경우에만 고친다. 앱 원본은 ~/Downloads/brainy-today (src/ad.html · ad-talk.js · ad-brainy.js · work-talk.js · work-media.js).",
         "- 동욱이 과 진행·질문을 여기서 시키면 직접 하지 말고, 그 과 교과서 화면 본문의 「같이 하기」 칸에서 하라고 한 줄로 안내하고 ad_open 으로 그 과를 연다.",
-        "- 「보여 줘·짚어 줘」는 보여 주기까지. 고치기는 동욱이 「해·고쳐」라고 한 것만."].join("\n");
+        "- 「보여 줘·짚어 줘」는 보여 주기까지. 앱 수정은 위 공통 규칙을 따른다."].join("\n");
     },
     work: function () {
       return ["[광고 실습 — Brainy가 직접 진행하고 동욱은 보며 배운다 (2026-11-28 동욱)]",
@@ -49,8 +49,8 @@
         if ((b.memo || []).length) L.push("## 외울 것\n" + b.memo.map(function (x) { return "- " + x; }).join("\n"));
         if (b.more) L.push("## 더보기\n" + b.more);
         if ((b.quiz || []).length) L.push("## 확인 문제\n" + b.quiz.map(function (q) { return "- Q. " + q.q + "\n  - A. " + q.a; }).join("\n"));
-        L.push("## 완료 기준\n" + (t.crit || []).map(function (k) { return (k.done ? "- [x] " : "- [ ] ") + k.t; }).join("\n"));
-        if ((t.log || []).length) L.push("## 최근 로그\n" + t.log.join("\n"));
+        L.push("## 완료 기준\n" + a.criteria(t).map(function (k) { return (k.done ? "- [x] " : "- [ ] ") + k.t; }).join("\n"));
+        if ((t.log || []).length) L.push("## 최근 로그\n" + a.logs(t).join("\n"));
       } else {
         L.push("- 과 목록: " + a.lessons().map(function (x) { return x.id + " " + nm(x) + " [" + a.state(x.id) + "]"; }).join(" / "));
       }
