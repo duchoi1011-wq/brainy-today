@@ -34,7 +34,7 @@
     location.hash = "#book/" + t.id;   // 과를 먼저 보이게 한 뒤 채운다 — 숨은 화면에서 보내면 칸으로 내려가지 못한다
     setTimeout(function () { WT.fill(t.id, text, { send: true }); WT.mount(); }, 60);
   }
-  /* ▶ 진행 단추 — 누르면 바로 시작한다. 이미 하는 중이거나 내 답을 기다리는 과는 또 보내지 않고 그 자리를 연다 (2026-12-29) */
+  /* 오늘 화면 등에서 시작할 때 — 누르면 바로 시작한다. 이미 하는 중이거나 내 답을 기다리는 과는 또 보내지 않고 그 자리를 연다 (2026-12-29) */
   function adRunNow(t, text) {   // text: 남은 기준 카드가 보낼 말 (ad-visual.js adLackCard) — 직접 할 것만 남은 대화는 막지 않고, 그 할 것이 아직이라고 말에 적는다
     if (!adTalkLive) { adOpenTalk(t.id); adWaitLive(t.id, text); adToast("다른 기기에서 진행한 것이 있는지 확인하는 중이에요 — 확인되면 바로 시작해요."); return; }
     var s = adSt(t);
@@ -53,7 +53,7 @@
   })();
   function adWaitLive(id, text) {
     var g = AD_GO = { id: id, text: text || "", at: Date.now() };
-    setTimeout(function () { if (AD_GO === g) { AD_GO = null; adToast("아직 연결되지 않아 시작하지 못했어요 — 인터넷을 보고 ▶ 진행을 다시 눌러 주세요."); } }, 20000);
+    setTimeout(function () { if (AD_GO === g) { AD_GO = null; adToast("아직 연결되지 않아 시작하지 못했어요 — 연결을 확인한 뒤 다시 시도해 주세요."); } }, 20000);
   }
   if (AD_GO) adWaitLive(AD_GO.id);
   function adFromAds() {
@@ -102,7 +102,7 @@
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";
-        return (done || (!firstOpenCrit(t) && adHeldRows(t).length) ? [] : [["▶ 진행", sayRun(t), "", true], ["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
+        return (done || (!firstOpenCrit(t) && adHeldRows(t).length) ? [] : [["다음 단계", "다음 단계 해 줘.", "", true]]).concat([
           ["지금 어디까지?", "이 과 지금 어디까지 왔고 무엇이 남았는지 3줄로 알려 줘.", "", false],
           ["보고서 써 줘", "지금까지 한 것으로 「" + t.id + " " + name(t) + "」 보고서를 결과 폴더에 써 줘.", "", !!done],
           ["더 쉽게 설명", "(" + t.id + " " + name(t) + ") 이 과를 더 쉽게 설명해 줘", "", true],
@@ -111,7 +111,7 @@
       sideName: "진행",
       turnLog: (...args) => adWorkLog.turn(...args,adTrace(t).steps || []),
       made: function () { return adMedia(t); },
-      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>▶ 진행을 누르면 맥의 Brainy가 따라 하기를 이어서 직접 하고(승인 · 로그인 · 내가 정할 것 · 확인 질문에서만 멈춰요), 완료 기준 체크·상태와 지금 단계는 오른쪽 「진행」(폰은 진행 탭), 교과서 내용은 오른쪽 「교과서」(폰은 교과서 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
+      hello: "<p><b>이 과를 여기서 Brainy와 같이 해요.</b></p><p>위에서 추천 스킬을 확인하고 원하는 작업을 적어 ↑로 보내세요. 추천이 없으면 직접 스킬을 고를 수 있어요.</p><p>완료 기준 체크·상태와 지금 단계는 오른쪽 「진행」(폰은 진행 탭), 교과서 내용은 오른쪽 「교과서」(폰은 교과서 탭), 만든 표·초안은 「만든 것」과 답 아래에 바로 떠요. 광고 계정은 노란 승인 카드에서 「승인」을 누른 것만 바꿔요.</p>",
       foot: "완료 기준 체크·상태는 오른쪽 「진행」, 한눈에·외울 것·확인 문제는 오른쪽 「교과서」에서 봐요(폰은 위 탭). 앱이 이상하면 위 ✦ Brainy 창(고치기 전용)에 말해요." };
   }
   /* 🧭 실습 → 일로 (2026-12-29 — 같이 배우는 과 대화를 새 일 · 반복 업무 방식을 만드는 대화로)

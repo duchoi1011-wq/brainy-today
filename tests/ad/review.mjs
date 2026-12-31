@@ -311,6 +311,10 @@ await test(8, "폰 320×640 · 390×844 · 1280 — 첫 행동 · 고른 자리 
 
 await test(10, "🎯 업무스킬 — 결과 검수 · 스킬 보완은 원래 과에서 바로 · 기존 업무방 바로가기 우선 · 다른 업무방은 접힘 · 방 안 보완은 그 방 초안 뒤 · 같은 제안 한 번 · 320", async () => {
   await size(1280); await open("#book/C1", `WT.cur() === "C1" && document.querySelector("#wt [data-adrm-top]")`);
+  const chips = await text("#wt-chips");
+  ok(!chips.includes("▶ 진행") && chips.includes("다음 단계"), "과 대화 단추: " + chips);
+  ok(await ev(`!!document.querySelector('#wt-head [data-ps-open="ad.talk/C1"]')`), "과 스킬 선택 누락");
+  ok(!(await text("#wt")).includes("▶ 진행을 누르면"), "과 대화에 삭제한 단추 안내가 남음");
   const top = await text("#wt .adrm-top");
   ok(/업무스킬 대화 열기/.test(top) && /C1 · 사업 「상품 A」 한정 \/ 공통 · 담당 개발팀/.test(top), "머리 한 줄: " + top);
   ok(!(await ev(`document.querySelector("#wt .adrm").open`)), "처음부터 펼침");
