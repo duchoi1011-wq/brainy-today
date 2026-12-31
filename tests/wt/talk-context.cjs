@@ -299,5 +299,33 @@ t("[⑤] 정할 것 · 틀린 꼴이면 길 없음", () => {
   [undefined, "글", [null, 3, { gain: "만" }]].forEach(w => assert.ok(!has(k.TTR.history(RPT({ decide: [], ways: w })), "바로 갈 길")));
 });
 
+t("[⑥] 직접 완성할 길을 먼저 보여 주고, 같은 번호와 문구로 이어 간다", () => {
+  const k = ctx(WHICH), prep = {go:"사이트 원본에서 이메일 연결 방법 확인하기"}, direct = {go:"문의 양식 만들고 시험하기"};
+  const r = {decide:[],ways:[prep, {go:"서버 설정 위치 찾기"}, {go:"발송 가능 여부 점검하기"}, direct]};
+  const tx = RPT(r);
+  for (const h of [k.TTR.history(tx), k.practiceTalk.history(tx)]) {
+    assert.ok(h.includes("1) "+direct.go) && !h.includes(prep.go), h);
+  }
+  assert.equal(k.TALK_WAYS.of(r).length,1);
+  assert.equal(r.ways.length,4);
+  assert.equal(k.TALK_WAYS.of({ways:[{...prep,kind:"research"}]})[0].go,prep.go);
+  assert.equal(k.TALK_WAYS.of({ways:[{go:"접수 결과 확인하기"}]})[0].go,"접수 결과 확인하기");
+  for (const go of [prep.go,"연결 방법 확인해 보기","연결 방법 확인해보기","가능한지 확인하기","원본 위치 찾기","가능 여부 점검"]) {
+    assert.equal(k.TALK_WAYS.of({ways:[{go}]}).length,0,go);
+    assert.equal(k.TALK_WAYS.of({ways:[{go},direct],decide:[{q:""}],quiz:{}})[0].go,direct.go);
+  }
+});
+t("[⑥] 초안만 있고 방법 확인을 제안한 옛 답은 같은 결과를 완성한다", () => {
+  const k = ctx(WHICH), r = {ways:[{go:"연결 방법 확인하기"}],done:[{part:"수신처 확인"},{part:"견적 양식 초안 작성"}]};
+  const way = k.TALK_WAYS.of(r)[0];
+  assert.equal(way.go,"견적 양식 만들고 모의 제출까지 시험하기");
+  assert.ok(k.TALK_WAYS.say(way).endsWith(way.go));
+  for (const extra of [{quiz:{q:"문제"}},{decide:[{q:"질문"}]},{fix:{you:"로그인"}},{done:[...r.done,{part:"대본 초안 작성"}]}, {done:[{part:"계정 삭제 초안 작성"}]}])
+    assert.equal(k.TALK_WAYS.of({...r,...extra}).length,0);
+  assert.equal(k.TALK_WAYS.of({...r, done:[{part:"대본 초안 작성"}]})[0].go,"대본 완성하고 검토하기");
+  for (const rules of [k.TTR.ad({id:"G1",name:"가상 과",crit:[]}),k.TTR.pw({name:"가상 일"})])
+    assert.ok(rules.join("\n").includes("중간 작업") || rules.join("\n").includes("별도 태스크"));
+});
+
 console.log(out.join("\n") + `\n— ${WHICH}: ${pass} 통과 · ${fail} 실패` + (skip ? ` · ${skip} 건너뜀` : ""));
 process.exitCode = fail ? 1 : 0;

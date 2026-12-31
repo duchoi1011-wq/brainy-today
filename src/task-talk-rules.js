@@ -11,8 +11,8 @@
     function dirName(s) { return String(s || "").normalize("NFC").replace(/[\\/:*?"<>|#^\[\]]/g, " ").replace(/\s+/g, " ").trim(); }   /* WT.dirName 과 같은 규칙 — 맥 practice_media.py 가 같은 이름으로 읽는다 */
     function pwPath(name) { return "4_Outputs/프로젝트 작업실/결과/" + dirName(name); }
     function adPath(id, name) { return "4_Outputs/광고 실습 앱/결과/" + id + " " + dirName(name); }
-    var REPORT_PW = '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 방문 스크립트 초안.md"]}],"review":[{"file":"1 방문 스크립트 초안.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"지금 바로 할 행동 하나","gain":"무엇이 풀리나"}],"next":"","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}';
-    var REPORT_AD = '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 키워드 성과 표.md"]}],"review":[{"file":"1 키워드 성과 표.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"지금 바로 할 행동 하나","gain":"무엇이 풀리나"}],"next":"","decide":[{"kind":"work","q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}';
+    var REPORT_PW = '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 방문 스크립트 초안.md"]}],"review":[{"file":"1 방문 스크립트 초안.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"요청한 결과물을 완성하거나 문제를 해결할 방법","gain":"무엇이 풀리나"}],"next":"","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}';
+    var REPORT_AD = '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"단계 이름","what":"한 일 짧게","files":["1 키워드 성과 표.md"]}],"review":[{"file":"1 키워드 성과 표.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"요청한 결과물을 완성하거나 문제를 해결할 방법","gain":"무엇이 풀리나"}],"next":"","decide":[{"kind":"work","q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}';
     /* 프로젝트 작업실 태스크 — t { name, project }, o.where 지금 동욱이 있는 칸(없으면 작업실 본문) */
     function pw(t, o) {
       o = o || {};
@@ -96,7 +96,7 @@
       "  · 로그인 · 권한 · 결제 · 시간이 지나야 풀리는 것이면 그 직전까지 준비하고 동욱이 할 것 하나만 남긴다. 그 사이 이 일의 남은 완료 기준 중 막히지 않은 것을 이어서 한다.",
       '  · 막힌 것이 있었던 답(풀었어도)에는 보고 블록에 fix 를 넣는다 — 앱이 답 맨 위 카드로 그린다: "fix":{"stuck":"막힌 것 한 줄","cause":"원인 한 줄","sure":true,"did":"이번에 직접 확인하거나 고친 것 한 줄","solved":false,"you":"동욱이 지금 할 것 하나(어디서 무엇을). 없으면 빈 글","then":"그다음 Brainy가 할 것 한 줄"}. sure 는 원본이나 화면으로 확인한 원인일 때만 true, solved 는 풀린 것을 확인했을 때만 true. 본문은 카드를 되풀이하지 않고 필요한 근거만 짧게. next 는 비운다.'];
     var FLOW = SOLVE.concat(["- [이어 가기] 「다음 단계」 · 「진행」 · 「계속」 같은 짧은 말은 그것만으로 승인 · 완료 확인이 아니다(앞 답 보기 글과 똑같을 때만 그 보기를 고른 것). 앞 답에 열린 질문이나 승인 블록이 있으면 그 답 없이 할 수 있는 나머지를 먼저 하고, 그 답이 꼭 있어야 더 갈 수 있을 때만 「앞에서 물은 것」이라고 밝혀 같은 질문을 한 번 다시 묻는다. 말만 바꾼 같은 질문을 새로 만들지 않는다.",
-      "- [끝맺음] 답은 이번에 실제로 확인한 결과 한 줄(못 한 것이 있으면 그 이유)과 바로 갈 길로 끝낸다. 「진행 중이에요」 · 「~할게요」처럼 하는 중인 말로 끝내지 않는다 — 답이 끝난 뒤의 결과는 이 대화에 저절로 오지 않는다. 다 못 했으면 남은 것을 한 줄 쓰고, 이어 할 방법은 ways 로 남긴다.",
+      "- [끝맺음] 답은 이번에 실제로 확인한 결과 한 줄(못 한 것이 있으면 그 이유)과 바로 갈 길로 끝낸다. 「진행 중이에요」 · 「~할게요」처럼 하는 중인 말로 끝내지 않는다 — 답이 끝난 뒤의 결과는 이 대화에 저절로 오지 않는다. 다 못 했으면 남은 결과를 한 줄 쓰고, 다음 규칙에 맞는 길만 ways 로 남긴다.",
       TALK_WAYS.rule, WRAP_ASK]);
     function cut(s, n) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
     function rep(text) { return typeof WT !== "undefined" && WT.report ? WT.report(text) : { say: String(text || ""), r: null }; }

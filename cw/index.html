@@ -501,8 +501,8 @@ textarea.tbp-f { resize: vertical; line-height: 1.5; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "cf9c87ab34"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "cw"}, "tb.req": {app: "pk", host: "cw"}, "tb.edit": {app: "pk", host: "cw"}, "px.edit": {app: "cw"}}};</script>
-<script src="../shim.js?v=cf9c87ab34"></script>
+<script>window.BRAINY_VERSION = "ab421f38a7"; window.BRAINY_APP = {key: "cw", name: "콘텐츠 관제", icon: "cw-icon-192.png", sub: "모든 채널의 내 차례 · 편마다 어디쯤 · 채널과 게시까지", colls: ["cw.data", "cw.talk", "mk.req", "bchat", "px.edit", "tb.page", "tb.req", "tb.edit"], only: {"tb.page": {app: "pk", host: "cw"}, "tb.req": {app: "pk", host: "cw"}, "tb.edit": {app: "pk", host: "cw"}, "px.edit": {app: "cw"}}};</script>
+<script src="../shim.js?v=ab421f38a7"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -4260,17 +4260,31 @@ var WRAP_ASK = "- [마무리 질문] 이 일을 끝내는 답(「완료로 할�
    규칙 글 · 읽기 · 보낼 말 한 곳 — 그리기는 work-talk.js cards(광고 · 강의 · 작업실 · 홈)와 cw-talk.js talkCards(콘텐츠 관제) */
 var TALK_WAYS = {
   rule: "- [바로 갈 길] 이 대화에 남길 것은 「무엇을 했다 · 어떤 파일을 만들었다」가 아니라 이 일을 지금 앞으로 보낼 길이다. 글은 지금 상황과 걸린 곳 한두 줄만 쓰고, 한 일 · 파일 이름은 보고 블록 done 과 결과 폴더 기록에만 적는다(앱이 접어 둔다).\n" +
-    '  · 이 일이 안 끝났으면 보고 블록에 ways 를 1~3개 넣는다: "ways":[{"go":"Brainy가 지금 바로 할 행동 하나(무엇을 어디서)","gain":"그러면 무엇이 풀리거나 당겨지나 · 걸리는 점"}]. 맨 앞이 추천이다. 동욱이 누르면 그 길로 바로 진행한다.\n' +
-    "  · 길은 지금 걸린 곳이나 남은 완료 기준 하나를 푸는 서로 다른 방법이다 — 새 할 일 · 범위 넓히기 · 다른 주제가 아니다. 「기다렸다 확인」 「검토하기」만 적지 않는다. 날짜 · 로그인 · 남의 답을 기다리는 중이면 기다리지 않고 지금 할 수 있는 길(다른 근거로 먼저 확인 · 막히지 않은 기준 먼저 · 되돌릴 수 있는 작은 시험)을 찾는다. 실제로 할 수 있는 것만 적고, 하나뿐이면 하나만 적는다. 없으면 비우고 왜 없는지 한 줄로 쓴다.\n" +
-    "  · 허락된 범위에서 바로 할 수 있는 추천 길은 적어 두지 말고 이번 답에서 해 버린다 — ways 에는 그다음 길을 적는다. 정할 것(decide) · 복습 문제 · 승인 블록이 있는 답과 일이 끝난 답에는 ways 를 넣지 않는다. 길을 고른 것은 승인이 아니다 — 승인이 필요한 일은 그대로 승인 블록으로 묻는다. next 는 정해진 날짜 · 시각이 있는 일만 적는다. 보고 블록 뒤에 「이어 하려면 이렇게 보내 주세요」 같은 안내를 덧붙이지 않는다 — 길 단추가 그 일을 한다.",
+    '  · 남은 완료 기준을 직접 채울 방법만 최대 3개 쓴다. "ways":[{"go":"무엇을 만들거나 고쳐 어디까지 끝낼지","gain":"사용자가 얻을 결과와 실제 제약"}]. 첫 길이 추천이다. 한 길이면 하나만, 없으면 비우고 막힌 이유를 쓴다.\n' +
+    "  · 원본 찾기·연결 방법 확인·자료 조사·가능 여부 점검은 직접 수행한다. 이를 별도 태스크, 결정 질문, 다음 단계로 넘기지 않는다. 예를 들어 수신처를 정했으면 ‘연결 방법 확인하기’ 대신 ‘문의 양식 만들고 모의 제출까지 시험하기’로 묶는다. 초안이 있으면 이어서 완성한다. 확인·조사 자체를 요청한 경우에만 해당 길에 kind 값을 research로 넣고 요청한 답까지만 낸다.\n" +
+    "  · 같은 목표를 달성할 서로 다른 방법만 남긴다. 새 일이나 범위 확대는 금지한다. 기다리는 동안에도 가능한 결과물은 먼저 만든다. 로그인·결정·승인이 꼭 필요하면 사용자만 할 수 있는 일 하나를 구체적으로 밝힌다.\n" +
+    "  · 허락된 범위는 이번 답에서 직접 완성하고 검증한다. 이어서 할 수 있는 결과가 있을 때만 ways 에 적는다. 정할 것(decide) · 복습 문제 · 승인 블록이 있는 답과 일이 끝난 답에는 ways 를 넣지 않는다. 길을 고른 것은 승인이 아니다 — 승인이 필요한 일은 그대로 승인 블록으로 묻는다. next 는 정해진 날짜 · 시각이 있는 일만 적는다. 보고 블록 뒤에 「이어 하려면 이렇게 보내 주세요」 같은 안내를 덧붙이지 않는다 — 길 단추가 그 일을 한다.",
   /* 보고 블록 → [{go, gain}] 최대 3개. 정할 것 · 복습 문제가 있으면 그것이 먼저라 비운다. 값 꼴이 틀리면 없는 것으로 본다 */
   of: function (r) {
     if (!r || !Array.isArray(r.ways) || (r.quiz && r.quiz.q) || (Array.isArray(r.decide) && r.decide.some(function (d) { return d && d.q; }))) return [];
     var t = function (v) { return typeof v === "string" ? v.replace(/\s+/g, " ").trim() : ""; };
-    return r.ways.map(function (w) { return { go: t(w && w.go), gain: t(w && w.gain) }; }).filter(function (w) { return w.go; }).slice(0, 3);
+    // 예전 답도 화면·번호 선택·다음 대화에서 같은 순서로 읽는다. 저장된 대화는 바꾸지 않는다.
+    const list = r.ways.filter(w => w && t(w.go));
+    const prep = w => w.kind !== "research" && /(?:방법|여부|가능(?:한지|성)|위치|경로|원본|자료|설정|절차|조건|환경)(?:을|를|부터)?\s*(?:먼저\s*)?(?:찾아보기|찾기|알아보기|(?:확인|점검|조사|파악|검토)(?:해\s*보기|하기)?)[.!?]?$/.test(t(w.go));
+    const direct = list.filter(w => !prep(w));
+    const show = rows => rows.slice(0, 3).map(w => ({ go: t(w.go), gain: t(w.gain) }));
+    if (direct.length) return show(direct);
+    // 목표가 분명한 단일 초안만 이어 간다. 조사 자체가 목적이거나 막힌 이유가 있으면 추측하지 않는다.
+    if (!list.length || r.fix || !Array.isArray(r.done)) return [];
+    const drafts = r.done.map(d => t(d && d.part).match(/^([가-힣A-Za-z0-9 ]{1,32}) 초안(?: 작성| 준비| 제작)?$/)).filter(Boolean);
+    if (drafts.length !== 1) return [];
+    const name = drafts[0][1];
+    if (/(양식|신청서|폼)$/.test(name)) return [{ go: name + " 만들고 모의 제출까지 시험하기", gain: "기존 초안으로 입력부터 접수까지 시험해요. 실제 발송과 공개는 하지 않아요." }];
+    if (!/(대본|기획안|보고서|안내문|제안서|문서|시안|문구|페이지|목록|표)$/.test(name)) return [];
+    return [{ go: name + " 완성하고 검토하기", gain: "이미 만든 초안에서 이어서 작업하고 요청한 기준에 맞는지 확인해요." }];
   },
   say: function (w) { return "이 길로 바로 진행해 줘 — " + w.go; },
-  FIND: "지금 걸린 곳을 기다리지 않고 바로 뚫을 길을 찾아 줘. 네가 바로 할 수 있는 길이면 그 길로 진행까지 해 줘."
+  FIND: "필요한 확인은 직접 하고, 원래 요청한 결과까지 허용된 범위에서 진행하고 검증해 줘. 별도 승인이 필요한 일은 남겨 둬."
 };
 
 /* ── 같이 하기 — 일하는 대화 칸 (앱 규칙 「만들 때」 10 · 2026-12-05 동욱 「나는 옆칸 채티창에 진행하고 싶지 않고 직접 일하는 칸은
@@ -4448,7 +4462,7 @@ function talkRules(b, w, to){
     "- 맡긴 일은 끝까지 한다. 시간 한도 없이 끝까지 돈다 — 관문 하나 전체도 이어서 한다(멈추기는 동욱의 ■). 하는 동안의 동작(읽기·쓰기·실행·스킬)은 앱이 「지금 하는 일」로 저절로 보인다.",
     "- 답은 줄글로 쓰지 않는다 (2026-12-05 동욱 「너무 줄글로 답을 하고 내 대본 뼈대처럼 좀 시안성 좋게」). 글은 한두 줄만 쓰고, 맨 끝에 아래 보고 블록을 꼭 붙인다. 앱이 이 블록을 카드(바로 갈 길 · 검토할 것 · 정할 것, 한 일은 접음)로 그린다:",
     "```report",
-    '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"지금 바로 할 행동 하나","gain":"무엇이 풀리나"}],"next":"","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
+    '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"요청한 결과물을 완성하거나 문제를 해결할 방법","gain":"무엇이 풀리나"}],"next":"","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
     "```",
     "  · part 는 주제 · 대본·글 · 완성 · 게시 준비 · 게시 중 하나(편 일이 아니면 짧은 이름). files·file 은 편 폴더 안 경로(예: 5-SNS.md · 자료/보고서.pdf) — 앱이 그 파일 미리보기를 붙인다. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움).",
     "- 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 보고 블록만 예외.",
@@ -4498,7 +4512,12 @@ function talkSend(q){
   const sl = /^\/(compact|compat|clear|new|reset)(?:\s+([\s\S]*))?$/i.exec(q);
   if (sl) { const ta0 = document.getElementById("talk-in"); ta0.value = ""; ta0.dispatchEvent(new Event("input")); if (/^comp/i.test(sl[1])) talkCompact((sl[2] || "").trim()); else talkNew(); return; }
   const to = t.to === "brainy" || !b.team ? "brainy" : "team";
-  const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: x.role === "assistant" ? talkVisible(x.content) + (talkReport(x.content).r ? "\n(보고: " + JSON.stringify(talkReport(x.content).r).slice(0, 600) + ")" : "") : x.content }));
+  const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => {
+    if (x.role !== "assistant") return { role: x.role, content: x.content };
+    const r = talkReport(x.content).r;
+    const report = r && { ...r, ways: TALK_WAYS.of(r) };
+    return { role: x.role, content: talkVisible(x.content) + (report ? "\n(보고: " + JSON.stringify(report).slice(0, 600) + ")" : "") };
+  });
   const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
   t.turns.push(me, ai); t.to = ""; t.prog = null;
   const ta = document.getElementById("talk-in"); ta.value = ""; delete TALK_DRAFT[t.id]; ta.dispatchEvent(new Event("input"));

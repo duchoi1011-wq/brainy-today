@@ -173,7 +173,7 @@ function talkRules(b, w, to){
     "- 맡긴 일은 끝까지 한다. 시간 한도 없이 끝까지 돈다 — 관문 하나 전체도 이어서 한다(멈추기는 동욱의 ■). 하는 동안의 동작(읽기·쓰기·실행·스킬)은 앱이 「지금 하는 일」로 저절로 보인다.",
     "- 답은 줄글로 쓰지 않는다 (2026-12-05 동욱 「너무 줄글로 답을 하고 내 대본 뼈대처럼 좀 시안성 좋게」). 글은 한두 줄만 쓰고, 맨 끝에 아래 보고 블록을 꼭 붙인다. 앱이 이 블록을 카드(바로 갈 길 · 검토할 것 · 정할 것, 한 일은 접음)로 그린다:",
     "```report",
-    '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"지금 바로 할 행동 하나","gain":"무엇이 풀리나"}],"next":"","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
+    '{"say":"지금 상황 · 걸린 곳 한 줄","done":[{"part":"대본·글","what":"한 일 짧게","files":["5-SNS.md"]}],"review":[{"file":"5-SNS.md","look":"동욱이 이 파일에서 볼 것 한 줄"}],"ways":[{"go":"요청한 결과물을 완성하거나 문제를 해결할 방법","gain":"무엇이 풀리나"}],"next":"","decide":[{"q":"동욱이 정할 것","pick":["고를 것 1","고를 것 2"]}]}',
     "```",
     "  · part 는 주제 · 대본·글 · 완성 · 게시 준비 · 게시 중 하나(편 일이 아니면 짧은 이름). files·file 은 편 폴더 안 경로(예: 5-SNS.md · 자료/보고서.pdf) — 앱이 그 파일 미리보기를 붙인다. 없는 칸은 빈 배열·빈 글. 묻기만 한 말에 답할 때도 블록을 붙인다(done 은 비움).",
     "- 화면은 글자 그대로 보여서 마크다운 기호(**, `, #, 표)는 쓰지 않는다 — 보고 블록만 예외.",
@@ -223,7 +223,12 @@ function talkSend(q){
   const sl = /^\/(compact|compat|clear|new|reset)(?:\s+([\s\S]*))?$/i.exec(q);
   if (sl) { const ta0 = document.getElementById("talk-in"); ta0.value = ""; ta0.dispatchEvent(new Event("input")); if (/^comp/i.test(sl[1])) talkCompact((sl[2] || "").trim()); else talkNew(); return; }
   const to = t.to === "brainy" || !b.team ? "brainy" : "team";
-  const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => ({ role: x.role, content: x.role === "assistant" ? talkVisible(x.content) + (talkReport(x.content).r ? "\n(보고: " + JSON.stringify(talkReport(x.content).r).slice(0, 600) + ")" : "") : x.content }));
+  const hist = t.turns.filter(x => x.content && !x.err && !x.wait).slice(-10).map(x => {
+    if (x.role !== "assistant") return { role: x.role, content: x.content };
+    const r = talkReport(x.content).r;
+    const report = r && { ...r, ways: TALK_WAYS.of(r) };
+    return { role: x.role, content: talkVisible(x.content) + (report ? "\n(보고: " + JSON.stringify(report).slice(0, 600) + ")" : "") };
+  });
   const now = new Date().toISOString(), me = { role: "user", content: q, at: now, to }, ai = { role: "assistant", content: "", at: now, to, wait: true };
   t.turns.push(me, ai); t.to = ""; t.prog = null;
   const ta = document.getElementById("talk-in"); ta.value = ""; delete TALK_DRAFT[t.id]; ta.dispatchEvent(new Event("input"));
