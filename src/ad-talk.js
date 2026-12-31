@@ -97,12 +97,12 @@
         var st = stateOf(t.id);
         adToc.mark(t.id,st);
         return '<span class="wt-k">' + esc(t.id) + " · " + t.week + '주차</span><b class="wt-t">' + esc(name(t)) + '</b><span class="pill' + (st === "완료" ? " done" : "") + '">' + esc(st) + (statePending(t.id) ? " · 넣는 중" : "") + "</span>" +
-          '<span class="au-links">' + adUnit.buttons(t) + '</span>' + (typeof adRoomTop === "function" ? adRoomTop(t) : "");   // 🎯 업무스킬 대화 — 맨 아래 접힌 칸을 찾지 않아도 (ad-review.js · 2026-12-29)   // 지금 상태 알약(● 하는 중 · ✋ 내 차례 · ■ 멈춤)은 공용 WT 가 붙인다
+          '<span class="au-links">' + adUnit.buttons(t) + '</span>' + (typeof adRoomTop === "function" ? adRoomTop(t) : "");
       },
       ...practiceTalk, steps: false,
       deco: function (tx, last) { return adDeco(tx, last, t); }, wait: adWait, expect: function () { return adExpect(t); }, tool: adToolName,
       prog: function () { return adSw("prog") + adTodo(t) + adWorkLog.lesson(t) + adMapButton(t) + adPwk(t); },
-      extra: function () { return adHoldProposal(t) + (window.PWK ? PWK.nudge(adPwkCfg(t)) : "") + adRoomCard(t); },   // 🧭 다음 대화 — 접힌 한 줄(ad-review.js · 2026-12-29)   // 넓은 화면 오른쪽 위 [진행 | 교과서] (ad.html adSw · 2026-12-05 설계 2차)
+      extra: function () { return adHoldProposal(t) + (window.PWK ? PWK.nudge(adPwkCfg(t)) : ""); },
       folder: adPath(t) + "/", reportHint: "과를 끝내면 여기 생겨요 — 「보고서 써 줘」",
       chips: function () {
         var done = stateOf(t.id) === "완료";

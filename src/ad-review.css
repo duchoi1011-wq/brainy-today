@@ -1,4 +1,4 @@
-/* ✋ 내 검수 · 🧭 다음 대화(업무 대화) — 광고 실습만 (ad-review.js · 2026-12-29). 폰 44px · 가로 넘침 없음 · 상세는 접어 입력칸을 가리지 않는다 */
+/* 내 검수와 업무 대화 (광고 실습) */
 .adrv { padding: 14px 16px; display: grid; gap: 8px; }
 .adrv.on { border: 2px solid var(--doing); background: color-mix(in srgb, var(--doing) 6%, var(--surface)); }
 .adrv h2 { font-size: 16px; margin: 0; }
@@ -13,7 +13,7 @@
 .rvk.dec { color: var(--accent); border-color: var(--accent); }
 .rvk.rv { color: var(--muted); border-style: dashed; }
 .adrv .rvi .btn { justify-self: start; }
-.adrv .btn.primary, .adrvbar .btn.primary, .adrm .btn.primary, .adrm-side .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.adrv .btn.primary, .adrvbar .btn.primary, .adrm-side .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .adrv-stop > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
 /* 과 화면 위 띠 */
 .adrvbar { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); min-width: 0; }
@@ -25,17 +25,8 @@
 .rvbar-sw { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; min-width: 0; }
 .rvbar-sw select, .adrm-f select, .adrm-f input { font: inherit; font-size: 16px; min-height: 40px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-width: 0; max-width: 100%; }
 .rvbar-sw select { flex: 1 1 auto; }
-/* 과 대화 칸 아래 접힌 「🧭 다음 대화」 */
-.adrm { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 6px 0 2px; min-width: 0; }
-.adrm > summary { cursor: pointer; list-style: none; padding: 8px 12px; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 14px; }
-.adrm > summary::-webkit-details-marker { display: none; }
-.adrm > summary span { color: var(--accent); font-weight: 700; }
-.adrm > summary b { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.adrm-in { display: grid; gap: 8px; padding: 0 12px 12px; min-width: 0; }
-.adrm-in p { margin: 0; overflow-wrap: anywhere; }
 .adrm-f { display: grid; gap: 2px; font-size: 12px; font-weight: 600; color: var(--muted); min-width: 0; }
 .adrm-f > select, .adrm-f > input { width: 100%; color: var(--ink); font-weight: 400; }
-.adrm-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .adrm-b { display: flex; flex-wrap: wrap; gap: 8px; }
 .adrm-side { display: grid; gap: 8px; min-width: 0; }
 .adrm-side h3 { margin: 0; font-size: 15px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -43,11 +34,10 @@
 .ad-ok.rm-no { border-style: dashed; }
 .rv-focus { outline: 3px solid var(--doing); outline-offset: 3px; border-radius: 8px; }
 @media (max-width: 760px) {
-  .adrv .btn, .adrvbar .btn, .adrm .btn, .adrm-side .btn, .rvbar-sw select, .adrm-f select, .adrm-f input { min-height: 44px; }
+  .adrv .btn, .adrvbar .btn, .adrm-side .btn, .rvbar-sw select, .adrm-f select, .adrm-f input { min-height: 44px; }
   .adrvbar { padding: 8px 10px; gap: 4px; }
   .rvbar-h { flex-basis: 100%; font-size: 13px; }
 }
-@media (max-width: 420px) { .adrm-2 { grid-template-columns: minmax(0, 1fr); } }
 
 .rvbar-files summary { cursor: pointer; min-height: 44px; line-height: 44px; font-weight: 700; }
 .rvbar-files .rvbar-f { padding: 0; list-style: none; }
@@ -59,19 +49,8 @@
 .adrm-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;flex-basis:100%;min-width:0}
 .adrm-top .btn{min-height:44px;white-space:nowrap}
 .adrm-top .small{min-width:0;overflow-wrap:anywhere}
-.adrm-it{margin:0 0 6px}
-.adrm > summary .adrm-skill-name{flex-basis:100%;overflow-wrap:anywhere}
-.adrm-settings{min-width:0}
-.adrm-settings>summary{cursor:pointer;line-height:24px;padding:10px 0;font-size:14px;font-weight:600}
-.adrm-settings>.adrm-in{padding:0 0 8px}
-/* 12-29 다른 업무방 — 접힌 칸으로 「이 과에서 바로」와 구분 */
-.adrm-sep{border-top:1px dashed var(--line);padding-top:4px;min-width:0}
-.adrm-sep>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--muted);font-weight:600}
-.adrm-sep>.adrm-in{padding:4px 0 0}
-.adrm-top .adrm-short{display:none}
+.adrm-top select.btn{width:8em;max-width:100%;appearance:auto}
 @container (max-width:520px){
-  .adrm-top .adrm-wide{display:none}
-  .adrm-top .adrm-short{display:inline}
   .adrm-top .btn,#wt .adrm-top .ps-open{padding:6px 8px;font-size:14px}
   #wt .adrm-top .ps-open{flex:1 1 108px}
   .adrm-top .small{flex-basis:100%}
