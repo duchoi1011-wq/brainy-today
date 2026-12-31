@@ -101,7 +101,7 @@
   }
   function adLack(t, k) {
     var x = adOpenItem(t,k,adTrace(t));
-    var steps = (adReferences(t)[k.box] || []).slice().sort(function (a, b) { return adStamp(a.time) < adStamp(b.time) ? -1 : adStamp(a.time) > adStamp(b.time) ? 1 : 0; }), last = steps[steps.length - 1];
+    var steps = (adReferences(t)[k.box] || []).filter(r=>!adWorkLog.excluded(r)).sort(function (a, b) { return adStamp(a.time) < adStamp(b.time) ? -1 : adStamp(a.time) > adStamp(b.time) ? 1 : 0; }), last = steps[steps.length - 1];
     var fact = last ? adPlainLabel(last.result || last.status || last.title) : "";
     if (!x) return { known: false, who: "ai", lack: "", todo: "", fact: fact };
     var newer = last && adTime(x.at) && adTime(last.time) > adTime(x.at);
@@ -143,7 +143,7 @@
     };
     return (t.crit || []).map(function (k) {
       var title = adStage(k), corrected = adEdit(t,"box-"+k.box)?.text, done = critDone(t.id,k);
-      var records = refs[k.box] || [], latest = records[records.length-1];
+      var records = refs[k.box] || [], latest = records.slice().reverse().find(r=>!adWorkLog.excluded(r));
       const action = !corrected && adActions.find(([pattern]) => pattern.test(k.t));
       const design = adC2Design(t,k), label = corrected || (design ? (t.crit.length > 1 ? "고객 행동 5가지 이벤트 설계표 확정" : "고객 행동 5가지 설계표") : action?.[1] || adPlainLabel(title));
       const held = adHold(t,k);
@@ -185,7 +185,7 @@
     pane._guide = null; pane.hidden = false;
     var files = (Array.isArray(r.files) ? r.files : []).map(function (f) { return adTraceFile(t, f); }).filter(Boolean);
     var imgs = files.filter(function (f) { return f.k === "img" && f.url; });
-    pane.innerHTML = '<p class="ad-map-meta">' + esc([r.status || "기록됨", r.time].filter(Boolean).join(" · ")) + '</p>' +
+    pane.innerHTML = '<p class="ad-map-meta">' + esc([adWorkLog.excluded(r) ? "제외" : r.status || "기록됨", r.time].filter(Boolean).join(" · ")) + '</p>' +
       '<h3>' + esc(r.title) + '</h3>' + (r.page ? '<p><b>작업한 페이지</b> ' + esc(r.page) + '</p>' : '') +
       (r.result ? '<p>' + esc(r.result) + '</p>' : '') +
       adEditButton(t,r.editKey,"진행 기록 수정") +
@@ -257,7 +257,7 @@
     adMap.querySelector("ol").innerHTML = adMapItems.map(function (r, i) {
       if (r.plan) return '<li><button type="button" class="btn" data-ad-frame="' + i + '"><small>' + (i+1) + ' · ' + esc(r.owner) + '</small><b>' + esc(r.title) + '</b><span>' + esc(r.body) + '</span></button></li>';
       if (!ref) return '<li><button class="btn ' + (r.done ? "done" : "") + '" data-ad-frame="' + i + '">' + adIcon(i,i===adMapItems.length-1) + '<small>' + (i+1) + ' · ' + (r.done ? '✓ 완료' : r.fact ? '확인 중' : '미완료') + '</small><b>' + esc(r.title) + '</b>' + (r.fact ? '<span class="ad-fact">' + esc(adPlainLabel(r.fact)) + '</span>' : '') + '</button></li>';
-      return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
+      return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(adWorkLog.excluded(r) ? "제외" : r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
     }).join("");
     if (!ref && !plan) {
       const first = adMapItems.findIndex(r => !r.done);

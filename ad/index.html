@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "d57fccb087"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=d57fccb087"></script>
+<script>window.BRAINY_VERSION = "4482f03b27"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=4482f03b27"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -9459,7 +9459,7 @@ var TB = (function () {
   }
   function adLack(t, k) {
     var x = adOpenItem(t,k,adTrace(t));
-    var steps = (adReferences(t)[k.box] || []).slice().sort(function (a, b) { return adStamp(a.time) < adStamp(b.time) ? -1 : adStamp(a.time) > adStamp(b.time) ? 1 : 0; }), last = steps[steps.length - 1];
+    var steps = (adReferences(t)[k.box] || []).filter(r=>!adWorkLog.excluded(r)).sort(function (a, b) { return adStamp(a.time) < adStamp(b.time) ? -1 : adStamp(a.time) > adStamp(b.time) ? 1 : 0; }), last = steps[steps.length - 1];
     var fact = last ? adPlainLabel(last.result || last.status || last.title) : "";
     if (!x) return { known: false, who: "ai", lack: "", todo: "", fact: fact };
     var newer = last && adTime(x.at) && adTime(last.time) > adTime(x.at);
@@ -9501,7 +9501,7 @@ var TB = (function () {
     };
     return (t.crit || []).map(function (k) {
       var title = adStage(k), corrected = adEdit(t,"box-"+k.box)?.text, done = critDone(t.id,k);
-      var records = refs[k.box] || [], latest = records[records.length-1];
+      var records = refs[k.box] || [], latest = records.slice().reverse().find(r=>!adWorkLog.excluded(r));
       const action = !corrected && adActions.find(([pattern]) => pattern.test(k.t));
       const design = adC2Design(t,k), label = corrected || (design ? (t.crit.length > 1 ? "고객 행동 5가지 이벤트 설계표 확정" : "고객 행동 5가지 설계표") : action?.[1] || adPlainLabel(title));
       const held = adHold(t,k);
@@ -9543,7 +9543,7 @@ var TB = (function () {
     pane._guide = null; pane.hidden = false;
     var files = (Array.isArray(r.files) ? r.files : []).map(function (f) { return adTraceFile(t, f); }).filter(Boolean);
     var imgs = files.filter(function (f) { return f.k === "img" && f.url; });
-    pane.innerHTML = '<p class="ad-map-meta">' + esc([r.status || "기록됨", r.time].filter(Boolean).join(" · ")) + '</p>' +
+    pane.innerHTML = '<p class="ad-map-meta">' + esc([adWorkLog.excluded(r) ? "제외" : r.status || "기록됨", r.time].filter(Boolean).join(" · ")) + '</p>' +
       '<h3>' + esc(r.title) + '</h3>' + (r.page ? '<p><b>작업한 페이지</b> ' + esc(r.page) + '</p>' : '') +
       (r.result ? '<p>' + esc(r.result) + '</p>' : '') +
       adEditButton(t,r.editKey,"진행 기록 수정") +
@@ -9615,7 +9615,7 @@ var TB = (function () {
     adMap.querySelector("ol").innerHTML = adMapItems.map(function (r, i) {
       if (r.plan) return '<li><button type="button" class="btn" data-ad-frame="' + i + '"><small>' + (i+1) + ' · ' + esc(r.owner) + '</small><b>' + esc(r.title) + '</b><span>' + esc(r.body) + '</span></button></li>';
       if (!ref) return '<li><button class="btn ' + (r.done ? "done" : "") + '" data-ad-frame="' + i + '">' + adIcon(i,i===adMapItems.length-1) + '<small>' + (i+1) + ' · ' + (r.done ? '✓ 완료' : r.fact ? '확인 중' : '미완료') + '</small><b>' + esc(r.title) + '</b>' + (r.fact ? '<span class="ad-fact">' + esc(adPlainLabel(r.fact)) + '</span>' : '') + '</button></li>';
-      return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
+      return '<li><button class="btn" data-ad-frame="' + i + '"><small>' + (i + 1) + ' · ' + esc(adWorkLog.excluded(r) ? "제외" : r.status || "기록됨") + '</small><b>' + esc(r.title) + '</b></button></li>';
     }).join("");
     if (!ref && !plan) {
       const first = adMapItems.findIndex(r => !r.done);
@@ -9690,13 +9690,14 @@ var TB = (function () {
         '<span class="ae-toggle" aria-hidden="true"><span>펼치기</span><span>접기</span></span></summary>'+
         caption+(media ? '<div class="ae-files">'+media+'</div>' : '')+note+'</details>';
     }
+    const excluded = row => /^(cancelled|canceled|취소|제외)$/i.test(row.status || "");
     function entry(row, media, key, folder) {
       const base = nfc(folder);
       const relative = p => nfc(p).startsWith(base) ? nfc(p).slice(base.length) : nfc(p);
       const wanted = paths(row);
       const files = wanted.map(p => media.find(f => relative(f.p) === relative(p))).filter(Boolean);
       const stamp = row.time && (/^\d{4}-\d\d-\d\d$/.test(row.time) ? row.time : date(row.time));
-      const status = ({blocked:"막힘",waiting:"확인 대기",pending:"대기",done:"완료"})[row.status] || row.status;
+      const status = excluded(row) ? "제외" : ({blocked:"막힘",waiting:"확인 대기",pending:"대기",done:"완료"})[row.status] || row.status;
       const meta = [stamp,row.by,status,row.page].filter(Boolean).join(" · ");
       return '<li><b>'+esc(row.title || row.result || "관련 자료")+'</b>'+
         (meta ? '<small>'+esc(meta)+'</small>' : '') +
@@ -9718,12 +9719,17 @@ var TB = (function () {
       const media = adMedia(t);
       return '<ol>'+rows.map(row=>entry(row,media,key+"|row|"+(row.editKey || adRecordKey(row)))).join("")+'</ol>';
     }
+    function history(t,rows,key,label) {
+      const work = rows.filter(r=>!excluded(r)), removed = rows.filter(excluded);
+      const current = work.length ? (label ? '<small>'+label+' '+work.length+'건</small>' : '')+timeline(t,work,key) : '';
+      return current+(removed.length ? '<details><summary>제외한 기록 '+removed.length+'건</summary>'+timeline(t,removed,key)+'</details>' : '');
+    }
     function section(t,box,rows) {
       const key = "step|"+t.id+"|"+box;
       rows = rows.filter(r => r.status !== "planned");
       if (!rows.length) return "";
-      return '<div class="ad-ref"><small>'+(box==="other"?"기타 작업":"이 단계에서 한 일")+" "+rows.length+"건</small>"+
-        timeline(t,rows.slice().reverse().sort(byTime),key) + '<button type="button" class="btn ae-replay" data-ad-map="' + esc(t.id) + '" data-ref="' + esc(box) + '">단계별 재생·기록 수정</button></div>';
+      return '<div class="ad-ref">'+history(t,rows.slice().reverse().sort(byTime),key,box==="other"?"기타 작업":"이 단계에서 한 일")+
+        '<button type="button" class="btn ae-replay" data-ad-map="' + esc(t.id) + '" data-ref="' + esc(box) + '">단계별 재생·기록 수정</button></div>';
     }
     let lastSync = "", saver = false;
     function sync(at,cache,error) {
@@ -9753,10 +9759,10 @@ var TB = (function () {
       if (!popup && !summary) return notice ? '<small class="muted">'+esc(notice)+'</small>' : "";
       const syncText = notice ? '<small>'+esc(notice)+'</small>' : "";
       if (!popup) return '<div class="ad-ref">'+summary+syncText+'</div>';
-      const related = rows.length ? timeline(t,rows,groups ? key+"|"+box : key) : '<p>아직 단계별 작업 기록이 없어요.</p>';
+      const related = rows.length ? history(t,rows,groups ? key+"|"+box : key) : '<p>아직 단계별 작업 기록이 없어요.</p>';
       return '<h3>'+(groups?"이 기준에서 한 일과 근거":"단원에서 한 일과 근거")+'</h3><div class="ad-ref">'+related+'</div>'+
         '<div class="au-wide ad-ref">'+(summary ? '<h3>단원 전체 광고 상태</h3>'+summary : '')+
-        (other.length ? '<h3>기준이 지정되지 않은 기록</h3>'+timeline(t,other,key+"|other") : '')+syncText+'</div>';
+        (other.length ? '<h3>기준이 지정되지 않은 기록</h3>'+history(t,other,key+"|other") : '')+syncText+'</div>';
     }
     // 마지막 답은 입력칸에 가려지기 쉽다. 사용자가 펼친 칸 안에서만 필요한 만큼 옮긴다.
     document.addEventListener("click", e => {
@@ -9778,7 +9784,7 @@ var TB = (function () {
       const b = e.target.tagName === "IMG" && e.target.closest(".ae-files button");
       if (b) { b.disabled=true; b.textContent="사진을 불러오지 못했어요. 새로고침해 주세요."; }
     },true);
-    return {turn,section,lesson,sync,capture,rule};
+    return {turn,section,lesson,sync,capture,rule,excluded};
   })();
 
 /* 광고·강의 실습의 같이 하기 공통 규칙과 질문 카드 */

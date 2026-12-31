@@ -48,13 +48,14 @@
         '<span class="ae-toggle" aria-hidden="true"><span>펼치기</span><span>접기</span></span></summary>'+
         caption+(media ? '<div class="ae-files">'+media+'</div>' : '')+note+'</details>';
     }
+    const excluded = row => /^(cancelled|canceled|취소|제외)$/i.test(row.status || "");
     function entry(row, media, key, folder) {
       const base = nfc(folder);
       const relative = p => nfc(p).startsWith(base) ? nfc(p).slice(base.length) : nfc(p);
       const wanted = paths(row);
       const files = wanted.map(p => media.find(f => relative(f.p) === relative(p))).filter(Boolean);
       const stamp = row.time && (/^\d{4}-\d\d-\d\d$/.test(row.time) ? row.time : date(row.time));
-      const status = ({blocked:"막힘",waiting:"확인 대기",pending:"대기",done:"완료"})[row.status] || row.status;
+      const status = excluded(row) ? "제외" : ({blocked:"막힘",waiting:"확인 대기",pending:"대기",done:"완료"})[row.status] || row.status;
       const meta = [stamp,row.by,status,row.page].filter(Boolean).join(" · ");
       return '<li><b>'+esc(row.title || row.result || "관련 자료")+'</b>'+
         (meta ? '<small>'+esc(meta)+'</small>' : '') +
@@ -76,12 +77,17 @@
       const media = adMedia(t);
       return '<ol>'+rows.map(row=>entry(row,media,key+"|row|"+(row.editKey || adRecordKey(row)))).join("")+'</ol>';
     }
+    function history(t,rows,key,label) {
+      const work = rows.filter(r=>!excluded(r)), removed = rows.filter(excluded);
+      const current = work.length ? (label ? '<small>'+label+' '+work.length+'건</small>' : '')+timeline(t,work,key) : '';
+      return current+(removed.length ? '<details><summary>제외한 기록 '+removed.length+'건</summary>'+timeline(t,removed,key)+'</details>' : '');
+    }
     function section(t,box,rows) {
       const key = "step|"+t.id+"|"+box;
       rows = rows.filter(r => r.status !== "planned");
       if (!rows.length) return "";
-      return '<div class="ad-ref"><small>'+(box==="other"?"기타 작업":"이 단계에서 한 일")+" "+rows.length+"건</small>"+
-        timeline(t,rows.slice().reverse().sort(byTime),key) + '<button type="button" class="btn ae-replay" data-ad-map="' + esc(t.id) + '" data-ref="' + esc(box) + '">단계별 재생·기록 수정</button></div>';
+      return '<div class="ad-ref">'+history(t,rows.slice().reverse().sort(byTime),key,box==="other"?"기타 작업":"이 단계에서 한 일")+
+        '<button type="button" class="btn ae-replay" data-ad-map="' + esc(t.id) + '" data-ref="' + esc(box) + '">단계별 재생·기록 수정</button></div>';
     }
     let lastSync = "", saver = false;
     function sync(at,cache,error) {
@@ -111,10 +117,10 @@
       if (!popup && !summary) return notice ? '<small class="muted">'+esc(notice)+'</small>' : "";
       const syncText = notice ? '<small>'+esc(notice)+'</small>' : "";
       if (!popup) return '<div class="ad-ref">'+summary+syncText+'</div>';
-      const related = rows.length ? timeline(t,rows,groups ? key+"|"+box : key) : '<p>아직 단계별 작업 기록이 없어요.</p>';
+      const related = rows.length ? history(t,rows,groups ? key+"|"+box : key) : '<p>아직 단계별 작업 기록이 없어요.</p>';
       return '<h3>'+(groups?"이 기준에서 한 일과 근거":"단원에서 한 일과 근거")+'</h3><div class="ad-ref">'+related+'</div>'+
         '<div class="au-wide ad-ref">'+(summary ? '<h3>단원 전체 광고 상태</h3>'+summary : '')+
-        (other.length ? '<h3>기준이 지정되지 않은 기록</h3>'+timeline(t,other,key+"|other") : '')+syncText+'</div>';
+        (other.length ? '<h3>기준이 지정되지 않은 기록</h3>'+history(t,other,key+"|other") : '')+syncText+'</div>';
     }
     // 마지막 답은 입력칸에 가려지기 쉽다. 사용자가 펼친 칸 안에서만 필요한 만큼 옮긴다.
     document.addEventListener("click", e => {
@@ -136,5 +142,5 @@
       const b = e.target.tagName === "IMG" && e.target.closest(".ae-files button");
       if (b) { b.disabled=true; b.textContent="사진을 불러오지 못했어요. 새로고침해 주세요."; }
     },true);
-    return {turn,section,lesson,sync,capture,rule};
+    return {turn,section,lesson,sync,capture,rule,excluded};
   })();
