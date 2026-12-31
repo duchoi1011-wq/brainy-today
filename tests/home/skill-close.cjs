@@ -43,6 +43,17 @@ for (const patch of [{skillOffered:"공개 금지"},{wk:"wk-00000002"},{st:"run"
   c.pwOf=()=>({t3:{...link,...patch}});
   assert(!c.wtPicked({},{}).includes("스킬 제안"));
 }
-console.log("홈 마감 질문 · 초안 · 선택 · T3 결과 확인 통과");
 assert.match(H.action([turn(question+"\n① 추천 · 확인\n0번 그대로 마감")]),/data-choice="1"/);
 assert.equal(H.action([turn("어떤 스킬을 고칠까요?\n0번 그대로 마감")]), "");
+
+// 완료 여부를 묻는 것과 외부 승인을 구분한다. 스킬 번호가 무엇을 고르는지 눈에도 보이게 한다.
+const task=src("home-talk.js");
+vm.runInContext(task.slice(task.indexOf("  function ttSkillDraft("), task.indexOf("  function ttCfg(")), c);
+const state={ k:"mine", ai:answer, r:{decide:[{q:"완료로 할까요?"}]} };
+c.WT={ turns:()=>[answer], state:()=>state, busy:()=>false, choices:()=>[] };
+const markup=c.ttSkillDraft("");
+assert.match(markup,/>스킬 제안 선택</);
+assert.match(markup,/data-choice="2"/);
+state.ap=true;
+assert.equal(c.ttSkillDraft(""),"");
+console.log("홈 마감 질문 · 초안 · 선택 · T3 결과 확인 통과");

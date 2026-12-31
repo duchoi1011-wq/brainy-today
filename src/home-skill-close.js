@@ -20,9 +20,9 @@ var HOME_SKILL = (function () {
       var tail = text.slice(pos).replace(/\*\*/g, "").replace(/^[ \t]*[•-]\s*/gm, "").replace(/[①②③]/g, function (n) { return ("①②③".indexOf(n) + 1) + "."; });
       var nums = Array.from(tail.matchAll(/^[ \t]*([1-3])(?:[.)]|번)[ \t]*\S/gm), function (m) { return m[1]; });
       if (!/^\s*0(?:[.)]|번)?\s*(?:이번엔\s*)?그대로 마감/m.test(tail) || !/^(1|12|123)?$/.test(nums.join("")) || (!nums.length && !/근거가 없|직접 적기/.test(tail))) return "";
-      return '<div class="tt-hand" role="group" aria-label="스킬 제안 선택">' + nums.concat("0").map(function (n) {
+      return '<div class="tt-hand" role="group" aria-label="스킬 제안 선택"><strong class="small">스킬 제안 선택</strong>' + nums.concat("0").map(function (n) {
         return '<button type="button" class="btn quiet" data-act="skilldraft" data-choice="' + n + '">' + (n === "0" ? "0 그대로 마감" : n + "번") + '</button>';
-      }).join("") + '<span class="small muted">입력칸에서 확인하고 보내세요. 여러 번호도 쓸 수 있어요.</span></div>';
+      }).join("") + '<span class="small muted">여러 개를 고를 수 있어요. 입력칸에서 확인하고 보내세요.</span></div>';
     }
     if (hideRequest || asked.test(a.content) || (turns.length >= 3 && asked.test(turns[turns.length - 3].content))) return "";
     return '<div class="tt-hand"><button type="button" class="btn quiet" data-act="skilldraft">스킬 제안 받기</button><span class="small muted">요청을 입력칸에 넣어요</span></div>';
