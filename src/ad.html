@@ -219,6 +219,7 @@ tr:last-child td { border-bottom: 0; }
 .toc { padding: 6px 0; position: sticky; top: calc(12px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 24px); overflow: auto; }
 /*@include ad-visual.css*/
 /*@include ad-monitor.css*/
+/*@include ad-system.css*/
 .toc summary { list-style: none; padding: 10px 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; min-height: 44px; align-items: center; }
 .toc summary::-webkit-details-marker { display: none; }
 .toc .wkh { padding: 10px 14px 4px; font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
@@ -492,6 +493,7 @@ body.work .book { gap: 16px; }
     <nav class="views" aria-label="화면 전환">
       <a href="#run" id="tab-run">오늘</a>
       <a href="#monitor" id="tab-monitor">광고 모니터</a>
+      <a href="#story" id="tab-story">진행 그림</a>
       <a href="#book" id="tab-book">교과서</a>
       <a href="#learn" id="tab-learn">전략</a>
     </nav>
@@ -499,18 +501,18 @@ body.work .book { gap: 16px; }
   </header>
 
   <main id="view-monitor" class="view" hidden aria-labelledby="am-heading">
-    <div class="am-heading"><h2 id="am-heading">광고 모니터</h2><span id="am-sync" class="small muted" role="status">기록을 불러오고 있어요.</span></div>
+    <div class="am-heading"><h2 id="am-heading">광고 모니터</h2><a href="#flow/lead" class="am-link">정보 흐름도 ↗</a><span id="am-sync" class="small muted" role="status">기록을 불러오고 있어요.</span></div>
     <p id="am-saver" class="small" hidden>데이터 절약 중에는 새 캡처와 진행 기록 업로드가 멈춰요. 맥에서 절약 모드가 꺼지면 밀린 자료가 올라와요.</p>
     <div id="am-content"></div>
   </main>
   <main id="view-run" class="view" hidden>
-    <!-- 첫 화면 순서 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을」 · 검증 지침 §0): ✋ 내 차례 → ● 지금 하는 것 → 오늘 할 과 → 맡긴 것 · 도구 → 진행 현황 → (접힘) 주차별 · 채널별 숫자 -->
+    <!-- 첫 화면 순서 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을」 · 검증 지침 §0): 정보 흐름도 → 진행 그림 → ✋ 내 차례 → ● 지금 하는 것 → 오늘 할 과 → 맡긴 것 · 도구 → 진행 현황 → (접힘) 주차별 · 채널별 숫자 -->
+    <section id="ad-system" aria-label="광고 정보 흐름도"></section>
+    <a id="ad-glance" class="ad-glance" href="#story">진행 그림 불러오는 중…</a>
     <div id="ad-top"></div>
     <section aria-label="오늘 할 과">
       <div class="panel today" id="today"><p class="small muted">볼트 태스크 읽는 중…</p></div>
     </section>
-    <!-- 📖 한 일 이야기 (2026-12-30) — 그리기 story-view.js(공용) · 이 앱 맞춤 ad-story.js · 내용은 모두 ad.data/story(맥 ad_story.py). 자료가 없으면 안 보인다 -->
-    <section id="ad-story" aria-label="한 일 이야기" hidden></section>
     <div id="ad-asks"></div>
 
     <!-- 4주 길 — 트랙 × 주차 (2026-12-05 UI·UX 설계 2차 · 레퍼런스 Duolingo 길): 트랙 막대 5줄을 대신. 칸을 누르면 그 과 작업실 -->
@@ -543,6 +545,11 @@ body.work .book { gap: 16px; }
     </details>
   </main>
 
+  <main id="view-story" class="view" hidden>
+    <a class="am-link" href="#flow/lead">← 정보 흐름도</a>
+    <div id="ad-story-status" class="panel" role="status">진행 기록을 불러오고 있어요.</div>
+    <section id="ad-story" aria-label="한 일 이야기" hidden></section>
+  </main>
   <main id="view-book" class="view" hidden>
     <!-- ✋ 내 검수 · 대화 전환 띠 (ad-review.js adRvBar · 2026-12-29) — 검수로 왔거나 이 과에 업무 대화가 있을 때만 -->
     <div id="ad-rvbar" class="adrvbar" role="region" aria-label="내 검수 · 대화 전환" hidden></div>
@@ -598,7 +605,8 @@ body.work .book { gap: 16px; }
 <!-- 폰 아래 탭 줄 — 강의 실습과 같은 이동 (UI·UX 기준 §3 이동 · 설계 §3). 과 작업실(#book/<과>)은 작업 모드라 숨긴다 -->
 <nav id="tabbar" aria-label="화면">
   <a href="#run" data-v="run"><span aria-hidden="true">▶</span>오늘</a>
-  <a href="#monitor" data-v="monitor"><span aria-hidden="true">▣</span>광고 모니터</a>
+  <a href="#monitor" data-v="monitor"><span aria-hidden="true">▣</span>모니터</a>
+  <a href="#story" data-v="story"><span aria-hidden="true">▧</span>진행</a>
   <a href="#book" data-v="book" id="tabbar-book"><span aria-hidden="true">📖</span>교과서</a>
   <a href="#learn" data-v="learn"><span aria-hidden="true">◇</span>전략</a>
 </nav>
@@ -679,10 +687,10 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   function canWrite(t) { return !!(DB && adChecklistReady && t && t.exists); }
 
   /* ---------- 화면 전환 ---------- */
-  function view() { var h = location.hash; return /^#monitor(?:\/|$)/.test(h) ? "monitor" : h.indexOf("#book") === 0 ? "book" : h === "#learn" ? "learn" : "run"; }
+  function view() { var h = location.hash; return /^#monitor(?:\/|$)/.test(h) ? "monitor" : h.indexOf("#book") === 0 ? "book" : h === "#story" ? "story" : h === "#learn" ? "learn" : "run"; }
   function route() {
     var v = view();
-    ["run", "monitor", "book", "learn"].forEach(function (k) { $("view-" + k).hidden = v !== k; $("tab-" + k).setAttribute("aria-current", v === k ? "page" : "false"); });
+    ["run", "story", "monitor", "book", "learn"].forEach(function (k) { $("view-" + k).hidden = v !== k; $("tab-" + k).setAttribute("aria-current", v === k ? "page" : "false"); });
     Array.prototype.forEach.call(document.querySelectorAll("#tabbar a"), function (a) { a.classList.toggle("on", a.getAttribute("data-v") === v); if (a.getAttribute("data-v") === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     if (v === "book") {
       var hp = location.hash.split("/"), id = decodeURIComponent(hp[1] || "");
@@ -695,6 +703,9 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       $("tab-book").setAttribute("href", "#book" + (ui.lesson ? "/" + ui.lesson : ""));
       $("tabbar-book").setAttribute("href", "#book" + (ui.lesson ? "/" + ui.lesson : ""));
     }
+    if (v === "run") adSystem.route();
+    if (v === "story") adStoryPaint();
+    else if (storyV) storyV.stop();
     if (v !== "book") { ui.rv = false; ui.wk = ""; }
     /* 작업 모드 — 과 작업실은 아래 탭 줄 · 앱 설명 · 과 머리를 숨기고 작업실이 화면 높이를 다 쓴다 (UI·UX 기준 §3 작업 모드 · U1) */
     document.body.classList.toggle("work", v === "book" && ui.lesson !== "memo" && !ui.text);
@@ -704,6 +715,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     var was = ui.lesson; route();
     if (view() === "monitor") { adMonitor.route(); window.scrollTo(0,0); }
     else if (new URL(event.oldURL || location.href).hash.startsWith("#monitor")) { WM.close(); window.scrollTo(0,0); }
+    if (view() === "story") window.scrollTo(0,0);
     if (PLAN && view() === "book") {
       renderBook();
       if (was !== ui.lesson) { window.scrollTo(0, 0); if (window.matchMedia("(max-width: 760px)").matches) $("toc-box").open = false; }
@@ -856,6 +868,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
 /*@include ad-explain.js*/
 /*@include ad-story.js*/
 /*@include ad-monitor.js*/
+/*@include ad-system.js*/
 
   /* ---------- 학습 전략 ---------- */
   function renderLearn() {
@@ -1019,7 +1032,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
   /* ---------- 실행: 요약 (입력칸 없음, 언제든 다시 그림) ---------- */
   function renderSummary() {
     renderToday(); adBoard();
-    renderPath(); adStoryPaint(); adMonitor.paint();
+    renderPath(); adStoryPaint(); adMonitor.paint(); adSystem.paint();
 
     var base = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};   // 채널이 아닌 첫 트랙 = 공통 기반
     var commonLeft = TASKS.filter(function (t) { return t.track === base.id && stateOf(t.id) !== "완료"; });
@@ -1310,6 +1323,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     function put() { var b = document.getElementById("bsync"), s = $("bsync-slot"); if (b && s && b.parentNode !== s) s.appendChild(b); }
     put(); if (window.MutationObserver) new MutationObserver(put).observe(document.body, { childList: true });
   })();
+  adStoryPaint();
   route(); adMonitor.route();
   function apply(v) {
     if (!v || !v.plan || !Array.isArray(v.tasks)) return false;
@@ -1334,10 +1348,12 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     if (first) adFromAds();
     return true;
   }
-  var timer = setTimeout(function () { if (!PLAN) $("sync").textContent = "볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."; }, 10000);
+  var timer = setTimeout(function () { if (!PLAN) {
+    adPlanError = "광고 과 목록을 아직 못 받았어요. 연결을 확인하고 다시 열어 주세요."; adStoryPaint();
+    $("sync").textContent = "볼트 태스크를 아직 못 받았어요. 맥 동기화가 꺼져 있을 수 있어요 — ↻ 를 눌러 다시 받아 보세요."; } }, 10000);
   if (window.claude && window.claude.use) {
     window.claude.use("db").then(function (db) {
-      if (!db) { clearTimeout(timer); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
+      if (!db) { clearTimeout(timer); adStoryStatus = "로그인 후 내 진행 그림을 볼 수 있어요."; adStoryPaint(); $("sync").textContent = "로그인하지 않아 볼트 태스크를 읽을 수 없어요."; return; }
       DB = db;
       adEditWatch(db);
       NX.marks(function (d) { PRIO = d; if (PLAN) renderSummary(); });   // 홈에서 정한 A~D — 읽기만 (next-one.js)
@@ -1362,12 +1378,12 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
         adMonitor.sync(data?.updatedAt, s.metadata?.fromCache);
         if (PLAN) { adApplyProofs(); adRepaint(); }
       }, function () { adMonitor.sync(null, false, true); adToast("진행 기록을 불러오지 못했어요."); });   // 맥(practice_media.py)이 올린 결과 폴더 미리보기
-      db.doc("ad.data/story").onSnapshot(function (s) { STORYD = s.exists ? s.data() : null; adStoryPaint(); }, function () {});   // 한 일 이야기 (맥 ad_story.py)
+      db.doc("ad.data/story").onSnapshot(function (s) { adStoryDisconnected = false; STORYD = s.exists ? s.data() : null; adStoryStatus = "아직 받은 진행 기록이 없어요. 맥 동기화를 확인해 주세요."; adStoryPaint(); }, function () { adStoryDisconnected = true; adStoryStatus = "진행 기록 연결이 끊겼어요. 연결을 확인하고 다시 열어 주세요."; adStoryPaint(); });   // 한 일 이야기 (맥 ad_story.py)
       db.doc("ad.data/main").onSnapshot(function (s) {
         var v = s.exists ? s.data() : null;
         if (apply(v)) { clearTimeout(timer); adApplyProofs(); }
-        else if (!PLAN) { $("view-run").hidden = false; $("tasklist").innerHTML = '<p class="empty">볼트에서 광고 실습 계획을 아직 못 받았어요. 맥 동기화가 켜지면 몇 초 안에 채워져요.</p>'; }
-      }, function (err) { clearTimeout(timer); $("sync").textContent = "볼트 태스크를 읽지 못했어요 (" + ((err && err.code) || "오류") + ")"; });
+        else if (!PLAN) { adPlanError = "광고 과 목록을 아직 받지 못했어요. 맥 동기화를 확인해 주세요."; adStoryPaint(); $("tasklist").innerHTML = '<p class="empty">볼트에서 광고 실습 계획을 아직 못 받았어요. 맥 동기화가 켜지면 몇 초 안에 채워져요.</p>'; }
+      }, function (err) { clearTimeout(timer); adPlanError = "광고 과 목록을 불러오지 못했어요."; adStoryPaint(); $("sync").textContent = "볼트 태스크를 읽지 못했어요 (" + ((err && err.code) || "오류") + ")"; });
       db.collection("taskwork").onSnapshot(function (q) {
         var o = {};
         q.docs.forEach(function (d) { if (d.id.indexOf("ad-") === 0) o[d.id] = d.data(); });
@@ -1381,7 +1397,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     });
   } else {
     clearTimeout(timer);
-    $("sync").textContent = "로그인 받침을 못 불러왔어요. 새로고침해 주세요.";
+    adStoryStatus = $("sync").textContent = "로그인 받침을 못 불러왔어요. 새로고침해 주세요."; adStoryPaint();
   }
 })();
 </script>

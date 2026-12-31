@@ -80,7 +80,7 @@
       qa(".sv-stop").forEach(function (b) {
         var ts = tilesOf(b.getAttribute("data-stop")).filter(function (x) { return live(x, t); }), all = tilesOf(b.getAttribute("data-stop")).length;
         var n = ts.filter(function (x) { return x.k === "참"; }).length, h = ts.length - n;
-        b.querySelector(".sv-ct").textContent = n + "/" + all + " 확인" + (h ? " · 반 " + h : "");
+        b.querySelector(".sv-ct").textContent = !all ? "기록 보기" : n + "/" + all + " 확인" + (h ? " · 반 " + h : "");
         b.classList.toggle("on", b.getAttribute("data-stop") === S[cur].s);
       });
       el("sum").textContent = D.tiles.filter(function (x) { return live(x, t) && x.k === "참"; }).length + " / " + D.tiles.length;
@@ -183,5 +183,7 @@
     }
     return { set: set, stop: stop };
   }
-  window.STORY = { mount: mount };
+  window.STORY = { mount: mount, art: function (key) {
+    return '<svg viewBox="0 0 200 140" aria-hidden="true">' + (Object.prototype.hasOwnProperty.call(ART,key) ? ART[key] : ART.etc) + '</svg>';
+  } };
 })();

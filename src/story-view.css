@@ -108,3 +108,24 @@
   .sv *, .sv *::before, .sv *::after { animation: none !important; transition-property: opacity !important; transition-duration: .15s !important; }
   .sv-tile { transform: none; } .sv-btn:active { transform: none; }
 }
+
+/* 광고 실습 — 오늘 첫 화면과 과 대화에서 그림으로 바로 이동 */
+.ad-glance { display:grid; gap:10px; padding:14px 16px; background:var(--surface); border:1px solid var(--line); border-radius:16px; color:var(--ink); text-decoration:none; min-width:0 }
+.ag-heading {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.ag-heading strong {font-size:18px}
+.ag-heading span,.ag-recent {font-size:14px;color:var(--muted)}
+.ag-heading b,.ag-go,.ag-recent b {color:var(--accent)}
+.ag-heading b {font-size:17px;font-variant-numeric:tabular-nums}
+.ag-path {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.4vw,18px)}
+.ag-step {text-align:center;display:grid;align-content:start;justify-items:center;gap:3px;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.4}
+.ag-step svg {display:block;width:100%;max-width:156px;border-radius:10px;margin-bottom:2px}
+.ag-step b {font-size:clamp(11px,3vw,15px);white-space:nowrap}
+.ag-gauge {height:5px;width:100%;max-width:156px;background:var(--line);border-radius:6px;overflow:hidden}
+.ag-gauge i {display:block;height:100%;background:var(--accent);border-radius:6px}
+.ag-recent {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.ag-go {font-weight:700;font-size:14px;justify-self:end}
+.ad-story-link {display:inline-flex;align-items:center;gap:5px;min-height:44px;text-decoration:none;font-size:14px;font-weight:700;color:var(--accent)}
+.ad-story-link svg {width:40px;height:28px;border-radius:5px}
+@media(max-width:480px){.ad-glance{gap:8px;padding:12px 10px}.ag-heading strong{font-size:16px}.ag-heading span{font-size:12px}.ag-step svg{border-radius:6px}.ag-step{font-size:12px}}
+@media(min-width:760px){.ad-glance{grid-template-columns:minmax(0,1fr) auto;align-items:center}.ag-heading,.ag-path{grid-column:1/-1}}
+#view-book #wt .wt-head .wt-n {flex-basis:auto;margin-right:auto}

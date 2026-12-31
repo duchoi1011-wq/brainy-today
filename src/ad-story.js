@@ -20,9 +20,46 @@
     delete D.updatedAt;
     return D;
   }
+  // 오늘은 전체 기준의 현재 상태만 그린다. 긴 날짜별 기록과 카드는 그림 탭에서 연다.
+  var adPlanError = "", adStoryDisconnected = false, adStoryStatus = "진행 기록을 불러오고 있어요.";
+  function adGlance(data, status) {
+    const tiles = data ? data.tiles : [];
+    const steps = [["ad","광고"],["page","방문"],["buy","문의·구매"],["num","측정"],["plan","예산"]];
+    const last = data && data.scenes[data.scenes.length-1];
+    const at = last && (last.at > data.asof ? last.at : data.asof || last.at);
+    const count = rows => rows.filter(t=>t.k==="참" && t.at<=at).length;
+    const art = steps.map(([key,label])=>{
+      const group = tiles.filter(t=>t.s===key), n=count(group);
+      return '<span class="ag-step">'+STORY.art(key)+'<b>'+label+'</b>' +
+        (group.length ? '<span class="ag-gauge"><i style="width:'+100*n/group.length+'%"></i></span><span>'+n+'/'+group.length+'</span>' : '')+'</span>';
+    }).join("");
+    return '<span class="ag-heading"><strong>광고 진행 그림</strong><span>' +
+      (last ? '확인한 기준 <b>'+count(tiles)+' / '+tiles.length+'</b>' : '기본 흐름')+'</span></span>' +
+      '<span class="ag-path">'+art+'</span><span class="ag-recent">'+
+      (adStoryDisconnected ? esc(status) : last ? '<b>최근</b> '+esc(last.c)+' · '+esc(last.t) : esc(status))+
+      '</span><span class="ag-go">'+(last?'한 일 이야기 · 재생 보기 →':'기록 상태 보기 →')+'</span>';
+  }
   function adStoryPaint() {
-    var box = $("ad-story"); if (!box) return;
-    if (!STORYD || !PLAN) { box.hidden = true; return; }
-    if (!storyV) storyV = STORY.mount(box, { title: "한 일 이야기", go: "과로 가기", note: "위 「내 검수」는 답이나 승인을 기다리는 대화만 세고, 여기는 남은 기준에서 내가 할 것을 모두 보여 줘요.", href: function (c) { return taskBy(c) ? "#book/" + encodeURIComponent(c) : ""; } });
+    const box = $("ad-story"), info = $("ad-story-status"), link = $("ad-glance");
+    if (!box || !info || !link) return;
+    const d = STORYD;
+    const ready = d && Array.isArray(d.tiles) && d.tiles.every(Boolean) &&
+      Array.isArray(d.scenes) && d.scenes.length && d.scenes.every(Boolean) &&
+      Array.isArray(d.stations) && d.stations.length && d.stations.every(Boolean) &&
+      (d.cards == null || (Array.isArray(d.cards) && d.cards.every(c => c && (!Array.isArray(c.v) || c.v.every(Boolean)))));
+    let status = d && !ready ? "진행 기록을 표시할 수 없어요. 맥에서 기록을 다시 동기화해 주세요." :
+      ready && !PLAN ? adPlanError || "광고 과 목록을 불러오고 있어요." : adStoryStatus;
+    const html = adGlance(ready ? d : null,status);
+    if (link._html !== html) { link.innerHTML = html; link._html = html; }
+    if (view() !== "story") return;
+    if (!ready || !PLAN) {
+      if (storyV) storyV.stop();
+      box.hidden = true; info.hidden = false; info.textContent = status;
+      return;
+    }
+    if (!storyV) storyV = STORY.mount(box, { title: "한 일 이야기", go: "과로 가기", note: "오늘의 내 검수에는 답이나 승인을 기다리는 대화만, 여기에는 남은 기준에서 내가 할 일이 모두 나와요.", href: function (c) { return taskBy(c) ? "#book/" + encodeURIComponent(c) : ""; } });
+    box.hidden = false;
     box.hidden = !storyV.set(adStoryData());
+    info.hidden = !box.hidden && !adStoryDisconnected;
+    if (!info.hidden) info.textContent = status;
   }

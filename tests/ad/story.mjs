@@ -85,7 +85,7 @@ const overflow = () => ev(`document.documentElement.scrollWidth - innerWidth`);
 const small = sel => ev(`[...document.querySelectorAll(${JSON.stringify(sel)})].filter(e => e.offsetParent && e.getBoundingClientRect().height < 43.5).map(e => e.textContent.trim().slice(0, 20) + " " + Math.round(e.getBoundingClientRect().height))`);
 
 const S = "#ad-story", T = q => ev(`(document.querySelector(${JSON.stringify(S + " " + q)}) || {}).innerText || ""`), click = q => ev(`document.querySelector(${JSON.stringify(S + " " + q)}).click()`);
-const home = p => { PATCH = p || null; return open("#run", p && "ad.data/story" in p ? `document.querySelector("#path a")` : `document.querySelector("#ad-story:not([hidden]) .sv-scene h3")`); };
+const home = p => { PATCH = p || null; return open("#story", p && "ad.data/story" in p ? `document.querySelector("#path a")` : `document.querySelector("#ad-story:not([hidden]) .sv-scene h3")`); };
 const cardOf = k => ev(`(document.querySelector('#ad-story [data-svcard="${k}"]') || {}).textContent || ""`);
 
 await test(1, "첫 화면 — 색은 확인한 기준만 · 반만 된 칸 · 상태만 완료는 빈칸 △ · 보기만으로 아무것도 안 씀", async () => {
@@ -120,8 +120,8 @@ await test(5, "기다리던 시각 — 미리 보기 단추 · 지나면 「대�
   const M = JSON.parse(JSON.stringify(SEED["ad.data/media"])); M.works.C2 = [trace("C2", [op(1, { who: "기다림", until: "2026-01-04 12:00", lack: "기다리는 것", todo: "기다렸다 볼 것" })])];
   await home({ "ad.data/media": M }); c = await cardOf("C2-1"); ok(/대조할 차례/.test(c), "지난 시각 " + c);
 });
-await test(6, "자료가 없거나 깨지면 자리를 숨기고 나머지 화면은 그대로", async () => {
-  for (const d of [null, { scenes: [] }, { scenes: "x" }]) { await size(1280); await home({ "ad.data/story": d }); await sleep(300); ok(await ev(`document.getElementById("ad-story").hidden && !!document.querySelector("#path a")`), "숨김 " + JSON.stringify(d)); }
+await test(6, "기록이 없거나 깨져도 상태와 기본 그림을 보여 줌", async () => {
+  for (const d of [null, { scenes: [] }, { scenes: "x" }]) { await size(1280); await home({ "ad.data/story": d }); await sleep(300); ok(await ev(`document.getElementById("ad-story").hidden && document.querySelector("#ad-story-status").offsetHeight > 0 && document.querySelectorAll("#ad-glance svg").length === 5 && !!document.querySelector("#path a")`), "숨김 " + JSON.stringify(d)); }
 });
 await test(7, "폰 320 · 390 · 컴퓨터 1280 — 가로 넘침 없음 · 누를 곳 44 · 어두운 화면 · 움직임 줄이기", async () => {
   for (const w of [320, 390, 1280]) { await size(w); await home(); ok(await overflow() <= 0, w + " 넘침 " + await overflow()); await ev(`document.querySelectorAll("#ad-story details").forEach(d => d.open = true)`); await sleep(100); ok(await overflow() <= 0, w + " 펼친 뒤 넘침");
@@ -141,6 +141,61 @@ await test(8, "내가 할 것은 접지 않음 · 글이 없던 때의 안내 ·
   await ev(`document.querySelector('#ad-story [data-sv="next"]').focus()`); while (!await ev(`document.querySelector('#ad-story [data-sv="next"]').disabled`)) await click('[data-sv="next"]'); ok(await ev(`document.activeElement.getAttribute("data-sv")`) === "play", "초점");
 });
 
+await test(9, "오늘 첫 화면에서 문의 신호의 세 갈래와 실제 상담을 구분하고 과에서 흐름도로 이동", async () => {
+  PATCH = null;
+  for (const w of [320, 390, 1280]) {
+    await size(w);
+    await open("#run", 'document.querySelector("#ad-glance .ag-gauge")');
+    ok(await ev(`(() => {
+      const a = document.querySelector("#ad-system"), r = a.querySelector(".af-three").getBoundingClientRect();
+      return r.top >= 0 && r.bottom <= innerHeight - 60 && a.querySelectorAll(".af-three button").length === 3 &&
+        [...a.querySelectorAll(".af-node svg")].every(s => s.clientWidth > 16 && s.clientHeight > 16) &&
+        a.textContent.includes("실제 메시지") && document.querySelector("#ad-glance").textContent.includes("2 / 9");
+    })()`), w + " 문의 그림");
+    ok(await overflow() <= 0, w + " 오늘 넘침");
+    await ev('document.querySelector("#ad-glance").click()');
+    await waitFor('location.hash === "#story" && document.querySelector("#ad-story .sv-scene h3")?.offsetHeight', 4000, "그림 이동");
+  }
+  await size(320);
+  await open("#book/C1", 'document.querySelector(".ad-story-link")?.offsetHeight');
+  for (const w of [320,390]) {
+    await size(w); await sleep(200);
+    ok(await overflow() <= 0 && await ev(`(() => {
+      const r = document.querySelector(".ad-story-link").getBoundingClientRect();
+      return r.height >= 44 && r.top >= 0 && r.bottom < innerHeight && r.right <= innerWidth;
+    })()`), w + " 과 대화에서 정보 흐름도 단추가 가려짐");
+  }
+  await ev('document.querySelector(".ad-story-link").click()');
+  await waitFor('location.hash === "#flow/lead" && document.querySelector("#ad-system .af-three")?.offsetHeight', 4000, "과에서 흐름도 이동");
+  await ev('document.querySelector("#ad-glance").click()');
+  await waitFor('location.hash === "#story" && document.querySelector("#ad-story .sv-scene h3")?.offsetHeight', 4000, "기록 열기");
+  await click('[data-sv="prev"]'); await click('[data-sv="play"]');
+  await ev('location.hash = "#run"');
+  await waitFor('document.querySelector("#ad-glance").offsetHeight && document.querySelector("#ad-story [data-sv=play]").textContent !== "멈춤"', 4000, "오늘로 돌아오면 재생 멈춤");
+});
+await test(10, "네 가지 정보 흐름 · 표시와 설명 · 검증 기록은 글자로만 표시", async () => {
+  const notes = {asof:"시험일",read:{state:"hold",label:"조회 차단",at:"시험",fact:"<em>시험 근거</em>"},meta:{state:"ok",label:"수신 확인"},google:{state:"test",label:"요청 확인"}};
+  PATCH = { "ad.data/main": {...SEED["ad.data/main"],plan:{...PLAN,systemNotes:notes}} };
+  await size(320,640); await open("#flow/order", 'document.querySelector("#ad-system .hold")');
+  ok((await text(".af-read")).includes("<em>시험 근거</em>") && !await ev('document.querySelector(".af-read em")'), "근거 표시");
+  const before = await ev("JSON.stringify(window.__fakeDocs())");
+  for(const w of [320,390,1280]){
+    await size(w,w===320?640:undefined);
+    for(const [key,title] of [["lead","문의 버튼"],["order","스마트스토어"],["cost","맥 예약 작업"],["app","Supabase"]]){
+      await ev(`document.querySelector('a[href="#flow/${key}"][aria-current], .af-nav a[href="#flow/${key}"]').click()`);
+      await waitFor(`document.querySelector(".af-chart").textContent.includes("${title}")`, 3000, title);
+      await sleep(160);
+      ok(await ev('document.querySelector(".af-nav").getBoundingClientRect().top >= 0'),w+" 흐름도 시작 위치 "+key);
+      ok(await overflow() <= 0 && await ev('Array.from(document.querySelectorAll(".af-node")).every(b=>b.offsetHeight>=44 && b.scrollWidth<=b.clientWidth+1)'), w+" 넘침 "+key);
+      await ev('document.querySelector(".af-node").click()');
+      ok(await ev('document.querySelector(".af-read b").textContent.includes(document.querySelector(".af-node b").textContent)'), "선택");
+      await ev('document.querySelector("[data-af-next]").click()');
+      ok(await ev('document.querySelectorAll(".af-node")[1].ariaPressed === "true"'),"다음");
+    }
+  }
+  ok(before===await ev("JSON.stringify(window.__fakeDocs())"), "그림만 보면서 저장함");
+  PATCH=null;
+});
 console.log("\n" + results.map(r => `${r[0]}. ${r[2] === "통과" ? "✓" : "✗"} ${r[1]} — ${r[2]} (${r[3]}ms)`).join("\n"));
 chrome.close(); server.close();
 process.exit(results.some(r => r[2] !== "통과") ? 1 : 0);

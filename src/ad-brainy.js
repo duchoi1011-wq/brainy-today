@@ -39,7 +39,7 @@
     },
     ctx: function () {
       var a = A(); if (!a) return "[지금 앱 상태 — 광고 실습] 앱을 아직 못 읽었어요.";
-      var L = ["[지금 앱 상태 — 광고 실습]", "- 보고 있는 화면: " + a.view() + " (run 실행 · book 교과서 · learn 학습 전략)"];
+      var L = ["[지금 앱 상태 — 광고 실습]", "- 보고 있는 화면: " + a.view() + " (run 오늘과 정보 흐름도 · monitor 광고 모니터 · story 진행 그림 · book 교과서 · learn 학습 전략)"];
       var t = a.lesson();
       if (t) {
         var b = t.book || {};
