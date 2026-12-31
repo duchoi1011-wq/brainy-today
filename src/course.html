@@ -384,6 +384,8 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 /*@include next-one.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
+/* 전체 흐름 바로가기는 이 방문에 한해 지난 탭과 스크롤을 복구하지 않는다. 일반 주소의 읽던 자리와 편집 키는 보존한다. */
+if (/^#cell\/[^/]+\/[^/]+\/flow$/.test(location.hash) && window.BRAINY_APP?.px) window.BRAINY_APP.px.pos = false;
 /*@include pick-rewrite.js*/
 /*@include brainy-parts.js*/
 /*@include work-media.js*/
@@ -576,7 +578,14 @@ function render(){
     else toast("해당 강의를 찾지 못해 현재 강의를 열었어요.");
     history.replaceState(history.state, "", "#now");
   }
-  if (v === "cell") cellFromHash();
+  if (v === "cell") {
+    cellFromHash();
+    if (loaded && location.hash.split("/")[3] === "flow" && DATA.courses.some(o => o.id === S.cid && cellBy(o,S.cell))) {
+      S.wk = null;
+      S.openTab = {cid:S.cid, key:S.cell, tab:"side"};
+      history.replaceState(history.state, "", location.hash.slice(0,-5));
+    }
+  }
   const c = course();
   if (v === "cell" && !(c && cellBy(c, S.cell))) v = loaded ? "map" : "cell";
   document.body.classList.toggle("work", v === "cell");   // 작업 모드 — 아래 탭 줄 · 강의 고르기 · 숫자 타일을 숨겨 작업실이 화면을 다 쓴다
@@ -597,7 +606,12 @@ function render(){
   }
   if (v !== "cell") { S.lastV = v; S.lastHash = location.hash.slice(1) || v; }
   if (v === "cell") { paintMemoState(); studyLoad(c); }
+  const oldRoom = WT.cur();
   WT.mount();   // 같이 하기 칸을 이 화면 자리로 (course-talk.js)
+  if (v === "cell" && oldRoom !== WT.cur() && !S.openTab && main.querySelector('#wt[data-tab="side"] .cf-board')) {
+    main.querySelector('#wt .wt-tabs [data-wt-tab="chat"]')?.click();
+    main.querySelector("#wt-side")?.scrollTo(0, 0);
+  }
   if (S.openTab) {
     const target = S.openTab; S.openTab = null;
     if (v === "cell" && target.cid === c.id && target.key === S.cell && !S.wk) {

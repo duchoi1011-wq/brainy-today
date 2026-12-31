@@ -206,7 +206,7 @@ for (const [stv, mode] of [["skip", "skipcell"], ["merged", "merged"], ["done", 
   f = F(); assert.equal(f.mode, mode);
   assert.equal(f.focus, null, mode + " 칸에는 이번 단계 없음"); assert.equal(f.next, null);
   h = H(); assert.ok(!/이번 단계|그다음/.test(h) && !/class="cf-s now/.test(h) && !/ open>/.test(h), mode + " 칸은 강조 · 펼침 없음");
-  assert.equal(run("crFlowHead")(c, x), ""); assert.equal(run("crFlowMini")(c, x, { more: true }), "");
+  assert.match(run("crFlowHead")(c, x), /전체 흐름 보기/); assert.equal(run("crFlowMini")(c, x, { more: true }), "");
 }
 x = { key: "l3", title: "듣기", st: "todo", req: [], chk: [] };
 assert.equal(F().mode, "listen"); assert.ok(/🎧 듣기 칸/.test(H())); assert.equal(run("crFlowMini")(c, x), ""); assert.equal(run("crFlowHead")(c, x), "");
@@ -221,7 +221,7 @@ assert.ok(/data-wt-tab="side" data-cf-go="cc-cp7\|req:r1"/.test(m), "폰 단추�
 assert.ok(!/cf-st|cf-track/.test(m), "시작 카드에 상태 줄 · 점 줄 중복 없음");
 m = run("crFlowMini")(c, x, { banner: false }); assert.ok(!/cf-st|cf-track|data-wt-tab/.test(m));
 const hd = run("crFlowHead")(c, x);
-assert.ok(/이번 단계 · 5종 설치·연결 시험/.test(hd) && /data-cf-go="cc-cp7\|req:r1"/.test(hd));
+assert.ok(/전체 흐름 보기 · 5종 설치·연결 시험/.test(hd) && /data-cf-top/.test(hd));
 x.title = '<img src=x onerror="1">'; x.req[0].t = '"<b>따옴표</b>": 확인'; set("CRM", { p7: [{ p: '"a<b>".md', k: "md", at: "2026-12-22 10:00", x: "## 확인 결과\n<i>결과</i> & \"따옴표\"" }] });
 h = H(); m = run("crFlowMini")(c, x, { more: true });
 assert.ok(!/<b>따옴표|<i>결과|<img/.test(h + m) && /&lt;i&gt;결과&lt;\/i&gt; &amp; &quot;따옴표&quot;/.test(h), "근거 · 이름 이스케이프");
@@ -261,3 +261,31 @@ assert.equal(run("crHeadPill")(c, other.w.x, "todo"), '<span class="pill doing">
 set("TALKS", {});
 assert.equal(today(), "p1");
 console.log("⑩ 다른 칸에 내 답 대기 → 실행 중 → 추천 순서 및 직접 연 태스크 통과");
+
+/* ⑪ 실제 위치와 연결된 자료, 열람·초안과 체크를 구분한다. */
+x = mk();
+const mklog = step => ({...log, x:"12/22 11:00 · [r1] " + step + " · 만든 파일: 작업.md · 다음: 확인"});
+const doneFile = {p:"작업.md",k:"md",x:"지시: @재료/분기.csv 매출 합계"};
+set("CRM",{p7:[mklog("작업 위치: 예시 앱 → 표를 만들었어요"),doneFile]});
+f = F();
+const source = run("crStepSource"), plan = run("crStepPlan"), help = run("crStepHelp");
+assert.deepEqual([...source(f.focus)],["작업 위치","예시 앱"]);
+assert.equal(f.focus.done,false);
+assert.match(run("crActionFiles")(f),/cfnow\|cc-cp7\|req:r1/);
+assert.match(plan(f,f.focus).draft,/기존 결과와 교안을 대조/);
+assert.match(help(f,f.focus),/data-cf-draft="req:r1"/);
+assert.equal(plan(f,f.steps[4]),null);
+assert.equal(plan(f,f.steps[8]),null);
+assert.match(plan(f,f.steps.at(-1)).draft,/왜 무로그인을 먼저/);
+for (const mode of ["me","run","stop"]) {
+  assert.doesNotMatch(help({...f,mode},f.focus),/data-cf-draft/);
+}
+set("CRM",{p7:[mklog("표 작성"),doneFile,{p:"다른.md",k:"md",x:"지시: @다른/자료.csv"}]});
+assert.deepEqual([...source(F().focus)],["사용한 자료","@재료/분기.csv"]);
+assert.deepEqual([...source(F().steps[1])],[]);
+assert.match(H(),/교안 명령|메모장/);
+assert.doesNotMatch(H(),/@다른/);
+set("CRM",{p7:[{p:"보고서.md",k:"md",x:"## 교안과 다르게 한 것\n- <img> 대체\n## 참고\n다른 내용"}]});
+assert.match(run("crReportNotes")(F()),/&lt;img&gt; 대체/);
+assert.doesNotMatch(run("crReportNotes")(F()),/다른 내용/);
+console.log("⑪ 위치·근거 범위·단계별 초안·결정 대기·보고서 차이 통과");

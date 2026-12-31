@@ -33,11 +33,12 @@ function renderNow(c){
       <div class="meta">${esc(path)}${keys.has(x.key) ? ' <span class="pill now">지금 태스크</span>' : ""} ${crHeadPill(c, x, cellOn(c, x) ? "done" : x.st, F)}</div>
       <h3>${esc(x.title)}</h3>
       <div class="cf-count">${bar("교안 요구", n.r, n.R)}${bar("확인 질문", n.q, n.Q)}</div>
-      ${m.n ? `<p class="small muted">빠진 것 · ${missWord(m)}</p>` : ""}
+      ${m.n ? `<p class="small muted">확인 전 · ${missWord(m)}</p>` : ""}
       ${crActionHtml(F, action)}
       <div class="btns">${start ? doBtn(x) : open(action.tab, action.label, true)}
         ${action.tab === "side" || (start && !F.steps.length) ? open("chat", "대화 열기") : F.steps.length ? open("side", "전체 흐름 보기") : ""}
         ${start && c.study?.some(t => t.part != null && t.part === partNo(c, x)) ? open("book", "먼저 읽기") : ""}</div>
+      ${crActionFiles(F)}
       ${crPartPath(c, x)}
       ${crPeek(c, x)}
     </section>`;
