@@ -328,6 +328,7 @@ await test(15,"접힌 완료 기준 → 기준별 모니터 → 선택한 글을
       const d=document.querySelector(".ad-todo > details"), s=d.querySelector("summary");
       return !d.open && s.offsetHeight>=44 && s.innerText.includes("1/3") && s.innerText.includes("이동") &&
         !document.querySelector("#wt-side [data-au],#wt-side .practice-overview,.wt-head .wt-n") &&
+        (document.querySelector("#wt-side").innerText.match(/완료 기준 *[0-9]+[/][0-9]+/g)||[]).length===1 &&
         !document.querySelector("#wt-side").innerText.includes("전체 흐름 보기") &&
         ["flow","log"].every(k=>document.querySelectorAll("#wt [data-au="+k+"]").length===1);
     })()`),w+" 한 곳에만 표시");

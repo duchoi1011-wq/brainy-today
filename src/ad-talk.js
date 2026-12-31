@@ -126,9 +126,9 @@
     return PWK_PW.then(function (L) { return here.concat(L); });
   }
   function adPwkCfg(t) {
-    var c = adCrit(t), nx = typeof firstOpenCrit === "function" ? firstOpenCrit(t) : null;
+    var nx = firstOpenCrit(t);
     return { quiet: !!nx, scope: "ad:" + t.id, place: "광고 실습 " + t.id + " " + name(t), proj: (PLAN && PLAN.title) || "광고 실습", back: "#book/" + t.id, self: ["ad:" + t.id, "#book/" + t.id],
-      learnHead: '<p class="small"><b>' + esc(t.id + " " + name(t)) + "</b>" + (c.N ? " · 완료 기준 " + c.n + "/" + c.N : "") + (nx ? '<br><span class="muted">다음 기준:</span> ' + esc(String(adCheckText(t, nx)).replace(/[*_`]/g, "")) : "") + "</p>",
+      learnHead: '<p class="small"><b>' + esc(t.id + " " + name(t)) + "</b></p>",
       turns: function () { var x = adTalk(t.id); return (x && x.turns) || []; },
       tasks: function () { return adPwkTasks(t); },
       fill: function (text) { WT.fill(t.id, text, { send: false, append: true }); },
