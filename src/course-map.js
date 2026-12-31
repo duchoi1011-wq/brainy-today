@@ -14,9 +14,11 @@ function cellRow(c, x, keys, easy){   // easy: 교과서 실습 줄은 빠진 �
   const reason = crCellWait(c,x), st = done ? "done" : reason ? "wait" : x.st;
   const sub = easy ? easy : !done && miss.has && miss.n ? `빠진 것 ${missWord(miss)}: ` + miss.req.concat(miss.chk).map(it => it.t.replace(/\*\*/g, "")).slice(0, 2).join(" · ") + (miss.n > 2 ? " …" : "") : x.remain && !done ? "남은 것: " + x.remain : x.desc;
   const tags = [keys.has(x.key) ? `<span class="pill now">지금</span>` : "", x.need ? `<span class="pill" title="계정·열쇠가 필요해요">🔑</span>` : "", memo ? `<span class="pill" title="내 메모 있음">✍︎</span>` : ""].join("");
-  return `<button type="button" class="cell ${st}${keys.has(x.key) ? " isnow" : ""}" data-cell="${esc(x.key)}" aria-label="${esc(x.title)} — ${ST[st].name}">
+  const button = `<button type="button" class="cell ${st}${keys.has(x.key) ? " isnow" : ""}" data-cell="${esc(x.key)}" aria-label="${esc(x.title)} — ${ST[st].name}">
     <span class="ct"><b>${esc(x.title)}</b>${reason ? `<span class="wait-note">${esc(reason)}</span>` : sub ? `<span>${inline(sub)}</span>` : ""}</span>
     <span class="tags">${pill(st)}${tags}</span></button>`;
+  if (easy !== undefined || isListen(x) || ["merged", "skip", "done"].includes(st)) return button;
+  return `<div class="practice-map">${button}${crCellT3(c, x)}</div>`;
 }
 function renderMap(c){
   const keys = nowKeys(c), n = counts(c);

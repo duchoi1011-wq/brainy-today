@@ -5,7 +5,7 @@ const ctx = {
   document: { addEventListener() {} },
   PracticeSkill: { selected: scope => scope === "cr.talk/c-b" ? { team: {path:"팀 B"}, skill:"test" } : null,
     teamChoice: () => ({path:"팀 A"}) },
-  WT: { busy: () => false, turns: () => [{content:"가상 대화 원문"}], state: () => ({ k: "done" }) }
+  WT: { cur: () => "c-b", busy: () => false, turns: () => [{content:"가상 대화 원문"}], state: () => ({ k: "done" }) }
 };
 vm.runInNewContext(fs.readFileSync(__dirname+"/../../src/practice-t3.js","utf8"), ctx);
 const ad = {app:"ad", id:"A1", title:'예시 & "하나" #? + 🧵', source:"T-예시", path:"결과/A1", hash:"#book/A1"};
@@ -41,6 +41,7 @@ for (const status of ["기다림","완료","보류","넘김","합침"]) {
 for (const state of ["busy","remote"]) {
   ctx.WT.busy = () => state === "busy";
   ctx.WT.state = () => ({k:state === "remote" ? "run" : "none"});
+  assert.match(read(ad)[1], /남은 단계부터/);
   const text=read(c,"T3에서 상황 확인")[1];
   assert.match(text,/새 작업은 시작하지 마/);
   assert.doesNotMatch(text,/남은 단계부터/);

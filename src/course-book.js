@@ -111,7 +111,7 @@ function coreAllHtml(c, pages){
 function runMini(c, x){
   if (cellOn(c, x) || crCellWait(c,x) || ["merged", "skip"].includes(x.st)) return "";
   return isListen(x) ? `<button type="button" class="btn mini" data-listen="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy에게 3줄 요약 듣기">🎧 요약</button>`
-    : `<button type="button" class="btn mini primary" data-do="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy가 진행">▶ 진행</button>`;
+    : `<button type="button" class="btn mini primary" data-do="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy가 진행">▶ 진행</button>${crCellT3(c, x)}`;
 }
 /* 칸 자세히의 「쉬운 설명」 칸 */
 function easyBox(c, x){

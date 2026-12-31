@@ -93,9 +93,11 @@
   }
   function adT3(t, r) {
     const st = stateOf(t.id), nx = !r && (st === "진행" || st === "할일") && firstOpenCrit(t);
-    return practiceT3({ app: "ad", id: r ? ADRV.key(t.id, r.id) : t.id, title: t.id + " " + name(t),
+    const id = r ? ADRV.key(t.id, r.id) : t.id;
+    const running = adLive(id) || (r ? WT.state(adRoomTalk(id)) : adSt(t)).k === "run";
+    return practiceT3({ app: "ad", id, title: t.id + " " + name(t),
       source: t.title, path: adPath(t), hash: "#book/" + encodeURIComponent(t.id) + (r ? "/wk/" + r.id : ""),
-      status: st + (nx ? " · 기준 번호(box) " + nx.box : ""), room: r && adRoomLabel(t, r) });
+      status: running ? "실행 중" : st + (nx ? " · 기준 번호(box) " + nx.box : ""), room: r && adRoomLabel(t, r) });
   }
   function adCfg(t) {
     return { cls: "panel", skillInHead: true, title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },

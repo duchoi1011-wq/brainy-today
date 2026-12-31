@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "fce404365b"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=fce404365b"></script>
+<script>window.BRAINY_VERSION = "ebc45525ef"; window.BRAINY_APP = {key: "ad", name: "광고 실습", icon: "ad-icon-192.png", sub: "볼트 태스크와 같이 움직이는 광고 학습·집행판", colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=ebc45525ef"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2339,8 +2339,29 @@ details.more > .prose { padding: 0 16px 16px; }
 /* 보고 한 줄(say)이 바로 아래 본문(광고 .ad-rich · 강의 .er)과 겹치면 숨긴다 — 본문이 없는 보고만 한 줄로 (2026-12-18 「요약 중복」 · 공용 work-talk.js 는 그대로) */
 #wt .wr-say:has(+ .ad-rich), #wt .wr-say:has(+ .er) { display: none; }
 
-#wt .practice-t3{min-height:44px;padding:7px 12px;background:var(--g-acc);color:var(--g-acc-ink);border-color:var(--g-acc);font-weight:700;text-decoration:none}
-#wt .practice-t3:focus-visible{outline:2px solid var(--g-acc);outline-offset:3px}
+a.btn.practice-t3{min-height:44px;padding:7px 12px;background:var(--g-acc);color:var(--g-acc-ink);border-color:var(--g-acc);font-weight:700;text-decoration:none}
+a.btn.practice-t3:focus-visible{outline:2px solid var(--g-acc);outline-offset:3px}
+
+.practice-pick:not([hidden]),.practice-now,[data-ad-run-slot]{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.practice-pick{background:var(--surface);padding:12px;border:1px solid var(--line);border-radius:14px}
+.practice-pick label{font-size:14px;font-weight:700}
+.practice-pick select{flex:1;min-width:0;max-width:100%;height:44px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 8px}
+.practice-now h3{flex:1 1 180px;min-width:0}
+.practice-map{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.practice-map .cell{min-width:0;flex:1}
+.practice-map .practice-t3,[data-ad-run-slot] .practice-t3{background:var(--surface);color:var(--accent);border-color:var(--line)}
+@media(max-width:560px){
+  .practice-pick label{flex-basis:100%}
+  .practice-map{flex-wrap:wrap;gap:0}
+  .practice-map .cell{flex-basis:100%}
+  .practice-map .practice-t3{margin:0 0 8px 26px}
+}
+.brow .cell{min-width:0}
+@media(max-width:560px){
+  .brow:has(.practice-t3){flex-wrap:wrap}
+  .brow:has(.practice-t3) .cell{flex-basis:100%}
+  .brow:has(.practice-t3) .btn.mini,.brow .practice-t3{margin:0 4px 8px 0;min-height:44px}
+}
 
 /* 🧭 실습 → 일로 (practice-work.js) — 배우는 방 진행 칸 안. 앱 공통 .btn · .pill · --line · --surface · --ink · --warn 그대로 */
 .pwk { display: grid; gap: 10px; min-width: 0; border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
@@ -3046,6 +3067,11 @@ body.work .book { gap: 16px; }
 
   <main id="view-run" class="view" hidden>
     <!-- 첫 화면 순서 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을」 · 검증 지침 §0): 정보 흐름도 → 진행 그림 → ✋ 내 차례 → ● 지금 하는 것 → 오늘 할 과 → 맡긴 것 · 도구 → 진행 현황 → (접힘) 주차별 · 채널별 숫자 -->
+    <div id="ad-t3-pick" class="practice-pick" hidden>
+      <label for="ad-t3-lesson">실습 선택</label>
+      <select id="ad-t3-lesson"></select>
+      <span id="ad-t3-action"></span>
+    </div>
     <section id="ad-system" aria-label="광고 정보 흐름도"></section>
     <a id="ad-glance" class="ad-glance" href="#story">진행 그림 불러오는 중…</a>
     <div id="ad-top"></div>
@@ -9106,6 +9132,9 @@ var TB = (function () {
     return '<span data-ad-run-slot="'+esc(t.id)+'">'+runBtn(t)+'</span>';
   }
   function runBtn(t) {
+    return adRunAction(t) + adT3(t);
+  }
+  function adRunAction(t) {
     if (stateOf(t.id) === "기다림") return '<a class="btn" href="#book/'+esc(t.id)+'">기다리는 이유 보기</a>';
     if (!firstOpenCrit(t) && adHeldRows(t).length) return '<a class="btn" href="#book/'+esc(t.id)+'">보류 기준 보기</a>';
     return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
@@ -10190,7 +10219,8 @@ function practiceT3({ app, id, title, source, path, hash, status, room }) {
   const team = pick ? pick.team : ad && !room ? PracticeSkill.teamChoice(scope) : null;
   const data = { 실습: title, 대화번호: scope, 원본: source, 결과폴더: path, 화면상태: status,
     업무방: room || undefined, 담당: team?.path, 스킬: pick?.skill || undefined };
-  const running = WT.busy() || WT.state({ turns: WT.turns() }).k === "run" || status === "실행 중";
+  // 목록에는 다른 대화도 함께 보인다. 현재 방의 실행 상태를 다른 과·칸에 적용하지 않는다.
+  const running = status === "실행 중" || (WT.cur() === id && (WT.busy() || WT.state({ turns: WT.turns() }).k === "run"));
   const checkOnly = running || (!room && ["기다림", "완료", "보류", "넘김", "합침"].includes(status));
   const prompt = [
     (ad ? "광고 실습" : "강의 실습") + "에서 이 " + (room ? "업무 대화" : ad ? "과" : "칸") +
@@ -10209,7 +10239,7 @@ function practiceT3({ app, id, title, source, path, hash, status, room }) {
   if (prompt.length > 7500) return '<span class="small">실습 위치가 너무 길어 T3 초안을 열 수 없어요.</span>';
   const label = checkOnly ? "T3에서 상황 확인" : "T3에서 진행";
   const href = "t3code://new?repo=duchoi1011-wq%2Fbrainy-handoff&prompt=" + encodeURIComponent(prompt);
-  return '<a class="btn practice-t3" data-practice-t3 href="' + esc(href) + '" title="' + hint + '" aria-label="' + label + ' · ' + hint + '">' + label + ' ↗</a>';
+  return '<a class="btn practice-t3" data-practice-t3 href="' + esc(href) + '" title="' + hint + '" aria-label="' + label + ' · ' + esc(title) + ' · ' + hint + '">' + label + ' ↗</a>';
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-practice-t3]");
@@ -10311,9 +10341,11 @@ document.addEventListener("click", e => {
   }
   function adT3(t, r) {
     const st = stateOf(t.id), nx = !r && (st === "진행" || st === "할일") && firstOpenCrit(t);
-    return practiceT3({ app: "ad", id: r ? ADRV.key(t.id, r.id) : t.id, title: t.id + " " + name(t),
+    const id = r ? ADRV.key(t.id, r.id) : t.id;
+    const running = adLive(id) || (r ? WT.state(adRoomTalk(id)) : adSt(t)).k === "run";
+    return practiceT3({ app: "ad", id, title: t.id + " " + name(t),
       source: t.title, path: adPath(t), hash: "#book/" + encodeURIComponent(t.id) + (r ? "/wk/" + r.id : ""),
-      status: st + (nx ? " · 기준 번호(box) " + nx.box : ""), room: r && adRoomLabel(t, r) });
+      status: running ? "실행 중" : st + (nx ? " · 기준 번호(box) " + nx.box : ""), room: r && adRoomLabel(t, r) });
   }
   function adCfg(t) {
     return { cls: "panel", skillInHead: true, title: t.id + " " + name(t), who: function () { return "Brainy"; }, rules: function () { askId = t.id; return adRules(t); },
@@ -11801,9 +11833,29 @@ document.addEventListener("click", e => {
     c = currNext(false);
     return c ? { t: null, none: true, cn: c } : null;
   }
+  // 처음에는 오늘 할 과를 제안한다. 직접 고른 뒤에는 동기화가 대상을 바꾸지 않는다.
+  let t3Lesson = null;
+  function adT3Pick(p) {
+    const box = $("ad-t3-pick"), select = $("ad-t3-lesson"), action = $("ad-t3-action");
+    const list = lessonList();
+    const options = '<option value="">과를 고르세요</option>' + list.map(t =>
+      '<option value="' + esc(t.id) + '">' + esc(t.id + " · " + name(t)) + '</option>').join("");
+    if (select._options !== options) { select.innerHTML = options; select._options = options; }
+    const id = t3Lesson ?? p?.t?.id ?? "";
+    if (select.value !== id) select.value = id;
+    const t = list.find(t => t.id === select.value);
+    const link = t ? adT3(t) : '<button type="button" class="btn" disabled>T3에서 진행 ↗</button>';
+    if (action._link !== link) { action.innerHTML = link; action._link = link; }
+    box.hidden = !list.length;
+  }
+  $("ad-t3-lesson").addEventListener("change", e => {
+    t3Lesson = e.target.value;
+    adT3Pick(null);
+  });
   function renderToday() {
     NX.marks();   /* 홈에서 바꾼 A~D — 2분에 한 번까지 다시 읽음 */
     var p = todayPick(), el = $("today");
+    adT3Pick(p);
     if (!p) { el.innerHTML = '<p class="k">오늘 할 과</p><h2>모든 과를 끝냈어요</h2><p class="why">보류한 과는 아래 주차별 할 일에서 다시 열 수 있어요.</p>'; el._h = ""; return; }
     if (p.none) {
       var left = lessonList().filter(function (x) { var s = stateOf(x.id); return s !== "완료" && s !== "보류"; }), bs = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
@@ -11837,7 +11889,7 @@ document.addEventListener("click", e => {
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '/read">📖 먼저 읽기</a>';
     var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.prio ? p.prio + " · " + (p.doing ? "이어서 할 과" : "오늘 할 과") : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
       "<h2>" + esc(name(t)) + "</h2>" + (c.N ? '<div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div></div>' : "") +
-      '<p class="why">' + why + '</p><div class="acts">' + acts + adMapButton(t) + "</div>";
+      '<p class="why">' + why + '</p><div class="acts">' + acts + adT3(t) + adMapButton(t) + "</div>";
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
 

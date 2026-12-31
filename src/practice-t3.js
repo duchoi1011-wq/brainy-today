@@ -6,7 +6,8 @@ function practiceT3({ app, id, title, source, path, hash, status, room }) {
   const team = pick ? pick.team : ad && !room ? PracticeSkill.teamChoice(scope) : null;
   const data = { 실습: title, 대화번호: scope, 원본: source, 결과폴더: path, 화면상태: status,
     업무방: room || undefined, 담당: team?.path, 스킬: pick?.skill || undefined };
-  const running = WT.busy() || WT.state({ turns: WT.turns() }).k === "run" || status === "실행 중";
+  // 목록에는 다른 대화도 함께 보인다. 현재 방의 실행 상태를 다른 과·칸에 적용하지 않는다.
+  const running = status === "실행 중" || (WT.cur() === id && (WT.busy() || WT.state({ turns: WT.turns() }).k === "run"));
   const checkOnly = running || (!room && ["기다림", "완료", "보류", "넘김", "합침"].includes(status));
   const prompt = [
     (ad ? "광고 실습" : "강의 실습") + "에서 이 " + (room ? "업무 대화" : ad ? "과" : "칸") +
@@ -25,7 +26,7 @@ function practiceT3({ app, id, title, source, path, hash, status, room }) {
   if (prompt.length > 7500) return '<span class="small">실습 위치가 너무 길어 T3 초안을 열 수 없어요.</span>';
   const label = checkOnly ? "T3에서 상황 확인" : "T3에서 진행";
   const href = "t3code://new?repo=duchoi1011-wq%2Fbrainy-handoff&prompt=" + encodeURIComponent(prompt);
-  return '<a class="btn practice-t3" data-practice-t3 href="' + esc(href) + '" title="' + hint + '" aria-label="' + label + ' · ' + hint + '">' + label + ' ↗</a>';
+  return '<a class="btn practice-t3" data-practice-t3 href="' + esc(href) + '" title="' + hint + '" aria-label="' + label + ' · ' + esc(title) + ' · ' + hint + '">' + label + ' ↗</a>';
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-practice-t3]");

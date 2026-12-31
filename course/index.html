@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "783700c82b"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=783700c82b"></script>
+<script>window.BRAINY_VERSION = "f942b7a90f"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=f942b7a90f"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -1899,8 +1899,29 @@ textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid va
 /* 보고 한 줄(say)이 바로 아래 본문(광고 .ad-rich · 강의 .er)과 겹치면 숨긴다 — 본문이 없는 보고만 한 줄로 (2026-12-18 「요약 중복」 · 공용 work-talk.js 는 그대로) */
 #wt .wr-say:has(+ .ad-rich), #wt .wr-say:has(+ .er) { display: none; }
 
-#wt .practice-t3{min-height:44px;padding:7px 12px;background:var(--g-acc);color:var(--g-acc-ink);border-color:var(--g-acc);font-weight:700;text-decoration:none}
-#wt .practice-t3:focus-visible{outline:2px solid var(--g-acc);outline-offset:3px}
+a.btn.practice-t3{min-height:44px;padding:7px 12px;background:var(--g-acc);color:var(--g-acc-ink);border-color:var(--g-acc);font-weight:700;text-decoration:none}
+a.btn.practice-t3:focus-visible{outline:2px solid var(--g-acc);outline-offset:3px}
+
+.practice-pick:not([hidden]),.practice-now,[data-ad-run-slot]{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.practice-pick{background:var(--surface);padding:12px;border:1px solid var(--line);border-radius:14px}
+.practice-pick label{font-size:14px;font-weight:700}
+.practice-pick select{flex:1;min-width:0;max-width:100%;height:44px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 8px}
+.practice-now h3{flex:1 1 180px;min-width:0}
+.practice-map{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}
+.practice-map .cell{min-width:0;flex:1}
+.practice-map .practice-t3,[data-ad-run-slot] .practice-t3{background:var(--surface);color:var(--accent);border-color:var(--line)}
+@media(max-width:560px){
+  .practice-pick label{flex-basis:100%}
+  .practice-map{flex-wrap:wrap;gap:0}
+  .practice-map .cell{flex-basis:100%}
+  .practice-map .practice-t3{margin:0 0 8px 26px}
+}
+.brow .cell{min-width:0}
+@media(max-width:560px){
+  .brow:has(.practice-t3){flex-wrap:wrap}
+  .brow:has(.practice-t3) .cell{flex-basis:100%}
+  .brow:has(.practice-t3) .btn.mini,.brow .practice-t3{margin:0 4px 8px 0;min-height:44px}
+}
 
 /* 실습 진행 지도 (course-flow.js) — 칸 작업실 「결과」 맨 위 · 시작 카드 · 지금 탭. 색은 칸 상태 색(--s-*) 그대로: 끝 초록 · 지금 파랑 · 내 차례 노랑 · 남음 회색.
    색만으로 말하지 않게 글자표(✓ ● ✋ ⏭ 번호)와 말(완료 · 지금 차례 · 다음 · 남음)을 같이 쓴다. */
@@ -8364,7 +8385,7 @@ function coreAllHtml(c, pages){
 function runMini(c, x){
   if (cellOn(c, x) || crCellWait(c,x) || ["merged", "skip"].includes(x.st)) return "";
   return isListen(x) ? `<button type="button" class="btn mini" data-listen="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy에게 3줄 요약 듣기">🎧 요약</button>`
-    : `<button type="button" class="btn mini primary" data-do="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy가 진행">▶ 진행</button>`;
+    : `<button type="button" class="btn mini primary" data-do="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy가 진행">▶ 진행</button>${crCellT3(c, x)}`;
 }
 /* 칸 자세히의 「쉬운 설명」 칸 */
 function easyBox(c, x){
@@ -8626,7 +8647,7 @@ function renderNow(c){
     const bar = (label, v, max) => max ? `<span>${label} ${v}/${max}</span><progress aria-label="${label}" value="${v}" max="${max}"></progress>` : "";
     h += `<section class="card nowcell"><h2>${F.mode === "me" ? "내 차례" : F.mode === "run" ? "지금 하는 실습" : resume ? "이어서 할 칸" : "지금 할 칸"}</h2>
       <div class="meta">${esc(path)}${keys.has(x.key) ? ' <span class="pill now">지금 태스크</span>' : ""} ${crHeadPill(c, x, cellOn(c, x) ? "done" : x.st, F)}</div>
-      <h3>${esc(x.title)}</h3>
+      <div class="practice-now"><h3>${esc(x.title)}</h3>${crCellT3(c, x, F)}</div>
       <div class="cf-count">${bar("교안 요구", n.r, n.R)}${bar("확인 질문", n.q, n.Q)}</div>
       ${m.n ? `<p class="small muted">확인 전 · ${missWord(m)}</p>` : ""}
       ${crActionHtml(F, action)}
@@ -8701,7 +8722,7 @@ function critRow(c, t, k){
   return `<div class="crit ${on ? "on" : ""}"><button type="button" class="box" data-tbox="${k.box}" aria-pressed="${on}" aria-label="${esc(head)} — ${on ? "체크됨, 누르면 풀기" : "누르면 체크"}">${on ? "✓" : ""}</button><div class="cb">
     <b>${inline(head)}</b>${rest.length ? `<p>${inline(rest.join(" — "))}</p>` : ""}
     ${x ? `<div class="meta">${pill(x.st)}${x.remain && !on ? ` <span>지도 카드의 남은 것: ${remainHtml(x.remain)}</span>` : ""}</div>
-    ${on ? "" : `<div class="btns">${doBtn(x)}<button type="button" class="btn" data-cell="${esc(x.key)}">요구사항 보기</button></div>`}` : `<p class="small muted">지도에서 맞는 칸을 못 찾았어요 — 태스크 줄 그대로예요.</p>`}
+    ${on ? "" : `<div class="btns">${doBtn(x)}${crCellT3(c, x)}<button type="button" class="btn" data-cell="${esc(x.key)}">요구사항 보기</button></div>`}` : `<p class="small muted">지도에서 맞는 칸을 못 찾았어요 — 태스크 줄 그대로예요.</p>`}
   </div></div>`;
 }
 
@@ -8739,9 +8760,11 @@ function cellRow(c, x, keys, easy){   // easy: 교과서 실습 줄은 빠진 �
   const reason = crCellWait(c,x), st = done ? "done" : reason ? "wait" : x.st;
   const sub = easy ? easy : !done && miss.has && miss.n ? `빠진 것 ${missWord(miss)}: ` + miss.req.concat(miss.chk).map(it => it.t.replace(/\*\*/g, "")).slice(0, 2).join(" · ") + (miss.n > 2 ? " …" : "") : x.remain && !done ? "남은 것: " + x.remain : x.desc;
   const tags = [keys.has(x.key) ? `<span class="pill now">지금</span>` : "", x.need ? `<span class="pill" title="계정·열쇠가 필요해요">🔑</span>` : "", memo ? `<span class="pill" title="내 메모 있음">✍︎</span>` : ""].join("");
-  return `<button type="button" class="cell ${st}${keys.has(x.key) ? " isnow" : ""}" data-cell="${esc(x.key)}" aria-label="${esc(x.title)} — ${ST[st].name}">
+  const button = `<button type="button" class="cell ${st}${keys.has(x.key) ? " isnow" : ""}" data-cell="${esc(x.key)}" aria-label="${esc(x.title)} — ${ST[st].name}">
     <span class="ct"><b>${esc(x.title)}</b>${reason ? `<span class="wait-note">${esc(reason)}</span>` : sub ? `<span>${inline(sub)}</span>` : ""}</span>
     <span class="tags">${pill(st)}${tags}</span></button>`;
+  if (easy !== undefined || isListen(x) || ["merged", "skip", "done"].includes(st)) return button;
+  return `<div class="practice-map">${button}${crCellT3(c, x)}</div>`;
 }
 function renderMap(c){
   const keys = nowKeys(c), n = counts(c);
@@ -9820,7 +9843,8 @@ function practiceT3({ app, id, title, source, path, hash, status, room }) {
   const team = pick ? pick.team : ad && !room ? PracticeSkill.teamChoice(scope) : null;
   const data = { 실습: title, 대화번호: scope, 원본: source, 결과폴더: path, 화면상태: status,
     업무방: room || undefined, 담당: team?.path, 스킬: pick?.skill || undefined };
-  const running = WT.busy() || WT.state({ turns: WT.turns() }).k === "run" || status === "실행 중";
+  // 목록에는 다른 대화도 함께 보인다. 현재 방의 실행 상태를 다른 과·칸에 적용하지 않는다.
+  const running = status === "실행 중" || (WT.cur() === id && (WT.busy() || WT.state({ turns: WT.turns() }).k === "run"));
   const checkOnly = running || (!room && ["기다림", "완료", "보류", "넘김", "합침"].includes(status));
   const prompt = [
     (ad ? "광고 실습" : "강의 실습") + "에서 이 " + (room ? "업무 대화" : ad ? "과" : "칸") +
@@ -9839,7 +9863,7 @@ function practiceT3({ app, id, title, source, path, hash, status, room }) {
   if (prompt.length > 7500) return '<span class="small">실습 위치가 너무 길어 T3 초안을 열 수 없어요.</span>';
   const label = checkOnly ? "T3에서 상황 확인" : "T3에서 진행";
   const href = "t3code://new?repo=duchoi1011-wq%2Fbrainy-handoff&prompt=" + encodeURIComponent(prompt);
-  return '<a class="btn practice-t3" data-practice-t3 href="' + esc(href) + '" title="' + hint + '" aria-label="' + label + ' · ' + hint + '">' + label + ' ↗</a>';
+  return '<a class="btn practice-t3" data-practice-t3 href="' + esc(href) + '" title="' + hint + '" aria-label="' + label + ' · ' + esc(title) + ' · ' + hint + '">' + label + ' ↗</a>';
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("[data-practice-t3]");
@@ -10035,14 +10059,18 @@ function crT3(c, x, id, room, status){
   return practiceT3({ app: "course", id, title: c.name + " · " + x.title,
     source: { 지도: c.map, 칸: x.key }, path: crPath(c, x), hash: cellHref(c, x), room, status });
 }
+function crCellT3(c, x, flow){
+  if (isListen(x)) return "";
+  const f = flow || crFlow(c, x);
+  const status = f.mode === "run" ? "실행 중" : c.tasks?.length && crCellWait(c, x) ? "기다림" : cellOn(c, x) ? "완료" :
+    ({ skip: "넘김", merged: "합침", doing: "진행", todo: "할일" }[x.st] || x.st || "미확인") + (f.focus?.id ? " · 요구 " + f.focus.id : "");
+  return crT3(c, x, placeCell(c, x), "", status);
+}
 function crCellCfg(c, x){
   const listen = isListen(x), place = placeCell(c, x);
   return { ...practiceTalk, cls: "card", title: x.title, who: crWho, sideName: "진행", steps: false /* 단계는 진행 지도(course-flow.js)가 그린다 — 공용 「단계」 칸과 겹치지 않게 */, mine: false /* 내 차례는 강의 쪽(✋ 알약 · cr-me · ask 카드)이 센다 — 공용 알약·mineHtml 과 겹치지 않게 */, rules: () => { S.run = x.key; return crRules(c, x, `「${x.title}」 칸`); },
     head: () => { const n = crCount(c, x), done = cellOn(c, x), me = crWaitMe(place).length, flow = crFlow(c, x);
-      const wait = c.tasks?.length && crCellWait(c, x);
-      const status = flow.mode === "run" ? "실행 중" : wait ? "기다림" : done ? "완료" :
-        ({ skip: "넘김", merged: "합침", doing: "진행", todo: "할일" }[x.st] || x.st || "미확인") + (flow.focus?.id ? " · 요구 " + flow.focus.id : "");
-      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${crHeadPill(c, x, done ? "done" : x.st, flow)}${listen ? "" : `${crT3(c, x, place, "", status)}<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}</span>${crFlowHead(c, x, flow)}`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
+      return `<span class="wt-k">${esc(partOf(c, x))}</span><b class="wt-t">${esc(x.title)}</b>${crHeadPill(c, x, done ? "done" : x.st, flow)}${listen ? "" : `${crCellT3(c, x, flow)}<span class="wt-n">요구 ${n.r}/${n.R}${n.Q ? ` · 확인 ${n.q}/${n.Q}` : ""}</span>${crFlowHead(c, x, flow)}`}${me && !WT.busy() ? `<button type="button" class="pill job me" data-wt-tab="chat" data-wt-end title="대화 맨 아래 답할 곳으로">✋ 내 차례 ${me}</button>` : ""}`; },
     prog: () => {
       /* 첫 대화가 도착하면 아래 업무 패널의 높이가 달라진다. 맨 위를 보던 경우에만 진행 지도 머리를 유지한다. */
       const pane = document.getElementById("wt-side");

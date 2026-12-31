@@ -523,6 +523,11 @@ body.work .book { gap: 16px; }
 
   <main id="view-run" class="view" hidden>
     <!-- 첫 화면 순서 (2026-12-05 동욱 「내가 뭘 하고 있는지 직접 진행 중을 확인하고 컨펌 할 내용들을」 · 검증 지침 §0): 정보 흐름도 → 진행 그림 → ✋ 내 차례 → ● 지금 하는 것 → 오늘 할 과 → 맡긴 것 · 도구 → 진행 현황 → (접힘) 주차별 · 채널별 숫자 -->
+    <div id="ad-t3-pick" class="practice-pick" hidden>
+      <label for="ad-t3-lesson">실습 선택</label>
+      <select id="ad-t3-lesson"></select>
+      <span id="ad-t3-action"></span>
+    </div>
     <section id="ad-system" aria-label="광고 정보 흐름도"></section>
     <a id="ad-glance" class="ad-glance" href="#story">진행 그림 불러오는 중…</a>
     <div id="ad-top"></div>
@@ -902,6 +907,9 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     return '<span data-ad-run-slot="'+esc(t.id)+'">'+runBtn(t)+'</span>';
   }
   function runBtn(t) {
+    return adRunAction(t) + adT3(t);
+  }
+  function adRunAction(t) {
     if (stateOf(t.id) === "기다림") return '<a class="btn" href="#book/'+esc(t.id)+'">기다리는 이유 보기</a>';
     if (!firstOpenCrit(t) && adHeldRows(t).length) return '<a class="btn" href="#book/'+esc(t.id)+'">보류 기준 보기</a>';
     return '<button type="button" class="run-btn" data-run="' + esc(t.id) + '" title="맥의 Brainy(본계정)가 이 태스크를 따라 하기 1단계부터 직접 진행해요 — 교과서 그 과의 같이 하기 칸에서">▶ Brainy 진행</button>'; }
@@ -1055,9 +1063,29 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     c = currNext(false);
     return c ? { t: null, none: true, cn: c } : null;
   }
+  // 처음에는 오늘 할 과를 제안한다. 직접 고른 뒤에는 동기화가 대상을 바꾸지 않는다.
+  let t3Lesson = null;
+  function adT3Pick(p) {
+    const box = $("ad-t3-pick"), select = $("ad-t3-lesson"), action = $("ad-t3-action");
+    const list = lessonList();
+    const options = '<option value="">과를 고르세요</option>' + list.map(t =>
+      '<option value="' + esc(t.id) + '">' + esc(t.id + " · " + name(t)) + '</option>').join("");
+    if (select._options !== options) { select.innerHTML = options; select._options = options; }
+    const id = t3Lesson ?? p?.t?.id ?? "";
+    if (select.value !== id) select.value = id;
+    const t = list.find(t => t.id === select.value);
+    const link = t ? adT3(t) : '<button type="button" class="btn" disabled>T3에서 진행 ↗</button>';
+    if (action._link !== link) { action.innerHTML = link; action._link = link; }
+    box.hidden = !list.length;
+  }
+  $("ad-t3-lesson").addEventListener("change", e => {
+    t3Lesson = e.target.value;
+    adT3Pick(null);
+  });
   function renderToday() {
     NX.marks();   /* 홈에서 바꾼 A~D — 2분에 한 번까지 다시 읽음 */
     var p = todayPick(), el = $("today");
+    adT3Pick(p);
     if (!p) { el.innerHTML = '<p class="k">오늘 할 과</p><h2>모든 과를 끝냈어요</h2><p class="why">보류한 과는 아래 주차별 할 일에서 다시 열 수 있어요.</p>'; el._h = ""; return; }
     if (p.none) {
       var left = lessonList().filter(function (x) { var s = stateOf(x.id); return s !== "완료" && s !== "보류"; }), bs = PLAN.tracks.filter(function (tr) { return !isCh(tr.id); })[0] || {};
@@ -1091,7 +1119,7 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
       : '<button type="button" class="btn primary" data-run="' + esc(t.id) + '">▶ Brainy와 시작</button><a class="btn" href="#book/' + esc(t.id) + '/read">📖 먼저 읽기</a>';
     var h = '<p class="k">' + (p.mine ? "✋ 내 차례 — 이어서 할 과" : p.run ? "● Brainy가 하는 중" : p.prio ? p.prio + " · " + (p.doing ? "이어서 할 과" : "오늘 할 과") : p.doing ? "이어서 할 과" : "오늘 할 과") + '</p><div class="meta"><span class="tid">' + esc(t.id) + " · " + t.week + "주차" + (t.estimate ? " · " + esc(t.estimate) : "") + "</span>" + chip + t.products.map(prodChip).join("") + "</div>" +
       "<h2>" + esc(name(t)) + "</h2>" + (c.N ? '<div class="pg"><span>완료 기준 ' + c.n + "/" + c.N + '</span><div class="meter" role="img" aria-label="완료 기준 ' + c.N + "개 중 " + c.n + '개"><i style="width:' + Math.round(c.n / c.N * 100) + '%"></i></div></div>' : "") +
-      '<p class="why">' + why + '</p><div class="acts">' + acts + adMapButton(t) + "</div>";
+      '<p class="why">' + why + '</p><div class="acts">' + acts + adT3(t) + adMapButton(t) + "</div>";
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
   }
 

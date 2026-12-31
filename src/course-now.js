@@ -32,7 +32,7 @@ function renderNow(c){
     const bar = (label, v, max) => max ? `<span>${label} ${v}/${max}</span><progress aria-label="${label}" value="${v}" max="${max}"></progress>` : "";
     h += `<section class="card nowcell"><h2>${F.mode === "me" ? "내 차례" : F.mode === "run" ? "지금 하는 실습" : resume ? "이어서 할 칸" : "지금 할 칸"}</h2>
       <div class="meta">${esc(path)}${keys.has(x.key) ? ' <span class="pill now">지금 태스크</span>' : ""} ${crHeadPill(c, x, cellOn(c, x) ? "done" : x.st, F)}</div>
-      <h3>${esc(x.title)}</h3>
+      <div class="practice-now"><h3>${esc(x.title)}</h3>${crCellT3(c, x, F)}</div>
       <div class="cf-count">${bar("교안 요구", n.r, n.R)}${bar("확인 질문", n.q, n.Q)}</div>
       ${m.n ? `<p class="small muted">확인 전 · ${missWord(m)}</p>` : ""}
       ${crActionHtml(F, action)}
@@ -107,7 +107,7 @@ function critRow(c, t, k){
   return `<div class="crit ${on ? "on" : ""}"><button type="button" class="box" data-tbox="${k.box}" aria-pressed="${on}" aria-label="${esc(head)} — ${on ? "체크됨, 누르면 풀기" : "누르면 체크"}">${on ? "✓" : ""}</button><div class="cb">
     <b>${inline(head)}</b>${rest.length ? `<p>${inline(rest.join(" — "))}</p>` : ""}
     ${x ? `<div class="meta">${pill(x.st)}${x.remain && !on ? ` <span>지도 카드의 남은 것: ${remainHtml(x.remain)}</span>` : ""}</div>
-    ${on ? "" : `<div class="btns">${doBtn(x)}<button type="button" class="btn" data-cell="${esc(x.key)}">요구사항 보기</button></div>`}` : `<p class="small muted">지도에서 맞는 칸을 못 찾았어요 — 태스크 줄 그대로예요.</p>`}
+    ${on ? "" : `<div class="btns">${doBtn(x)}${crCellT3(c, x)}<button type="button" class="btn" data-cell="${esc(x.key)}">요구사항 보기</button></div>`}` : `<p class="small muted">지도에서 맞는 칸을 못 찾았어요 — 태스크 줄 그대로예요.</p>`}
   </div></div>`;
 }
 
