@@ -384,6 +384,8 @@ function crFlowHead(c, x){
 }
 /* 머리의 칸 상태 알약 — 지도 상태 「하는 중」은 시작한 칸이라는 뜻일 뿐이라, 지금 실제로 돌지 않으면 「시작한 칸」으로 (12-27 검수 ②) */
 function crHeadPill(c, x, st, flow){
+  const wait = c.tasks?.length && crCellWait(c,x);
+  if (wait && (flow || crFlow(c,x)).mode !== "run") return pill("wait") + '<span class="wait-note">' + esc(wait) + '</span>';
   if (st !== "doing" && st !== "todo") return pill(st);
   const F = flow || crFlow(c, x);
   if (F.mode === "run") return pill("doing");

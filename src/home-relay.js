@@ -106,7 +106,7 @@
     if (skill) lines.push("자동화 스킬: " + skill);
     var scope = [work.level, work.mode, work.goal, pick.scope].filter(Boolean).map(clean).join(" · ");
     if (scope) lines.push("범위: " + scope);
-    var state = {mine:"확인 필요",direct:"직접 할 일",doing:"진행 중",todo:"다음",hold:"보류",done:"끝"};
+    var state = {mine:"확인 필요",direct:"직접 할 일",doing:"진행 중",todo:"다음",wait:"기다림",hold:"보류",done:"끝"};
     if (state[work.status]) lines.push("홈에서 본 상태: " + state[work.status] + " · 최신 상태 우선");
     if (work.next) lines.push("다음 행동: " + clean(work.next));
     if (work.check) lines.push("검수: " + clean(work.check));

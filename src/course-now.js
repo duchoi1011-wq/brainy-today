@@ -12,6 +12,7 @@ function crTodayCell(c, jobs, sel){
     seen.add(j.id);
     const local = WT.busy() && WT.cur() === j.id;
     if (local || WT.state(TALKS[j.id], null).k === "run") { running ||= x; continue; }
+    if (c.tasks?.length && crCellWait(c,x)) continue;
     const items = crWaitMe(j.id);
     if (items.some(it => !["볼 것", "대조"].includes(it.k))) return x;
     if (items.length) review ||= x;
@@ -42,6 +43,8 @@ function renderNow(c){
       ${crPartPath(c, x)}
       ${crPeek(c, x)}
     </section>`;
+  } else if (t && crWait(t)) {
+    h += `<section class="card"><h2>기다림</h2><p class="wait-note">${esc(crWait(t))}</p></section>`;
   } else if (t) {
     /* 지금 태스크(A · B · 직접 연 것)에 이어진 유효한 빈 칸이 없음 — 다른 칸을 묶지 않고 이 태스크의 다음 행동 + 작업실 (2026-12-18 검수 ③) */
     const k = t.crit.find(q => !critOn(t, q)), head = k ? k.text.split(" — ")[0] : "";
@@ -53,7 +56,7 @@ function renderNow(c){
       <div class="btns"><a class="btn primary" href="${esc(pwHref)}">작업실에서 이어서 →</a></div>
     </section>`;
   } else if (c.tasks.length && c.tasks.some(o => crSt(o) !== "done")) {
-    h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">지금 올릴 칸이 없어요 — 남은 칸은 홈에서 C · D 로 뒤로 뒀거나 보류 · 오늘 체크한 태스크에 묶여 있어요. 아래 목록이나 지도에서 직접 열 수 있어요.</p></section>`;
+    h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">지금 올릴 칸이 없어요 — 남은 칸은 기다림 · C · D 또는 보류 · 오늘 체크한 태스크에 묶여 있어요. 아래 목록이나 지도에서 직접 열 수 있어요.</p></section>`;
   } else {
     h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">남은 실습 칸이 없어요. 이 강의는 실습을 다 끝냈어요.</p></section>`;
   }
@@ -62,7 +65,7 @@ function renderNow(c){
   if (t) {
     const done = t.crit.filter(k => critOn(t, k)).length;
     const tag = sel.how === "focus" ? `<span class="pill">직접 연 태스크</span> <button type="button" class="btn" data-unfocus style="min-height:32px;padding:0 10px">추천 순서로</button>` : sel.how === "ab" ? `<span class="pill">홈에서 ${esc(sel.prio)} 로 정한 일</span>` : "";
-    h += `<section class="card"><h2>지금 태스크 · ${done}/${t.crit.length} 끝</h2>
+    h += `<section class="card"><h2>${crWait(t) ? "기다리는 태스크" : "지금 태스크"} · ${done}/${t.crit.length} 끝</h2>
       ${tag ? `<p class="small" style="margin-bottom:4px">${tag}</p>` : ""}
       <p style="font-weight:700;margin-bottom:2px">${esc(t.name.replace(/^T-/, ""))}</p>
       <p class="small muted">${t.estimate ? "예상 " + esc(t.estimate) : ""}${t.due ? " · 기한 " + esc(t.due) : ""}${t.estimate || t.due ? " · " : ""}기준 줄을 다 체크하면 끝이에요 · 누르면 볼트 태스크 노트에 적혀요${twOf(t) ? ` <span class="muted">· 볼트에 적는 중</span>` : ""}</p>
@@ -71,7 +74,7 @@ function renderNow(c){
     </section>`;
   } else if (c.tasks.some(o => crSt(o) !== "done")) {
     h += `<section class="card"><h2>지금 태스크</h2>
-      <p>지금 올릴 태스크가 없어요 — 남은 태스크는 모두 홈에서 C · D 로 뒤로 뒀거나 보류 · 오늘 계획에서 체크한 일이에요.</p>
+      <p>지금 올릴 태스크가 없어요 — 남은 태스크는 기다림 · C · D 또는 보류 · 오늘 계획에서 체크한 일이에요.</p>
       <p class="small muted" style="margin:4px 0 0">아래 「이 강의를 쓰는 다른 태스크」에서 눌러 직접 열 수 있어요.</p></section>`;
   } else {
     h += `<section class="card"><h2>지금 태스크</h2>
@@ -81,7 +84,7 @@ function renderNow(c){
   }
   const others = c.tasks.filter(o => o !== t);
   /* 다른 태스크도 눌러 직접 열 수 있게(#task/<이름> → 그 태스크가 「지금 태스크」) — 추천에서 뺀 C · D · 보류도 손으로는 연다 */
-  if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => { const p = crPrio(o); return `<li><a href="#task/${encodeURIComponent(twName(o))}">${esc(twName(o))}</a> <span class="muted small">· ${esc(taskStatus(o))}${p ? " · " + esc(p) : ""}</span></li>`; }).join("")}</ul></section>`;
+  if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => { const p = crPrio(o); return `<li><a href="#task/${encodeURIComponent(twName(o))}">${esc(twName(o))}</a> <span class="muted small">· ${esc(taskStatus(o))}${crWait(o) ? " · " + esc(crWait(o)) : ""}${p ? " · " + esc(p) : ""}</span></li>`; }).join("")}</ul></section>`;
   h += crToolsCard(c, jobs);
   /* 이 강의 전체 묻기 · 다음 태스크 만들기 — 한 줄로 접음 (UI·UX 설계 §8-3 ①). 「다음 태스크 만들기」를 누르면 펼쳐서 보낸다 */
   h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><span class="ask1">이 강의에 대해 묻기 · 다음 태스크 만들기 …</span><span class="ask1-go" aria-hidden="true">↑</span></summary>${PracticeSkill.slot(placeNow(c), crNowCfg(c), { scope: "cr.talk/" + placeNow(c), title: c.name, proj: c.name })}</details>`;
@@ -120,7 +123,7 @@ function crStory(c){
       done:checks.filter(k => k.done).length, total:checks.length,
       wait:checks.some(k => k.wait) || !!TOG_WAIT[togId(c.id,x.key,"cell")],
       records:WM.steps(crMedia(c,x)).map(r => WorkStory.entry([r.time,r.step,r.file].filter(Boolean).join(" "))),
-      fact:ST[x.st]?.name, next:first?.q || first?.t
+      fact:crCellWait(c,x) ? "기다림" : ST[x.st]?.name, next:crCellWait(c,x) || first?.q || first?.t
     };
   });
   return WorkStory.mount(document.getElementById("course-story"), c.name, rows, true);

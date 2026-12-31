@@ -222,8 +222,8 @@ li.px-new { list-style: none; margin-left: -1.3em; }
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "eb797b6d16"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
-<script src="../shim.js?v=eb797b6d16"></script>
+<script>window.BRAINY_VERSION = "cde84ad231"; window.BRAINY_APP = {key: "pw", name: "프로젝트 작업실", icon: "pw-icon-192.png", sub: "볼트 프로젝트·태스크를 Brainy와 같이 진척", colls: ["pw.data", "pw.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"px.edit": {app: "pw"}, "tb.page": {app: "pw"}, "tb.req": {app: "pw"}, "tb.edit": {app: "pw"}}};</script>
+<script src="../shim.js?v=cde84ad231"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2427,6 +2427,8 @@ html.embed #bc-top, html.embed #bc-fab, html.embed #bc-fab2, html.embed #bc-save
 html.embed .anav, html.embed .anav-row, html.embed #anav-mini, html.embed [data-anav], html.embed #app-title { display: none !important; }
 html.embed .wrap { padding-block: 12px 24px; }
 html.embed body { padding-bottom: 0; }
+ .pill.wait,.sm.기다림,.tk-st.st-wait,.wait-note {color:var(--ink,inherit);background:rgba(69,148,209,.16)}
+ .wait-note{display:block;padding:6px 10px;border-radius:8px;overflow-wrap:anywhere;font-size:.9em;line-height:1.55}
 </style>
 
 <div class="wrap">
@@ -2681,6 +2683,63 @@ var NX = (function () {
   return { rank: rank, pick: pick, tierOf: tierOf, facts: facts, key: key, prioOf: prioOf, marks: marks, planDone: planDone, linkTier: linkTier, planDoneKeys: planDoneKeys, adLocked: adLocked, adLockIn: adLockIn, LAB: LAB };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = NX;
+
+/* 단계완료는 화면에서만 구분한다. 할일·진행·보류·완료 원본에는 쓰지 않는다. */
+const TaskWait = (() => {
+  const offset = 9 * 3600000;
+  const today = () => new Date(Date.now() + offset).toISOString().slice(0, 10);
+  function stage(f, day = today()) {
+    if (!f?.action || !f.start || f.start > day) return null;
+    if (f.on) return {start:f.start, ready:day >= f.on, why:f.on, action:f.action};
+    if (!Array.isArray(f.after) || !f.after.length || typeof f.ready !== "boolean") return null;
+    return {start:f.start, ready:f.ready, why:f.after.join(" · ") + " 완료 후", action:f.action};
+  }
+  function reason(f) {
+    const s = stage(f);
+    return s && !s.ready ? s.why + " · " + s.action : "";
+  }
+  // 절전에서 깨어날 때도 한국 날짜로 한 번만 다시 그린다.
+  function watch(refresh) {
+    let day = today(), timer;
+    function tick() {
+      clearTimeout(timer);
+      timer = setTimeout(tick, 86400000 - (Date.now() + offset) % 86400000 + 100);
+      const now = today();
+      if (day !== now) { day = now; refresh(); }
+    }
+    document.addEventListener("visibilitychange", tick);
+    tick();
+  }
+  // 이전의 일반 질문이 새 단계완료를 뒤집지 않는다. 승인과 실행은 항상 우선한다.
+  function active(t, chat, updatedAt) {
+    if (!chat) return false;
+    if (chat.k === "run" || chat.ap) return true;
+    if (chat.k !== "mine") return false;
+    const start = t.followUp?.start, asked = Date.parse(chat.ai?.at || chat.at);
+    return !start || !asked || (!t.stageAt && !t.log?.at(-1)?.startsWith("[" + start + "] 단계완료 | ")) ||
+      asked >= Date.parse(start + "T00:00:00+09:00") + 86400000 || !(asked <= Date.parse(t.stageAt || updatedAt));
+  }
+  function linked(t, title, proj) {
+    const link = t.t3, f = t.followUp;
+    if (!link?.pick || (f && link.pick < f.start)) return f;
+    const v = T3R.picked(link, {wk:TALKHUB.handKey({title, proj})});
+    if (!v) return null;
+    if (v.questions.length) return {decision:true, start:link.pick};
+    return link.followUp || (f && link.pick === f.start ? f : null);
+  }
+  function doc(t) { return t.ad ? "ad.talk/" + t.ad : "pw.talk/" + t.key; }
+  // 지금 추천에서 빠진 일도 새 질문은 확인한다. 기다리는 일의 대화만 읽는다.
+  function readChats(tasks, refresh) {
+    if (!window.BRAINY?.fetch) return;
+    const docs = tasks.filter(t => t.key && !t.archived && reason(t.followUp)).map(doc);
+    if (!docs.length) return;
+    Promise.all(docs.map(async key => {
+      try { return [key, await window.BRAINY.fetch(key)]; }
+      catch { return [key, null]; }
+    })).then(rows => refresh(Object.fromEntries(rows)));
+  }
+  return {stage, reason, watch, active, linked, doc, readChats};
+})();
 
 /* 저장 전 초안. 설명 요청은 현재 카드만 보내며, 적용과 저장은 별개다. */
 window.WordHelp = (() => {
@@ -5548,13 +5607,13 @@ window.WORK_KINDS_DATA = {
   /* ---------- 상태 — 한 줄에 하나(주 상태) + 겹치는 표시 ----------
      st: doing | todo | hold | done (부르는 쪽의 지금 상태) · ops: [{ lane: decide|do|ai|ref, state }] · direct: 사람 몫(담당이 사람)
      주 상태 차례: 내 확인(결정 대기) › 직접 할 일 › 진행 › 다음 › 보류 › 끝. 끝 · 보류는 업무판 값보다 앞선다(끝난 일을 다시 내 확인으로 올리지 않음) */
-  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", hold: "보류", done: "끝" };
-  var STATE_ORDER = ["mine", "direct", "doing", "todo", "hold", "done"];
+  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", wait: "기다림", hold: "보류", done: "끝" };
+  var STATE_ORDER = ["mine", "direct", "doing", "todo", "wait", "hold", "done"];
   /* base: 태스크 자체 상태(doing | todo | hold | done). 보류 · 끝인 일은 업무판에 결정 · 직접 칸이 남아 있어도 내 확인 · 직접에 다시 올리지 않는다(mine 0 · direct false) —
      보류 · 끝을 여기서 다시 여는 것처럼 보이지 않게. 진행 중인 일에 직접 몫이 있으면 「진행」과 「직접 할 일」 두 거르기에서 모두 찾힌다 */
   function stateOf(r) {
     var ops = r.ops || [], mine = ops.filter(function (o) { return o.lane === "decide"; }).length, doOps = ops.filter(function (o) { return o.lane === "do"; }).length;
-    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "doing" ? "doing" : "todo", open = base !== "done" && base !== "hold";
+    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "wait" ? "wait" : r.st === "doing" ? "doing" : "todo", open = base !== "wait" && base !== "done" && base !== "hold";
     var main = !open ? base : mine ? "mine" : (doOps || r.direct) ? "direct" : base;
     return { main: main, base: base, label: STATE[main], mine: open ? mine : 0, direct: open && (!!r.direct || doOps > 0) };
   }
@@ -5632,7 +5691,7 @@ window.WORK_KINDS_DATA = {
     (B ? B.projects : []).forEach(function (P) { byB[nfc(P.name)] = P; });
     var one = function (name, o) {
       var k = nfc(name); if (!k || seen[k]) return; seen[k] = 1;
-      var Pb = byB[k], Pv = byV[k], n = Pb ? Pb.n : { all: 0 }, open = ["mine", "direct", "doing", "todo"].reduce(function (a, s) { return a + (n[s] || 0); }, 0), all = {};
+      var Pb = byB[k], Pv = byV[k], n = Pb ? Pb.n : { all: 0 }, open = ["mine", "direct", "doing", "todo", "wait"].reduce(function (a, s) { return a + (n[s] || 0); }, 0), all = {};
       (Pb ? Pb.kinds : []).forEach(function (K) { all[K.id] = K.rows.length; });
       out.push({ name: Pb ? Pb.name : name, arch: !!(o.arch || (Pb && Pb.arch)), solo: !!o.solo, misc: !!o.misc, depth: o.depth || 0, kinds: Pv ? Pv.kinds : [], shown: Pv ? Pv.shown : 0, all: all, n: n, open: open,
         state: open ? "open" : (n.hold ? "hold" : n.all ? "done" : "empty") });
@@ -6753,7 +6812,15 @@ var TB = (function () {
   /* ---------- 상태 — 노트 값, 넣기 전이면 누른 값 (광고 실습과 같은 셈) ---------- */
   function tw(t) { return TW["pw-" + t.key]; }
   function pending(t) { var d = tw(t); return d && d.synced === false ? d : null; }
-  function stateOf(t) { var p = pending(t); if (p && STATES.indexOf(p.status) >= 0) return p.status; return STATES.indexOf(t.status) >= 0 ? t.status : "할일"; }
+  var pwAdChats = {};
+  function pwReason(t) {
+    if ((!t.followUp && !t.t3?.pick) || t.archived || ["보류","완료"].includes(pwBase(t))) return "";
+    const f = TaskWait.linked(t, t.name, t.project || "");
+    if (!f || f.decision || pwLive(t) || TaskWait.active(t, pwSt(t), D.updatedAt)) return "";
+    return TaskWait.reason(f);
+  }
+  function stateOf(t) { return pwReason(t) ? "기다림" : pwBase(t); }
+  function pwBase(t) { var p = pending(t); if (p && STATES.indexOf(p.status) >= 0) return p.status; return STATES.indexOf(t.status) >= 0 ? t.status : "할일"; }
   function statePending(t) { var p = pending(t); return !!(p && STATES.indexOf(p.status) >= 0); }
   function critDone(t, k) { var p = pending(t); return p && p.steps && typeof p.steps[k.box] === "boolean" ? p.steps[k.box] : !!k.done; }
   function critPending(t, k) { var p = pending(t); return !!(p && p.steps && typeof p.steps[k.box] === "boolean"); }
@@ -6792,7 +6859,7 @@ var TB = (function () {
      홈에서 정한 C · D · 보류 · 안 열린 광고 과 · 오늘 계획에서 이미 체크한 일은 추천에서 빠진다 — 오늘 계획 줄이어도(2026-12-18 검수). 내 차례 · 하는 중만 그대로. A~D 는 marks/prio 를 읽기만 — 못 읽으면 예전처럼 정하지 않은 것으로. 근거 없는 일은 올리지 않는다. 최대 3 ---------- */
   var PRIO = null;
   function picks() {
-    var open = TASKS.filter(isOpen), plan = ((D.today || {}).plan || []).map(function (n) { var t = tByName(n); return t && t.key; });
+    var open = TASKS.filter(t => isOpen(t) && !pwReason(t)), plan = ((D.today || {}).plan || []).map(function (n) { var t = tByName(n); return t && t.key; });
     var R = NX.rank(open.map(function (t, i) {
       var k = firstOpenCrit(t), s = stateOf(t);
       var pr = NX.prioOf(PRIO, t.name), lock = t.ad && s !== "보류" && pr !== "C" && pr !== "D" && NX.adLocked(t.ad, adRedraw);   /* 광고 실습 과와 이어진 일 — 그 과가 공통 기반 뒤라 아직 안 열렸으면 선행 조건(못 읽었으면 막지 않음) */
@@ -6841,16 +6908,16 @@ var TB = (function () {
   }
 
   /* ---------- 프로젝트별 태스크 — 상태 칩 · 프로젝트마다 접힘 (UI·UX 기준 원칙 8 분류로 나눠 보이기) ---------- */
-  var FILT = [["open", "보류 빼고"], ["진행", "진행"], ["할일", "할일"], ["보류", "보류"], ["done", "끝남(14일)"], ["all", "전체"]];
+  var FILT = [["open", "보류 빼고"], ["진행", "진행"], ["할일", "할일"], ["기다림", "기다림"], ["보류", "보류"], ["done", "끝남(14일)"], ["all", "전체"]];
   function passF(t) { var s = stateOf(t); return ui.filt === "all" ? true : ui.filt === "open" ? isOpen(t) && s !== "보류" : ui.filt === "done" ? !isOpen(t) : isOpen(t) && s === ui.filt; }
-  var ORDER = { "진행": 0, "할일": 1, "보류": 2, "완료": 3 };
+  var ORDER = { "진행": 0, "할일": 1, "기다림": 2, "보류": 3, "완료": 4 };
   function sortT(L) { return L.slice().sort(function (a, b) { return (ORDER[stateOf(a)] - ORDER[stateOf(b)]) || byDue(a, b) || a.name.localeCompare(b.name); }); }
   function projOrder() { return PROJ.slice().sort(function (a, b) { return ((a.tier === "핵심" ? 0 : 1) - (b.tier === "핵심" ? 0 : 1)) || a.name.localeCompare(b.name); }); }
   function trow(t) {
     var c = crit(t), s = stateOf(t);
     return '<div class="trow' + (s === "완료" ? " is-done" : "") + '" data-row="' + esc(t.key) + '"><span class="sm ' + s + '">' + esc(s) + (statePending(t) ? "…" : "") + "</span>" +
-      '<div class="tl"><a href="' + tHref(t) + '">' + esc(t.name) + '</a><span class="tm">' + (c.N ? '<span class="num">기준 ' + c.n + "/" + c.N + "</span>" : "") + (t.estimate ? '<span class="num">' + esc(t.estimate) + "</span>" : "") + dueChip(t) + pwTag(t) + "</span></div>" +
-      (isOpen(t) ? '<span class="tact">' + (t.ad ? '<a class="run-btn" href="' + tHref(t) + '" style="text-decoration:none">광고 실습 →</a>' : '<button type="button" class="run-btn" data-run="' + esc(t.key) + '">▶ Brainy 진행</button>') + tdayLink(t) + "</span>" : "<span></span>") + "</div>";
+      '<div class="tl"><a href="' + tHref(t) + '">' + esc(t.name) + '</a><span class="tm">' + (c.N ? '<span class="num">기준 ' + c.n + "/" + c.N + "</span>" : "") + (t.estimate ? '<span class="num">' + esc(t.estimate) + "</span>" : "") + dueChip(t) + (s === "기다림" ? '<span class="wait-note">' + esc(pwReason(t)) + '</span>' : pwTag(t)) + "</span></div>" +
+      (isOpen(t) && s !== "기다림" ? '<span class="tact">' + (t.ad ? '<a class="run-btn" href="' + tHref(t) + '" style="text-decoration:none">광고 실습 →</a>' : '<button type="button" class="run-btn" data-run="' + esc(t.key) + '">▶ Brainy 진행</button>') + tdayLink(t) + "</span>" : "<span></span>") + "</div>";
   }
   function renderGroups() {
     $("filt").innerHTML = FILT.map(function (f) { var n = TASKS.filter(function (t) { var o = ui.filt; ui.filt = f[0]; var r = passF(t); ui.filt = o; return r; }).length; return '<button type="button" class="chip' + (ui.filt === f[0] ? " on" : "") + '" aria-pressed="' + (ui.filt === f[0]) + '" data-filt="' + f[0] + '">' + f[1] + " " + n + "</button>"; }).join("");
@@ -6859,9 +6926,9 @@ var TB = (function () {
     var shown = 0, h = names.map(function (n) {
       var all = TASKS.filter(function (t) { return projectName(t.project) === n; }), L = sortT(all.filter(passF)); if (!L.length) return "";
       shown += L.length;
-      var p = proj(n), op = all.filter(isOpen).length, dn = all.filter(function (t) { return stateOf(t) === "진행"; }).length, mine = all.filter(function (t) { return pwSt(t).k === "mine"; }).length;
+      var p = proj(n), op = all.filter(isOpen).length, dn = all.filter(function (t) { return stateOf(t) === "진행"; }).length, mine = all.filter(function (t) { return !pwReason(t) && pwSt(t).k === "mine"; }).length;
       return '<details class="panel pgroup" data-pg="' + esc(n) + '"' + (ui.open[n] ? " open" : "") + '><summary><span class="pn"><span class="chev" aria-hidden="true">▸</span>' + esc(n || "프로젝트 없음") + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" : "") + (mine ? '<span class="st mine">✋ ' + mine + "</span>" : "") + "</span>" +
-        '<span class="pc">' + ["진행", "할일", "보류"].map(function (k) { var c = all.filter(function (t) { return isOpen(t) && stateOf(t) === k; }).length; return c ? k + " " + c : ""; }).filter(Boolean).join(" · ") + (op ? "" : "열린 태스크 없음") + "</span>" + (p && p.deliverable ? '<span class="pm small muted">' + esc(p.deliverable.length > 90 ? p.deliverable.slice(0, 89) + "…" : p.deliverable) + "</span>" : "") + "</summary>" +
+        '<span class="pc">' + ["진행", "할일", "기다림", "보류"].map(function (k) { var c = all.filter(function (t) { return isOpen(t) && stateOf(t) === k; }).length; return c ? k + " " + c : ""; }).filter(Boolean).join(" · ") + (op ? "" : "열린 태스크 없음") + "</span>" + (p && p.deliverable ? '<span class="pm small muted">' + esc(p.deliverable.length > 90 ? p.deliverable.slice(0, 89) + "…" : p.deliverable) + "</span>" : "") + "</summary>" +
         '<div class="trows">' + L.map(trow).join("") + "</div>" + (n ? '<p class="pmore"><a href="#p/' + enc(n) + '">프로젝트와 한 일 이야기 →</a></p>' : "") + "</details>";
     }).join("");
     $("all-sum").textContent = "프로젝트 " + PROJ.length + " · 열린 태스크 " + TASKS.filter(isOpen).length + " (보류 " + TASKS.filter(function (t) { return isOpen(t) && stateOf(t) === "보류"; }).length + " 포함)";
@@ -6882,7 +6949,7 @@ var TB = (function () {
       h = '<article class="panel phead"><div class="meta">' + (p ? '<span class="pill ' + (p.tier === "핵심" ? "core" : "sub") + '">' + esc(p.tier || "") + "</span>" + (p.roles || []).map(function (r) { return '<span class="pill plain">' + esc(r) + "</span>"; }).join("") + (p.status ? '<span class="pill plain">' + esc(p.status) + "</span>" : "") : "") + "</div><h2>" + esc(n) + "</h2>" +
         (p && p.about ? '<p class="small">' + esc(p.about) + "</p>" : "") + (p && p.deliverable ? '<p class="small muted"><b>끝났다고 말할 결과</b> ' + esc(p.deliverable) + "</p>" : "") +
         '<p class="small muted">정본: 볼트 <code>3_Action/31_프로젝트/' + esc(n) + '.md</code> · 새 태스크는 아무 태스크 작업실에서 「/task-next 로 이 프로젝트 다음 태스크 만들어 줘」</p></article>' +
-        '<div id="pw-story"></div><section><div class="sec-head"><h2>태스크 ' + L.length + '</h2><span class="small muted">진행 → 할일 → 보류 → 끝남(14일)</span></div><div class="panel trows" style="border-top:1px solid var(--line)">' + (L.length ? L.map(trow).join("") : '<p class="empty">이 프로젝트에 열린 태스크가 없어요.</p>') + "</div></section>" + bkProjHtml(n);
+        '<div id="pw-story"></div><section><div class="sec-head"><h2>태스크 ' + L.length + '</h2><span class="small muted">진행 → 할일 → 기다림 → 보류 → 끝남(14일)</span></div><div class="panel trows" style="border-top:1px solid var(--line)">' + (L.length ? L.map(trow).join("") : '<p class="empty">이 프로젝트에 열린 태스크가 없어요.</p>') + "</div></section>" + bkProjHtml(n);
     }
     if (el._h !== h) { el.innerHTML = h; el._h = h; }
     if (n) {
@@ -6897,12 +6964,12 @@ var TB = (function () {
   }
   function pwStoryRow(t) {
     const checks = t.crit || [], first = checks.find(k => !k.done);
-    const status = t.archived ? "보관됨" : t.status || "할일";
+    const status = t.archived ? "보관됨" : stateOf(t);
     return {
       id:t.key, title:t.displayTitle || t.name, category:status, href:tHref(t),
       done:checks.filter(k => k.done).length, total:checks.length, wait:!!pending(t),
       records:(t.log || []).map(WorkStory.entry), fact:t.why,
-      next:["할일","진행"].includes(status) ? first?.t || t.next : ""
+      next:pwReason(t) || (["할일","진행"].includes(status) ? first?.t || t.next : "")
     };
   }
 
@@ -6949,6 +7016,7 @@ var TB = (function () {
     else h += '<p>' + esc(WM.KW[m.k] || "자료") + '</p>' + WM.strip([m], "result-" + f.id);
     put("result-box", h);
   }
+  TaskWait.watch(render);
   function render() { if (!D) return; var v = view(); if (v === "today") { renderToday(); pwBoard(); renderGroups(); } else if (v === "p") renderProj(); else if (v === "b") renderBook(); else if (v === "result") renderResult(); else renderTask(); syncLine(); }
 
   window.PW_APP = {   // pw-brainy.js 가 읽는 것 — 지금 화면·태스크
@@ -7249,7 +7317,7 @@ const WorkStory = (() => {
   }).observe(document.getElementById("tbox") || document.body, { childList: true, subtree: true });
   /* 오른쪽 「진행」 — 완료 기준(✓ 끝 · 굵게 = 다음 · 누르면 볼트 노트에 체크) + 상태 + 기록 한 줄 */
   function stateSeg(t) {
-    var st = stateOf(t), off = canWrite(t) ? "" : " disabled";
+    var st = pwBase(t), off = canWrite(t) ? "" : " disabled";
     return '<div class="seg stateseg" data-task="' + esc(t.key) + '" role="group" aria-label="상태 — 누르면 볼트 노트에">' + STATES.map(function (v) { return '<button type="button" data-v="' + v + '" aria-pressed="' + (st === v) + '"' + off + ">" + v + "</button>"; }).join("") + "</div>";
   }
   function pwTodo(t) {
@@ -7259,9 +7327,9 @@ const WorkStory = (() => {
       return '<button type="button" data-crit="' + esc(t.key) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t, k) ? "pend" : "") + (k === nx ? " now" : "") + (k.sub ? " sub" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + mdt(k.t) + "</span></button>";
     }).join("");
     var logs = (t.log || []).map(function (l) { return "<span>" + md(l) + "</span>"; }).join("") + pendLogs(t).map(function (l) { return '<span class="p">넣는 중 · ' + esc(l.text) + "</span>"; }).join("");
-    return '<div class="pw-todo"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + (anyPend ? ' <span class="pill pend">볼트에 넣는 중</span>' : "") + "</h3>" + meterHtml(c) +
+    return '<div class="pw-todo">' + (pwReason(t) ? '<p class="wait-note">기다림 · ' + esc(pwReason(t)) + '</p>' : '') + '<h3>완료 기준 ' + c.n + "/" + (c.N || 0) + (anyPend ? ' <span class="pill pend">볼트에 넣는 중</span>' : "") + "</h3>" + meterHtml(c) +
       (rows ? '<div class="crit" role="group" aria-label="완료 기준 — 누르면 볼트 노트에 체크">' + rows + "</div>" : '<p class="small muted">노트에 「## 완료 기준」 체크 칸이 없어요. 대화 칸에서 「완료 기준 만들어 줘」라고 해요.</p>') +
-      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div>" +
+      '<div class="lstate"><span class="small muted">노트 상태</span>' + stateSeg(t) + "</div>" +
       '<div class="addlog"><input class="note" data-note="' + esc(t.key) + '" placeholder="기록 한 줄 → 노트 로그에" maxlength="300" autocomplete="off" aria-label="기록 한 줄"' + off + '><button type="button" data-addlog="' + esc(t.key) + '"' + off + ">남기기</button></div>" +
       (logs ? '<div class="logs"><b>최근 로그</b>' + logs + "</div>" : "") + "</div>";
   }
@@ -7282,7 +7350,7 @@ const WorkStory = (() => {
   /* ---------- 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 📋 맡긴 것 (광고 실습 adBoard 와 같은 셈).
      모든 태스크의 대화(pw.talk/<key>)를 읽어 WT.state 로 상태를 낸다. 「봤어요」는 pw.talk/_seen 한 문서(key → 본 시각). ---------- */
   var TALKS = {}, SEENS = {};
-  function pwTalk(t) { return WT.cur() === pwTalkId(t) && WT.turns().length ? { turns: WT.turns() } : TALKS[t.key] || null; }
+  function pwTalk(t) { return WT.cur() === pwTalkId(t) && WT.turns().length ? { turns: WT.turns() } : (t.ad && pwAdChats[TaskWait.doc(t)]) || TALKS[t.key] || null; }
   function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
   function pwExpect(t) {
     var k = firstOpenCrit(t), v = pwTalk(t), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
@@ -7303,6 +7371,7 @@ const WorkStory = (() => {
   function pwMine() {
     var out = [];
     TASKS.forEach(function (t) {
+      if (pwReason(t)) return;
       var s = pwSt(t), seen = SEENS[t.key] || "", head = '<span class="tn">' + esc(t.name) + '</span> <span class="small muted">· ' + esc(t.project || "") + "</span>";
       if (s.k === "mine" && s.ap) {
         var m = TTR.APV.exec(s.ai.content || ""), tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]);
@@ -7951,6 +8020,9 @@ const WorkStory = (() => {
     if (!v || !Array.isArray(v.tasks) || !Array.isArray(v.projects)) return false;
     var first = !D;
     D = v; tidyList(); PROJ = v.projects; DATA_AT = v.updatedAt || "";
+    TaskWait.readChats(TASKS.filter(t => t.ad), function (chats) {
+      if (D === v) { pwAdChats = chats; render(); }
+    });
     if (first && view() === "t") route();   // 첫 자료가 오면 광고 실습 과 주소를 그쪽으로 넘긴다
     render(); return true;
   }

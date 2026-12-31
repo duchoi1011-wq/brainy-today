@@ -6,10 +6,11 @@ const p = {name:'점검',project:'가',followUp:{start:'2026-12-31',on:'2027-01-
 const day = {date:'2026-12-31',items:[{task:'점검',state:'todo',src:'제안',id:'1'}]};
 const c = { window:{},TODAY:day.date,S:{main:{},pw:{},day}, WTAB:require('../../src/work-tabs.js'),
   taskByKey:()=>task,taskByName:()=>task,tasksAll:()=>[task],pwByName:()=>p,pwOf:()=>p,
-  nfKey:x=>x, tkey:x=>x,stLive:t=>t.st, noT:x=>x,prioOf:()=>'',FR:{made:()=>null}, dayHeldMap:()=>({}),
+  nfKey:x=>x, tkey:x=>x,stBase:t=>t.st,stLive:t=>t.st, noT:x=>x,prioOf:()=>'',FR:{made:()=>null}, dayHeldMap:()=>({}),
   T3R:require('../../src/t3-resume.js'),TALKHUB:{handKey:()=>'wk-12345678'} };
+c.Date = class extends Date { static now(){ return Date.parse(c.TODAY+"T00:00:00+09:00"); } };
 vm.createContext(c);
-vm.runInContext(src('home-worktabs'), c);
+vm.runInContext(src('task-wait') + src('home-worktabs'), c);
 const daySrc=src('home-day');
 for(const n of ['dayOf','dayItems','dayStageRows','dayTask','dayPend','dayWaitOf']){
  const i=daySrc.indexOf('  function '+n+'('); assert(i>=0);

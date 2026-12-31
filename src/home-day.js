@@ -89,7 +89,7 @@
   /* 열린 태스크 — 끝이 아닌 것 전부(프로젝트 밖 · 미분류 포함) */
   function dayOpenTasks() { return S.main ? tasksAll().filter(function (t) { return stLive(t) !== "done"; }) : []; }
   /* 고른 열쇠 그대로 — 이름 비슷한 것으로 바꾸지 않는다(tkey 는 앞 T- · 띄어쓰기만 맞춤) */
-  function dayTaskOpen(k) { var t = k ? taskByName(k) : null; return t && stLive(t) !== "done" && stLive(t) !== "hold" && !adBlock(t) ? t : null; }
+  function dayTaskOpen(k) { var t = k ? taskByName(k) : null; return t && stLive(t) !== "done" && stLive(t) !== "hold" && stLive(t) !== "wait" && !adBlock(t) ? t : null; }
   function dayStep(t) { try { var n = nextOf(t); return n && n.tx && !n.all ? noT(n.tx) : ""; } catch (e) { return ""; } }
   /* 실행 앱 — 고른 태스크의 앱(taskApp)이 먼저, 못 정하면 말한 앱 */
   function dayTaskAppOf(t) { try { var ta = t && taskApp(t); return (ta && ta.app) || null; } catch (e) { return null; } }
@@ -613,7 +613,7 @@
   var daySetMemo = null;
   function daySetApi() { return typeof DAYSET !== "undefined" ? DAYSET : window.DAYSET || null; }
   function daySetOpen(t) {
-    var st = stLive(t); if (st === "done" || st === "hold") return false;
+    var st = stLive(t); if (st === "done" || st === "hold" || st === "wait") return false;
     var lv = liveOf(), x = lv && lv.tasks && lv.tasks[t.key];
     return !(x && (x.status === "완료" || x.status === "보류"));
   }
@@ -1518,6 +1518,7 @@
     var st = stLive(t), x = inM[t.key];
     if (x) return DPK_IN[x.state] || "오늘에 있음";
     if (st === "done") return "끝";
+    if (st === "wait") return "기다림";
     if (st === "hold") return "보류";
     return "";   /* 안 열린 광고 과도 직접 고르면 계획으로는 담는다(잠금 해제 · 과 실행 아님) — 줄에 「앞 과 먼저」 안내만 */
   }
@@ -1691,7 +1692,7 @@
     var st = stLive(t), x = dayPkIn()[t.key], nm = noT(t.title);
     if (x) return o.big ? '<p class="small tkday-in"><span class="pill good">📅 ' + esc(DPK_IN[x.state] || "오늘에 있음") + '</span> <a href="#today/run">오늘 보기 →</a></p>'
       : '<a class="tkday on" href="#today/run" aria-label="' + esc(nm) + " " + esc(DPK_IN[x.state] || "오늘에 있음") + ' · 오늘 보기">📅 오늘</a>';
-    if (st === "done" || st === "hold") return "";   /* 안 열린 광고 과는 담을 수 있음 — 계획만, 「앞 과 먼저」 안내 */
+    if (st === "done" || st === "hold" || st === "wait") return "";   /* 안 열린 광고 과는 담을 수 있음 — 계획만, 「앞 과 먼저」 안내 */
     var w = S.db && !S.readOnly, busy = !!(S.dayAdding && S.dayAdding[t.key]), lk = adBlock(t);
     return (o.big && lk ? '<p class="small muted tkday-lk"><span class="pill warn">앞 과 먼저</span> 담으면 오늘 계획에만 올라가요 — 과는 앞 과를 끝내야 열려요</p>' : "") + '<button type="button" class="' + (o.big ? "btn tkday-big" : "tkday") + '" data-act="daytk" ' + (o.pick && !lk ? 'data-pick ' : '') + 'data-k="' + esc(t.key) + '" aria-label="' + esc(nm) + (o.pick && !lk ? ' 담고 T3 시작' : ' 오늘에 담기') + '"' + (w && !busy ? "" : " disabled") + ">" + (busy ? "담는 중…" : o.pick && !lk ? "담고 T3 시작" : o.big ? "📅 오늘에 담기" : "담기") + "</button>";
   }
@@ -1705,6 +1706,7 @@
     if (!t) { S.tkDayMsg = { k: k, t: "이 태스크가 목록에서 바뀌었어요 — 다시 찾아 주세요", err: true }; render(); return; }
     if (S.dayAdding[k]) return;
     var st = stLive(t), nm = noT(t.title);
+    if (st === "wait") { S.tkDayMsg = { k: k, t: "재개 조건을 기다리고 있어요" }; render(); return; }
     if (st === "done" || st === "hold") { S.tkDayMsg = { k: k, t: (st === "done" ? "끝난 일" : "보류 중인 일") + "이라 오늘에 담지 않았어요", err: true }; render(); return; }
     if (ymd(new Date()) !== TODAY) { S.tkDayMsg = { k: k, t: "날짜가 바뀌었어요 — 새로 고침한 뒤 다시 눌러 주세요 (어제 날짜로 담지 않았어요)", err: true }; render(); return; }
     if (dayPkIn()[k]) { S.tkDayMsg = { k: k, t: "이미 오늘에 있어요" }; render(); return; }
@@ -1832,6 +1834,7 @@
       var x = inM[t.key], st = stLive(t);
       if (x) { it.why = DPK_IN[x.state] || "오늘에 있음"; it.inX = x; }
       else if (st === "done" || liveState === "끝") it.why = "끝";
+      else if (st === "wait") it.why = "기다림";
       else if (st === "hold" || liveState === "보류") it.why = "보류";
     } else if (liveState) it.why = liveState;
     else if (tn) { it.why = "태스크 목록에 없음"; }

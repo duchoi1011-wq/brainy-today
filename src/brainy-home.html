@@ -591,6 +591,8 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .appi b { display: block; font-size: 14px; font-weight: 600; }
 .appi span { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }   /* 설명은 자르지 않는다 — 두 줄에서 잘려 뜻이 끊겼음 (검증 12-03) */
 @media (prefers-reduced-motion: no-preference) { .chk, .chip, .btn { transition: background-color .15s, border-color .15s, color .15s; } }
+ .pill.wait,.sm.기다림,.tk-st.st-wait,.wait-note {color:var(--ink,inherit);background:rgba(69,148,209,.16)}
+ .wait-note{display:block;padding:6px 10px;border-radius:8px;overflow-wrap:anywhere;font-size:.9em;line-height:1.55}
 </style>
 
 <div class="app" id="app" aria-live="polite"></div>
@@ -625,6 +627,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙 · 「고쳐요」 칸) */
 /*@include common.js*/
 /*@include next-one.js*/
+/*@include task-wait.js*/
 /*@include day-parse.js*/
 /*@include day-find.js*/
 /*@include day-intent.js*/
@@ -3993,6 +3996,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   function growIn(box) { box.querySelectorAll("textarea.grow").forEach(grow); }   /* display:none 속에서는 scrollHeight 가 0 이라 render 때 높이가 2px 로 굳는다 — 열 때 실제 높이로 다시 */
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
   function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || (a.id === "chat-input" && app.contains(a)) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || a.getAttribute("data-say") || a.getAttribute("data-dc") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq") || a.getAttribute("data-wcsets") || a.getAttribute("data-wckg") || a.getAttribute("data-ime") || a.getAttribute("data-brdg") || a.id === "brd-q"))); }   /* 세트 수 · 큰바위 목표 · 상황 찾기 칸에 쓰는 중엔 다시 그리지 않음 */
+  TaskWait.watch(softRender);
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });

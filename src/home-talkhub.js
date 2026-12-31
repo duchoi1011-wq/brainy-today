@@ -171,7 +171,7 @@
   }
 
   /* ---------- 왼쪽 목록 — 전문방 › 프로젝트 › 태스크 ---------- */
-  var TH_FILTERS = [["open", "열린 일"], ["mine", "내 확인"], ["direct", "직접"], ["doing", "진행"], ["todo", "다음"], ["hold", "보류"], ["done", "끝"], ["all", "전체"]];
+  var TH_FILTERS = [["open", "열린 일"], ["mine", "내 확인"], ["direct", "직접"], ["doing", "진행"], ["todo", "다음"], ["wait", "기다림"], ["hold", "보류"], ["done", "끝"], ["all", "전체"]];
   function thChips(c) {
     return '<div class="th-chips" role="group" aria-label="상태로 거르기">' + TH_FILTERS.map(function (f) {
       return '<button type="button" class="chip th-f th-f-' + f[0] + '" data-act="thf" data-f="' + f[0] + '" aria-pressed="' + (S.thF === f[0]) + '">' + f[1] + ' <b class="num">' + (c[f[0]] || 0) + "</b></button>";
@@ -402,7 +402,7 @@
       if (dx) row2.push('<span class="th-gday"><span class="pill' + (dx.state === "doing" ? " accent" : "") + '">📌 오늘 · ' + (dx.state === "doing" ? "하는 중" : "대기") + "</span>" +
         (dx.state !== "doing" ? '<button type="button" class="btn quiet" data-act="daystart" data-id="' + esc(dx.id) + '"' + (w ? "" : " disabled") + ">▶ 시작</button>" : "") +
         '<button type="button" class="btn quiet" data-act="daydone" data-id="' + esc(dx.id) + '"' + (w ? "" : " disabled") + ' title="오늘 할 일 목록의 이 줄만 끝으로 — 태스크 완료 · 결과 확정이 아니에요">✓ 오늘 줄 끝</button></span>');
-      else if (st !== "done" && st !== "hold") row2.push('<span class="th-gday"><button type="button" class="btn quiet" data-act="daytk" data-k="' + esc(t.key) + '"' + (w && !(S.dayAdding && S.dayAdding[t.key]) ? "" : " disabled") + '><span>＋ 오늘<span class="th-lw"> 할 일</span>에 담기</span></button>' +
+      else if (st !== "done" && st !== "hold" && st !== "wait") row2.push('<span class="th-gday"><button type="button" class="btn quiet" data-act="daytk" data-k="' + esc(t.key) + '"' + (w && !(S.dayAdding && S.dayAdding[t.key]) ? "" : " disabled") + '><span>＋ 오늘<span class="th-lw"> 할 일</span>에 담기</span></button>' +
         (S.tkDayMsg && S.tkDayMsg.k === t.key ? '<span class="small' + (S.tkDayMsg.err ? " warn" : "") + '" role="status">' + esc(S.tkDayMsg.t) + "</span>" : "") + "</span>");
     }
     /* 진행 상황 — 기록 기준(근거가 없으면 「아직 없음」). 접힌 머리에도 결과 기록 · 검수 한 줄 */

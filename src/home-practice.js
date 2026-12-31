@@ -24,8 +24,8 @@ var HPR = (function () {
   }
   /* 강의 하나의 다음 칸 { x, t } — t 는 그 칸을 완료 기준으로 가진 열린 태스크(없으면 null) */
   function nextCell(c, o) {
-    var O = opt(o), T = c.tasks || [], back = function (t) { var p = O.prio(t); return O.st(t) === "hold" || p === "C" || p === "D" || O.today(t); };
-    var ab = NX.rank(T.map(function (t, i) { return { key: t.name, t: t, st: O.st(t), prio: O.prio(t), due: t.due || "", next: taskCell(c, t, O) ? "1" : "", plan: -1, today: O.today(t), ord: i }; }), {}).filter(function (r) { return r.tier === 3 || r.tier === 4; })[0];
+    var O = opt(o), T = c.tasks || [], back = function (t) { var p = O.prio(t); return O.st(t) === "wait" || O.st(t) === "hold" || p === "C" || p === "D" || O.today(t); };
+    var ab = NX.rank(T.filter(function (t) { return O.st(t) !== "wait"; }).map(function (t, i) { return { key: t.name, t: t, st: O.st(t), prio: O.prio(t), due: t.due || "", next: taskCell(c, t, O) ? "1" : "", plan: -1, today: O.today(t), ord: i }; }), {}).filter(function (r) { return r.tier === 3 || r.tier === 4; })[0];
     var x, t = ab ? ab.it.t : null;
     if (t) { x = taskCell(c, t, O); return x ? { x: x, t: t } : null; }   /* A · B 로 정한 태스크에 빈 칸이 없으면 다른 칸을 묶지 않는다(강의 실습과 같게) */
     var ok = T.filter(function (y) { return O.st(y) !== "done" && !back(y); });
@@ -61,7 +61,7 @@ var HPR = (function () {
     var plan = (d && d.plan) || {}, T = (d && d.tasks) || [], O = opt(o), ch = (plan.order && plan.order.channels) || Object.keys(plan.channels || {});
     var wait = [], base = (plan.tracks || []).filter(function (tr) { return ch.indexOf(tr.id) < 0; })[0] || {}, baseOpen = T.some(function (x) { return x.track === base.id && O.st(x) !== "done"; }), locked = 0, out = [];
     T.forEach(function (t, i) {
-      var s = O.st(t), p = O.prio(t); if (s === "done" || s === "hold" || t.archived || p === "C" || p === "D" || O.today(t)) return;
+      var s = O.st(t), p = O.prio(t); if (s === "done" || s === "wait" || s === "hold" || t.archived || p === "C" || p === "D" || O.today(t)) return;
       if (ch.indexOf(t.track) >= 0 && s === "todo" && baseOpen) { locked++; wait.push({ title: t.id + " " + nm(t.title), why: "「" + (base.name || "공통 기반") + "」이 끝나면" }); return; }
       var pre = afterOf(t, T, O); if (pre && s === "todo") { wait.push({ title: t.id + " " + nm(t.title), why: "「" + pre + "」이 끝나면" }); return; }
       var K = (t.crit || []), left = K.filter(function (k) { return !O.on(t, k); }), tr = (plan.tracks || []).filter(function (y) { return y.id === t.track; })[0] || {};
@@ -78,7 +78,7 @@ var HPR = (function () {
     var O = opt(o), all = T || [], by = {}, out = []; all.forEach(function (t) { by[nm(t.name)] = t; });
     var full = function (t) { var K = t.crit || []; return K.length && K.every(function (k) { return O.on(t, k); }); }, over = function (n) { var t = by[nm(n)]; return !!t && (O.st(t) === "done" || !!full(t)); };
     all.forEach(function (t, i) {
-      var n = nm(t.name), s = O.st(t); if (!n || !t.key || t.archived || s === "done" || s === "hold" || skip[n]) return;
+      var n = nm(t.name), s = O.st(t); if (!n || !t.key || t.archived || s === "done" || s === "wait" || s === "hold" || skip[n]) return;
       var K = t.crit || [], left = K.filter(function (k) { return !O.on(t, k); }), p = O.prio(t), g = (o.gate && o.gate(n)) || {}, N = (g.needs || []).map(String), pre = N.filter(function (y) { return by[nm(y)]; }), open = pre.filter(function (y) { return !over(y); }), day = (/^(\d{4}-\d{2}-\d{2}) 이후/.exec(N[0] || "") || [])[1], cr = o.course && o.course(n), grp = "go", why = "", tag = "";
       if (K.length && !left.length) { grp = "self"; why = "완료 기준을 다 채웠어요. 결과를 보고 완료로 바꿀지 정해 주세요."; }
       else if (cr) { grp = "wait"; why = cr.c.name + " 순서대로 — 지금은 「" + cr.x.title + "」 차례예요"; }

@@ -61,13 +61,13 @@
   /* ---------- 상태 — 한 줄에 하나(주 상태) + 겹치는 표시 ----------
      st: doing | todo | hold | done (부르는 쪽의 지금 상태) · ops: [{ lane: decide|do|ai|ref, state }] · direct: 사람 몫(담당이 사람)
      주 상태 차례: 내 확인(결정 대기) › 직접 할 일 › 진행 › 다음 › 보류 › 끝. 끝 · 보류는 업무판 값보다 앞선다(끝난 일을 다시 내 확인으로 올리지 않음) */
-  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", hold: "보류", done: "끝" };
-  var STATE_ORDER = ["mine", "direct", "doing", "todo", "hold", "done"];
+  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", wait: "기다림", hold: "보류", done: "끝" };
+  var STATE_ORDER = ["mine", "direct", "doing", "todo", "wait", "hold", "done"];
   /* base: 태스크 자체 상태(doing | todo | hold | done). 보류 · 끝인 일은 업무판에 결정 · 직접 칸이 남아 있어도 내 확인 · 직접에 다시 올리지 않는다(mine 0 · direct false) —
      보류 · 끝을 여기서 다시 여는 것처럼 보이지 않게. 진행 중인 일에 직접 몫이 있으면 「진행」과 「직접 할 일」 두 거르기에서 모두 찾힌다 */
   function stateOf(r) {
     var ops = r.ops || [], mine = ops.filter(function (o) { return o.lane === "decide"; }).length, doOps = ops.filter(function (o) { return o.lane === "do"; }).length;
-    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "doing" ? "doing" : "todo", open = base !== "done" && base !== "hold";
+    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "wait" ? "wait" : r.st === "doing" ? "doing" : "todo", open = base !== "wait" && base !== "done" && base !== "hold";
     var main = !open ? base : mine ? "mine" : (doOps || r.direct) ? "direct" : base;
     return { main: main, base: base, label: STATE[main], mine: open ? mine : 0, direct: open && (!!r.direct || doOps > 0) };
   }
@@ -145,7 +145,7 @@
     (B ? B.projects : []).forEach(function (P) { byB[nfc(P.name)] = P; });
     var one = function (name, o) {
       var k = nfc(name); if (!k || seen[k]) return; seen[k] = 1;
-      var Pb = byB[k], Pv = byV[k], n = Pb ? Pb.n : { all: 0 }, open = ["mine", "direct", "doing", "todo"].reduce(function (a, s) { return a + (n[s] || 0); }, 0), all = {};
+      var Pb = byB[k], Pv = byV[k], n = Pb ? Pb.n : { all: 0 }, open = ["mine", "direct", "doing", "todo", "wait"].reduce(function (a, s) { return a + (n[s] || 0); }, 0), all = {};
       (Pb ? Pb.kinds : []).forEach(function (K) { all[K.id] = K.rows.length; });
       out.push({ name: Pb ? Pb.name : name, arch: !!(o.arch || (Pb && Pb.arch)), solo: !!o.solo, misc: !!o.misc, depth: o.depth || 0, kinds: Pv ? Pv.kinds : [], shown: Pv ? Pv.shown : 0, all: all, n: n, open: open,
         state: open ? "open" : (n.hold ? "hold" : n.all ? "done" : "empty") });

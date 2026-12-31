@@ -15,7 +15,7 @@
   function tkey(title) { return String(title || "").replace(/^T-/, "").replace(/\s+/g, " ").trim(); }
   function tid(key) { var h = 5381; for (var i = 0; i < key.length; i++) h = ((h << 5) + h + key.charCodeAt(i)) >>> 0; return "tk" + h.toString(36); }
   function stNorm(s) { s = String(s || "").trim(); return /끝|완료|done/i.test(s) ? "done" : /진행/.test(s) ? "doing" : /보류|멈춤|대기/.test(s) ? "hold" : "todo"; }
-  var ST_KO = { doing: "진행", todo: "다음", hold: "보류", done: "끝" };   /* 「다음」 = 볼트 상태 할일 — 프로젝트 탭 칸 이름(진행 · 다음 · 보류 · 끝)과 같은 말 */
+  var ST_KO = { doing: "진행", todo: "다음", wait: "기다림", hold: "보류", done: "끝" };   /* 「다음」 = 볼트 상태 할일 — 프로젝트 탭 칸 이름(진행 · 다음 · 보류 · 끝)과 같은 말 */
   /* 프로젝트 목록 — 정본(snapshot projects, 동욱이 놓은 차례) 그대로 + 맥이 올린 L3 허브 중 목록에 없는 것을 뒤에(L3.merge). L3 재료가 없으면 예전 목록 그대로 */
   /* 기억은 재료 내용으로 — 프로젝트 문서 수만 보면 같은 수에서 태스크가 생기거나 비거나 이름이 바뀐 것을 놓친다(2026-12-20 검수). 합치기가 읽는 이름 줄을 그대로 비교 */
   var pmMemo = { a: null, b: null, k: null, r: [] };
@@ -136,7 +136,7 @@
   /* 실행 순서 한 벌 — 중요도(A→D→안 정함, 같은 칸이면 직접 정한 것 먼저 › 상위 두 사업 먼저) › 상태(진행 › 다음 › 보류 › 끝, 지금 상태 stLive) › 기한 이른 것 › 정본 프로젝트 차례 › 이름.
      단계별 보기 「지금 · 다음」 · 모든 태스크 · 프로젝트 상세 · 오늘 A·B · 지금 한 걸음이 같이 쓴다 */
   function tSort(a, b) {
-    var so = { doing: 0, todo: 1, hold: 2, done: 3 };
+    var so = { doing: 0, todo: 1, wait: 2, hold: 3, done: 4 };
     return prioRank(a) - prioRank(b) || (!prioManual(a)) - (!prioManual(b)) || topTier(a) - topTier(b) || so[stLive(a)] - so[stLive(b)] || (a.due || "9").localeCompare(b.due || "9") || projRank(a) - projRank(b) || a.title.localeCompare(b.title, "ko");
   }
   /* 끝난 것은 최근에 끝낸 것부터 */
@@ -145,11 +145,11 @@
      「지금 · 다음」 추천에는 C · D(뒤로 둔 일)를 올리지 않는다 — A · B · 안 정한 일만 (2026-12-18 검수). 보류는 따로 늘 보인다 */
   function upFront(t) { var p = prioOf(t); return p !== "C" && p !== "D"; }
   function flowOf(list) {
-    var by = { doing: [], todo: [], hold: [], done: [] };
+    var by = { doing: [], todo: [], wait: [], hold: [], done: [] };
     list.forEach(function (t) { by[stLive(t)].push(t); });
-    var done = by.done.sort(doneSort), doing = by.doing.sort(tSort), todo = by.todo.sort(tSort), hold = by.hold.sort(tSort);
-    var open = doing.length + todo.length + hold.length, all = open + done.length;
-    return { done: done, doing: doing, todo: todo, hold: hold, open: open, all: all, pct: all ? Math.round(done.length / all * 100) : 0,
+    var done = by.done.sort(doneSort), doing = by.doing.sort(tSort), todo = by.todo.sort(tSort), wait = by.wait.sort(tSort), hold = by.hold.sort(tSort);
+    var open = doing.length + todo.length + wait.length + hold.length, all = open + done.length;
+    return { done: done, doing: doing, todo: todo, wait: wait, hold: hold, open: open, all: all, pct: all ? Math.round(done.length / all * 100) : 0,
       now: doing.filter(upFront)[0] || null, next: todo.filter(upFront)[0] || null, back: doing.concat(todo).filter(function (t) { return !upFront(t); }).length };
   }
   /* 정본 프로젝트 순서 — 볼트 프로젝트 목록(snapshot projects) 차례 그대로, 하위 프로젝트는 위 프로젝트 바로 뒤(깊이 우선 — 손자까지).
@@ -240,6 +240,11 @@
       var by = {}, pj = {}; ((d && d.tasks) || []).forEach(function (x) { var k = tkey(x && x.name); if (k) by[k] = x; });
       ((d && d.projects) || []).forEach(function (p) { if (p && p.name) pj[p.name] = { about: p.about || "", deliverable: p.deliverable || "" }; });
       S.pw = { by: by, proj: pj, at: (d && d.updatedAt) || "" }; S.pwErr = ""; S.pwOk = true; pwTidy();
+      TaskWait.readChats(Object.values(by), function (chats) {
+        if (S.pw?.by !== by) return;
+        Object.assign(S.pr.talk, chats);
+        softRender();
+      });
     }, function () { S.pwErr = "작업실 기록을 못 읽었어요 (연결)"; S.pwOk = false; }).then(function () { S.pwBusy = false; S.pwAt = Date.now(); softRender(); if (typeof roomPing === "function") roomPing(); }));
   }
   /* 새 snapshot(맥 dash_sync — tasks · tasksUpdatedAt)이 작업실 사본(pw.data/main updatedAt)보다 새로 왔을 때만 사본을 한 번 다시 읽는다 (2026-12-30).
@@ -302,7 +307,11 @@
   }
   /* 추천에 쓰는 지금 상태 — ① 다른 앱에서 바꾸고 아직 볼트에 안 들어간 상태(작업실 앱이 보이는 값과 같은 셈) ② 작업실 문서(pw.data/main)가 태스크 목록보다 새로 올라왔으면 그 상태
      ③ 태스크 목록 (2026-12-18 검수 ① — 오래된 스냅샷보다 갱신된 상태) */
-  function stLive(t) { var w = twLive(t); if (w && w.st) return stNorm(w.st); var x = pwOf(t), at = S.pw && Date.parse(S.pw.at || "") || 0; return x && x.status && at > (t.at || 0) ? stNorm(x.status) : t.st; }
+  function stLive(t) {
+    var s = stBase(t), f = wtStage(t, s);
+    return f && !f.decision && !f.ready ? "wait" : s;
+  }
+  function stBase(t) { var w = twLive(t); if (w && w.st) return stNorm(w.st); var x = pwOf(t), at = S.pw && Date.parse(S.pw.at || "") || 0; return x && x.status && at > (t.at || 0) ? stNorm(x.status) : t.st; }
   function pwAd(t) { var x = pwOf(t); return x && /^[A-Za-z]{1,3}\d{1,3}$/.test(String(x.ad || "")) ? String(x.ad) : ""; }
   function logParse(l) { var m = String(l || "").match(/^\[(\d{4}-\d\d-\d\d)\]\s*([^|]*?)\s*\|\s*(.*)$/); return m ? { d: m[1], kind: m[2], tx: m[3] } : { d: "", kind: "", tx: String(l || "") }; }
   /* 마지막 기록 — 작업실 사본(pw.data/main log, 5분까지 묵음)과 snapshot/main.tasks[].last(맥 dash_sync 가 「## 로그」 마지막 줄) 중 더 새로 올라온 문서의 것.
@@ -551,6 +560,8 @@
   }
   /* 다음 행동 — ① 다른 앱에서 방금 적은 다음 한 걸음 ② 밤 점검의 남은 첫 기준(아직 안 끝났을 때) ③ 노트 「다음 한 걸음」 ④ 지금 남은 첫 기준. 순서는 지금 한 걸음(NX)과 같다 */
   function nextOf(t) {
+    var f = wtStage(t);
+    if (f && !f.decision) return { tx: f.action, src: f.ready ? "재개 조건 충족" : "기다림 · " + f.why };
     var w = twLive(t), x = pwOf(t), C = critLive(t), open = C.filter(function (c) { return !c.done; });
     if (C.length && !open.length) return { tx: "", src: "", all: true };
     if (w && w.next && !nextStale(w.next, C)) return { tx: w.next, src: "앱에서 방금 적음 · 볼트 반영 대기" };
@@ -957,7 +968,7 @@
   /* 광고 실습 과와 이어진 일인데 그 과가 아직 안 열렸으면(공통 기반 뒤) 선행 조건 — 광고 문서를 못 읽었으면 막지 않는다(null) */
   function adBlock(t) { var id = pwAd(t); return id && NX.adLocked(id, softRender) ? "lock" : ""; }
   /* 지금 할 한 가지에서 뺄 일 — 끝 · 보류(새 상태 기준) · C · D · 안 열린 광고 과 · 오늘 체크한 줄. 오늘 계획 · 올린 아침 계획 줄도 이것으로 거른다 */
-  function nxSkip(t, pd) { var st = stLive(t), p = prioOf(t); return st === "done" || st === "hold" || p === "C" || p === "D" || !!(pd || planDoneMap())[t.key] || !!adBlock(t); }
+  function nxSkip(t, pd) { var st = stLive(t), p = prioOf(t); return st === "done" || st === "hold" || st === "wait" || p === "C" || p === "D" || !!(pd || planDoneMap())[t.key] || !!adBlock(t); }
   /* 오늘 추천(home-day.js dayRecs)과 같은 dayWaitOf 로 업무판 「조건 대기」인 일을 지금 한 걸음 후보에서만 뺀다 — 대기만 건너뛰고 바로 다음 가능한 일을 권한다.
      home-day.js 가 없는 환경(분리 시험)이면 옛 동작. 이미 담은 오늘 계획 · 아침 제안 줄과 직접 지정 · 우선순위 · 저장값은 건드리지 않는다. 시험: tests/home/day-wait.cjs */
   function nxWait(t) {
@@ -1032,7 +1043,7 @@
   /* 점 줄 — 태스크 하나가 점 하나: 끝 ● · 진행 ◉ · 할 일 ○ · 보류 ◌ (순서대로, 많으면 앞뒤를 줄임) */
   function dotsHtml(f) {
     var a = [];
-    f.done.forEach(function (t) { a.push(["done", t]); }); f.doing.forEach(function (t) { a.push(["doing", t]); }); f.todo.forEach(function (t) { a.push(["todo", t]); }); f.hold.forEach(function (t) { a.push(["hold", t]); });
+    f.done.forEach(function (t) { a.push(["done", t]); }); f.doing.forEach(function (t) { a.push(["doing", t]); }); f.todo.forEach(function (t) { a.push(["todo", t]); }); f.wait.forEach(function (t) { a.push(["wait", t]); }); f.hold.forEach(function (t) { a.push(["hold", t]); });
     if (!a.length) return '<p class="small muted">태스크가 아직 없어요</p>';
     var cut = a.length > 28 ? a.slice(Math.max(0, f.done.length - 6), Math.max(0, f.done.length - 6) + 28) : a;
     var lead = a.length > 28 && f.done.length > 6 ? '<span class="dlead small muted">끝 ' + (f.done.length - 6) + "개 더 ·</span>" : "";
@@ -1089,6 +1100,8 @@
   }
   var TK_WHERE = { linked: { slack: "원글", t3: "원래 대화", duet: "등록된 방" }, alt: { brainy: "새 AI 대화", slack: "방에서 새 글", t3: "새 초안", duet: "방 고르기" } }, tkWayM = { sig: null, by: {} };
   function tkWayLine(t) {
+    var stage = wtStage(t);
+    if (stage && !stage.decision && !stage.ready) return '<span class="wait-note">기다림 · ' + esc(stage.why + " · " + stage.action) + '</span>';
     var r = tkDestRow(t); if (!r || !TH_WK.test(r.wk || "")) return "";
     var sig = [r, S.thSlack, S.thDuet, S.pw, S.pwErr, S.prio, S.tw], saved = typeof toWaySaved === "function" ? toWaySaved(r.wk) : "";
     if (!tkWayM.sig || !sig.every(function (v, i) { return v === tkWayM.sig[i]; })) tkWayM = { sig: sig, by: {} };
@@ -1218,9 +1231,9 @@
   }
   /* 모든 태스크 맨 위 흐름 — 다음(할 일) → 진행 → 끝 (+ 보류). 누르면 그 상태만 */
   function statusFlow(list) {
-    var c = { todo: 0, doing: 0, done: 0, hold: 0 }; list.forEach(function (t) { c[stLive(t)]++; });
+    var c = { todo: 0, doing: 0, done: 0, wait: 0, hold: 0 }; list.forEach(function (t) { c[stLive(t)]++; });
     var node = function (st, lbl) { return '<button type="button" class="fnode fn-' + st + '" data-act="tkfilter" data-st="' + st + '" aria-label="' + lbl + " " + c[st] + '개 보기"><b class="num">' + c[st] + "</b><small>" + lbl + "</small></button>"; };
-    return '<div class="sflow" role="group" aria-label="태스크 흐름">' + node("todo", "다음") + '<span class="fl" aria-hidden="true"></span>' + node("doing", "진행") + '<span class="fl" aria-hidden="true"></span>' + node("done", "끝") + '<span class="fhold">' + node("hold", "보류") + "</span></div>";
+    return '<div class="sflow" role="group" aria-label="태스크 흐름">' + node("todo", "다음") + '<span class="fl" aria-hidden="true"></span>' + node("doing", "진행") + '<span class="fl" aria-hidden="true"></span>' + node("done", "끝") + '<span class="fhold">' + (c.wait ? node("wait", "기다림") : "") + node("hold", "보류") + "</span></div>";
   }
   /* 보관한 허브 칸 머리 설명 — 단계별 보기 맨 뒤, 처음엔 접힘. 머리에 허브 수 · 열린 일 수(빼지 않고 보이게) */
   var ARCH_NOTE = "볼트 39_보관으로 옮긴 허브 — 자동 중요도 · 순위에서 빼고 뒤로 접어 둬요. 남은 열린 일도 여기 다 있어요.";
@@ -1228,8 +1241,8 @@
   /* ---------- 상태별 묶음 — 진행 · 다음 · 보류 · 끝 (모든 태스크의 프로젝트 묶음 안 · 프로젝트 상세가 같은 모양 · 같은 접기 열쇠) ----------
      처음엔 짧게: 진행만 펼침(진행이 없으면 다음), 모든 태스크의 프로젝트 묶음은 진행이 있는 것만 펼침. 상태 · 중요도로 걸러 보면 걸린 것은 다 펼침.
      접기 열쇠 tkg:<프로젝트> · tks:<프로젝트>:<상태> 는 S.thOpen(이 창에 남음). 거르기 칩을 바꾸면 이 열쇠를 지워 그 거르기의 처음 모양으로 */
-  var ST_ORDER = ["doing", "todo", "hold", "done"], ST_HEAD = { doing: "▶ 진행", todo: "→ 다음", hold: "⏸ 보류", done: "✓ 끝" };
-  function bySt(ts) { var f = flowOf(ts); return { doing: f.doing, todo: f.todo, hold: f.hold, done: f.done }; }
+  var ST_ORDER = ["doing", "todo", "wait", "hold", "done"], ST_HEAD = { doing: "▶ 진행", todo: "→ 다음", wait: "⏳ 기다림", hold: "⏸ 보류", done: "✓ 끝" };
+  function bySt(ts) { var f = flowOf(ts); return { doing: f.doing, todo: f.todo, wait: f.wait, hold: f.hold, done: f.done }; }
   function stPills(o, all) {
     return '<span class="stc">' + ST_ORDER.filter(function (k) { return all || o[k].length; }).map(function (k) { return '<span class="pill' + (k === "doing" && o[k].length ? " accent" : "") + '">' + ST_HEAD[k].replace(/^\S+ /, "") + " " + o[k].length + "</span>"; }).join("") + "</span>";
   }
@@ -1295,7 +1308,7 @@
   }
   function misCount(name, ts) { var ms = missionsOf(name); return ms.length ? MISSION.group(ms, ts).groups.filter(function (g) { return g.tasks.length; }).length : 0; }   /* 보이는 태스크가 있는 미션 수 */
   function misView() { return S.tkView !== "status"; }
-  function misOrder(arr) { var o = bySt(arr); return o.doing.concat(o.todo, o.hold, o.done); }
+  function misOrder(arr) { var o = bySt(arr); return o.doing.concat(o.todo, o.wait, o.hold, o.done); }
   function misSecs(name, ts, wide, rowOpt) {
     var ms = missionsOf(name); if (!ms.length) return "";
     var G = MISSION.group(ms, ts), A = archSplit(name, G.none);
@@ -1307,7 +1320,7 @@
       var crs = i < ms.length ? ms[i].course || "" : "";   /* all 앞 ms.length 개 = 허브 미션 차례(G.groups) */
       if (!g.tasks.length) return crs ? '<div class="tkm-crs"><span class="tkm-n">🎯 ' + esc(g.name) + "</span>" + crsTag(crs) + '<span class="small muted">연결 태스크 없음</span>' + (typeof learnMisPill === "function" ? learnMisPill(name, g.name, false, []) : "") + crsLink(crs) + "</div>" + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.name, false, []) : "") : "";   /* 강의만 있는 미션 — 업무 판 강의의 학습 자료도 */   /* 빈 미션은 숨김 — 강의 미션은 강의 지도 길만 남긴다 */
       var o = bySt(g.tasks), n = g.tasks.length, def = wide || o.doing.length > 0 || (!hasDoing && i === firstOpen);
-      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + crsTag(crs) + '<span class="stc"><span class="pill">' + (n ? "업무 " + o.done.length + "/" + n + " 끝" : "업무 0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + (typeof learnMisPill === "function" ? learnMisPill(name, g.none ? "" : g.name, g.am, g.tasks) : "") + "</span>" + (g.am ? "" : dcMisHead(g.tasks));
+      var head = '<span class="tkm-n">' + (g.none ? "📎 " + NO_MIS : g.am ? "🗄 보관한 미션 · " + esc(g.name) : "🎯 " + esc(g.name)) + "</span>" + crsTag(crs) + '<span class="stc"><span class="pill">' + (n ? "업무 " + o.done.length + "/" + n + " 끝" : "업무 0") + "</span>" + (o.doing.length ? '<span class="pill accent">진행 ' + o.doing.length + "</span>" : "") + (o.todo.length ? '<span class="pill">다음 ' + o.todo.length + "</span>" : "") + (o.wait.length ? '<span class="pill wait">기다림 ' + o.wait.length + "</span>" : "") + (o.hold.length ? '<span class="pill">보류 ' + o.hold.length + "</span>" : "") + (typeof learnMisPill === "function" ? learnMisPill(name, g.none ? "" : g.name, g.am, g.tasks) : "") + "</span>" + (g.am ? "" : dcMisHead(g.tasks));
       var body = (g.am ? "" : dcMisTop(g.tasks, name + ":" + (g.none ? "" : g.name))) + (crs ? '<p class="tkm-crsl">' + crsLink(crs) + "</p>" : "") + (typeof learnMisFoldFor === "function" ? learnMisFoldFor(name, g.none ? "" : g.name, g.am, g.tasks) : "") + '<div class="tklist">' + misOrder(g.tasks).map(function (t) { return taskRow(t, ro); }).join("") + "</div>";
       return foldHtml("tkm:" + name + ":" + (g.none ? "__none" : g.am ? ARCH_M + g.name : g.name), head, body, { flat: true, open: def, cls: "tkm" + (g.none ? " tkm-none" : g.am ? " tkm-arch" : "") });
     }).join("") + "</div>";
@@ -1351,7 +1364,7 @@
     var crc = function (k) { return list.filter(function (t) { return stOk(t) && prOk(t) && l3Ok(t) && crOk(t, k); }).length; };
     fx += statusFlow(list) + prioLegend();
     fx += l3Bar(function (k) { return list.filter(function (t) { return stOk(t) && prOk(t) && crOk(t) && l3Ok(t, k); }).length; }).replace("열린 태스크 수", "아래 거르기에 맞는 태스크 수");
-    fx += '<div class="chips" role="group" aria-label="상태로 거르기">' + [["open", "열린 것"], ["doing", "진행"], ["todo", "다음"], ["hold", "보류"], ["done", "끝"], ["all", "전부"]].map(function (x) { return '<button class="chip" data-act="tkfilter" data-st="' + x[0] + '" aria-pressed="' + (st === x[0]) + '">' + x[1] + " " + stc(x[0]) + "</button>"; }).join("") + "</div>";
+    fx += '<div class="chips" role="group" aria-label="상태로 거르기">' + [["open", "열린 것"], ["doing", "진행"], ["todo", "다음"], ["wait", "기다림"], ["hold", "보류"], ["done", "끝"], ["all", "전부"]].map(function (x) { return '<button class="chip" data-act="tkfilter" data-st="' + x[0] + '" aria-pressed="' + (st === x[0]) + '">' + x[1] + " " + stc(x[0]) + "</button>"; }).join("") + "</div>";
     fx += '<div class="chips" role="group" aria-label="중요·급함으로 거르기">' + [["all", "A~D 전부"], ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["none", "안 정함"]].map(function (x) { return '<button class="chip" data-act="tkfilter" data-pr="' + x[0] + '" aria-pressed="' + (pr === x[0]) + '">' + x[1] + " " + prc(x[0]) + "</button>"; }).join("") + "</div>";
     fx += '<div class="chips crchips" role="group" aria-label="완료 기준으로 거르기 — 열린 일만">' + CR_F.map(function (x) { return '<button class="chip" data-act="tkfilter" data-cr="' + x[0] + '" aria-pressed="' + (cr === x[0]) + '">' + x[1] + " " + crc(x[0]) + "</button>"; }).join("") + "</div>";
     var l3c = l3Cur(), crNote = (l3c ? " · L3 「" + (l3c === L3.OUT ? "L3 밖" : l3c) + "」만" : "") + (cr === "all" ? "" : " · 완료 기준 「" + CR_F.filter(function (x) { return x[0] === cr; })[0][1] + "」(열린 일만" + (cr === "full" ? " — 다 채워도 자동으로 끝내지 않아요, 결과를 확인했으면 「처리함」으로 맞춰요" : "") + ")" + (!S.pw && !S.pwErr ? " · 작업실 기록을 읽는 중이라 수가 바뀔 수 있어요" : ""));
@@ -1439,7 +1452,7 @@
      · 칸을 펴면 맨 위 한 줄: 📅 오늘에 추가(그 아래 진행 · 다음 태스크를 골라 오늘 계획에 — home-day.js dayPk 한 길, 이미 오늘에 있는 일 · 보류 · 끝은 못 고름) ·
        ☆ 내 앱에 추가(앱 모음 「내 바로가기」 — home-myapps.js) · 자세히. 태스크 줄은 모든 태스크와 같은 taskRow(＋ 오늘 · 열면 앱으로 · T3 · A~D · ☆ 내 앱). ---------- */
   var OL_PR = [["all", "전부"], ["A", "A"], ["B", "B"], ["C", "C"], ["D", "D"], ["none", "안 정함"]];
-  var OL_ST = [["open", "열린 것"], ["doing", "진행"], ["todo", "다음"], ["hold", "보류"], ["done", "끝"], ["all", "전부"]];
+  var OL_ST = [["open", "열린 것"], ["doing", "진행"], ["todo", "다음"], ["wait", "기다림"], ["hold", "보류"], ["done", "끝"], ["all", "전부"]];
   var OL_KD = [["all", "전부"], ["mis", "🎯 미션 안"], ["nomis", "📎 미션 없음"], ["solo", "📌 단독"], ["misc", "🗂 미분류"], ["arch", "🗄 보관"]];
   var OL_DEF = { pr: "all", st: "open", kd: "all" };
   function olF() { var f = S.olF || {}, o = {}; Object.keys(OL_DEF).forEach(function (k) { o[k] = f[k] || OL_DEF[k]; }); return o; }
@@ -1477,7 +1490,7 @@
        거르는 중에 바꿔 그 줄이 지금 보기에서 빠지면 맨 위에 한 줄 + 되돌리기(S.olPqMsg). ---------- */
   function olCountLabel(f) {
     var priority = f.pr === "all" ? "" : f.pr === "none" ? "중요도 안 정한 " : f.pr + " ";
-    var labels = { open: "남은 일", doing: "진행 중인 일", todo: "다음 일", hold: "보류한 일", done: "끝낸 일", all: "전체 일" };
+    var labels = { open: "남은 일", doing: "진행 중인 일", todo: "다음 일", wait: "기다리는 일", hold: "보류한 일", done: "끝낸 일", all: "전체 일" };
     return priority + labels[f.st];
   }
   function olMisSum(k, list, f) {   /* 고른 L3 의 미션별 일 — 허브 차례 › 미션 차례 › 보관 미션 › 미션 없이 */
@@ -1521,7 +1534,7 @@
           '<span class="ol-pcn">' + (k === "" ? "🗂 " : k === L3.OUT ? "🗂 " : "🧭 ") + esc(nm) + "</span>" +
           (inf && inf.goal ? '<span class="ol-pcg small muted">' + esc(inf.goal) + "</span>" : k === "" ? '<span class="ol-pcg small muted">모든 L3 프로젝트 · 단독 일</span>' : k === L3.OUT ? '<span class="ol-pcg small muted">L3 가 없는 허브 · 단독 태스크</span>' : "") +
           '<span class="ol-pcl"><b class="num">' + matched.length + '</b> <span class="small">' + esc(label) + "</span>" + (nMis ? ' <span class="small muted">· 미션 ' + nMis + "</span>" : "") + "</span>" +
-          (fl.open && (f.st === "open" || f.st === "all") ? '<span class="ol-pcs small muted">' + ["doing", "todo", "hold"].filter(function (s) { return fl[s].length; }).map(function (s) { return ST_HEAD[s].replace(/^\S+\s/, "") + " " + fl[s].length; }).join(" · ") + "</span>" : "") +
+          (fl.open && (f.st === "open" || f.st === "all") ? '<span class="ol-pcs small muted">' + ["doing", "todo", "wait", "hold"].filter(function (s) { return fl[s].length; }).map(function (s) { return ST_HEAD[s].replace(/^\S+\s/, "") + " " + fl[s].length; }).join(" · ") + "</span>" : "") +
           '<span class="ol-pcb"><span class="meter ol-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span><span class="small muted num">전체 끝 ' + done + "/" + mine.length + "</span></span>" +
           (nx ? '<span class="ol-pcx small"><b>' + (nx === fl.now ? "▶ 지금" : "→ 다음") + (prioOf(nx) ? " " + prioOf(nx) : "") + "</b> " + esc(noT(nx.title)) + "</span>" : "") + "</button>";
       };
@@ -1593,7 +1606,7 @@
   function olPick(f) {   /* 칸 머리 한 줄 — 지금(진행) 없으면 다음. C · D 는 올리지 않는다(지금 · 다음 추천과 같은 셈) */
     var nx = f.now || f.next;
     if (nx) return '<span class="small ol-sub"><b>' + (nx === f.now ? "▶ 지금" : "→ 다음") + (prioOf(nx) ? " " + prioOf(nx) : "") + "</b> " + esc(noT(nx.title)) + "</span>";
-    return f.back ? '<span class="small muted ol-sub">C · D 로 뒤로 둔 일 ' + f.back + "개만 남았어요</span>" : f.hold.length ? '<span class="small muted ol-sub">열린 일은 보류만 남았어요</span>' : "";
+    return f.back ? '<span class="small muted ol-sub">C · D 로 뒤로 둔 일 ' + f.back + "개만 남았어요</span>" : f.wait.length ? '<span class="small muted ol-sub">기다림 ' + f.wait.length + '개</span>' : f.hold.length ? '<span class="small muted ol-sub">열린 일은 보류만 남았어요</span>' : "";
   }
   /* 미션 칸들 — 지금 거르기에 걸린 태스크가 있는 미션만, 다 끝낸 미션은 수만 */
   function olMissions(n, ts, all, wide, f) {

@@ -59,8 +59,8 @@ header>.brand{padding-right:min(46vw,190px)}
 <body>
 <span id="rtdot" aria-hidden="true"></span>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script>window.BRAINY_VERSION = "819de4fabc"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
-<script src="../shim.js?v=819de4fabc"></script>
+<script>window.BRAINY_VERSION = "9c6f760945"; window.BRAINY_APP = {key: "course", name: "강의 실습", icon: "cr-icon-192.png", sub: "강의 지도를 보며 Brainy와 한 칸씩 실습", colls: ["cr.data", "vo.in", "cr.memo", "cr.study", "cr.tog", "cr.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "course"}, "tb.req": {app: "course"}, "px.edit": {app: "course"}}, px: {pos: true}};</script>
+<script src="../shim.js?v=9c6f760945"></script>
 <script>/* AI 선택: 전체 기본값과 앱별 선택을 같은 서버 문서로 공유한다. */
 (function () {
   "use strict";
@@ -2490,6 +2490,8 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 #wt .hello .btn{margin-top:4px}
 @media (max-width:760px){#wt .cr-todo .crr,#wt .cr-ask .chip,#wt .cr-ok .btn,.jr,.mi .btn.mini{min-height:44px}}
 /* 위 머리가 고정(sticky)이라 작업실이 그 밑으로 들어가 상태 줄이 가려졌다 (2026-12-05 검증 중간) — 작업실 높이를 「화면 - 머리 - 아래 탭」에 맞추고, 스크롤은 머리 밑에서 멈춘다. 값은 아래 wtFit() */
+ .pill.wait,.sm.기다림,.tk-st.st-wait,.wait-note {color:var(--ink,inherit);background:rgba(69,148,209,.16)}
+ .wait-note{display:block;padding:6px 10px;border-radius:8px;overflow-wrap:anywhere;font-size:.9em;line-height:1.55}
 </style>
 
 <div class="wrap">
@@ -2710,6 +2712,63 @@ var NX = (function () {
   return { rank: rank, pick: pick, tierOf: tierOf, facts: facts, key: key, prioOf: prioOf, marks: marks, planDone: planDone, linkTier: linkTier, planDoneKeys: planDoneKeys, adLocked: adLocked, adLockIn: adLockIn, LAB: LAB };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = NX;
+
+/* 단계완료는 화면에서만 구분한다. 할일·진행·보류·완료 원본에는 쓰지 않는다. */
+const TaskWait = (() => {
+  const offset = 9 * 3600000;
+  const today = () => new Date(Date.now() + offset).toISOString().slice(0, 10);
+  function stage(f, day = today()) {
+    if (!f?.action || !f.start || f.start > day) return null;
+    if (f.on) return {start:f.start, ready:day >= f.on, why:f.on, action:f.action};
+    if (!Array.isArray(f.after) || !f.after.length || typeof f.ready !== "boolean") return null;
+    return {start:f.start, ready:f.ready, why:f.after.join(" · ") + " 완료 후", action:f.action};
+  }
+  function reason(f) {
+    const s = stage(f);
+    return s && !s.ready ? s.why + " · " + s.action : "";
+  }
+  // 절전에서 깨어날 때도 한국 날짜로 한 번만 다시 그린다.
+  function watch(refresh) {
+    let day = today(), timer;
+    function tick() {
+      clearTimeout(timer);
+      timer = setTimeout(tick, 86400000 - (Date.now() + offset) % 86400000 + 100);
+      const now = today();
+      if (day !== now) { day = now; refresh(); }
+    }
+    document.addEventListener("visibilitychange", tick);
+    tick();
+  }
+  // 이전의 일반 질문이 새 단계완료를 뒤집지 않는다. 승인과 실행은 항상 우선한다.
+  function active(t, chat, updatedAt) {
+    if (!chat) return false;
+    if (chat.k === "run" || chat.ap) return true;
+    if (chat.k !== "mine") return false;
+    const start = t.followUp?.start, asked = Date.parse(chat.ai?.at || chat.at);
+    return !start || !asked || (!t.stageAt && !t.log?.at(-1)?.startsWith("[" + start + "] 단계완료 | ")) ||
+      asked >= Date.parse(start + "T00:00:00+09:00") + 86400000 || !(asked <= Date.parse(t.stageAt || updatedAt));
+  }
+  function linked(t, title, proj) {
+    const link = t.t3, f = t.followUp;
+    if (!link?.pick || (f && link.pick < f.start)) return f;
+    const v = T3R.picked(link, {wk:TALKHUB.handKey({title, proj})});
+    if (!v) return null;
+    if (v.questions.length) return {decision:true, start:link.pick};
+    return link.followUp || (f && link.pick === f.start ? f : null);
+  }
+  function doc(t) { return t.ad ? "ad.talk/" + t.ad : "pw.talk/" + t.key; }
+  // 지금 추천에서 빠진 일도 새 질문은 확인한다. 기다리는 일의 대화만 읽는다.
+  function readChats(tasks, refresh) {
+    if (!window.BRAINY?.fetch) return;
+    const docs = tasks.filter(t => t.key && !t.archived && reason(t.followUp)).map(doc);
+    if (!docs.length) return;
+    Promise.all(docs.map(async key => {
+      try { return [key, await window.BRAINY.fetch(key)]; }
+      catch { return [key, null]; }
+    })).then(rows => refresh(Object.fromEntries(rows)));
+  }
+  return {stage, reason, watch, active, linked, doc, readChats};
+})();
 
 /* 저장 전 초안. 설명 요청은 현재 카드만 보내며, 적용과 저장은 별개다. */
 window.WordHelp = (() => {
@@ -6464,13 +6523,13 @@ window.WORK_KINDS_DATA = {
   /* ---------- 상태 — 한 줄에 하나(주 상태) + 겹치는 표시 ----------
      st: doing | todo | hold | done (부르는 쪽의 지금 상태) · ops: [{ lane: decide|do|ai|ref, state }] · direct: 사람 몫(담당이 사람)
      주 상태 차례: 내 확인(결정 대기) › 직접 할 일 › 진행 › 다음 › 보류 › 끝. 끝 · 보류는 업무판 값보다 앞선다(끝난 일을 다시 내 확인으로 올리지 않음) */
-  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", hold: "보류", done: "끝" };
-  var STATE_ORDER = ["mine", "direct", "doing", "todo", "hold", "done"];
+  var STATE = { mine: "내 확인", direct: "직접 할 일", doing: "진행", todo: "다음", wait: "기다림", hold: "보류", done: "끝" };
+  var STATE_ORDER = ["mine", "direct", "doing", "todo", "wait", "hold", "done"];
   /* base: 태스크 자체 상태(doing | todo | hold | done). 보류 · 끝인 일은 업무판에 결정 · 직접 칸이 남아 있어도 내 확인 · 직접에 다시 올리지 않는다(mine 0 · direct false) —
      보류 · 끝을 여기서 다시 여는 것처럼 보이지 않게. 진행 중인 일에 직접 몫이 있으면 「진행」과 「직접 할 일」 두 거르기에서 모두 찾힌다 */
   function stateOf(r) {
     var ops = r.ops || [], mine = ops.filter(function (o) { return o.lane === "decide"; }).length, doOps = ops.filter(function (o) { return o.lane === "do"; }).length;
-    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "doing" ? "doing" : "todo", open = base !== "done" && base !== "hold";
+    var base = r.st === "done" ? "done" : r.st === "hold" ? "hold" : r.st === "wait" ? "wait" : r.st === "doing" ? "doing" : "todo", open = base !== "wait" && base !== "done" && base !== "hold";
     var main = !open ? base : mine ? "mine" : (doOps || r.direct) ? "direct" : base;
     return { main: main, base: base, label: STATE[main], mine: open ? mine : 0, direct: open && (!!r.direct || doOps > 0) };
   }
@@ -6548,7 +6607,7 @@ window.WORK_KINDS_DATA = {
     (B ? B.projects : []).forEach(function (P) { byB[nfc(P.name)] = P; });
     var one = function (name, o) {
       var k = nfc(name); if (!k || seen[k]) return; seen[k] = 1;
-      var Pb = byB[k], Pv = byV[k], n = Pb ? Pb.n : { all: 0 }, open = ["mine", "direct", "doing", "todo"].reduce(function (a, s) { return a + (n[s] || 0); }, 0), all = {};
+      var Pb = byB[k], Pv = byV[k], n = Pb ? Pb.n : { all: 0 }, open = ["mine", "direct", "doing", "todo", "wait"].reduce(function (a, s) { return a + (n[s] || 0); }, 0), all = {};
       (Pb ? Pb.kinds : []).forEach(function (K) { all[K.id] = K.rows.length; });
       out.push({ name: Pb ? Pb.name : name, arch: !!(o.arch || (Pb && Pb.arch)), solo: !!o.solo, misc: !!o.misc, depth: o.depth || 0, kinds: Pv ? Pv.kinds : [], shown: Pv ? Pv.shown : 0, all: all, n: n, open: open,
         state: open ? "open" : (n.hold ? "hold" : n.all ? "done" : "empty") });
@@ -7776,6 +7835,7 @@ const nowIso = () => new Date().toISOString();
 
 /* 칸 상태 — 이름·뜻은 여기 한 곳. 값(st)은 동기화가 지도 카드의 표시(✅ 🔁 ⏳ ↪ ⏭)에서 읽어 온다 */
 const ST = {
+  wait:    { icon: "◷", name: "기다림", how: "재개 날짜나 앞선 일의 완료를 기다리는 칸" },
   done:    { icon: "✅", name: "끝",            how: "교안 요구사항을 다 맞추고 확인 질문까지 마친 칸 (Brainy 대조 또는 내가 끝 표시)" },
   similar: { icon: "🔁", name: "빠진 것 있음",  how: "비슷한 걸 해 봤지만 교안 요구가 남은 칸 — 빠진 것만 하면 끝" },
   doing:   { icon: "⏳", name: "하는 중",       how: "시작했고 아직 남은 칸" },
@@ -7793,8 +7853,8 @@ const cellBy = (c, k) => cellsOf(c).find(x => x.key === k) || null;
 const isListen = x => x.key[0] === "l";
 const partOf = (c, x) => isListen(x) ? "🎧 듣기만" : (c.parts.find(p => p.cells.includes(x)) || {}).name || "";
 function counts(c){
-  const n = { done: 0, similar: 0, doing: 0, todo: 0, merged: 0, skip: 0 };
-  practice(c).forEach(x => n[x.st]++);
+  const n = { done: 0, wait: 0, similar: 0, doing: 0, todo: 0, merged: 0, skip: 0 };
+  practice(c).forEach(x => n[crCellWait(c,x) ? "wait" : x.st]++);
   const L = c ? c.listen.filter(x => x.st !== "skip") : [];
   return { ...n, all: practice(c).length, goal: practice(c).length - n.merged - n.skip, lDone: L.filter(x => x.st === "done").length, lAll: L.length };
 }
@@ -7806,9 +7866,9 @@ const COUNT_RULE = "끝 x/N 의 N은 합친 칸·건너뛴 칸을 빼고 세요.
    2026-12-18 검수 ③: C · D · 보류 · 완료 · 오늘 계획에서 이미 체크한 태스크는 추천하지 않는다(다 그렇다고 그중 하나를 올리지도 않는다 — 「지금 올릴 태스크 없음」 + 목록에서 직접 열기).
    직접 연 태스크(#task/<이름> → S.focus)는 무엇이든 그 태스크가 「지금 태스크」 — 강의를 바꾸거나 「추천 순서로」를 누르면 풀린다 */
 let PRIO = null;
-const crSt = t => { const s = String(taskStatus(t) || ""); return /완료/.test(s) ? "done" : /진행/.test(s) ? "doing" : /보류/.test(s) ? "hold" : "todo"; };   // 볼트에 적는 중인 값 먼저
+const crSt = t => { const s = String(taskStatus(t) || ""); return s === "기다림" ? "wait" : /완료/.test(s) ? "done" : /진행/.test(s) ? "doing" : /보류/.test(s) ? "hold" : "todo"; };   // 볼트에 적는 중인 값 먼저
 const crPrio = t => NX.prioOf(PRIO, t.name);
-const crBack = t => { const p = crPrio(t); return crSt(t) === "hold" || p === "C" || p === "D" || NX.planDone(t.name); };   // 뒤로 둔 태스크
+const crBack = t => { const p = crPrio(t); return ["wait","hold"].includes(crSt(t)) || p === "C" || p === "D" || NX.planDone(t.name); };   // 뒤로 둔 태스크
 const crOff = t => crSt(t) === "done" || crBack(t);
 /* 이 태스크의 다음 칸 — 체크 안 한 기준 줄 중 지도에 실제로 있고(깨진 열쇠 빼고) 아직 안 끝난(합침 · 건너뜀도 아닌) 칸 */
 const taskCell = (c, t) => { for (const k of (t && t.crit) || []) { if (critOn(t, k) || !k.cell) continue; const x = cellBy(c, k.cell); if (x && !isListen(x) && !cellOn(c, x) && !["done", "merged", "skip"].includes(x.st)) return x; } return null; };
@@ -7816,13 +7876,13 @@ const focusTask = c => { const f = S.focus; return f && c && f.cid === c.id ? c.
 const taskSel = c => {
   if (!c || !c.tasks.length) return null;
   const f = focusTask(c); if (f) return { t: f, how: "focus" };
-  const ab = NX.rank(c.tasks.map((t, i) => ({ key: t.name, t, st: crSt(t), prio: crPrio(t), due: t.due || "", next: taskCell(c, t) ? "1" : "", plan: -1, today: NX.planDone(t.name), ord: i })), {}).filter(r => r.tier === 3 || r.tier === 4)[0];
+  const ab = NX.rank(c.tasks.filter(t => crSt(t) !== "wait").map((t, i) => ({ key: t.name, t, st: crSt(t), prio: crPrio(t), due: t.due || "", next: taskCell(c, t) ? "1" : "", plan: -1, today: NX.planDone(t.name), ord: i })), {}).filter(r => r.tier === 3 || r.tier === 4)[0];
   if (ab) return { t: ab.it.t, how: "ab", prio: ab.it.prio };
   const ok = c.tasks.filter(t => !crOff(t)), t = ok.find(x => taskCell(c, x)) || ok[0];
   return t ? { t, how: "order" } : null;
 };
 const taskOf = c => { const r = taskSel(c); return r ? r.t : null; };
-const nowKeys = c => { const t = taskOf(c); return new Set(t ? t.crit.filter(k => k.cell && !k.done).map(k => k.cell) : []); };
+const nowKeys = c => { const t = taskOf(c); return new Set(t && crSt(t) !== "wait" ? t.crit.filter(k => k.cell && !k.done).map(k => k.cell) : []); };
 /* 교안 순서 — 끝 아닌 실습 칸 중 첫 칸. 뒤로 둔(C · D · 보류 · 오늘 체크) 태스크에 묶인 칸은 건너뛴다. 태스크 연결이 없는 강의는 예전 순서 그대로 */
 function orderCell(c){
   if (!c) return null;
@@ -7832,7 +7892,7 @@ function orderCell(c){
 /* 다음 칸: 지금 태스크에 이어진 유효한 빈 칸. A · B · 직접 연 태스크인데 그런 칸이 없으면 null — 다른 태스크 칸을 묶어 보이지 않고 화면이 그 태스크의 다음 행동 · 작업실로 (검수 ③).
    예전 순서로 고른 태스크(연결 없는 강의 포함)만 교안 순서 칸으로 이어 간다 */
 function nextCell(c){
-  const r = taskSel(c), x = r && taskCell(c, r.t);
+  const r = taskSel(c), x = r && crSt(r.t) !== "wait" && taskCell(c, r.t);
   if (x) return x;
   return r && r.how !== "order" ? null : orderCell(c);
 }
@@ -7921,6 +7981,7 @@ function courseFromHash(){
   history.replaceState(history.state, "", "#map");
 }
 const logSeg = v => `<nav class="chips logseg" aria-label="기록"><a class="chip${v === "notes" ? " on" : ""}" href="#log/notes"${v === "notes" ? ' aria-current="page"' : ""}>배운 것</a><a class="chip${v === "memo" ? " on" : ""}" href="#log/memo"${v === "memo" ? ' aria-current="page"' : ""}>내 메모</a></nav>`;
+TaskWait.watch(render);
 function render(){
   const ae = document.activeElement;
   if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in" || ae.dataset && ae.dataset.crsk === "goal")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)
@@ -8298,7 +8359,7 @@ function coreAllHtml(c, pages){
 }
 /* 교과서 실습 줄 옆 단추 — 끝난 칸은 없음, 실습은 ▶ 진행, 듣기는 3줄 요약 */
 function runMini(c, x){
-  if (cellOn(c, x) || ["merged", "skip"].includes(x.st)) return "";
+  if (cellOn(c, x) || crCellWait(c,x) || ["merged", "skip"].includes(x.st)) return "";
   return isListen(x) ? `<button type="button" class="btn mini" data-listen="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy에게 3줄 요약 듣기">🎧 요약</button>`
     : `<button type="button" class="btn mini primary" data-do="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy가 진행">▶ 진행</button>`;
 }
@@ -8333,7 +8394,31 @@ const twId = t => "cr-" + memoId("t", t.name);
 const twName = t => t.name.replace(/^T-/, "");
 function twOf(t){ const d = TW[twId(t)]; return d && d.synced === false ? d : null; }   // 아직 노트에 안 들어간 것만
 function critOn(t, k){ const d = twOf(t); return d && d.steps && d.steps[k.box] !== undefined ? !!d.steps[k.box] : k.done; }
-function taskStatus(t){ const d = twOf(t); return (d && d.status) || t.status; }
+function crWait(t){
+  if (!t.followUp || ["완료","보류"].includes(crBase(t))) return "";
+  const reason = TaskWait.reason(t.followUp);
+  if (!reason) return "";
+  const c = DATA.courses.find(c => c.tasks.includes(t));
+  if (c && t.crit.some(k => {
+    if (!k.cell || critOn(t,k)) return false;
+    const id = placeCell(c,{key:k.cell});
+    if (WT.cur() === id && WT.busy()) return true;
+    const talk = TALKS[id];
+    if (!talk) return false;
+    const items = crWaitMe(id), chat = WT.state(talk, text => APV.test(text));
+    if (items.some(it => !["볼 것","대조"].includes(it.k))) chat.k = "mine";
+    return TaskWait.active(t, chat, DATA.updatedAt);
+  })) return "";
+  return reason;
+}
+function crCellWait(c, x){
+  if (isListen(x) || cellOn(c, x) || ["merged","skip"].includes(x.st)) return "";
+  const linked = c.tasks.filter(t => crBase(t) !== "완료" && t.crit.some(k => k.cell === x.key && !critOn(t,k)));
+  const reasons = linked.map(crWait);
+  return reasons.length && reasons.every(Boolean) ? [...new Set(reasons)].join(" / ") : "";
+}
+function taskStatus(t){ return crWait(t) ? "기다림" : crBase(t); }
+function crBase(t){ const d = twOf(t); return (d && d.status) || t.status; }
 function twListen(){
   if (!db) return;
   db.collection("taskwork").onSnapshot(snap => {
@@ -8342,7 +8427,7 @@ function twListen(){
     Object.entries(TW_UNSENT).forEach(([id, w]) => { if (m[id] && m[id].updatedAt > w.updatedAt) { delete TW_UNSENT[id]; lsPut("cr.tw.wait", TW_UNSENT); } else m[id] = w; });   // 못 보낸 것은 이 기기 것을 지킨다 — 다른 기기가 더 나중이면 그쪽
     TW = m;
     if (!snap.metadata.fromCache) Object.keys(TW_UNSENT).forEach(id => twPush(id));
-    if (view() === "now") render();
+    if (["now","map","book"].includes(view())) render();
   }, () => {});
 }
 function twChange(t, mutate){
@@ -8370,7 +8455,7 @@ window.addEventListener("online", () => setTimeout(() => Object.keys(TW_UNSENT).
 setInterval(() => Object.keys(TW_UNSENT).forEach(id => twPush(id)), 30000);
 const TASK_ST = ["할일", "진행", "완료", "보류"];
 function statusBtns(t){
-  const now = taskStatus(t);
+  const now = crBase(t);
   return `<div class="chips" role="group" aria-label="태스크 상태" style="margin-top:8px;align-items:center"><span class="small muted" style="margin-right:2px">태스크 상태</span>${TASK_ST.map(s => `<button type="button" class="chip ${s === now ? "on" : ""}" data-tstatus="${s}" aria-pressed="${s === now}">${s}</button>`).join("")}</div>`;
 }
 document.addEventListener("click", e => {
@@ -8383,7 +8468,7 @@ document.addEventListener("click", e => {
     return twChange(t, cur => { cur.steps[k.box] = !on; });
   }
   const s = b.dataset.tstatus;
-  if (s === taskStatus(t)) return;
+  if (s === crBase(t)) return;
   if (s === "완료") {
     const left = t.crit.filter(k => !critOn(t, k)).length;
     if (!confirm(left ? `완료 기준 ${left}줄이 아직 체크 안 됐어요.\n그래도 이 태스크를 완료로 바꿀까요? (볼트 태스크 노트에 적혀요)` : "이 태스크를 완료로 바꿀까요? (볼트 태스크 노트에 적혀요)")) return;
@@ -8518,6 +8603,7 @@ function crTodayCell(c, jobs, sel){
     seen.add(j.id);
     const local = WT.busy() && WT.cur() === j.id;
     if (local || WT.state(TALKS[j.id], null).k === "run") { running ||= x; continue; }
+    if (c.tasks?.length && crCellWait(c,x)) continue;
     const items = crWaitMe(j.id);
     if (items.some(it => !["볼 것", "대조"].includes(it.k))) return x;
     if (items.length) review ||= x;
@@ -8548,6 +8634,8 @@ function renderNow(c){
       ${crPartPath(c, x)}
       ${crPeek(c, x)}
     </section>`;
+  } else if (t && crWait(t)) {
+    h += `<section class="card"><h2>기다림</h2><p class="wait-note">${esc(crWait(t))}</p></section>`;
   } else if (t) {
     /* 지금 태스크(A · B · 직접 연 것)에 이어진 유효한 빈 칸이 없음 — 다른 칸을 묶지 않고 이 태스크의 다음 행동 + 작업실 (2026-12-18 검수 ③) */
     const k = t.crit.find(q => !critOn(t, q)), head = k ? k.text.split(" — ")[0] : "";
@@ -8559,7 +8647,7 @@ function renderNow(c){
       <div class="btns"><a class="btn primary" href="${esc(pwHref)}">작업실에서 이어서 →</a></div>
     </section>`;
   } else if (c.tasks.length && c.tasks.some(o => crSt(o) !== "done")) {
-    h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">지금 올릴 칸이 없어요 — 남은 칸은 홈에서 C · D 로 뒤로 뒀거나 보류 · 오늘 체크한 태스크에 묶여 있어요. 아래 목록이나 지도에서 직접 열 수 있어요.</p></section>`;
+    h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">지금 올릴 칸이 없어요 — 남은 칸은 기다림 · C · D 또는 보류 · 오늘 체크한 태스크에 묶여 있어요. 아래 목록이나 지도에서 직접 열 수 있어요.</p></section>`;
   } else {
     h += `<section class="card"><h2>지금 할 칸</h2><p class="empty">남은 실습 칸이 없어요. 이 강의는 실습을 다 끝냈어요.</p></section>`;
   }
@@ -8568,7 +8656,7 @@ function renderNow(c){
   if (t) {
     const done = t.crit.filter(k => critOn(t, k)).length;
     const tag = sel.how === "focus" ? `<span class="pill">직접 연 태스크</span> <button type="button" class="btn" data-unfocus style="min-height:32px;padding:0 10px">추천 순서로</button>` : sel.how === "ab" ? `<span class="pill">홈에서 ${esc(sel.prio)} 로 정한 일</span>` : "";
-    h += `<section class="card"><h2>지금 태스크 · ${done}/${t.crit.length} 끝</h2>
+    h += `<section class="card"><h2>${crWait(t) ? "기다리는 태스크" : "지금 태스크"} · ${done}/${t.crit.length} 끝</h2>
       ${tag ? `<p class="small" style="margin-bottom:4px">${tag}</p>` : ""}
       <p style="font-weight:700;margin-bottom:2px">${esc(t.name.replace(/^T-/, ""))}</p>
       <p class="small muted">${t.estimate ? "예상 " + esc(t.estimate) : ""}${t.due ? " · 기한 " + esc(t.due) : ""}${t.estimate || t.due ? " · " : ""}기준 줄을 다 체크하면 끝이에요 · 누르면 볼트 태스크 노트에 적혀요${twOf(t) ? ` <span class="muted">· 볼트에 적는 중</span>` : ""}</p>
@@ -8577,7 +8665,7 @@ function renderNow(c){
     </section>`;
   } else if (c.tasks.some(o => crSt(o) !== "done")) {
     h += `<section class="card"><h2>지금 태스크</h2>
-      <p>지금 올릴 태스크가 없어요 — 남은 태스크는 모두 홈에서 C · D 로 뒤로 뒀거나 보류 · 오늘 계획에서 체크한 일이에요.</p>
+      <p>지금 올릴 태스크가 없어요 — 남은 태스크는 기다림 · C · D 또는 보류 · 오늘 계획에서 체크한 일이에요.</p>
       <p class="small muted" style="margin:4px 0 0">아래 「이 강의를 쓰는 다른 태스크」에서 눌러 직접 열 수 있어요.</p></section>`;
   } else {
     h += `<section class="card"><h2>지금 태스크</h2>
@@ -8587,7 +8675,7 @@ function renderNow(c){
   }
   const others = c.tasks.filter(o => o !== t);
   /* 다른 태스크도 눌러 직접 열 수 있게(#task/<이름> → 그 태스크가 「지금 태스크」) — 추천에서 뺀 C · D · 보류도 손으로는 연다 */
-  if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => { const p = crPrio(o); return `<li><a href="#task/${encodeURIComponent(twName(o))}">${esc(twName(o))}</a> <span class="muted small">· ${esc(taskStatus(o))}${p ? " · " + esc(p) : ""}</span></li>`; }).join("")}</ul></section>`;
+  if (others.length) h += `<section class="card"><h2>이 강의를 쓰는 다른 태스크</h2><ul class="plain">${others.map(o => { const p = crPrio(o); return `<li><a href="#task/${encodeURIComponent(twName(o))}">${esc(twName(o))}</a> <span class="muted small">· ${esc(taskStatus(o))}${crWait(o) ? " · " + esc(crWait(o)) : ""}${p ? " · " + esc(p) : ""}</span></li>`; }).join("")}</ul></section>`;
   h += crToolsCard(c, jobs);
   /* 이 강의 전체 묻기 · 다음 태스크 만들기 — 한 줄로 접음 (UI·UX 설계 §8-3 ①). 「다음 태스크 만들기」를 누르면 펼쳐서 보낸다 */
   h += `<details class="fold nowtalk"${S.nowOpen ? " open" : ""}><summary><span class="ask1">이 강의에 대해 묻기 · 다음 태스크 만들기 …</span><span class="ask1-go" aria-hidden="true">↑</span></summary>${PracticeSkill.slot(placeNow(c), crNowCfg(c), { scope: "cr.talk/" + placeNow(c), title: c.name, proj: c.name })}</details>`;
@@ -8626,7 +8714,7 @@ function crStory(c){
       done:checks.filter(k => k.done).length, total:checks.length,
       wait:checks.some(k => k.wait) || !!TOG_WAIT[togId(c.id,x.key,"cell")],
       records:WM.steps(crMedia(c,x)).map(r => WorkStory.entry([r.time,r.step,r.file].filter(Boolean).join(" "))),
-      fact:ST[x.st]?.name, next:first?.q || first?.t
+      fact:crCellWait(c,x) ? "기다림" : ST[x.st]?.name, next:crCellWait(c,x) || first?.q || first?.t
     };
   });
   return WorkStory.mount(document.getElementById("course-story"), c.name, rows, true);
@@ -8635,38 +8723,39 @@ function crStory(c){
 /* ── 「지도」 탭 — 강의의 모든 칸을 Part 별로, 상태 색으로 (build.py 가 course.html 에 끼움) ──
    거르기(S.filt): all 전체 · left 남은 칸(🔁·⏳·아직) · done · similar · doing · todo · listen 듣기만. 머리말 숫자를 눌러도 여기로 온다.
    지금 태스크의 칸은 보라 바탕(isnow). 칸을 누르면 자세히(course-detail.js). */
-const FILTS = [["all", "전체"], ["left", "남은 칸"], ["similar", "🔁 빠진 것 있음"], ["doing", "⏳ 하는 중"], ["todo", "○ 아직"], ["done", "✅ 끝"], ["listen", "🎧 듣기"]];
-const keepCell = x => {
+const FILTS = [["all", "전체"], ["left", "남은 칸"], ["similar", "🔁 빠진 것 있음"], ["doing", "⏳ 하는 중"], ["wait", "◷ 기다림"], ["todo", "○ 아직"], ["done", "✅ 끝"], ["listen", "🎧 듣기"]];
+const keepCell = (c,x) => {
   const f = S.filt;
   if (f === "all") return true;
   if (f === "listen") return isListen(x);
   if (isListen(x)) return false;
-  return f === "left" ? ["similar", "doing", "todo"].includes(x.st) : x.st === f;
+  return f === "left" ? ["similar", "doing", "todo"].includes(x.st) : (crCellWait(c,x) ? "wait" : x.st) === f;
 };
 function cellRow(c, x, keys, easy){   // easy: 교과서 실습 줄은 빠진 것 대신 쉬운 설명 한 줄
   const memo = memoOf(c.id, x.key), miss = missingOf(c, x), done = cellOn(c, x);
+  const reason = crCellWait(c,x), st = done ? "done" : reason ? "wait" : x.st;
   const sub = easy ? easy : !done && miss.has && miss.n ? `빠진 것 ${missWord(miss)}: ` + miss.req.concat(miss.chk).map(it => it.t.replace(/\*\*/g, "")).slice(0, 2).join(" · ") + (miss.n > 2 ? " …" : "") : x.remain && !done ? "남은 것: " + x.remain : x.desc;
   const tags = [keys.has(x.key) ? `<span class="pill now">지금</span>` : "", x.need ? `<span class="pill" title="계정·열쇠가 필요해요">🔑</span>` : "", memo ? `<span class="pill" title="내 메모 있음">✍︎</span>` : ""].join("");
-  return `<button type="button" class="cell ${done ? "done" : x.st}${keys.has(x.key) ? " isnow" : ""}" data-cell="${esc(x.key)}" aria-label="${esc(x.title)} — ${ST[x.st].name}">
-    <span class="ct"><b>${esc(x.title)}</b>${sub ? `<span>${inline(sub)}</span>` : ""}</span>
-    <span class="tags">${pill(done ? "done" : x.st)}${tags}</span></button>`;
+  return `<button type="button" class="cell ${st}${keys.has(x.key) ? " isnow" : ""}" data-cell="${esc(x.key)}" aria-label="${esc(x.title)} — ${ST[st].name}">
+    <span class="ct"><b>${esc(x.title)}</b>${reason ? `<span class="wait-note">${esc(reason)}</span>` : sub ? `<span>${inline(sub)}</span>` : ""}</span>
+    <span class="tags">${pill(st)}${tags}</span></button>`;
 }
 function renderMap(c){
   const keys = nowKeys(c), n = counts(c);
-  const fcount = f => f === "all" ? n.all + c.listen.length : f === "listen" ? c.listen.length : f === "left" ? n.similar + n.doing + n.todo : n[f];
+  const fcount = f => f === "all" ? n.all + c.listen.length : f === "listen" ? c.listen.length : f === "left" ? n.similar + n.doing + n.wait + n.todo : n[f];
   /* 거르기 줄은 옆으로 밀리는 한 줄 — 본 목록이 첫 화면에 보이게 (색 뜻은 그 밑 한 줄, 자세한 뜻은 칸을 열면) */
   let h = sumHtml(c) + `<div><div class="filt" role="group" aria-label="칸 거르기">${FILTS.map(([f, t]) => `<button type="button" class="chip ${S.filt === f ? "on" : ""}" data-filt="${f}" aria-pressed="${S.filt === f}">${t}<b>${fcount(f)}</b></button>`).join("")}</div>
     <div class="legend" aria-label="색 뜻">${["done", "similar", "doing", "todo", "merged"].map(s => `<span title="${esc(ST[s].how)}"><i class="${s}"></i>${ST[s].name}</span>`).join("")}<span><i class="now"></i>지금 태스크</span></div><p class="small muted" style="margin-top:4px">칩의 숫자는 그 칸 수 그대로예요. ${COUNT_RULE}</p></div>`;
   const showListen = S.filt === "all" || S.filt === "listen";
   if (showListen && c.listen.length) {
-    const L = c.listen.filter(keepCell);
+    const L = c.listen.filter(x => keepCell(c,x));
     h += `<section class="card"><details class="fold"${S.filt === "listen" ? " open" : ""}><summary><h2>🎧 듣기만 ${c.listen.length}칸 · 끝 ${n.lDone}/${n.lAll}${c.listen.length > n.lAll ? ` (건너뜀 ${c.listen.length - n.lAll}칸 뺌)` : ""}</h2></summary>
       <p class="small muted" style="margin-bottom:6px">실습 문제가 없는 차시예요. 실습 사이에 Brainy가 필요한 것만 3줄로 요약해 줘요.</p>
       <div>${L.map(x => cellRow(c, x, keys)).join("")}</div></details></section>`;
   }
   if (S.filt !== "listen") {
     c.parts.forEach(p => {
-      const L = p.cells.filter(keepCell);
+      const L = p.cells.filter(x => keepCell(c,x));
       if (!L.length) return;
       const pd = p.cells.filter(x => x.st === "done").length, pg = p.cells.filter(x => !["merged", "skip"].includes(x.st)).length;
       h += `<section class="card"><div class="part"><h2>${esc(p.name || "실습")}</h2><small>끝 ${pd}/${pg}</small></div>${p.note ? `<p class="small muted">${inline(p.note)}</p>` : ""}
@@ -8839,7 +8928,7 @@ function talkListen(){
   db.collection("cr.talk").onSnapshot(snap => {
     const o = {}; snap.docs.forEach(d => { if (d.exists) o[d.id] = d.data(); });
     TALKS = o;
-    if (["now", "cell"].includes(view())) render();
+    if (["now", "cell", "map", "book"].includes(view())) render();
   }, () => {});
 }
 const RUN_MAX = 24 * 3600000;   // 긴 일도 한도 없음(2026-12-09) — 맥이 답을 하루 둔다, 그보다 오래 기다림이면 멈춘 것
@@ -8923,6 +9012,7 @@ function crLive(j){
 function crMineRows(c, jobs){
   const rows = [];
   jobs.filter(j => j.st === "me").forEach(j => {
+    if (j.w.x && crCellWait(c,j.w.x)) return;
     crMine(j.a.content).forEach(it => rows.push({ at: j.a.at, html: `<div class="mi"><span class="mk">${esc(it.k === "정할 것" ? "업무 선택" : it.k)}</span><div class="mb"><b>${esc(cut(it.t, 140))}</b>${it.opts && it.opts.length ? `<span class="small muted">고를 것: ${esc(it.opts.join(" · "))}</span>` : ""}${it.k === "대조" ? `<span class="small cmp ${crCmp(it.st)[0]}">${crCmp(it.st)[1]}${it.why ? " · " + esc(it.why) : ""}</span>` : it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}<span class="small muted">${esc(j.w.label)} · ${esc(ago(j.a.at))}</span></div><a class="btn mini primary" href="${esc(j.w.href)}">${it.k === "승인" ? "승인하러" : it.k === "볼 것" ? "보러" : it.k === "대조" ? "대조 보기" : "답하러"} →</a></div>` }));
   });
   practice(c).forEach(x => {
@@ -9376,6 +9466,8 @@ function crFlowHead(c, x){
 }
 /* 머리의 칸 상태 알약 — 지도 상태 「하는 중」은 시작한 칸이라는 뜻일 뿐이라, 지금 실제로 돌지 않으면 「시작한 칸」으로 (12-27 검수 ②) */
 function crHeadPill(c, x, st, flow){
+  const wait = c.tasks?.length && crCellWait(c,x);
+  if (wait && (flow || crFlow(c,x)).mode !== "run") return pill("wait") + '<span class="wait-note">' + esc(wait) + '</span>';
   if (st !== "doing" && st !== "todo") return pill(st);
   const F = flow || crFlow(c, x);
   if (F.mode === "run") return pill("doing");

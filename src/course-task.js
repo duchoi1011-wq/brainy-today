@@ -10,7 +10,31 @@ const twId = t => "cr-" + memoId("t", t.name);
 const twName = t => t.name.replace(/^T-/, "");
 function twOf(t){ const d = TW[twId(t)]; return d && d.synced === false ? d : null; }   // 아직 노트에 안 들어간 것만
 function critOn(t, k){ const d = twOf(t); return d && d.steps && d.steps[k.box] !== undefined ? !!d.steps[k.box] : k.done; }
-function taskStatus(t){ const d = twOf(t); return (d && d.status) || t.status; }
+function crWait(t){
+  if (!t.followUp || ["완료","보류"].includes(crBase(t))) return "";
+  const reason = TaskWait.reason(t.followUp);
+  if (!reason) return "";
+  const c = DATA.courses.find(c => c.tasks.includes(t));
+  if (c && t.crit.some(k => {
+    if (!k.cell || critOn(t,k)) return false;
+    const id = placeCell(c,{key:k.cell});
+    if (WT.cur() === id && WT.busy()) return true;
+    const talk = TALKS[id];
+    if (!talk) return false;
+    const items = crWaitMe(id), chat = WT.state(talk, text => APV.test(text));
+    if (items.some(it => !["볼 것","대조"].includes(it.k))) chat.k = "mine";
+    return TaskWait.active(t, chat, DATA.updatedAt);
+  })) return "";
+  return reason;
+}
+function crCellWait(c, x){
+  if (isListen(x) || cellOn(c, x) || ["merged","skip"].includes(x.st)) return "";
+  const linked = c.tasks.filter(t => crBase(t) !== "완료" && t.crit.some(k => k.cell === x.key && !critOn(t,k)));
+  const reasons = linked.map(crWait);
+  return reasons.length && reasons.every(Boolean) ? [...new Set(reasons)].join(" / ") : "";
+}
+function taskStatus(t){ return crWait(t) ? "기다림" : crBase(t); }
+function crBase(t){ const d = twOf(t); return (d && d.status) || t.status; }
 function twListen(){
   if (!db) return;
   db.collection("taskwork").onSnapshot(snap => {
@@ -19,7 +43,7 @@ function twListen(){
     Object.entries(TW_UNSENT).forEach(([id, w]) => { if (m[id] && m[id].updatedAt > w.updatedAt) { delete TW_UNSENT[id]; lsPut("cr.tw.wait", TW_UNSENT); } else m[id] = w; });   // 못 보낸 것은 이 기기 것을 지킨다 — 다른 기기가 더 나중이면 그쪽
     TW = m;
     if (!snap.metadata.fromCache) Object.keys(TW_UNSENT).forEach(id => twPush(id));
-    if (view() === "now") render();
+    if (["now","map","book"].includes(view())) render();
   }, () => {});
 }
 function twChange(t, mutate){
@@ -47,7 +71,7 @@ window.addEventListener("online", () => setTimeout(() => Object.keys(TW_UNSENT).
 setInterval(() => Object.keys(TW_UNSENT).forEach(id => twPush(id)), 30000);
 const TASK_ST = ["할일", "진행", "완료", "보류"];
 function statusBtns(t){
-  const now = taskStatus(t);
+  const now = crBase(t);
   return `<div class="chips" role="group" aria-label="태스크 상태" style="margin-top:8px;align-items:center"><span class="small muted" style="margin-right:2px">태스크 상태</span>${TASK_ST.map(s => `<button type="button" class="chip ${s === now ? "on" : ""}" data-tstatus="${s}" aria-pressed="${s === now}">${s}</button>`).join("")}</div>`;
 }
 document.addEventListener("click", e => {
@@ -60,7 +84,7 @@ document.addEventListener("click", e => {
     return twChange(t, cur => { cur.steps[k.box] = !on; });
   }
   const s = b.dataset.tstatus;
-  if (s === taskStatus(t)) return;
+  if (s === crBase(t)) return;
   if (s === "완료") {
     const left = t.crit.filter(k => !critOn(t, k)).length;
     if (!confirm(left ? `완료 기준 ${left}줄이 아직 체크 안 됐어요.\n그래도 이 태스크를 완료로 바꿀까요? (볼트 태스크 노트에 적혀요)` : "이 태스크를 완료로 바꿀까요? (볼트 태스크 노트에 적혀요)")) return;

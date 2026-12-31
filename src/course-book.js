@@ -109,7 +109,7 @@ function coreAllHtml(c, pages){
 }
 /* 교과서 실습 줄 옆 단추 — 끝난 칸은 없음, 실습은 ▶ 진행, 듣기는 3줄 요약 */
 function runMini(c, x){
-  if (cellOn(c, x) || ["merged", "skip"].includes(x.st)) return "";
+  if (cellOn(c, x) || crCellWait(c,x) || ["merged", "skip"].includes(x.st)) return "";
   return isListen(x) ? `<button type="button" class="btn mini" data-listen="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy에게 3줄 요약 듣기">🎧 요약</button>`
     : `<button type="button" class="btn mini primary" data-do="${esc(x.key)}" aria-label="${esc(x.title)} — Brainy가 진행">▶ 진행</button>`;
 }

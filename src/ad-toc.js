@@ -35,7 +35,7 @@
       const last = t.log?.at(-1) || "";
       const asked = adTime(chat.ai?.at || chat.at);
       if (chat.ap || !asked || !f?.start || !last.startsWith("["+f.start+"] 단계완료 | ") ||
-          asked >= adTime(f.start+" 00:00")+86400000 || asked > adTime(DATA_AT)) return;
+          asked >= adTime(f.start+" 00:00")+86400000 || asked > adTime(t.stageAt || DATA_AT)) return;
     }
     if (f?.action && adTime(f.start+" 00:00") && now >= adTime(f.start+" 00:00")) {
       if (f.waitFor) return {when:f.waitFor+" 후에 확인해요.",todo:f.action};

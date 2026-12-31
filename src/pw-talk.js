@@ -178,7 +178,7 @@
   }).observe(document.getElementById("tbox") || document.body, { childList: true, subtree: true });
   /* 오른쪽 「진행」 — 완료 기준(✓ 끝 · 굵게 = 다음 · 누르면 볼트 노트에 체크) + 상태 + 기록 한 줄 */
   function stateSeg(t) {
-    var st = stateOf(t), off = canWrite(t) ? "" : " disabled";
+    var st = pwBase(t), off = canWrite(t) ? "" : " disabled";
     return '<div class="seg stateseg" data-task="' + esc(t.key) + '" role="group" aria-label="상태 — 누르면 볼트 노트에">' + STATES.map(function (v) { return '<button type="button" data-v="' + v + '" aria-pressed="' + (st === v) + '"' + off + ">" + v + "</button>"; }).join("") + "</div>";
   }
   function pwTodo(t) {
@@ -188,9 +188,9 @@
       return '<button type="button" data-crit="' + esc(t.key) + '" data-box="' + k.box + '" aria-pressed="' + d + '" class="' + (critPending(t, k) ? "pend" : "") + (k === nx ? " now" : "") + (k.sub ? " sub" : "") + '"' + off + '><span class="box" aria-hidden="true">' + (d ? "✓" : "") + '</span><span class="ct">' + mdt(k.t) + "</span></button>";
     }).join("");
     var logs = (t.log || []).map(function (l) { return "<span>" + md(l) + "</span>"; }).join("") + pendLogs(t).map(function (l) { return '<span class="p">넣는 중 · ' + esc(l.text) + "</span>"; }).join("");
-    return '<div class="pw-todo"><h3>완료 기준 ' + c.n + "/" + (c.N || 0) + (anyPend ? ' <span class="pill pend">볼트에 넣는 중</span>' : "") + "</h3>" + meterHtml(c) +
+    return '<div class="pw-todo">' + (pwReason(t) ? '<p class="wait-note">기다림 · ' + esc(pwReason(t)) + '</p>' : '') + '<h3>완료 기준 ' + c.n + "/" + (c.N || 0) + (anyPend ? ' <span class="pill pend">볼트에 넣는 중</span>' : "") + "</h3>" + meterHtml(c) +
       (rows ? '<div class="crit" role="group" aria-label="완료 기준 — 누르면 볼트 노트에 체크">' + rows + "</div>" : '<p class="small muted">노트에 「## 완료 기준」 체크 칸이 없어요. 대화 칸에서 「완료 기준 만들어 줘」라고 해요.</p>') +
-      '<div class="lstate"><span class="small muted">상태</span>' + stateSeg(t) + "</div>" +
+      '<div class="lstate"><span class="small muted">노트 상태</span>' + stateSeg(t) + "</div>" +
       '<div class="addlog"><input class="note" data-note="' + esc(t.key) + '" placeholder="기록 한 줄 → 노트 로그에" maxlength="300" autocomplete="off" aria-label="기록 한 줄"' + off + '><button type="button" data-addlog="' + esc(t.key) + '"' + off + ">남기기</button></div>" +
       (logs ? '<div class="logs"><b>최근 로그</b>' + logs + "</div>" : "") + "</div>";
   }
@@ -211,7 +211,7 @@
   /* ---------- 오늘 첫 화면 — ✋ 내 차례 · ● 지금 하는 것 · 📋 맡긴 것 (광고 실습 adBoard 와 같은 셈).
      모든 태스크의 대화(pw.talk/<key>)를 읽어 WT.state 로 상태를 낸다. 「봤어요」는 pw.talk/_seen 한 문서(key → 본 시각). ---------- */
   var TALKS = {}, SEENS = {};
-  function pwTalk(t) { return WT.cur() === pwTalkId(t) && WT.turns().length ? { turns: WT.turns() } : TALKS[t.key] || null; }
+  function pwTalk(t) { return WT.cur() === pwTalkId(t) && WT.turns().length ? { turns: WT.turns() } : (t.ad && pwAdChats[TaskWait.doc(t)]) || TALKS[t.key] || null; }
   function clip(s, n) { s = String(s || "").replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
   function pwExpect(t) {
     var k = firstOpenCrit(t), v = pwTalk(t), me = ((v && v.turns) || []).filter(function (y) { return y.role === "user"; }).pop();
@@ -232,6 +232,7 @@
   function pwMine() {
     var out = [];
     TASKS.forEach(function (t) {
+      if (pwReason(t)) return;
       var s = pwSt(t), seen = SEENS[t.key] || "", head = '<span class="tn">' + esc(t.name) + '</span> <span class="small muted">· ' + esc(t.project || "") + "</span>";
       if (s.k === "mine" && s.ap) {
         var m = TTR.APV.exec(s.ai.content || ""), tm = m && /^\s*제목\s*[:：]\s*(.+)$/m.exec(m[1]);

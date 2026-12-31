@@ -20,29 +20,23 @@
   function wtProjMis(t) { var p = t && t.proj ? t.proj : "", m = ""; try { m = t ? missionOf(t) || "" : ""; } catch (e) { m = ""; } return { proj: p, mis: m }; }
   function wtWhere(proj, mis) { return proj ? "📁 " + esc(proj) + ' <span aria-hidden="true">›</span> ' + (mis ? "🎯 " + esc(mis) : '<span class="muted">미션 없음</span>') : "프로젝트 없음"; }   /* 업무파악 카드(tkCrumb)와 같은 말 — 미션이 없으면 「미션 없음」을 분명히 (2026-12-30) */
   /* 태스크 전체와 오늘 처리한 단계를 구분한다. 대화 문장에서 날짜나 승인을 추측하지 않는다. */
-  function wtStage(t) {
+  function wtStage(t, base) {
     if (!t || !S.pw) return null;
     var p = pwOf(t);
-    if (!p || p.archived || /^(done|hold)$/.test(stLive(t)) || nfKey(p.project) !== nfKey(t.raw || t.proj)) return null;
-    var link = p.t3, f = p.followUp;
-    if (link && link.pick && (!f || link.pick >= f.start)) {
-      var v = T3R.picked(link, { wk: TALKHUB.handKey({ title: t.key, proj: t.proj || "" }) });
-      if (!v) return null;
-      if (v.questions.length) {
-        // 새 요청의 응답이 오기 전에는 이전 질문 대신 새 실행 대기 줄을 남긴다.
-        var picked = S.day && S.day.date === TODAY && (S.day.items || []).some(function (x) {
-          return x.task === t.key && x.pickDay === TODAY;
-        });
-        if (picked && link.pick !== TODAY) return null;
-        return { decision: true, start: link.pick };
-      }
-      f = link.followUp || (f && link.pick === f.start ? f : null);
+    if (!p || p.archived || /^(done|hold)$/.test(base || stBase(t)) || (nfKey(p.project) !== nfKey(t.raw || t.proj) && (!t.proj || nfKey(p.project) !== nfKey(t.proj)))) return null;
+    var f = TaskWait.linked(p, t.key, t.proj || "");
+    if (f && f.decision) {
+      // 새 요청의 응답이 오기 전에는 이전 질문 대신 새 실행 대기 줄을 남긴다.
+      var picked = S.day && S.day.date === TODAY && (S.day.items || []).some(function (x) {
+        return x.task === t.key && x.pickDay === TODAY;
+      });
+      return picked && f.start !== TODAY ? null : f;
     }
-    if (!f || !f.action || !f.start || f.start > TODAY) return null;
-    if (f.on) return { start: f.start, ready: TODAY >= f.on, why: f.on, action: f.action };
-    if (Array.isArray(f.after) && f.after.length && typeof f.ready === "boolean")
-      return { start: f.start, ready: f.ready, why: f.after.join(" · ") + " 완료 후", action: f.action };
-    return null;
+    if (f && p.key && S.pr && typeof WT !== "undefined") {
+      var chat = hprTalk({doc:TaskWait.doc(p)});
+      if (chat && chat !== "err" && TaskWait.active(p, WT.state(chat, TTR.wait), S.pw.at)) return null;
+    }
+    return TaskWait.stage(f);
   }
   function wtFinished() {
     if (!S.pw) return "";
@@ -53,7 +47,7 @@
       rows.push('<li><a href="#work/tasks/' + esc(encodeURIComponent(t.key)) + '"><b>' + esc(wtDisp(t)) +
         '</b></a><p class="small">' + esc(f.why) + ' · ' + esc(f.action) + '</p></li>');
     });
-    return rows.length ? '<details class="wt-decisions"><summary>이번 단계 완료 · 다시 제안할 일 ' + rows.length +
+    return rows.length ? '<details class="wt-decisions"><summary>기다림 · 다시 제안할 일 ' + rows.length +
       '</summary><ul>' + rows.join("") + '</ul></details>' : "";
   }
   /* 업무진행 목록 — 담은 일(끝 · 미룸 아님) + 진행 중 태스크 */

@@ -354,6 +354,8 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 #wt .hello .btn{margin-top:4px}
 @media (max-width:760px){#wt .cr-todo .crr,#wt .cr-ask .chip,#wt .cr-ok .btn,.jr,.mi .btn.mini{min-height:44px}}
 /* 위 머리가 고정(sticky)이라 작업실이 그 밑으로 들어가 상태 줄이 가려졌다 (2026-12-05 검증 중간) — 작업실 높이를 「화면 - 머리 - 아래 탭」에 맞추고, 스크롤은 머리 밑에서 멈춘다. 값은 아래 wtFit() */
+ .pill.wait,.sm.기다림,.tk-st.st-wait,.wait-note {color:var(--ink,inherit);background:rgba(69,148,209,.16)}
+ .wait-note{display:block;padding:6px 10px;border-radius:8px;overflow-wrap:anywhere;font-size:.9em;line-height:1.55}
 </style>
 
 <div class="wrap">
@@ -382,6 +384,7 @@ button.pill.job.me{font:inherit;font-size:12px;cursor:pointer;min-height:28px}
 <script>/* Brainy 공통 부품 — 모든 앱이 같이 쓴다 (모델 버튼 줄 · 첫 안내 · 노트 쓰기 규칙) */
 /*@include common.js*/
 /*@include next-one.js*/
+/*@include task-wait.js*/
 /*@include word-help.js*/
 /*@include learn-note.js*/
 /* 전체 흐름 바로가기는 이 방문에 한해 지난 탭과 스크롤을 복구하지 않는다. 일반 주소의 읽던 자리와 편집 키는 보존한다. */
@@ -419,6 +422,7 @@ const nowIso = () => new Date().toISOString();
 
 /* 칸 상태 — 이름·뜻은 여기 한 곳. 값(st)은 동기화가 지도 카드의 표시(✅ 🔁 ⏳ ↪ ⏭)에서 읽어 온다 */
 const ST = {
+  wait:    { icon: "◷", name: "기다림", how: "재개 날짜나 앞선 일의 완료를 기다리는 칸" },
   done:    { icon: "✅", name: "끝",            how: "교안 요구사항을 다 맞추고 확인 질문까지 마친 칸 (Brainy 대조 또는 내가 끝 표시)" },
   similar: { icon: "🔁", name: "빠진 것 있음",  how: "비슷한 걸 해 봤지만 교안 요구가 남은 칸 — 빠진 것만 하면 끝" },
   doing:   { icon: "⏳", name: "하는 중",       how: "시작했고 아직 남은 칸" },
@@ -436,8 +440,8 @@ const cellBy = (c, k) => cellsOf(c).find(x => x.key === k) || null;
 const isListen = x => x.key[0] === "l";
 const partOf = (c, x) => isListen(x) ? "🎧 듣기만" : (c.parts.find(p => p.cells.includes(x)) || {}).name || "";
 function counts(c){
-  const n = { done: 0, similar: 0, doing: 0, todo: 0, merged: 0, skip: 0 };
-  practice(c).forEach(x => n[x.st]++);
+  const n = { done: 0, wait: 0, similar: 0, doing: 0, todo: 0, merged: 0, skip: 0 };
+  practice(c).forEach(x => n[crCellWait(c,x) ? "wait" : x.st]++);
   const L = c ? c.listen.filter(x => x.st !== "skip") : [];
   return { ...n, all: practice(c).length, goal: practice(c).length - n.merged - n.skip, lDone: L.filter(x => x.st === "done").length, lAll: L.length };
 }
@@ -449,9 +453,9 @@ const COUNT_RULE = "끝 x/N 의 N은 합친 칸·건너뛴 칸을 빼고 세요.
    2026-12-18 검수 ③: C · D · 보류 · 완료 · 오늘 계획에서 이미 체크한 태스크는 추천하지 않는다(다 그렇다고 그중 하나를 올리지도 않는다 — 「지금 올릴 태스크 없음」 + 목록에서 직접 열기).
    직접 연 태스크(#task/<이름> → S.focus)는 무엇이든 그 태스크가 「지금 태스크」 — 강의를 바꾸거나 「추천 순서로」를 누르면 풀린다 */
 let PRIO = null;
-const crSt = t => { const s = String(taskStatus(t) || ""); return /완료/.test(s) ? "done" : /진행/.test(s) ? "doing" : /보류/.test(s) ? "hold" : "todo"; };   // 볼트에 적는 중인 값 먼저
+const crSt = t => { const s = String(taskStatus(t) || ""); return s === "기다림" ? "wait" : /완료/.test(s) ? "done" : /진행/.test(s) ? "doing" : /보류/.test(s) ? "hold" : "todo"; };   // 볼트에 적는 중인 값 먼저
 const crPrio = t => NX.prioOf(PRIO, t.name);
-const crBack = t => { const p = crPrio(t); return crSt(t) === "hold" || p === "C" || p === "D" || NX.planDone(t.name); };   // 뒤로 둔 태스크
+const crBack = t => { const p = crPrio(t); return ["wait","hold"].includes(crSt(t)) || p === "C" || p === "D" || NX.planDone(t.name); };   // 뒤로 둔 태스크
 const crOff = t => crSt(t) === "done" || crBack(t);
 /* 이 태스크의 다음 칸 — 체크 안 한 기준 줄 중 지도에 실제로 있고(깨진 열쇠 빼고) 아직 안 끝난(합침 · 건너뜀도 아닌) 칸 */
 const taskCell = (c, t) => { for (const k of (t && t.crit) || []) { if (critOn(t, k) || !k.cell) continue; const x = cellBy(c, k.cell); if (x && !isListen(x) && !cellOn(c, x) && !["done", "merged", "skip"].includes(x.st)) return x; } return null; };
@@ -459,13 +463,13 @@ const focusTask = c => { const f = S.focus; return f && c && f.cid === c.id ? c.
 const taskSel = c => {
   if (!c || !c.tasks.length) return null;
   const f = focusTask(c); if (f) return { t: f, how: "focus" };
-  const ab = NX.rank(c.tasks.map((t, i) => ({ key: t.name, t, st: crSt(t), prio: crPrio(t), due: t.due || "", next: taskCell(c, t) ? "1" : "", plan: -1, today: NX.planDone(t.name), ord: i })), {}).filter(r => r.tier === 3 || r.tier === 4)[0];
+  const ab = NX.rank(c.tasks.filter(t => crSt(t) !== "wait").map((t, i) => ({ key: t.name, t, st: crSt(t), prio: crPrio(t), due: t.due || "", next: taskCell(c, t) ? "1" : "", plan: -1, today: NX.planDone(t.name), ord: i })), {}).filter(r => r.tier === 3 || r.tier === 4)[0];
   if (ab) return { t: ab.it.t, how: "ab", prio: ab.it.prio };
   const ok = c.tasks.filter(t => !crOff(t)), t = ok.find(x => taskCell(c, x)) || ok[0];
   return t ? { t, how: "order" } : null;
 };
 const taskOf = c => { const r = taskSel(c); return r ? r.t : null; };
-const nowKeys = c => { const t = taskOf(c); return new Set(t ? t.crit.filter(k => k.cell && !k.done).map(k => k.cell) : []); };
+const nowKeys = c => { const t = taskOf(c); return new Set(t && crSt(t) !== "wait" ? t.crit.filter(k => k.cell && !k.done).map(k => k.cell) : []); };
 /* 교안 순서 — 끝 아닌 실습 칸 중 첫 칸. 뒤로 둔(C · D · 보류 · 오늘 체크) 태스크에 묶인 칸은 건너뛴다. 태스크 연결이 없는 강의는 예전 순서 그대로 */
 function orderCell(c){
   if (!c) return null;
@@ -475,7 +479,7 @@ function orderCell(c){
 /* 다음 칸: 지금 태스크에 이어진 유효한 빈 칸. A · B · 직접 연 태스크인데 그런 칸이 없으면 null — 다른 태스크 칸을 묶어 보이지 않고 화면이 그 태스크의 다음 행동 · 작업실로 (검수 ③).
    예전 순서로 고른 태스크(연결 없는 강의 포함)만 교안 순서 칸으로 이어 간다 */
 function nextCell(c){
-  const r = taskSel(c), x = r && taskCell(c, r.t);
+  const r = taskSel(c), x = r && crSt(r.t) !== "wait" && taskCell(c, r.t);
   if (x) return x;
   return r && r.how !== "order" ? null : orderCell(c);
 }
@@ -564,6 +568,7 @@ function courseFromHash(){
   history.replaceState(history.state, "", "#map");
 }
 const logSeg = v => `<nav class="chips logseg" aria-label="기록"><a class="chip${v === "notes" ? " on" : ""}" href="#log/notes"${v === "notes" ? ' aria-current="page"' : ""}>배운 것</a><a class="chip${v === "memo" ? " on" : ""}" href="#log/memo"${v === "memo" ? ' aria-current="page"' : ""}>내 메모</a></nav>`;
+TaskWait.watch(render);
 function render(){
   const ae = document.activeElement;
   if (ae && ae.classList && (ae.classList.contains("memo-in") || ae.classList.contains("ask-in") || ae.id === "wt-in" || ae.dataset && ae.dataset.crsk === "goal")) { pendingRender = true; return; }   // 메모·질문·같이 하기 말을 쓰는 중에는 다시 그리지 않는다 (한글 조합·커서 보호)

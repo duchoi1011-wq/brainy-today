@@ -174,7 +174,7 @@
   function dcPicks(ids) { return hfFlat(true).filter(function (x) { return x.op && ids.indexOf(x.op) >= 0; }); }
   /* 누구 차례 — me · ai · wait · done · hold. 맥 업무 기록이 없는 열린 일은 내 차례(내가 하던 일)로 본다 */
   function dcTurn(t) {
-    var st = stLive(t); if (st === "done" || st === "hold") return st;
+    var st = stLive(t); if (st === "done" || st === "hold" || st === "wait") return st;
     var L = dcItemsOf(t), x = L[0]; if (dcPicks(L.map(function (y) { return y.id; })).length) return "me";
     if (x) {
       if (x.state === "running" || x.state === "ready") return "ai";

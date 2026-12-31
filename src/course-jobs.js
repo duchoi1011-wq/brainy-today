@@ -15,7 +15,7 @@ function talkListen(){
   db.collection("cr.talk").onSnapshot(snap => {
     const o = {}; snap.docs.forEach(d => { if (d.exists) o[d.id] = d.data(); });
     TALKS = o;
-    if (["now", "cell"].includes(view())) render();
+    if (["now", "cell", "map", "book"].includes(view())) render();
   }, () => {});
 }
 const RUN_MAX = 24 * 3600000;   // 긴 일도 한도 없음(2026-12-09) — 맥이 답을 하루 둔다, 그보다 오래 기다림이면 멈춘 것
@@ -99,6 +99,7 @@ function crLive(j){
 function crMineRows(c, jobs){
   const rows = [];
   jobs.filter(j => j.st === "me").forEach(j => {
+    if (j.w.x && crCellWait(c,j.w.x)) return;
     crMine(j.a.content).forEach(it => rows.push({ at: j.a.at, html: `<div class="mi"><span class="mk">${esc(it.k === "정할 것" ? "업무 선택" : it.k)}</span><div class="mb"><b>${esc(cut(it.t, 140))}</b>${it.opts && it.opts.length ? `<span class="small muted">고를 것: ${esc(it.opts.join(" · "))}</span>` : ""}${it.k === "대조" ? `<span class="small cmp ${crCmp(it.st)[0]}">${crCmp(it.st)[1]}${it.why ? " · " + esc(it.why) : ""}</span>` : it.why ? `<span class="small muted">${esc(it.why)}</span>` : ""}<span class="small muted">${esc(j.w.label)} · ${esc(ago(j.a.at))}</span></div><a class="btn mini primary" href="${esc(j.w.href)}">${it.k === "승인" ? "승인하러" : it.k === "볼 것" ? "보러" : it.k === "대조" ? "대조 보기" : "답하러"} →</a></div>` }));
   });
   practice(c).forEach(x => {

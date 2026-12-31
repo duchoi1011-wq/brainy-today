@@ -19,7 +19,7 @@ var STALL = (function () {
     var days = (o && o.days) || 14, edge = YMD.test(today || "") ? shift(today, -days) : "";
     var out = [];
     (projects || []).forEach(function (p, i) {
-      var ts = (p && p.tasks) || [], c = { doing: 0, todo: 0, hold: 0, done: 0 }, over = 0, last = "";
+      var ts = (p && p.tasks) || [], c = { doing: 0, todo: 0, wait: 0, hold: 0, done: 0 }, over = 0, last = "";
       ts.forEach(function (t) {
         var st = c[t.st] != null ? t.st : "todo"; c[st]++;
         if ((st === "doing" || st === "todo") && YMD.test(t.due || "") && today && t.due < today) over++;

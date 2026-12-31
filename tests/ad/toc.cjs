@@ -58,6 +58,7 @@ ctx.DATA_AT="2026-12-31 17:00";t.log=["[2026-12-31] 단계완료 | 2027-01-01 | 
 ctx.adSt=()=>({k:"mine",at:"2026-12-31 16:00"});state("기다림");
 ctx.adSt=()=>({k:"mine",at:"2026-12-31 16:00",ap:true});state("진행");
 ctx.adSt=()=>({k:"mine",at:"2026-12-31 17:10"});state("진행");
+t.stageAt="2026-12-31T17:00:00+09:00";ctx.DATA_AT="2026-12-31 17:20";state("진행");delete t.stageAt;
 t.log.push("[2026-12-31] 대화 | 이후 질문");ctx.DATA_AT="2026-12-31 17:20";state("진행");
 ctx.adSt=()=>({k:"done"});
 t.status="보류";state("보류");t.status="할일";state("기다림");
