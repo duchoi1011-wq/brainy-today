@@ -70,7 +70,8 @@
         return '<span class="au-node"><span class="af-icon '+ico+'">'+adSystem.icon(ico)+'</span><strong>'+label+'</strong><small>'+detail+'</small></span>';
       }).join("");
       return '<h3>'+chart[0]+'</h3><div class="au-path">'+path+'</div>'+
-        (t.id==="C3" ? '<div class="au-fork">앰플리튜드 · 메타 픽셀 · 구글 태그</div>' : '');
+        (t.id==="C3" ? '<div class="au-fork">앰플리튜드는 방문 경로별로 문의 클릭을 비교해요. 메타 픽셀과 구글 태그도 같은 클릭을 각각 보내요.</div>' :
+          t.id==="C6" ? '<div class="au-fork">네이버 광고비는 맥이 매일 자동으로 보내요. 메타·구글은 계정을 연결한 뒤 비용이 들어왔는지 확인해요. 같은 광고·같은 기간의 비용과 홈페이지 문의 클릭 수를 비교해요.</div>' : '');
     }
     // 두 탭 모두 같은 순서와 판정을 쓴다. 아이콘은 조회만 한다.
     function caption(r,i) {
