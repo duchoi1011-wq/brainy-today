@@ -3308,6 +3308,25 @@ await test(49, "지출 고치기(2027-01-01) — ✎ 로 그 줄 값 불러오�
   ok(d.spend.length === 2 && d.spend[0].id === "sp-a" && d.spend[0].item === "시험 점심" && JSON.stringify(d.spend[1]) === JSON.stringify(SP[1]), "줄 수 · id · 다른 줄: " + JSON.stringify(d.spend));
   ok(/시험 점심/.test(await text('#row-spend .entries')) && /12,000원/.test(await text('#row-spend .entries')) && /외식/.test(await text('#row-spend .entries')), "고친 줄이 화면에 안 보임");
   ok(await ev(`!!document.querySelector('#row-spend [data-act="spendadd"]')`) && (await vals())[1] === "", "저장 뒤 칸이 비고 추가 단추로");
+  /* 고치는 중 Enter = 저장(새 줄 안 생김) */
+  await click('#row-spend [data-act="spendedit"][data-id="sp-b"]');
+  await waitFor(`document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "Enter 시험 고치기 열림");
+  await setv("f-p-amt", "4800");
+  await ev(`(document.getElementById("f-p-amt").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })), true)`);
+  await waitFor(`(() => { const d = (window.__fakeDocs()[${JSON.stringify(DK)}] || {}).data; return d && d.spend.length === 2 && d.spend[1].id === "sp-b" && d.spend[1].amount === 4800; })()`, 4000, "Enter 로 같은 줄 저장 · 줄 수 2");
+  await waitFor(`document.querySelector('#row-spend [data-act="spendadd"]')`, 3000, "Enter 저장 뒤 추가 단추");
+  /* 다른 기기에서 고치던 줄을 지움 → 칸이 비고 추가 모드(지운 값으로 다시 생기지 않음) */
+  await click('#row-spend [data-act="spendedit"][data-id="sp-b"]');
+  await waitFor(`document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "원격 삭제 시험 고치기 열림");
+  const keep = await doc(DK);
+  await ev(`(window.__fakeRemoteSet(${JSON.stringify(DK)}, ${JSON.stringify({ date: TODAY, items: { spend: true }, notes: {}, meals: [], spend: [] })}), true)`);
+  await sleep(500);   /* 쓰는 칸에 커서가 있으면 화면을 다시 안 그릴 수 있음 — 그때 저장을 눌러도 지운 줄이 새로 생기지 않아야 함 */
+  if (await ev(`!!document.querySelector('#row-spend [data-act="spendsave"]')`)) await click('#row-spend [data-act="spendsave"]');
+  await waitFor(`document.querySelector('#row-spend [data-act="spendadd"]') && !document.querySelector('#row-spend [data-act="spendsave"]')`, 4000, "원격 삭제 뒤 추가 모드");
+  ok(((await doc(DK)) || { spend: [1] }).spend.length === 0, "원격에서 지운 줄이 다시 생김: " + JSON.stringify(await doc(DK)));
+  ok(JSON.stringify((await vals()).slice(0, 2)) === JSON.stringify(["", ""]), "원격 삭제 뒤 칸에 값이 남음: " + await vals());
+  await ev(`(window.__fakeRemoteSet(${JSON.stringify(DK)}, ${JSON.stringify(keep)}), true)`);
+  await waitFor(`document.querySelectorAll('#row-spend [data-act="spendedit"]').length === 2`, 4000, "두 줄 되돌림");
   /* 장부 바꾸기 — 기업 · 항목 안 고르면 cat 없앰(맥이 분류) */
   await click('#row-spend [data-act="spendedit"][data-id="sp-a"]');
   await waitFor(`document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "다시 고치기");

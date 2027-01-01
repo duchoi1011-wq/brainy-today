@@ -1283,6 +1283,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     },
     spend: function (d, w) {
       var h = '<div class="entries">', tot = {}, ed = spendEdId(d);
+      if (S.spendEd && !ed) { S.spendEd = null; clearFd(["f-p-item", "f-p-amt", "f-p-cat", "f-p-book", "f-p-pay"]); }   /* 고치던 줄이 다른 기기에서 지워짐 · 다른 날 — 그 값으로 새 줄이 생기지 않게 칸을 비움 */
       d.spend.forEach(function (s) { tot[s.book] = (tot[s.book] || 0) + (+s.amount || 0); h += '<div class="entry"><span class="tag">' + esc(s.book) + " · " + esc(s.pay) + (s.cat ? " · " + esc(BUDGET.catLabel(s.cat)) : "") + "</span><span>" + esc(s.item) + '</span><span class="amt">' + (+s.amount || 0).toLocaleString() + '원</span><span class="spend-acts"><button class="x" data-act="spendedit" data-id="' + esc(s.id) + '" aria-pressed="' + (ed === s.id) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(s.item) + ' 지출 고치기">✎</button><button class="x" data-act="spenddel" data-id="' + esc(s.id) + '"' + (w ? "" : " disabled") + ' aria-label="지출 지우기">✕</button></span></div>'; });
       h += "</div>" + finBox();
       if (d.spend.length) h += '<div class="totals">' + Object.keys(tot).map(function (b) { return '<span class="pill">' + esc(b) + " " + tot[b].toLocaleString() + "원</span>"; }).join("") + "</div>";
@@ -1444,7 +1445,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   }
   function spendEditEnd() { S.spendEd = null; clearFd(["f-p-item", "f-p-amt", "f-p-cat", "f-p-book", "f-p-pay"]); render(); }
   function saveSpendEdit() {
-    var id = spendEdId(curDay()), s = spendForm(); if (!id || !s) return;
+    var id = spendEdId(curDay()), s = spendForm(); if (!id) { spendEditEnd(); return; } if (!s) return;
     saveDay(function (b) { b.spend = b.spend.map(function (x) { if (x.id !== id) return x; var y = Object.assign({}, x, s); if (!s.cat) delete y.cat; return y; }); }, true);
     spendEditEnd();
   }
@@ -3745,7 +3746,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (lastRenderSig === sig0 && app.firstChild) { keepFolds = {}; foldKeys(app).forEach(function (f) { if (f.el.open) keepFolds[f.key] = true; }); }
     var a = document.activeElement, fid = a && a.id, s0 = a && a.selectionStart, s1 = a && a.selectionEnd;
     var ed = S.tab === "notes" && S.noteView === "cal" ? calCur() : null;
-    if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; S.autoErr = {}; EDIT_DAY = ed; fid = null; if (S.mealPic && S.mealPic.dk !== dayKey()) S.mealPic = null; }
+    if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; S.autoErr = {}; EDIT_DAY = ed; fid = null; if (S.mealPic && S.mealPic.dk !== dayKey()) S.mealPic = null; S.spendEd = null; }
     cfFromHash();
     opsSync();   /* 업무 판을 태스크 지금 상태와 맞춤(home-ops-view.js) — 아래 화면 · 주소가 모두 같은 판을 본다 */
     opsFromHash();
@@ -4045,7 +4046,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (id === "day-add") { ev.preventDefault(); dayAddOne(); }   /* ＋ 바로 추가 — Enter 로 담기(한글 조합 중엔 위에서 걸러짐) */
     if (ev.target.getAttribute && ev.target.getAttribute("data-dayed")) { ev.preventDefault(); dayEdSave(ev.target.getAttribute("data-dayed")); }
     if (ev.target.getAttribute && ev.target.getAttribute("data-tw") && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); var ttk = ev.target.getAttribute("data-tw"); S.twDraft[ttk] = ev.target.value; twSend(ttk, ev.target.value); }
-    if (id === "f-p-item" || id === "f-p-amt") { ev.preventDefault(); addSpend(); }
+    if (id === "f-p-item" || id === "f-p-amt") { ev.preventDefault(); if (S.spendEd) saveSpendEdit(); else addSpend(); }   /* 고치는 중 Enter = 저장(새 줄 추가 아님) */
   });
 
   render();
