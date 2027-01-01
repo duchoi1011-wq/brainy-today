@@ -95,7 +95,7 @@ await test(2, "모두 고르기 · 이미 넘긴 일은 상태와 열기만", as
   const L = await items(), S2 = JSON.parse(JSON.stringify(SEED)), now = new Date().toISOString();
   S2["day/" + TODAY].items = L;
   const T = n => S2["pw.data/main"].tasks.find(t => t.name === n), link = (wk, o) => Object.assign({ env: "aaaaaaaa-bbbb-cccc", th: "thread-test1", wk, pick: TODAY, runVerified: true, run: "rn-" + "0".repeat(20), sent: now, at: now }, o);
-  T(A).t3 = link(L[0].pickWk, { st: "run", waiting: true }); T(B).t3 = link(L[1].pickWk, { st: "end" }); T(C).t3 = { wk: L[2].pickWk, pick: TODAY, st: "unconfirmed" };
+  T(A).t3 = link(L[0].pickWk, { st: "run", waiting: true }); T(B).t3 = link(L[1].pickWk, { st: "end", th: "mcp:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" }); T(C).t3 = { wk: L[2].pickWk, pick: TODAY, st: "unconfirmed" };
   const id = (await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(S2)};` })).identifier;
   await open(); await waitFor(`/답변 대기/.test(${BOX}.textContent)`, 8000, "상태");
   const t = await ev(`${BOX}.textContent`); ok(/결과 도착/.test(t) && /확인 필요/.test(t) && /새로 넘길 일이 없어요/.test(t), t);

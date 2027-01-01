@@ -1,4 +1,12 @@
 #!/usr/bin/env node
+{ /* 맥이 연 대화 번호 두 모양(mcp:launch:… · mcp:<uuid>)만, 담은 제안일 때만 연다 (2027-01-01 — 새 모양을 못 읽어 결과와 질문이 숨던 일) */
+  const assert = require("node:assert/strict"), R = require("../../src/t3-resume.js"), wk = "wk-12345678";
+  const v = (th, pick) => R.view({ env: "test-env-0", th, wk, pick, st: "end", at: new Date().toISOString(), runVerified: true, run: "rn-" + "0".repeat(20) }, { wk });
+  const id = "mcp:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  assert.equal(v(id, "2027-01-01").st, "end"); assert.ok(v("mcp:launch:" + "a".repeat(64), "2027-01-01"));
+  assert.equal(v(id, ""), null); assert.equal(v("mcp:../x", "2027-01-01"), null);
+  console.log("✓ 맥이 연 대화 번호 모양");
+}
 /* 🧵 원래 T3 대화 이어 열기 계산 시험 (src/t3-resume.js) — 브라우저 없이 · 꾸민 번호만. 돌리기: node tests/home/t3resume.cjs */
 const assert = require("node:assert/strict");
 const R = require("../../src/t3-resume.js");

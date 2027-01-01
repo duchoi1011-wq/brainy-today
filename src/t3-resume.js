@@ -20,7 +20,7 @@
   /* L: pw 태스크의 t3 · o: { wk: 이 줄의 같은 일 번호(TALKHUB.handKey), sent: 홈에서 초안 열기를 누른 시각(marks/prio.sent), now, touch } → 보일 것 | null */
   function view(L, o) {
     o = o || {};
-    if (!L || typeof L !== "object" || !ID_OK.test(String(L.env || "")) || !(ID_OK.test(String(L.th || "")) || (L.pick && /^mcp:launch:[a-f0-9]{64}$/.test(String(L.th))))) return null;
+    if (!L || typeof L !== "object" || !ID_OK.test(String(L.env || "")) || !(ID_OK.test(String(L.th || "")) || (L.pick && /^mcp:(launch:[a-f0-9]{64}|[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.test(String(L.th))))) return null;
     if (!WK_OK.test(String(L.wk || "")) || !o.wk || L.wk !== o.wk) return null;   /* 같은 이름 · 다른 프로젝트 등 — 다른 일이면 잇지 않는다 */
     var now = o.now || Date.now(), at = ms(L.at), age = at ? now - at : Infinity, notes = [], st = String(L.st || "");
     var verified = L.runVerified === true && typeof L.run === "string" && RUN_OK.test(L.run) && ST_OK.test(st) && !!at;   /* st unknown · 맥 확인 시각 없음도 미확인 */
