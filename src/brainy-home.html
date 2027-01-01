@@ -357,6 +357,9 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .card > .dayend:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
 .entry { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; font-size: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
 .entry .x { font: inherit; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 2px 6px; font-size: 13px; }
+.entry .spend-acts { display: flex; gap: 2px; }
+.entry .spend-acts .x { min-width: 44px; min-height: 44px; }
+.entry .spend-acts .x[aria-pressed="true"] { color: var(--accent); font-weight: 700; }
 .entry .tag { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .entry .amt { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
 .totals { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; }
@@ -1279,11 +1282,11 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       return h + dest("그날 건강 노트 · 식단 (칼로리는 추정)");
     },
     spend: function (d, w) {
-      var h = '<div class="entries">', tot = {};
-      d.spend.forEach(function (s) { tot[s.book] = (tot[s.book] || 0) + (+s.amount || 0); h += '<div class="entry"><span class="tag">' + esc(s.book) + " · " + esc(s.pay) + (s.cat ? " · " + esc(BUDGET.catLabel(s.cat)) : "") + "</span><span>" + esc(s.item) + '</span><span class="amt">' + (+s.amount || 0).toLocaleString() + '원</span><button class="x" data-act="spenddel" data-id="' + esc(s.id) + '"' + (w ? "" : " disabled") + ' aria-label="지출 지우기">✕</button></div>'; });
+      var h = '<div class="entries">', tot = {}, ed = spendEdId(d);
+      d.spend.forEach(function (s) { tot[s.book] = (tot[s.book] || 0) + (+s.amount || 0); h += '<div class="entry"><span class="tag">' + esc(s.book) + " · " + esc(s.pay) + (s.cat ? " · " + esc(BUDGET.catLabel(s.cat)) : "") + "</span><span>" + esc(s.item) + '</span><span class="amt">' + (+s.amount || 0).toLocaleString() + '원</span><span class="spend-acts"><button class="x" data-act="spendedit" data-id="' + esc(s.id) + '" aria-pressed="' + (ed === s.id) + '"' + (w ? "" : " disabled") + ' aria-label="' + esc(s.item) + ' 지출 고치기">✎</button><button class="x" data-act="spenddel" data-id="' + esc(s.id) + '"' + (w ? "" : " disabled") + ' aria-label="지출 지우기">✕</button></span></div>'; });
       h += "</div>" + finBox();
       if (d.spend.length) h += '<div class="totals">' + Object.keys(tot).map(function (b) { return '<span class="pill">' + esc(b) + " " + tot[b].toLocaleString() + "원</span>"; }).join("") + "</div>";
-      h += '<div class="fields">' + inp("f-p-item", "내용 (예: 점심 해장국)", "", "text", w) + '<div class="two">' + inp("f-p-amt", "금액 (원)", "", "number", w) + sel("f-p-book", ["가계", "기업"], "가계", w) + "</div>" + sel("f-p-pay", ["카드", "현금·이체"], "카드", w) + finCatSel(w) + '</div><div class="row end"><button class="btn primary" data-act="spendadd"' + (w ? "" : " disabled") + ">지출 추가</button></div>";
+      h += '<div class="fields">' + inp("f-p-item", "내용 (예: 점심 해장국)", "", "text", w) + '<div class="two">' + inp("f-p-amt", "금액 (원)", "", "number", w) + sel("f-p-book", ["가계", "기업"], "가계", w) + "</div>" + sel("f-p-pay", ["카드", "현금·이체"], "카드", w) + finCatSel(w) + '</div><div class="row end">' + (ed ? '<button class="btn" data-act="spendcancel">고치기 취소</button><button class="btn primary" data-act="spendsave"' + (w ? "" : " disabled") + ">고친 내용 저장</button>" : '<button class="btn primary" data-act="spendadd"' + (w ? "" : " disabled") + ">지출 추가</button>") + "</div>";
       return h + dest("믿음의 예산안 (가계·기업) 이번 달 노트 · 그날 재정 노트 — 분류 애매한 건 확인 ❓로");
     }
   };
@@ -1421,12 +1424,33 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var v = fv("f-p-cat", "");
     return '<select id="f-p-cat" data-fd="1" aria-label="예산 항목"' + (w ? "" : " disabled") + '><option value="">예산 항목 (안 고르면 맥이 분류)</option>' + cs.map(function (c) { return '<option value="' + esc(c) + '"' + (c === v ? " selected" : "") + ">" + esc(BUDGET.catLabel(c)) + "</option>"; }).join("") + "</select>";
   }
-  function addSpend() {
+  /* 지출 줄 고치기 (2027-01-01 · 태스크 「브레이니 홈 지출 수정과 예산 반영 확인하기」) — ✎ 로 그 줄 값을 아래 칸에 불러와 같은 id 그대로 고쳐 저장.
+     id 가 그대로라 맥 finance_mail.py --app 이 장부의 같은 줄(Brainy/<날짜>/<id 해시>)을 고친다 — 새 줄이 생기지 않음 */
+  function spendEdId(d) { var e = S.spendEd; return e && e.dk === dayKey() && d.spend.some(function (x) { return x.id === e.id; }) ? e.id : ""; }
+  function spendForm() {
     var g = function (id) { return ((document.getElementById(id) || {}).value || "").trim(); };
     var item = g("f-p-item"), amt = parseInt(g("f-p-amt").replace(/[^0-9]/g, ""), 10);
-    if (!item || !amt) { S.estMsg = ""; return; }
-    var s = { id: uid(), item: item, amount: amt, book: g("f-p-book") || "가계", pay: g("f-p-pay") || "카드" }, ct = g("f-p-cat");
+    if (!item || !amt) return null;
+    var s = { item: item, amount: amt, book: g("f-p-book") || "가계", pay: g("f-p-pay") || "카드" }, ct = g("f-p-cat");
     if (ct && BUDGET.cats(S.fin, s.book).indexOf(ct) >= 0) s.cat = ct;   // 예산 항목 — 맥 finance_mail.py --app 이 그 항목 줄에 넣음
+    return s;
+  }
+  function spendEdit(id) {
+    var x = curDay().spend.filter(function (e) { return e.id === id; })[0]; if (!x) return;
+    if (S.spendEd && S.spendEd.id === id) { spendEditEnd(); return; }
+    S.spendEd = { id: id, dk: dayKey() };
+    S.fd["f-p-item"] = x.item || ""; S.fd["f-p-amt"] = String(+x.amount || ""); S.fd["f-p-book"] = x.book || "가계"; S.fd["f-p-pay"] = x.pay || "카드"; S.fd["f-p-cat"] = x.cat || "";
+    render(); var el = document.getElementById("f-p-amt"); if (el) el.focus();
+  }
+  function spendEditEnd() { S.spendEd = null; clearFd(["f-p-item", "f-p-amt", "f-p-cat", "f-p-book", "f-p-pay"]); render(); }
+  function saveSpendEdit() {
+    var id = spendEdId(curDay()), s = spendForm(); if (!id || !s) return;
+    saveDay(function (b) { b.spend = b.spend.map(function (x) { if (x.id !== id) return x; var y = Object.assign({}, x, s); if (!s.cat) delete y.cat; return y; }); }, true);
+    spendEditEnd();
+  }
+  function addSpend() {
+    var s = spendForm(); if (!s) { S.estMsg = ""; return; }
+    s = Object.assign({ id: uid() }, s);
     saveDay(function (b) { b.spend.push(s); b.items.spend = true; });
     clearFd(["f-p-item", "f-p-amt", "f-p-cat"]); render(); var el = document.getElementById("f-p-item"); if (el) el.focus();
   }
@@ -3867,6 +3891,9 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (act === "mealdel") { mealDrop(t.getAttribute("data-id"), true); return; }   /* 사진 원본은 체크 저장 성공 뒤에만 정리 */
     if (act === "mealest") { estimateMeals(); return; }
     if (act === "spendadd") { addSpend(); return; }
+    if (act === "spendedit") { spendEdit(t.getAttribute("data-id")); return; }
+    if (act === "spendsave") { saveSpendEdit(); return; }
+    if (act === "spendcancel") { spendEditEnd(); return; }
     if (act === "spenddel") { if (!window.confirm("이 지출 줄을 지울까요?")) return; removeEntry("spend", t.getAttribute("data-id")); return; }   // 한 번 더 묻기 (2026-12-19)
     if (act === "optimize") { runOptimize(); return; }
     if (act === "savenote") { saveNote(false); return; }
@@ -4004,7 +4031,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   TaskWait.watch(softRender);
   function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
-  document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
+  document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "f-p-book") { S.fd["f-p-book"] = ev.target.value; delete S.fd["f-p-cat"]; render(); return; }   /* 장부를 바꾸면 그 장부의 예산 항목으로 다시 그림 (2027-01-01) */ if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Enter" || ev.isComposing) return;
     var id = ev.target && ev.target.id;

@@ -3275,6 +3275,59 @@ await test(48, "🎬 자세 카드 — 펼친 뒤에만 자료 · 한글 조합 
   await size(1280, 900);
 });
 
+await test(49, "지출 고치기(2027-01-01) — ✎ 로 그 줄 값 불러오기 · 금액 · 예산 항목 · 장부 고쳐 저장 · 같은 id · 줄 수 그대로 · 다른 줄 그대로 · 취소 · 지우기 그대로 · 폰 44px", async () => {
+  const YM = TODAY.slice(0, 7), DK = `checks/${TODAY}`;
+  const FIN = { month: YM, books: { 가계: { items: [{ cls: "의무", item: "식비", budget: 100000, spent: 0 }, { cls: "의무", item: "외식", budget: null, spent: 0 }], spent: 0, budget: 100000, q: 0 }, 기업: { items: [{ cls: "의무", item: "구독료", budget: null, spent: 0 }], spent: 0, budget: null, q: 0 } } };
+  const SP = [{ id: "sp-a", item: "시험 점심", amount: 9000, book: "가계", pay: "카드", cat: "의무|식비" }, { id: "sp-b", item: "시험 커피", amount: 4500, book: "가계", pay: "카드" }];
+  await size(390, 844, true); await home("#today/routine");
+  await ev(`(window.__fakeRemoteSet("fin/${YM}", ${JSON.stringify(FIN)}), window.__fakeRemoteSet(${JSON.stringify(DK)}, ${JSON.stringify({ date: TODAY, items: { spend: true }, notes: {}, meals: [], spend: SP })}), true)`);
+  await home("#today/routine", false);
+  const spVis = `(() => { const b = document.querySelector('#row-spend [data-act="spendedit"]'); return !!(b && b.getBoundingClientRect().width); })()`;
+  if (!(await ev(spVis))) await click('#row-spend [data-act="openrow"]');
+  await waitFor(spVis, 4000, "지출 칸 펼침");
+  await waitFor(`document.querySelectorAll('#row-spend [data-act="spendedit"]').length === 2 && document.getElementById('f-p-cat')`, 5000, "지출 줄 ✎ 두 개 · 예산 항목 칸");
+  const sz = await ev(`[...document.querySelectorAll('#row-spend .spend-acts .x')].map(b => { const r = b.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); })`);
+  ok(sz.length === 4 && sz.every(v => v >= 44), "폰 단추 44px: " + sz);
+  const setv = (id, v) => ev(`(() => { const e = document.getElementById(${JSON.stringify(id)}); if (!e) return false; e.value = ${JSON.stringify(v)}; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
+  const vals = () => ev(`["f-p-item", "f-p-amt", "f-p-book", "f-p-pay", "f-p-cat"].map(i => (document.getElementById(i) || {}).value)`);
+  /* 취소 — 칸이 비고 「지출 추가」로 돌아옴, 저장 없음 */
+  await click('#row-spend [data-act="spendedit"][data-id="sp-b"]');
+  await waitFor(`document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "고친 내용 저장 단추");
+  ok(JSON.stringify(await vals()) === JSON.stringify(["시험 커피", "4500", "가계", "카드", ""]), "불러온 값: " + await vals());
+  await click('#row-spend [data-act="spendcancel"]');
+  await waitFor(`document.querySelector('#row-spend [data-act="spendadd"]') && !document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "취소 뒤 추가 단추");
+  ok((await vals())[0] === "" && (await vals())[1] === "", "취소 뒤 칸이 비지 않음: " + await vals());
+  ok(JSON.stringify((await doc(DK)).spend) === JSON.stringify(SP), "취소했는데 저장됨");
+  /* 고치기 — 금액 · 예산 항목(식비 → 외식) */
+  await click('#row-spend [data-act="spendedit"][data-id="sp-a"]');
+  await waitFor(`document.getElementById('f-p-cat') && document.getElementById('f-p-cat').value === "의무|식비"`, 3000, "고를 예산 항목 불러옴");
+  await setv("f-p-amt", "12000"); await setv("f-p-cat", "의무|외식");
+  await click('#row-spend [data-act="spendsave"]');
+  await waitFor(`(() => { const d = (window.__fakeDocs()[${JSON.stringify(DK)}] || {}).data; const a = d && d.spend.find(x => x.id === "sp-a"); return a && a.amount === 12000 && a.cat === "의무|외식"; })()`, 4000, "고친 금액 · 항목 저장");
+  let d = await doc(DK);
+  ok(d.spend.length === 2 && d.spend[0].id === "sp-a" && d.spend[0].item === "시험 점심" && JSON.stringify(d.spend[1]) === JSON.stringify(SP[1]), "줄 수 · id · 다른 줄: " + JSON.stringify(d.spend));
+  ok(/시험 점심/.test(await text('#row-spend .entries')) && /12,000원/.test(await text('#row-spend .entries')) && /외식/.test(await text('#row-spend .entries')), "고친 줄이 화면에 안 보임");
+  ok(await ev(`!!document.querySelector('#row-spend [data-act="spendadd"]')`) && (await vals())[1] === "", "저장 뒤 칸이 비고 추가 단추로");
+  /* 장부 바꾸기 — 기업 · 항목 안 고르면 cat 없앰(맥이 분류) */
+  await click('#row-spend [data-act="spendedit"][data-id="sp-a"]');
+  await waitFor(`document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "다시 고치기");
+  await setv("f-p-book", "기업"); await sleep(150);
+  await waitFor(`document.getElementById('f-p-cat') && [...document.getElementById('f-p-cat').options].some(o => o.value === "의무|구독료")`, 3000, "기업 항목 목록");
+  await setv("f-p-cat", "");
+  await click('#row-spend [data-act="spendsave"]');
+  await waitFor(`(() => { const a = ((window.__fakeDocs()[${JSON.stringify(DK)}] || {}).data || { spend: [] }).spend.find(x => x.id === "sp-a"); return a && a.book === "기업" && !("cat" in a); })()`, 4000, "장부 바꿔 저장 · 항목 비움");
+  d = await doc(DK); ok(d.spend.length === 2 && d.spend[0].amount === 12000, "장부 바꾸기에서 금액 · 줄 수: " + JSON.stringify(d.spend));
+  /* 고치는 줄을 지우면 고치기 칸도 닫힘 */
+  await click('#row-spend [data-act="spendedit"][data-id="sp-b"]');
+  await waitFor(`document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "고치기 열림");
+  await ev(`(window.confirm = () => true, true)`);
+  await click('#row-spend [data-act="spenddel"][data-id="sp-b"]');
+  await waitFor(`((window.__fakeDocs()[${JSON.stringify(DK)}] || {}).data || { spend: [1, 2] }).spend.length === 1`, 4000, "지우기 그대로");
+  await waitFor(`document.querySelector('#row-spend [data-act="spendadd"]') && !document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "지운 줄의 고치기 칸 닫힘");
+  await shot("49-spend-edit-390");
+  await size(1280, 900);
+});
+
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과"));
 console.log(`\n${results.length - bad.length}/${results.length} 통과`);
