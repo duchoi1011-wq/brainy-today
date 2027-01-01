@@ -46,6 +46,11 @@ body:is([data-sec="run"], [data-sec="work"]):not([data-wv="talk"]) .app { max-wi
   .sb-subs > .sb-s .sb-b { padding-inline:3px; max-width:100%; white-space:normal; }
   .sb-subs > .sb-s .sb-n { font-size:11px; }
 }
+/* 넓은 화면 — 세부 메뉴는 누른 단추 바로 아래(전엔 줄 오른쪽 끝에 떨어져 떴다 · 2027-01-01) */
+@media (min-width: 900px) {
+  .sb-subs .sb-more { position: relative; }
+  .sb-subs .sb-more-in { width: max(100%, 260px); }
+}
 /* 낮은 폰 — 뒤로 · 앞으로 줄을 맨 위 묶음 바로 밑으로 당겨 업무 윗줄을 위로. 전엔 업무 대화 목록만이라 보기를 바꾸면 윗줄이 26px 오르내렸다 — 업무 세 보기 모두(2026-12-30) */
 @media (max-height:700px) and (max-width:899px) {
   body:is([data-sec="run"], [data-sec="work"]):not(.pwwork) .app:has(#sec-bar.sb-work):not(:has(.th-app[data-pane="room"])) .anav-line { margin-top:max(0px, calc(var(--nav-top, 8px) - 46px)); }

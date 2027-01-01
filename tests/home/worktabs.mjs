@@ -191,6 +191,19 @@ await test(4, "업무파악 · 세부 · 옛 주소", async () => {
   await shot("detail-morning-390");
   await home("#work/now", false); await click("#sec-bar .sb-more summary"); await sleep(150);
   ok(await ev(`!!document.querySelector('.sb-more-in a[href="#work/talk"]') && !!document.querySelector('.sb-more-in a[href="#today/day"]') && !document.querySelector('.wt-more')`), "업무진행 세부 길");
+  /* 세부 메뉴 — 고른 뒤 뒤로 와도, 메뉴를 연 채 뒤로 가도 저절로 안 열림 · 바깥 · Esc 로 닫힘 · 넓은 화면은 단추 바로 아래 */
+  const open = () => ev(`!!document.querySelector('#sec-bar .sb-more[open]')`);
+  await click('.sb-more-in a[href="#today/ops"]'); await waitFor(`location.hash === "#today/ops"`, 4000, "세부 → 맡긴 업무");
+  await ev(`history.back(), true`); await waitFor(`location.hash === "#work/now"`, 4000, "뒤로"); await sleep(900); ok(!(await open()), "뒤로 온 뒤 세부가 열려 있음");
+  await click("#sec-bar .sb-more summary"); await sleep(100); ok(await open(), "세부 다시 열기");
+  await ev(`history.forward(), true`); await waitFor(`location.hash === "#today/ops"`, 4000, "앞으로"); await ev(`history.back(), true`); await waitFor(`location.hash === "#work/now"`, 4000, "다시 뒤로"); await sleep(900); ok(!(await open()), "연 채 옮긴 뒤 세부가 열려 있음");
+  await click("#sec-bar .sb-more summary"); await sleep(100); await click("#app h3, .wt-ab p"); await sleep(100); ok(!(await open()), "바깥을 눌러도 안 닫힘");
+  await click("#sec-bar .sb-more summary"); await sleep(100); await ev(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })), true`); ok(!(await open()), "Esc 로 안 닫힘");
+  for (const w of [1280, 1050]) for (const hs of ["#work/now", "#work/talk"]) {
+    await size(w, 860, false); await ev(`location.hash = ${JSON.stringify(hs)}, true`); await sleep(400); await waitFor(`document.querySelector("#sec-bar .sb-more summary")`, 6000, hs); await click("#sec-bar .sb-more summary"); await sleep(150);
+    const g = await ev(`(() => { const a = document.querySelector("#sec-bar .sb-more summary").getBoundingClientRect(), b = document.querySelector("#sec-bar .sb-more-in").getBoundingClientRect(); return { gap: Math.round(b.top - a.bottom), under: b.left <= a.left + 1 && b.right >= a.right - 1, left: Math.round(b.left), over: document.documentElement.scrollWidth - innerWidth }; })()`);
+    ok(g.gap >= 0 && g.gap <= 8 && g.under && g.left >= 0 && g.over <= 1, w + hs + " 세부 메뉴 자리 " + JSON.stringify(g)); await shot(`more-${w}-${hs.slice(6)}`);
+  }
 });
 const cmds = () => ev(`Object.entries(window.__fakeDocs()).filter(([p]) => p.indexOf("ops.cmd/") === 0).map(([p, r]) => Object.assign({ id: p.slice(8) }, r.data))`);
 const setDoc = (path, data) => ev(`(() => { const d = ${JSON.stringify(data)}; d.updatedAt = new Date().toISOString(); window.__fakeRemoteSet(${JSON.stringify(path)}, d); return true; })()`);
