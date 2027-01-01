@@ -89,7 +89,7 @@ t("5 다른 앱 반영 대기 — 15분 넘으면 까닭", () => {
 });
 
 t("6 조립한 홈 — TSET · 처리함 단추 · 맞출 일 칸 · 업무진행 줄", () => {
-  const f = path.join(ROOT, "home", "index.html");
+  const f = path.join(ROOT, "_dev", "plain", "home", "index.html");
   ok(fs.existsSync(f), "home/index.html 없음 — python3 build.py 먼저");
   const h = fs.readFileSync(f, "utf8");
   ok(h.indexOf("root.TSET = api") > 0, "TSET 이 조립본에 없음");

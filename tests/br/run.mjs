@@ -2464,7 +2464,7 @@ await test(82, "반응 크기 맞추기(2026-12-24 · Codex 검수 보완, 예�
   ok(pr.alt && pr.open && pr.end, "다른 답 · 장면 열기 · 결산 요청에 원칙: " + JSON.stringify(pr));
   ok(await ev(`V3P.medit.toString().includes("JUDGE7") && V3P.medit.toString().includes("작은 일에 사과")`), "마음 읽기 한마디 첨삭 기준(작은 일 사과 = 1점)");
   /* ④ 조립 검사 — 시험이 여는 조립본(bigrock/index.html)이 원본(src)의 지금 원칙 줄과 같다(build.py 안 돌린 채 시험하는 것 막기) */
-  const SRC = readFileSync(join(ROOT, "src", "br-v3.js"), "utf8"), BUILT = readFileSync(join(ROOT, "bigrock", "index.html"), "utf8");
+  const SRC = readFileSync(join(ROOT, "src", "br-v3.js"), "utf8"), BUILT = readFileSync(join(ROOT, "_dev", "plain", "bigrock", "index.html"), "utf8");
   const jsrc = SRC.slice(SRC.indexOf("const JUDGE7 = ["), SRC.indexOf("];", SRC.indexOf("const JUDGE7 = [")) + 2), rsrc = SRC.slice(SRC.indexOf("const RISK7 = ["), SRC.indexOf("]];", SRC.indexOf("const RISK7 = [")) + 3);
   ok(jsrc.length > 500 && BUILT.includes(jsrc) && BUILT.includes(rsrc), "조립본이 원본 원칙 줄 · 경고 줄과 다름 — python3 build.py 먼저");
   noErrors();

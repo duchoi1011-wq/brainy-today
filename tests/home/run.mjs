@@ -597,7 +597,7 @@ await test(14, "QnA 자동 저장 — 1.2초 안에 「다 썼어요」 · 실�
   await waitFor(`window.__fakeDocs()["checks/${TODAY}"].data.notes.qna.a1 === "다른 앱 가기 전 글"`, 5000, "되살려 저장");
   await waitFor(`/되살려 다시 저장했어요/.test(document.getElementById("app").textContent)`, 3000, "되살림 알림");
   /* AI 도구: 안 쓰는 체크(sentence · content)는 켜지 않는다 */
-  const src = readFileSync(join(ROOT, "home", "index.html"), "utf8");
+  const src = readFileSync(join(ROOT, "_dev", "plain", "home", "index.html"), "utf8");
   ok(/CHECK_KEYS = ITEM_KEYS\.filter\(function \(k\) \{ return k !== "sentence" && k !== "content"/.test(src) && /enum: CHECK_KEYS/.test(src) && /CHECK_KEYS\.indexOf\(k\) < 0/.test(src), "check_item 이 sentence · content 를 막지 않음");
 });
 

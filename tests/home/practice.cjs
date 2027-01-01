@@ -30,7 +30,7 @@ const rule = H.courseRules(L[1], s => s, "설명법", "사진"), app2 = R("cours
 A.ok(H.courseRules(L[0], s => s).includes("이어진 태스크 없음")); A.ok(app2.includes("`/course-practice ${c.name}") || R("course.html").includes("`/course-practice ${c.name} — ${x.title} 진행하자`"));
 const k = H.ask("앞글\n```ask\n정할 것: 갈까요? · 지금 · 나중\n확인: 사진 한 장\n```"); A.equal(k.rest, "앞글"); A.deepEqual(k.rows[0].pick, ["지금", "나중"]); A.equal(k.rows[1].t, "사진 한 장"); A.equal(H.ask("없음"), null);
 /* 홈은 한 묶음이라 같은 이름의 함수를 또 만들면 앞의 것을 덮어쓴다(2026-12-28 prRow 선례) — 이 화면의 이름은 하나뿐 */
-const page = R("../home/index.html"); ["decide", "from", "say", "tabs", "talk", "practice-view"].forEach(f => [...R("home-" + f + ".js").matchAll(/^  (?:async )?(?:function|var) (\w+)/gm)].forEach(m => A.equal((page.match(new RegExp("^  (?:async )?(?:function|var) " + m[1] + "\\b", "gm")) || []).length, 1, "같은 이름: " + m[1] + " (" + f + ")")));
+const page = R("../_dev/plain/home/index.html"); ["decide", "from", "say", "tabs", "talk", "practice-view"].forEach(f => [...R("home-" + f + ".js").matchAll(/^  (?:async )?(?:function|var) (\w+)/gm)].forEach(m => A.equal((page.match(new RegExp("^  (?:async )?(?:function|var) " + m[1] + "\\b", "gm")) || []).length, 1, "같은 이름: " + m[1] + " (" + f + ")")));
 /* 나머지 모든 태스크 — 같은 틀(2026-12-28). 까닭은 업무 판에 적힌 것만, 없으면 시작할 수 있는 일 */
 const pt = (name, st, done, o) => Object.assign({ key: "k" + name, name, status: st, project: "가상", crit: done.map((d, i) => ({ box: i, t: "단계 " + i, done: !!d })) }, o);
 const PT = [pt("먼저", "할일", [0]), pt("나중", "할일", [0]), pt("찬 것", "진행", [1, 1]), pt("날짜", "할일", [0]), pt("몸으로", "할일", [0]), pt("바깥", "할일", [0]), pt("정할", "할일", [0]), pt("판에 없음", "할일", []), pt("실습", "할일", [0]), pt("끝", "완료", [1]), pt("보류한", "보류", [0]), pt("다음 강의", "할일", [0])];

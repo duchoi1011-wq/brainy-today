@@ -19,6 +19,7 @@
 원본이 그대로 앱이다 — 여기선 머리말(로그인 화면·받침 shim.js·아이콘)을 붙이고 /*@include 파일*/ 자리에 src/ 의 파일을 끼울 뿐이다.
 patch() 덧대기는 0개가 기준 (2026-11-12 모두 원본에 합침). 모든 앱이 같은 주소(github.io) 아래라 한 번 로그인하면 다 열린다.
 """
+import gzip
 import hashlib
 import json
 import re
@@ -26,6 +27,9 @@ import pathlib
 import sys
 
 root = pathlib.Path(__file__).parent
+sys.path.insert(0, str(root / "tools/slim"))
+import slim   # 조립본에서 주석 · 공백만 뺀다 (2027-01-01 · tools/slim/slim.py)
+BUDGET = json.loads((root / "tests/perf/budget.json").read_text(encoding="utf-8"))["apps"]   # 앱마다 압축 크기 한도(KB) — 넘으면 조립을 멈춘다
 ENGINE = (root / "src/ai-engine.js").read_text(encoding="utf-8")
 # 공통 뒤로 · 앞으로 · 홈 + 자리 기억 — 모든 앱 머리말에 (2026-12-18 동욱). 앱의 hashchange 듣개보다 먼저 붙어 떠나는 자리를 먼저 남긴다
 ANAV = (root / "src/app-nav.js").read_text(encoding="utf-8")
@@ -250,11 +254,28 @@ def emit(out_dir, title, short, theme, gate_vars, icons, app, manifest, css="", 
     page = page + b + px_inject(out_dir, b, key) + tail + "\n" + PFIT + "\n<script>" + (root / "src/prompt-actions.js").read_text(encoding="utf-8") + "</script>\n</body>\n</html>\n"
     if post:   # 앱 하나만의 마지막 손질(지금은 L3 관제 public_scrub) — 없으면 그대로
         page = post(page)
+    plain = root / "_dev" / "plain" / d.name   # 주석 있는 판 — 배포 안 함(.gitignore). 조립본 글자를 그대로 찾는 시험이 본다
+    plain_page, page = page, slim.page(page)
+    kb = len(gzip.compress(page.encode("utf-8"), mtime=0)) / 1024
+    if kb > BUDGET.get(key, 0):
+        sys.exit(f"{out_dir}: 압축 {kb:.0f}KB — 한도 {BUDGET.get(key, 0)}KB 를 넘었어요. 안 쓰는 것을 빼거나 그 화면을 열 때 받게 나누세요. 한도를 올리려면 tests/perf/budget.json 에 이유를 같이 적으세요")
     ver = hashlib.sha1((page + SHIM).encode("utf-8")).hexdigest()[:10]
-    (d / "index.html").write_text(page.replace("__VERSION__", ver), encoding="utf-8")
-    (d / "version.txt").write_text(ver + "\n", encoding="utf-8")
-    (d / "manifest.webmanifest").write_text(manifest + "\n", encoding="utf-8")
-    print(f"{out_dir}/index.html", len(page) // 1024, "KB · 판", ver)
+    # 여기선 쓰지 않고 모은다 — 한 앱이라도 한도를 넘거나 코드를 못 읽으면 앱을 하나도 바꾸지 않고 멈춘다 (flush)
+    OUT.append((d, plain, [(plain / "index.html", plain_page), (d / "index.html", page.replace("__VERSION__", ver)), (d / "version.txt", ver + "\n"),
+                           (d / "manifest.webmanifest", manifest + "\n")], f"{out_dir}/index.html {len(page) // 1024} KB · 압축 {kb:.0f} KB · 판 {ver}"))
+
+
+OUT = []
+
+
+def flush():
+    """모든 앱이 검사를 지난 뒤 한꺼번에 쓴다."""
+    for d, plain, files, line in OUT:
+        plain.mkdir(parents=True, exist_ok=True)
+        for path, text in files:
+            path.write_text(text, encoding="utf-8")
+        print(line)
+
 
 def parts(key):
     """앱마다 끼울 공통 부품 (코드, 모양, 이름) — 순서대로. 📘 교과서(ER · TB · TBP)는 TBP_SKIP 밖 앱만."""
@@ -596,6 +617,7 @@ print("index.html → home/ 넘김")
 if PATCH_N:
     print("⚠ 덧대기 " + ", ".join(f"{k} {v}개" for k, v in PATCH_N.items()) + " — 원본(src)에 직접 합칠 수 있는지 먼저 보세요")
 
+flush()
 # ═════════════════════════ 앱 버전 기록 (2026-12-29) ═════════════════════════
 # versions/index.html · versions/history.json 만 쓴다(내용이 바뀔 때만). Git HEAD 에 저장된 */version.txt 이력 기준 — 커밋 전 빌드는 쌓지 않는다.
 # 변경 설명은 tools/app_versions_notes.json {"앱": {"판": "설명"}} 에 승인된 글만. 없으면 기본 문구.

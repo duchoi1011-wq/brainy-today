@@ -33,6 +33,8 @@ on:
       - "versions/**"
       - "tests/versions/**"
       - "tests/home/**"
+      - "tests/perf/**"
+      - "tools/slim/**"
       - "tests/dict/**"
       - "shim.js"
       - "build.py"

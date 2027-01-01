@@ -251,7 +251,7 @@
     var px = it.kind === "task" ? pwOf(it.t) : null;
     if (px && /^[0-9a-f]{10}$/.test(String(px.key || ""))) { S.t3Hash[it.k] = px.key; return; }   /* 작업실 문서가 준 key 가 있으면 그대로 */
     S.t3Hash[it.k] = "…";
-    t3Key(it.name).then(function (h) { S.t3Hash[it.k] = h; softRender(); t3Fit(it.k); }, function () { S.t3Hash[it.k] = "x"; softRender(); t3Fit(it.k); });
+    t3Key(it.name).then(function (h) { S.t3Hash[it.k] = h; softRender(function () { t3Fit(it.k); }); }, function () { S.t3Hash[it.k] = "x"; softRender(function () { t3Fit(it.k); }); });
   }
   /* 열기 단추 44px 전체가 하단 탭 위 100px 안쪽에 보이게 — 제목이 들어가면 제목도 같이. 작은 화면은 단추가 우선 */
   function t3Fit(k) {

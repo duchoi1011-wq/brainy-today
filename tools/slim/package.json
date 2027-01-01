@@ -1,0 +1,6 @@
+{
+  "name": "brainy-slim",
+  "private": true,
+  "description": "build.py 가 조립본에서 주석과 공백만 뺄 때 쓰는 도구. 판을 고정한다 - 판이 다르면 조립본도 달라진다",
+  "dependencies": { "esbuild": "0.28.2" }
+}

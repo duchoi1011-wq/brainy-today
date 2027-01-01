@@ -99,7 +99,7 @@ t("8 stamp — 연도 없는 「월/일 시:분」은 올해 한국 시각", () 
   ok(new Date(L3.stamp("12/20 13:45", ref)).getUTCFullYear() === 2026, "2001년 아님");
 });
 t("4 조립한 홈에 L3 칸이 들어 있음", () => {
-  const f = path.join(ROOT, "home", "index.html");
+  const f = path.join(ROOT, "_dev", "plain", "home", "index.html");
   if (!fs.existsSync(f)) throw new Error("home/index.html 없음 — python3 build.py 먼저");
   const h = fs.readFileSync(f, "utf8");
   ["var L3 = (function", "function l3Bar(", "function olView(", 'data-act="l3f"', "l3.hubs.mis", '"l3sel"', "L3.stamp(P.exportedAt", "function hubOf("].forEach(s => ok(h.includes(s), "없음: " + s));

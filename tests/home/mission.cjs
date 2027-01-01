@@ -78,7 +78,7 @@ t("3 tkey 그대로 — 앞 T- · 띄어쓰기만 맞춤", () => {
 });
 
 t("4 조립한 홈 — 미션 · 고르기 · 단건 담기 · 단독 주소 (정적)", () => {
-  const H = fs.readFileSync(path.join(ROOT, "home", "index.html"), "utf8");
+  const H = fs.readFileSync(path.join(ROOT, "_dev", "plain", "home", "index.html"), "utf8");
   ["var MISSION = (function", "function misSecs(", "function tkReveal(", "function dayPkHtml(", "function dayAddTask(", "function dayOneCard(", 'data-act="daypkopen"', 'data-act="daytk"', "#work/tasks/<"].forEach(s => ok(H.includes(s), "조립본에 없음: " + s));
   const map = fs.readFileSync(path.join(ROOT, "src", "home-map.js"), "utf8"), day = fs.readFileSync(path.join(ROOT, "src", "home-day.js"), "utf8");
   /* 단계별 보기(2026-12-20): 칸 머리는 접기 단추 — 오늘에 추가 · 내 앱 단추는 머리 밖 칸 속 맨 위(단추 안 단추 없음) */

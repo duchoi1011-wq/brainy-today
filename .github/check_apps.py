@@ -42,12 +42,12 @@ for app in ("home", "shortcuts", "vocab", "course", "ad", "pw", "ads", "hub", "l
         ok = check(f"{app}/index.html 스크립트 {i}", code) and ok
     if app == "mk":   # 콘텐츠 관제로 넘기기만 하는 쪽
         continue
-    n_ln, n_px = html.count("\nvar LN = window.LN"), html.count("\nvar PX = window.PX")
+    n_ln, n_px = len(re.findall(r"\bvar LN ?= ?window\.LN\b", html)), len(re.findall(r"\bvar PX ?= ?window\.PX\b", html))
     if n_ln != 1 or n_px != 1:
         print(f"✗ {app}/index.html: 학습 노트(LN) {n_ln}번 · 바꿔 보기(PX) {n_px}번 — 둘 다 꼭 한 번이어야 해요")
         ok = False
-    m = re.search(r"window\.BRAINY_APP = (\{.*?\});</script>", html)
-    if not m or '"px.edit"' not in m.group(1) or not re.search(r'"px\.edit": \{app: "[a-z]+"\}', m.group(1)):
+    m = re.search(r"window\.BRAINY_APP ?= ?(\{.*?\});?\s*</script>", html)
+    if not m or '"px.edit"' not in m.group(1) or not re.search(r'"px\.edit": ?\{app: ?"[a-z]+"\}', m.group(1)):
         print(f"✗ {app}/index.html: px.edit 를 그 앱 것만(only {{app}}) 받지 않아요")
         ok = False
 print("✓ 모든 앱 문법 이상 없음" if ok else "문법 오류가 있어요")

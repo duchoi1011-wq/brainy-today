@@ -522,12 +522,12 @@ await t("공개 대비 — 조립 결과에 실명 · 실명 뒤 말 인용이 �
   // 이름은 build.py 와 같은 공통 출처(공통 대화창 인사 「<이름> 님, 무엇을 도와드릴까요?」)에서 읽는다 — 시험에도 따로 적지 않는다
   const chat = readFileSync(join(REPO, "src", "brainy-chat.js"), "utf8"), mm = /"([^"\s]+) 님, 무엇을 도와드릴까요/.exec(chat);
   ok(mm, "공통 대화창 인사에서 이름을 못 찾음 — build.py public_scrub 도 손질을 못 함");
-  const html = readFileSync(join(REPO, "l3", "index.html"), "utf8"), NM = mm[1];
+  const html = readFileSync(join(REPO, "l3", "index.html"), "utf8"), plain = readFileSync(join(REPO, "_dev", "plain", "l3", "index.html"), "utf8"), NM = mm[1];
   ok(!html.includes(NM), "실명 " + (html.split(NM).length - 1) + "곳");
   ok(!/님, 무엇을 도와드릴까요/.test(html), "인사에 이름 자리");
   for (const f of ["l3.html", "l3-desk.js", "l3-workout.js", "l3-meet.js", "l3-brainy.js"]) ok(!readFileSync(join(REPO, "src", f), "utf8").includes(NM), "원본 " + f);
   // 이름이 없는 원본은 조립 결과에 글자 하나 안 바뀌고 들어감 — 페이지 전체 공백 · 기호 치환이 없다는 것
-  for (const f of ["l3-desk.js", "l3-workout.js", "l3-meet.js", "l3-brainy.js"]) ok(html.includes(readFileSync(join(REPO, "src", f), "utf8").trim()), "원본 그대로 " + f);
+  for (const f of ["l3-desk.js", "l3-workout.js", "l3-meet.js", "l3-brainy.js"]) ok(plain.includes(readFileSync(join(REPO, "src", f), "utf8").trim()), "원본 그대로 " + f);
 });
 P.close(); chrome.close(); server.close();
 console.log(`\n${pass} 통과 · ${fail} 실패`);

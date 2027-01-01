@@ -173,6 +173,7 @@
     }
     return null;
   }
+  var navTop = "";   /* 직전에 잰 이동 줄 자리 — 다시 그린 새 줄에 바로 넣어 한 박자 밀리지 않게 */
   function guard() {
     var g = document.querySelector(".anav"); if (!g) return;
     var fixed = g.id === "anav-fix", row = fixed ? g : (g.closest(".anav-row") || (g.matches("[data-anav]") ? g : null));
@@ -182,7 +183,7 @@
       // 홈의 이동 줄은 스크롤 중에도 같은 높이에 붙는다. 겹치는 고정 버튼만 피한다.
       var rect = g.getBoundingClientRect(), top = 0;
       band.forEach(function (b) { if (b.left < rect.right && b.right > rect.left) top = Math.max(top, Math.ceil(b.bottom + 8)); });
-      g.style.setProperty("--nav-top", "max(calc(8px + env(safe-area-inset-top, 0px)), " + top + "px)");
+      navTop = "max(calc(8px + env(safe-area-inset-top, 0px)), " + top + "px)"; g.style.setProperty("--nav-top", navTop);
       return;
     }
     if (!fixed && window.PFIT && window.PFIT.stuck()) return;   /* 폰에서 머리말이 접혀 붙은 동안엔 자리를 다시 재지 않는다(phone-fit.js) */
@@ -387,5 +388,5 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { boot(); watch(); });
   else { boot(); watch(); }
-  window.ANAV = { save: save, restore: restore, state: state, mount: function () { var r = mountAll(); paint(); guard(); guardSoon(); return r; }, guard: guard, mini: function () { miniCheck(); return miniOn; } };
+  window.ANAV = { save: save, restore: restore, state: state, mount: function () { var r = mountAll(), g = document.querySelector(".anav-line"); if (g && navTop) g.style.setProperty("--nav-top", navTop); paint(); guardSoon(); return r;   /* 자리 재기(guard)는 다음 그리기 직전 한 번만 — 여기서 바로 재면 그릴 때마다 화면 전체 배치를 두 번 셈 (2027-01-01) */ }, guard: guard, mini: function () { miniCheck(); return miniOn; } };
 })();

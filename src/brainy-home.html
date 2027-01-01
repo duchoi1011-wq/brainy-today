@@ -4030,7 +4030,23 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   function grow(el) { el.style.height = "auto"; el.style.height = Math.min(el.scrollHeight + 2, 900) + "px"; }
   function typing() { var a = document.activeElement; return !!(a && a.getAttribute && (a.getAttribute("data-fd") || (/^(note|ask|cmd)-input$|^wt-in$/.test(a.id) || (a.id === "chat-input" && app.contains(a)) || a.getAttribute("data-tl") || a.getAttribute("data-tw") || a.getAttribute("data-lg") || a.getAttribute("data-lgq") || a.getAttribute("data-icq") || a.getAttribute("data-lgall") || a.getAttribute("data-ans") || a.getAttribute("data-mo") || a.getAttribute("data-say") || a.getAttribute("data-dc") || (a.getAttribute("data-day") && a.value) || a.getAttribute("data-dayed") || a.getAttribute("data-dp") || a.getAttribute("data-igcap") || a.getAttribute("data-igfix") || a.getAttribute("data-nr") || a.getAttribute("data-rt") || a.getAttribute("data-cfq") || a.getAttribute("data-opsn") || a.getAttribute("data-opsq") || a.getAttribute("data-ab") || a.getAttribute("data-vq") || a.getAttribute("data-wcsets") || a.getAttribute("data-wckg") || a.getAttribute("data-ime") || a.getAttribute("data-brdg") || a.id === "brd-q"))); }   /* 세트 수 · 큰바위 목표 · 상황 찾기 칸에 쓰는 중엔 다시 그리지 않음 */
   TaskWait.watch(softRender);
-  function softRender() { if (typing()) { S.pendingRender = true; return; } render(); }
+  /* 자료가 와서 다시 그리기 — 한꺼번에 온 것은 모아서 한 번만 그린다 (2027-01-01: 켤 때 자료 40여 종이 올 때마다 화면 전체를 그려 56번 그렸음 · 시험 tests/perf/load.mjs).
+     after 는 그린 뒤에 할 일(그려진 칸을 찾는 것). 누른 것에 바로 답하는 render() 는 그대로 바로 그린다. */
+  var softT = 0, softAt = 0, softHand = 0, softAfter = [];   /* 평소와 누른 직후(0.6초)는 바로 · 자료가 몰려올 때만 0.12초에 한 번 */
+  ["click", "input", "change", "keydown", "hashchange"].forEach(function (k) { window.addEventListener(k, function () { softHand = Date.now(); }, true); });
+  function softRender(after) {
+    if (typeof after === "function") softAfter.push(after);
+    if (typing()) { S.pendingRender = true; softDone(); return; }
+    var now = Date.now(), wait = softAt + 120 - now;
+    if (wait <= 0 || wait > 120 || now - softHand < 600) { softDraw(); return; }
+    if (!softT) softT = setTimeout(softDraw, wait);
+  }
+  function softDraw() {
+    clearTimeout(softT); softT = 0;
+    if (typing()) S.pendingRender = true; else { render(); softAt = Date.now(); }
+    softDone();
+  }
+  function softDone() { var l = softAfter; softAfter = []; l.forEach(function (f) { try { f(); } catch (e) { console.error(e); } }); }
   document.addEventListener("focusout", function () { setTimeout(function () { if (S.pendingRender && !typing()) { S.pendingRender = false; render(); } }, 300); });
   document.addEventListener("change", function (ev) { if (ev.target && abilChange(ev.target)) return; if (ev.target && opsChange(ev.target)) return; if (ev.target && ev.target.id === "f-p-book") { S.fd["f-p-book"] = ev.target.value; delete S.fd["f-p-cat"]; render(); return; }   /* 장부를 바꾸면 그 장부의 예산 항목으로 다시 그림 (2027-01-01) */ if (ev.target && ev.target.id === "cal-pick") { if (isPastDay(ev.target.value)) { S.calDay = ev.target.value; render(); } return; } if (ev.target && ev.target.id === "garmin-file") { uploadGarmin(ev.target.files); } if (ev.target && ev.target.id === "chat-file") { addChatPics(ev.target.files); ev.target.value = ""; } });
   document.addEventListener("keydown", function (ev) {
@@ -4064,15 +4080,15 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     S.db = db; S.dbState = "ok"; render();
     connectReplies(db);
     function fail(e) { clearTimeout(slowTimer); if (e && e.code === "revoked") { S.dbState = "none"; } render(); }
-    db.doc("snapshot/main").onSnapshot(function (s) { S.main = s.exists ? s.data() : null; if (!s.metadata.fromCache) { S.loaded.main = true; clearTimeout(slowTimer); if (S.dbState === "slow") S.dbState = "ok"; } else if (S.main) S.loaded.main = true; render(); }, fail);
-    db.doc("snapshot/wiki").onSnapshot(function (s) { S.wiki = s.exists ? s.data() : null; S.loaded.wiki = true; render(); }, fail);
+    db.doc("snapshot/main").onSnapshot(function (s) { S.main = s.exists ? s.data() : null; if (!s.metadata.fromCache) { S.loaded.main = true; clearTimeout(slowTimer); if (S.dbState === "slow") S.dbState = "ok"; } else if (S.main) S.loaded.main = true; softRender(); }, fail);
+    db.doc("snapshot/wiki").onSnapshot(function (s) { S.wiki = s.exists ? s.data() : null; S.loaded.wiki = true; softRender(); }, fail);
     db.collection("checks").onSnapshot(function (q) {
       var c = {}; q.docs.forEach(function (d) { c[d.id] = d.data(); });
       [TODAY, EDIT_DAY].forEach(function (dk) { var mine = dk && S.checks[dk]; if (mine && (!c[dk] || (c[dk].updatedAt || "") < (mine.updatedAt || ""))) c[dk] = mine; });
       if (!q.metadata || !q.metadata.fromCache) S.checksLive = true;
       S.checks = c; draftsResume(); softRender();
     }, fail);
-    db.doc("marks/wiki").onSnapshot(function (s) { S.marks = s.exists ? s.data() : {}; render(); }, fail);
+    db.doc("marks/wiki").onSnapshot(function (s) { S.marks = s.exists ? s.data() : {}; softRender(); }, fail);
     db.doc("marks/workout").onSnapshot(function (s) { S.woMarks = s.exists ? s.data() : {}; if (!(s.metadata && s.metadata.fromCache)) S.woMarksLive = true; softRender(); }, fail);
     /* 📋 저장한 운동 루틴 (home-woplan.js) — 서버에서 한 번 읽은 뒤에만 쓴다(S.wplReady) */
     db.doc("marks/woplans").onSnapshot(wplSnap, function (e) { S.wplErr = true; fail(e); });
@@ -4154,7 +4170,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   }).catch(function () { clearTimeout(slowTimer); S.dbState = "none"; render(); });
   cl.use("mcp").then(function (mc) {
     if (!mc) { S.mcpOff = true; render(); return; }
-    S.mcp = mc; render();
+    S.mcp = mc; softRender();
     mc.watchTool(CC_SERVER, "list_triggers", { limit: 50 }, function (ev) {
       if (ev.type === "data") { setTriggers(ev.result); return; }
       var c = ev.error && ev.error.code;
@@ -4162,12 +4178,12 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       if (!S.triggers) { S.trigState = "error"; S.trigCode = c; S.trigMsg = mcpErrText(ev.error, "예약을 못 불러왔어요"); }
       softRender();
     }, { refetchInterval: 300000 });
-  }).catch(function () { S.mcpOff = true; render(); });
-  cl.use("downloads").then(function (d) { S.dl = d || null; render(); }).catch(function () {});
+  }).catch(function () { S.mcpOff = true; softRender(); });
+  cl.use("downloads").then(function (d) { S.dl = d || null; softRender(); }).catch(function () {});
   cl.use("sample").then(function (s) {
-    S.sample = s || null; if (!s) S.sampleOff = true; render();
+    S.sample = s || null; if (!s) S.sampleOff = true; softRender();
     if (s && s.limits) s.limits().then(function (l) { S.toolsOK = !!(l && l.tools); S.canImages = !!(l && l.images); if (l && l.images) S.maxImages = l.images.maxCount || 5; if (!sheet.hidden) renderChat(); render(); }).catch(function () { S.toolsOK = false; });
-  }).catch(function () { S.sampleOff = true; render(); });
+  }).catch(function () { S.sampleOff = true; softRender(); });
 })();
 (function () {   // ✦ Brainy 단추를 동기화 표시 옆 오른쪽 위 묶음으로 (2026-12-09)
   var w = document.createElement("div"); w.id = "hm-top"; document.body.appendChild(w);
