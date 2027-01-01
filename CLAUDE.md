@@ -4,6 +4,8 @@
 
 ## 구조 — 어디를 고치나
 
+- 홈에서 담은 일의 T3 대화와 결정 답변(2027-01-01). `src/home-t3chat.js`와 `home-t3chat.css`가 `#t3chat/<실행 번호>`를 맡는다. 홈 대화의 말풍선·입력 모양을 쓰고, 입력칸을 다시 만들지 않도록 별도 대화창에서 글 목록만 갱신한다. `t3.signal`만 홈 전체에서 받고 `t3.view`는 보는 동안, `t3.part`는 새 글만 읽는다. `t3.req`의 보내기는 새 번호로 한 번만 만든다. 맥에서 영수증과 원래 실행, 결정 질문 판을 대조하고 같은 대화의 새 사용자 말을 확인한 뒤에만 답한 것으로 표시한다. 초안만 열었던 대화는 기존 맥 링크를 쓴다. 시험은 `node tests/home/t3all.mjs`로 한다.
+
 - **공통 한국어 받아쓰기** (2026-12-25) — `src/dictation.js`를 `build.py`가 앱마다 한 번 넣는다. 새 대화 입력칸은 `data-gdict`에 대상 칸 id를 지정한다. 다른 대화에서 같은 칸을 다시 쓸 때는 늦은 응답이 섞이지 않도록 대화를 구분한다. 녹음은 3분·10 MiB까지. 앱에서 한 건씩 비용을 확인하고 `shim.js`의 `BRAINY.dictation`으로 호출한다. OpenAI에는 녹음만, Claude에는 전사한 글만 보낸다. 기존 글을 보존하고 초안을 자동 제출하지 않는다. 사용자 원문·음성은 함수가 따로 저장하지 않는다.
 - **받아쓰기 서버** — `supabase/functions/brainy-dictation`과 `supabase/migrations/*dictation*.sql`. 로그인과 owners를 모두 확인하고 중복 요청과 과용을 막는다. 서버의 BRAINY_DICTATION_OPENAI_KEY와 BRAINY_DICTATION_CLAUDE_KEY 사용. 앱·저장소에 키를 넣지 않는다. 연결만 확인할 때는 로그인 후 `action: "status"`로 등록 여부만 본다. `node tests/dict/run.cjs`, 함수 폴더에서 `deno test --no-remote --no-npm --deny-net --deny-env --deny-read --deny-write --deny-run handler_test.ts`로 검사한다. 유료 실험과 모의 시험을 구분한다.
 

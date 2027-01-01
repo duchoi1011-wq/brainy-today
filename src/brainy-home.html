@@ -23,6 +23,7 @@
 /*@include home-pwdock.css*/
 /*@include home-talkhub.css*/
 /*@include home-worktabs.css*/
+/*@include home-t3chat.css*/
 /*@include home-feedback.css*/
 /*@include home-department.css*/
 /*@include home-org.css*/
@@ -3284,6 +3285,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
       .then(function () { ai.pending = false; S.lgAsk[n] = false; render(); });
   }
 /*@include home-t3.js*/
+/*@include home-t3chat.js*/
 /*@include home-ic.js*/  function ledgerChat() { if (S.chat && S.chat.busy) return; S.chat = { turns: [], busy: false, ctl: null, project: null }; }
   function ledgerAnswer(n, ans, note) {
     var it = ((S.ledger && S.ledger.items) || []).filter(function (x) { return String(x.n) === String(n); })[0];
@@ -3741,6 +3743,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   document.addEventListener("keydown", function (ev) { if (!ev.isComposing && ev.keyCode !== 229 && (ev.key === "Enter" || ev.key === "Escape")) S.userAt = Date.now(); }, true);
   function imeHold() { var a = document.activeElement; return !!(a && a.getAttribute && a.getAttribute("data-ime") && app.contains(a) && Date.now() - S.userAt > 600); }
   function render() {
+    if (T3CHAT.route()) return;
     if (imeHold()) { S.pendingRender = true; return; }
     var sig0 = renderSig(), keepFolds = null;
     if (lastRenderSig === sig0 && app.firstChild) { keepFolds = {}; foldKeys(app).forEach(function (f) { if (f.el.open) keepFolds[f.key] = true; }); }
@@ -4078,6 +4081,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
   cl.use("db").then(function (db) {
     if (!db) { clearTimeout(slowTimer); S.dbState = "none"; render(); return; }
     S.db = db; S.dbState = "ok"; render();
+    T3CHAT.signal(db);
     connectReplies(db);
     function fail(e) { clearTimeout(slowTimer); if (e && e.code === "revoked") { S.dbState = "none"; } render(); }
     db.doc("snapshot/main").onSnapshot(function (s) { S.main = s.exists ? s.data() : null; if (!s.metadata.fromCache) { S.loaded.main = true; clearTimeout(slowTimer); if (S.dbState === "slow") S.dbState = "ok"; } else if (S.main) S.loaded.main = true; softRender(); }, fail);

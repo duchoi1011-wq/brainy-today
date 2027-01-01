@@ -131,6 +131,11 @@ await test(5, "저장 실패는 단추 옆에 · 고른 것 유지 · 맥이 막
   await P.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: id }); await size(1280, 900);
 });
 
+if (!ONLY || +ONLY >= 6) {
+  const { run } = await import("./t3chat.mjs");
+  await run({test, size, open, home, ev, waitFor, ok, shot, P, sleep, SEED, TODAY, A});
+}
+
 function summary() {
   const f = results.filter(r => r[1] !== "통과").length;
   console.log(`\n${results.length - f} 통과 · ${f} 실패`);

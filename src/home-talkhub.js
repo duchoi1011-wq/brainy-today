@@ -790,7 +790,14 @@
       if (sent) bits.push('<span class="pill accent" title="T3 초안 열기를 누른 시각 — 보낸 것 · 실행된 것이 아님">🧵 T3 초안 열기 요청 ' + esc(kstText(sent)) + (run ? "" : " · 결과 미확인") + "</span>");
       if (run) bits.push('<span class="small th-run" title="작업실 로그 중 이 일의 같은 일 번호가 적힌 줄"><b>🧵 T3 기록 · ' + esc(hk) + "</b> " + (run.d ? esc(md(run.d)) + " " : "") + esc(clip(noT(run.tx), 90)) + "</span>");
       else if (last && last.tx && !brief) bits.push('<span class="small muted th-last">최근 기록 ' + (last.d ? esc(md(last.d)) + " " : "") + esc(clip(noT(last.tx), 90)) + "</span>");
-      if (typeof T3R === "object") T3R.put(more, bits, T3R.view((pwOf(t) || {}).t3, { wk: hk, sent: sent, touch: typeof t3Touch === "function" && t3Touch() }), esc, kstText);   /* 🧵 원래 T3 대화 이어 열기 — 실행 상태는 맥이 그 실행을 확인했을 때만(t3-resume.js) */
+      if (typeof T3R === "object") {
+        var origin = (pwOf(t) || {}).t3, resume = T3R.view(origin, { wk: hk, sent: sent, touch: t3Touch() });
+        if (T3CHAT.link(origin, resume)) {
+          resume.chat = T3CHAT.link(origin, resume);
+          more.push(T3CHAT.links(resume));
+          bits.push('<span class="small muted th-t3r">' + esc(resume.label + " · 맥 확인 " + kstText(resume.at)) + '</span>');
+        } else T3R.put(more, bits, resume, esc, kstText);
+      }   /* 🧵 원래 T3 대화 이어 열기 — 실행 상태는 맥이 그 실행을 확인했을 때만(t3-resume.js) */
       more.push('<button type="button" class="btn quiet" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">🧵 T3</button>');
       if (room) more.push('<a class="btn quiet th-full" href="' + esc(room) + '" title="작업실 그 태스크 화면 — 노트 · 진행 칸까지">🛠 작업실 화면</a>');
       var stL = stLive(t);   /* 보류 · 끝 — 바꾸는 곳은 작업실 그 태스크(여기서는 안내만) */

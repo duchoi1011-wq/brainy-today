@@ -184,7 +184,7 @@
     if (mine && mine.block) return { why: "지난 T3 대화의 끝을 맥이 확인하지 못했어요 — T3에서 이어 주세요" };
     if (mine && (mine.pick === TODAY || mine.st === "run")) {
       var v = T3R.view(mine, { wk: wk, touch: t3Touch() });
-      return { st: mine.st === "unconfirmed" || !v ? "unk" : v.st === "run" && mine.waiting ? "wait" : v.st, href: v ? v.href : "" };
+      return { st: mine.st === "unconfirmed" || !v ? "unk" : v.st === "run" && mine.waiting ? "wait" : v.st, chat: T3CHAT.link(mine, v), href: v ? v.href : "" };
     }
     if (x.decisionPending) return { why: "내가 정할 것이 남았어요" };
     if (dayItems().filter(function (y) { return y.task === x.task; }).length > 1) return { why: "같은 일이 두 줄이에요" };
@@ -211,6 +211,7 @@
       '<ul class="dq-t3-l">' + R.map(function (r) {
         var x = r.x, s = r.s, sel = !!on[x.id], nm = "<b>" + esc(noT(x.text)) + "</b>";
         if (s.ok) return '<li><button type="button" class="dq-t3-i" data-act="dayt3pick" data-id="' + esc(x.id) + '" aria-pressed="' + sel + '"><span class="dq-t3-c" aria-hidden="true">' + (sel ? "✓" : "") + "</span><span>" + dayPrPill(x) + nm + "</span></button></li>";
+        if (s.chat) return '<li class="dq-t3-i no tc-day"><a class="tc-open" data-tc href="' + s.chat + '"><span>' + nm + '<span class="small muted">T3 · ' + esc(DAY_T3[s.st]) + '</span></span><strong>대화 이어가기</strong></a>' + T3CHAT.mac(s) + '</li>';
         return '<li class="dq-t3-i no"><span>' + nm + ' <span class="small muted">' + esc(s.st ? "T3 · " + DAY_T3[s.st] : s.why) + "</span></span>" + (s.href ? '<a class="btn" data-t3resume href="' + esc(s.href) + '" aria-label="' + esc(noT(x.text)) + ' T3 대화 열기">열기 ↗</a>' : "") + "</li>";
       }).join("") + "</ul>" +
       '<div class="dq-t3-f">' + msg + '<button type="button" class="btn quiet" data-act="dayt3no">' + (can.length ? "취소" : "닫기") + "</button>" +

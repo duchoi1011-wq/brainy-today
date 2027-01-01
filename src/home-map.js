@@ -237,7 +237,7 @@
       /* 늦게 온 옛 사본은 버린다 — 이미 받은 더 새 기록(updatedAt)을 덮지 않게 */
       var nAt = Date.parse((d && d.updatedAt) || "") || 0, oAt = S.pw ? Date.parse(S.pw.at || "") || 0 : 0;
       if (S.pw && nAt && oAt && nAt < oAt) { S.pwErr = ""; S.pwOk = true; return; }
-      var by = {}, pj = {}; ((d && d.tasks) || []).forEach(function (x) { var k = tkey(x && x.name); if (k) by[k] = x; });
+      var by = {}, pj = {}; ((d && d.tasks) || []).forEach(function (x) { var k = tkey(x && x.name); if (k) { T3CHAT.applyAck(x); by[k] = x; } });
       ((d && d.projects) || []).forEach(function (p) { if (p && p.name) pj[p.name] = { about: p.about || "", deliverable: p.deliverable || "" }; });
       S.pw = { by: by, proj: pj, at: (d && d.updatedAt) || "" }; S.pwErr = ""; S.pwOk = true; pwTidy();
       TaskWait.readChats(Object.values(by), function (chats) {

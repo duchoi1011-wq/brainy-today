@@ -25,6 +25,7 @@
     var p = pwOf(t);
     if (!p || p.archived || /^(done|hold)$/.test(base || stBase(t)) || (nfKey(p.project) !== nfKey(t.raw || t.proj) && (!t.proj || nfKey(p.project) !== nfKey(t.proj)))) return null;
     var f = TaskWait.linked(p, t.key, t.proj || "");
+    if (f && f.decision && p.t3 && Array.isArray(p.t3.decide) && p.t3.decide.every(function (q) { return q && q.sent; })) return null;
     if (f && f.decision) {
       // 새 요청의 응답이 오기 전에는 이전 질문 대신 새 실행 대기 줄을 남긴다.
       var picked = S.day && S.day.date === TODAY && (S.day.items || []).some(function (x) {
@@ -204,7 +205,7 @@
     else if (W.id === "slack" && X.sl) {
       go = thSlackBtn(X.sl.href, thSlackLabel(X.sl, X.K) + " 열기", X.sl.note, "primary", X.sl.level, true);
     } else if (W.id === "t3" && X.res) {
-      go = X.res.href ? '<a class="btn primary" data-t3resume href="' + esc(X.res.href) + '">원래 T3 대화 열기</a>' : '<p class="small">' + esc(W.where) + '</p>';
+      go = X.res.chat ? T3CHAT.links(X.res) : X.res.href ? '<a class="btn primary" data-t3resume href="' + esc(X.res.href) + '">원래 T3 대화 열기</a>' : '<p class="small">' + esc(W.where) + '</p>';
     } else if (W.id === "t3") {
       go = S.t3Open === t.key ? t3Panel(t3ItTask(t)) : '<button type="button" class="btn primary" data-act="t3open" data-k="' + esc(t.key) + '">T3 초안 확인</button>';
     } else if (W.id === "duet" && X.rm) {
@@ -278,18 +279,20 @@
   function wtDecisions() {
     if (!S.pw) return "";
     var rows = [], count = 0;
-    wtOutstanding().forEach(function (t) {
+    var pending = wtOutstanding();
+    var sent = tasksAll().filter(function (t) {
+      var l = (pwOf(t) || {}).t3;
+      return l && Array.isArray(l.decide) && l.decide.length && l.decide.every(function (q) { return q && q.sent; });
+    });
+    pending.concat(sent).forEach(function (t) {
       var p = pwOf(t), link = p && p.t3;
       if (!link || p.archived || !Array.isArray(link.decide) || !link.decide.length || /^(done|hold)$/.test(stLive(t))) return;
       var v = T3R.picked(link, { wk: TALKHUB.handKey({ title: t.key, proj: t.proj || "" }), touch: t3Touch() });
       if (!v || !v.questions.length) return;
-      count += v.questions.length;
-      var questions = v.questions.map(function (d) {
-        return '<p><strong>' + esc(d.q) + '</strong>' + (typeof d.why === "string" && d.why ? '<span class="small muted">' + esc(d.why) + '</span>' : "") + '</p>';
-      }).join("");
+      count += v.questions.filter(function (q) { return !q.sent; }).length;
+      v.chat = T3CHAT.link(link, v);
       rows.push('<li><div class="small muted">' + esc([t.proj, wtDisp(t)].filter(Boolean).join(" › ")) + '</div>' +
-        questions + wtMaterials(t, v) + (v.href ? '<a class="btn primary" data-t3resume href="' + esc(v.href) + '">T3에서 답하기 ↗</a>' :
-          '<span class="small muted">맥 T3에서 이 일의 대화를 열어 답해 주세요.</span>') + '</li>');
+        T3CHAT.card(link, v) + wtMaterials(t, v) + T3CHAT.links(v) + '</li>');
     });
     return rows.length ? '<section class="wt-decisions" aria-labelledby="wt-d-title"><h2 id="wt-d-title">내가 정할 것 <span class="num">' + count +
       '</span></h2><p class="small muted">담은 제안의 T3 대화에서 선택이 필요한 질문만 모았어요.</p><ul>' + rows.join("") + '</ul></section>' : "";
@@ -309,12 +312,13 @@
       return '<div class="wt-pick small muted">T3 · ' + why + ' <a href="#today/run">오늘 목록 보기</a></div>';
     }
     var label = { run: Date.now() - Date.parse(v.at) > 1800000 ? "최근 상태 확인 필요" : link.waiting ? "답변 대기" : "실행 중", end: "결과 도착", stop: "중단됨" }[v.st] || "상태 미확인";
+    v.chat = T3CHAT.link(link, v);
     var ready = T3R.picked(link, { wk: wk });
     var prefix = "홈에서 담은 제안 · " + wk + " → 답: ";
     var log = (task.log || []).slice().reverse().find(function (s) { return s.indexOf(prefix) >= 0 && s.indexOf("[" + link.pick + "]") === 0; });
     var summary = v.st === "end" && log ? log.slice(log.indexOf(prefix) + prefix.length) : "";
     return '<div class="wt-pick"><div class="wt-row"><span class="small"><b>T3 · ' + label + '</b> <span class="muted">맥 확인 ' + esc(kstText(v.at)) + '</span></span>' +
-      (v.href ? '<a class="btn wt-add" data-t3resume href="' + esc(v.href) + '">T3 대화 열기 ↗</a>' : '<span class="small muted">맥 T3에서 열기</span>') + '</div>' +
+      T3CHAT.links(v) + '</div>' +
       (summary ? '<p class="small">' + esc(summary) + '</p>' : "") +
       (ready && link.skillOffered === true ?
         '<p class="small"><strong>스킬 제안이 있어요.</strong> 원래 T3 대화에서 여러 번호를 고르거나 0으로 마감할 수 있어요.</p>' : "") +

@@ -32,10 +32,11 @@
     var sl = S.thSlack && TSLACK.resolve(S.thSlack, { wk: r.wk, project: r.proj, title: r.title, kind: K.id });
     var sent = t ? ((S.prio && S.prio.sent) || {})[t.key] : "", touch = typeof t3Touch === "function" && t3Touch();
     var res = t && typeof T3R === "object" ? T3R.view((pwOf(t) || {}).t3, { wk: r.wk, sent: sent, touch: touch }) : null;
+    if (res) res.chat = T3CHAT.link((pwOf(t) || {}).t3, res);
     var relay = thRelayWork(r), rm = relay && typeof RELAY === "object" ? RELAY.room(S.thDuet, relay) : null;
     var L = TOPEN.ways({ task: !!t, brainy: { c: d.c, tx: d.tx }, slackOn: !!S.thSlack, slack: sl ? { level: sl.level, label: thSlackLabel(sl, K).replace(/^💬\s*/, "") } : null,
-      t3: { resume: res, touch: touch }, duet: rm });
-    return { t: t, K: K, sl: sl, res: res, relay: relay, rm: rm, L: L, P: TOPEN.pick(L, toWaySaved(r.wk), { touch: touch }) };
+      t3: { resume: res && res.chat ? Object.assign({}, res, {href: res.chat}) : res, touch: touch }, duet: rm });
+    return { t: t, K: K, sl: sl, res: res, relay: relay, rm: rm, L: L, P: TOPEN.pick(L, toWaySaved(r.wk), { touch: touch && !(res && res.chat) }) };
   }
   /* 복사와 이동을 분리한다. 방 주소는 RELAY에서 확인한 값만 쓴다. */
   function twDuetActions(room, attrs) {
@@ -54,7 +55,8 @@
       : w.brainy.st === "alt" && t ? '<button type="button" class="btn primary" data-act="taskchat" data-k="' + esc(t.key) + '" aria-haspopup="dialog">✦ 이 일 AI와 대화 열기</button>'
       : w.brainy.st === "alt" && r.opsId ? '<a class="btn primary" href="' + esc(opsHref(r.opsId)) + '">🛰 업무 자세히 열기</a>' : "";
     A.slack = X.sl ? thSlackBtn(X.sl.href, thSlackLabel(X.sl, X.K) + " 열기", X.sl.note, "primary", X.sl.level, true) : "";
-    if (w.t3.st === "linked" && X.res && X.res.href) A.t3 = '<a class="btn primary" data-t3resume href="' + esc(X.res.href) + '">원래 T3 대화 열기</a>';
+    if (w.t3.st === "linked" && X.res && X.res.chat) A.t3 = T3CHAT.links(X.res);
+    else if (w.t3.st === "linked" && X.res && X.res.href) A.t3 = '<a class="btn primary" data-t3resume href="' + esc(X.res.href) + '">원래 T3 대화 열기</a>';
     else if (t && w.t3.st !== "off" && !(w.t3.st === "linked")) A.t3 = '<button type="button" class="btn primary" data-act="t3open" data-k="' + esc(t.key) + '" aria-expanded="' + (S.t3Open === t.key) + '">' + (S.t3Open === t.key ? "T3 초안 칸 닫기" : "🧵 T3 초안 확인하고 열기") + "</button>";
     else A.t3 = "";
     A.duet = twTaskDuetActions(r, X);
