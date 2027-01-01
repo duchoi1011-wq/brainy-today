@@ -3324,6 +3324,7 @@ await test(49, "지출 고치기(2027-01-01) — ✎ 로 그 줄 값 불러오�
   await click('#row-spend [data-act="spenddel"][data-id="sp-b"]');
   await waitFor(`((window.__fakeDocs()[${JSON.stringify(DK)}] || {}).data || { spend: [1, 2] }).spend.length === 1`, 4000, "지우기 그대로");
   await waitFor(`document.querySelector('#row-spend [data-act="spendadd"]') && !document.querySelector('#row-spend [data-act="spendsave"]')`, 3000, "지운 줄의 고치기 칸 닫힘");
+  ok(JSON.stringify((await vals()).slice(0, 2)) === JSON.stringify(["", ""]), "지운 줄 값이 칸에 남음(다시 추가될 수 있음): " + await vals());
   await shot("49-spend-edit-390");
   await size(1280, 900);
 });

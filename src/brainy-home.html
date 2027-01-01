@@ -3894,7 +3894,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (act === "spendedit") { spendEdit(t.getAttribute("data-id")); return; }
     if (act === "spendsave") { saveSpendEdit(); return; }
     if (act === "spendcancel") { spendEditEnd(); return; }
-    if (act === "spenddel") { if (!window.confirm("이 지출 줄을 지울까요?")) return; removeEntry("spend", t.getAttribute("data-id")); return; }   // 한 번 더 묻기 (2026-12-19)
+    if (act === "spenddel") { if (!window.confirm("이 지출 줄을 지울까요?")) return; var did = t.getAttribute("data-id"); removeEntry("spend", did); if (S.spendEd && S.spendEd.id === did) spendEditEnd(); return; }   // 한 번 더 묻기 (2026-12-19)
     if (act === "optimize") { runOptimize(); return; }
     if (act === "savenote") { saveNote(false); return; }
     if (act === "saveai") { saveNote(true); return; }
