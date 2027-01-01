@@ -245,6 +245,7 @@ ul.mopk-list { margin: 8px 0; }
 .dq-t3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 12px; min-width: 0; }
 .dq-t3 .btn { min-height: 44px; max-width: 100%; white-space: normal; }
 .dq-t3 p, .dq-t3 h3 { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; }
+.dq-t3 .dq-msg .more { min-height: 44px; }
 .dq-t3-l { flex: 1 0 100%; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
 .dq-t3-i { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; }
 button.dq-t3-i { cursor: pointer; }

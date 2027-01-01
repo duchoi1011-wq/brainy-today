@@ -180,7 +180,8 @@
     if (!x.task) return { why: "연결된 태스크가 없어요" };
     var t = dayTaskOpen(x.task), p = t && pwOf(t), link = p && p.t3;
     if (!t) return { why: "대기 중이거나 앞의 일이 먼저예요" };
-    var wk = TALKHUB.handKey({ proj: t.proj || "", title: t.key }), mine = link && link.pick && link.wk === wk ? link : null;
+    var wk = TALKHUB.handKey({ proj: t.proj || "", title: t.key }), mine = link && link.wk === wk ? link : null;
+    if (mine && mine.block) return { why: "지난 T3 대화의 끝을 맥이 확인하지 못했어요 — T3에서 이어 주세요" };
     if (mine && (mine.pick === TODAY || mine.st === "run")) {
       var v = T3R.view(mine, { wk: wk, touch: t3Touch() });
       return { st: mine.st === "unconfirmed" || !v ? "unk" : v.st === "run" && mine.waiting ? "wait" : v.st, href: v ? v.href : "" };
@@ -194,12 +195,15 @@
   function dayT3Box(w) {
     if (!S.main) return "";
     if (!S.pw) return '<div class="dq-t3"><p class="small muted" role="status">T3에 넘긴 일을 확인하는 중…</p></div>';
+    var M = S.dayMsg && S.dayMsg.t3 ? S.dayMsg : null;   /* 누른 결과는 누른 자리에 */
+    var msg = M ? '<p class="small dq-msg' + (M.err ? " err" : "") + '" role="status" tabindex="-1">' + esc(M.t) + (M.undo && S.dayUndo ? ' <button type="button" class="more" data-act="dayundo">되돌리기</button>' : "") + "</p>" : "";
+    if (S.dayT3Busy) return '<div class="dq-t3">' + msg + "</div>";
     var R = dayT3Rows(), can = R.filter(function (r) { return r.s.ok; }), cnt = {}, on = S.dayT3Sel;
     R.forEach(function (r) { if (r.s.st) cnt[DAY_T3[r.s.st]] = (cnt[DAY_T3[r.s.st]] || 0) + 1; });
     var sent = Object.keys(cnt).map(function (k) { return k + " " + cnt[k]; }).join(" · "), off = w && S.dayReady ? "" : " disabled";
     var pause = S.ops && S.ops.paused ? " · 지금은 전체 일시정지라 풀면 시작해요" : "";
-    if (!on) return '<div class="dq-t3"><button type="button" class="btn primary" data-act="dayt3open"' + off + ">🧵 골라서 T3로 한번에</button>" +
-      (sent ? '<a class="btn" href="#work/now">T3 진행 보기 →</a><p class="small muted">T3 — ' + esc(sent) + pause + "</p>" : "") + "</div>";
+    if (!on) return '<div class="dq-t3">' + msg + '<button type="button" class="btn primary" data-act="dayt3open"' + off + ">🧵 골라서 T3로 한번에</button>" +
+      (sent ? '<a class="btn" href="#work/now">T3 진행 보기 →</a><p class="small muted">T3 — ' + esc(sent) + (cnt[DAY_T3.queue] ? " · 맥이 켜져 있어야 시작해요" : "") + pause + "</p>" : "") + "</div>";
     var nSel = can.filter(function (r) { return on[r.x.id]; }).length, all = can.length && nSel === can.length;
     return '<section class="dq-t3 on" aria-labelledby="dqt-h"><h3 id="dqt-h" tabindex="-1">T3로 넘길 일 고르기</h3>' +
       '<p class="small muted">' + (can.length ? "고른 일마다 T3 대화가 따로 열려요 · 맥에서 차례로 시작하고 동시에 최대 3개" + pause : "새로 넘길 일이 없어요 — 이미 T3에 넘겼거나 지금 시작할 수 없는 일이에요") + "</p>" +
@@ -209,7 +213,7 @@
         if (s.ok) return '<li><button type="button" class="dq-t3-i" data-act="dayt3pick" data-id="' + esc(x.id) + '" aria-pressed="' + sel + '"><span class="dq-t3-c" aria-hidden="true">' + (sel ? "✓" : "") + "</span><span>" + dayPrPill(x) + nm + "</span></button></li>";
         return '<li class="dq-t3-i no"><span>' + nm + ' <span class="small muted">' + esc(s.st ? "T3 · " + DAY_T3[s.st] : s.why) + "</span></span>" + (s.href ? '<a class="btn" data-t3resume href="' + esc(s.href) + '" aria-label="' + esc(noT(x.text)) + ' T3 대화 열기">열기 ↗</a>' : "") + "</li>";
       }).join("") + "</ul>" +
-      '<div class="dq-t3-f"><button type="button" class="btn quiet" data-act="dayt3no">' + (can.length ? "취소" : "닫기") + "</button>" +
+      '<div class="dq-t3-f">' + msg + '<button type="button" class="btn quiet" data-act="dayt3no">' + (can.length ? "취소" : "닫기") + "</button>" +
       (can.length ? '<button type="button" class="btn primary" data-act="dayt3go"' + (nSel ? off : " disabled") + ">" + (nSel ? "고른 " + nSel + "개 T3로 한번에 진행" : "일을 골라 주세요") + "</button>" : "") + "</div></section>";
   }
   function dayT3Focus(sel) { setTimeout(function () { var e = document.querySelector(sel); if (e) e.focus({ preventScroll: true }); }, 0); }
@@ -219,16 +223,19 @@
     if (act === "dayt3no") { S.dayT3Sel = null; render(); dayT3Focus('[data-act="dayt3open"]'); return; }
     if (!on) return;
     var can = dayT3Rows().filter(function (r) { return r.s.ok; });
-    if (act === "dayt3pick") { if (on[id]) delete on[id]; else on[id] = 1; render(); return; }
-    if (act === "dayt3every") { var all = can.every(function (r) { return on[r.x.id]; }); S.dayT3Sel = {}; if (!all) can.forEach(function (r) { S.dayT3Sel[r.x.id] = 1; }); render(); return; }
+    if (act === "dayt3pick") { if (on[id]) delete on[id]; else on[id] = 1; render(); dayT3Focus('[data-act="dayt3pick"][data-id="' + id + '"]'); return; }
+    if (act === "dayt3every") { var all = can.every(function (r) { return on[r.x.id]; }); S.dayT3Sel = {}; if (!all) can.forEach(function (r) { S.dayT3Sel[r.x.id] = 1; }); render(); dayT3Focus('[data-act="dayt3every"]'); return; }
     /* dayt3go — 누른 순간 다시 가린다. 그 사이 끝났거나 이미 넘어간 일은 빠진다 */
-    if (ymd(new Date()) !== TODAY) { S.dayMsg = { t: "날짜가 바뀌어 넘기지 않았어요 — 새로고침해 주세요", err: true }; render(); return; }
+    if (ymd(new Date()) !== TODAY) { S.dayMsg = { t: "날짜가 바뀌어 넘기지 않았어요 — 새로고침해 주세요", err: true, t3: true }; render(); return; }
     var go = can.filter(function (r) { return on[r.x.id]; });
-    if (!go.length) { S.dayMsg = { t: "고른 일의 상태가 바뀌어 넘기지 않았어요 — 다시 골라 주세요", err: true }; render(); return; }
-    var done = { t: go.length + "개를 T3로 넘겼어요 — 맥에서 차례로 시작해요", undo: true };
-    if (dayWrite(function (next) {
+    if (!go.length) { S.dayMsg = { t: "고른 일의 상태가 바뀌어 넘기지 않았어요 — 다시 골라 주세요", err: true, t3: true }; render(); return; }
+    S.dayT3Busy = true;   /* 저장이 확인되기 전에는 「시작 대기」라고 하지 않는다 */
+    var end = function (m) { S.dayT3Busy = false; S.dayMsg = Object.assign(m, { t3: true }); setTimeout(function () { var b = document.querySelector(".dq-t3 .dq-msg"); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: "center" }); } }, 0); };
+    if (!dayWrite(function (next) {
       go.forEach(function (r) { var y = dayById(next, r.x.id); if (y) { y.kind = "task"; y.pickWk = r.s.wk; y.pickDay = TODAY; y.pickAll = true; } });
-    }, { undo: true, msg: { t: "T3로 넘기는 중…" }, ok: function () { S.dayT3Sel = null; S.dayMsg = done; } })) return;
+    }, { undo: true, msg: { t: "T3로 넘기는 중…", t3: true },
+      ok: function () { S.dayT3Sel = null; end({ t: go.length + "개를 T3로 넘겼어요 — 맥에서 차례로 시작해요. 되돌리면 아직 시작 전인 일만 멈춰요", undo: true }); },
+      fail: function () { end({ t: "저장하지 못해 넘기지 않았어요 — 다시 눌러 주세요", err: true }); } })) { end(S.dayMsg || { t: "넘기지 못했어요", err: true }); render(); }
   }
   function dayFields(x, c) {
     var ch = [];
@@ -1266,7 +1273,7 @@
   }
   function dayPaneLink(p, label) { return '<a href="' + (p === "run" ? "#today/run" : "#today/" + p) + '" data-act="tdpane" data-p="' + p + '">' + label + "</a>"; }
   function dayMsgHtml(pane) {
-    if (!S.dayMsg || !S.dayMsg.t) return "";
+    if (!S.dayMsg || !S.dayMsg.t || S.dayMsg.t3) return "";   /* t3 = 고르는 칸(dayT3Box)이 직접 보인다 */
     if (!S.dayMsg.pane) S.dayMsg.pane = pane;   /* 알림은 처음 보인 칸에만 — 기록 칸의 받아쓰기 알림이 ▶ 진행 맨 위를 밀어내지 않게 */
     if (S.dayMsg.pane !== pane) return "";
     return '<p class="small dq-msg' + (S.dayMsg.err ? " err" : "") + '" role="status">' + esc(S.dayMsg.t) + (S.dayMsg.undo && S.dayUndo ? ' <button type="button" class="more" data-act="dayundo">되돌리기</button>' : "") +
@@ -1330,7 +1337,7 @@
     var pendO = dayOrdered(pend), curRow = cur ? pendO.filter(function (x) { return x.id === cur.id; })[0] : null, pendV = curRow ? [curRow].concat(pendO.filter(function (x) { return x !== curRow; })) : pendO;
     h += dayFinBox(w);
     var t3Sel = pend.length && S.pw && S.dayT3Sel;   /* 고르는 동안은 오늘 목록 자리를 고르는 목록이 대신한다 */
-    if (pend.length) h += dayT3Box(w) + (t3Sel ? dayMsgHtml(pane) : "");
+    if (pend.length) h += dayT3Box(w);
     if (t3Sel) return h + "</div></section>";
     if (heldN) h += '<p class="small muted">보류 ' + heldN + "개는 제외했어요. 재개하면 다시 보여요. 남은 일 " + pend.length + "개</p>";
     if (pend.length) h += '<ol class="dq dq-list">' + pendV.map(function (x) { return dayRow(x, pendO.indexOf(x), w, cur && cur.id); }).join("") + "</ol>";

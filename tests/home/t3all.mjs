@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 🧵 「골라서 T3로 한번에」(home-day.js dayT3Of · dayT3Box · dayT3Act) — 조립한 홈을 머리 없는 Chrome 으로 (서버는 가짜). 바깥 연결 · T3 실행 없음.
    돌리기: python3 build.py && node tests/home/t3all.mjs   (화면 사진: SHOT=폴더)
-   1 고른 것만 표시 저장 · 되돌리기  2 모두 고르기 · 이미 넘긴 일은 상태와 열기만  3 · 4 폰 390 · 320 */
+   1 고른 것만 표시 저장 · 되돌리기  2 모두 고르기 · 이미 넘긴 일은 상태와 열기만  3 · 4 폰 390 · 320  5 저장 실패 · 맥이 막은 일 */
 import http from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname } from "node:path";
@@ -80,6 +80,7 @@ await test(1, "고른 것만 넘김 · 되돌리기", async () => {
   ok(/장보기\s*연결된 태스크가 없어요/.test(await ev(`${BOX}.textContent`)), "못 넘기는 이유");
   ok(await ev(`${Q("dayt3go")}.disabled`), "안 골랐는데 눌림"); ok(!(await ev(`!!document.querySelector(".dq-list")`)), "목록이 두 벌");
   await ev(`${PICK("d1")}.click()`); await ev(`${PICK("d2")}.click()`); await ev(`${PICK("d3")}.click()`); await ev(`${PICK("d3")}.click()`);
+  await waitFor(`document.activeElement === ${PICK("d3")}`, 2000, "고른 줄에 초점이 남음");
   ok(/고른 2개/.test(await ev(`${Q("dayt3go")}.textContent`)), "고른 수"); await shot("pc-pick");
   ok((await items()).every(x => !x.pickAll), "고르기만 했는데 저장");
   await ev(`${Q("dayt3go")}.click()`); await marked(2);
@@ -87,7 +88,7 @@ await test(1, "고른 것만 넘김 · 되돌리기", async () => {
   for (const x of L.slice(0, 2)) ok(x.pickDay === TODAY && /^wk-[0-9a-f]{8}$/.test(x.pickWk) && x.pickWk !== "wk-00000000" && x.state === "todo", "표시 " + JSON.stringify(x));
   ok(!L[2].pickDay && !L[3].pickDay && !L[4].pickDay, "안 고른 일에 표시");
   await waitFor(`document.querySelector(".dq-list") && /시작 대기 2/.test(${BOX}.textContent)`, 4000, "대기 표시"); await shot("pc-after");
-  await ev(`document.querySelector('#today-run [data-act="dayundo"]').click()`); await marked(0);
+  await ev(`(() => { const b = document.querySelector('.dq-t3 [data-act="dayundo"]'), r = b.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) throw new Error("되돌리기가 화면 밖"); b.click(); })()`); await marked(0);
 });
 await test(2, "모두 고르기 · 이미 넘긴 일은 상태와 열기만", async () => {
   await open(); await ev(`${Q("dayt3every")}.click()`); ok(/고른 3개/.test(await ev(`${Q("dayt3go")}.textContent`)), "모두"); await ev(`${Q("dayt3go")}.click()`); await marked(3);
@@ -110,6 +111,24 @@ for (const [no, w] of [[3, 390], [4, 320]]) await test(no, "폰 " + w + " — �
   await ev(`${BOX}.scrollIntoView({ block: "start" }); window.scrollBy(0, -150)`); await sleep(150);
   ok(await ev(`(() => { const r = ${Q("dayt3go")}.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!e && !!e.closest('[data-act="dayt3go"]'); })()`), "보내는 단추가 가려짐");
   await shot("phone-" + w); await size(1280, 900);
+});
+
+await test(5, "저장 실패는 단추 옆에 · 고른 것 유지 · 맥이 막은 일은 못 고름", async () => {
+  await size(390, 740, true);
+  const S3 = JSON.parse(JSON.stringify(SEED));
+  await open(); await ev(`${Q("dayt3every")}.click()`); await ev(`${Q("dayt3go")}.click()`); await marked(3);
+  const L = await items(), T = n => S3["pw.data/main"].tasks.find(t => t.name === n);
+  T(B).t3 = { wk: L[1].pickWk, pick: "2026-12-30", st: "unconfirmed", block: true };
+  T(C).t3 = { env: "aaaaaaaa-bbbb-cccc", th: "thread-test1", wk: L[2].pickWk, st: "run", runVerified: true, run: "rn-" + "0".repeat(20), at: new Date().toISOString() };
+  const id = (await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(S3)};` })).identifier;
+  await open(); await waitFor(`/확인하지 못했어요/.test(${BOX}.textContent)`, 8000, "막힌 이유");
+  ok((await ev(`document.querySelectorAll('[data-act="dayt3pick"]').length`)) === 1, "막힌 일 · 직접 돌리는 일을 고를 수 있음");
+  await ev(`${PICK("d1")}.click()`);
+  await ev(`localStorage.setItem("__fail", JSON.stringify({ upsert: "day/" })), true`); await ev(`${Q("dayt3go")}.click()`);
+  await waitFor(`${BOX}.querySelector(".dq-msg.err")`, 4000, "실패 문구"); await sleep(150);
+  ok(await ev(`(() => { const r = ${BOX}.querySelector(".dq-msg.err").getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`), "실패 문구가 화면 밖");
+  ok(/고른 1개/.test(await ev(`${Q("dayt3go")}.textContent`)), "고른 것 사라짐"); ok(!(await items()).some(x => x.pickAll), "실패했는데 저장됨"); await shot("phone-fail");
+  await P.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: id }); await size(1280, 900);
 });
 
 function summary() {
