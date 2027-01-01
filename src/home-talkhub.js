@@ -702,7 +702,8 @@
   }
   /* 요약 단추 안 글 — 링크는 이름만 글로(단추 안에 또 누를 곳을 두지 않음) */
   function thBare(s) { return noT(String(s || "")).replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)/g, "$1").replace(/`([^`\n]{1,200})`/g, "$1").replace(/https?:\/\/[^\s<>()「」"']+/g, function (u) { return typeof urlHost === "function" ? urlHost(u) : "링크"; }).replace(/\s+/g, " ").trim(); }
-  function thBriefHtml(r, t) {
+  /* 맥락 내용 한 벌 — 태스크 대화 위(thBriefHtml)와 제안 줄의 접기(taskCtxFold)가 같이 쓴다 */
+  function thBriefParts(r, t) {
     var x = pwOf(t), w = twLive(t), st = stLive(t), C = critLive(t), cc = critCount(t), nx = st !== "done" ? nextOf(t) : null, pg = projGoal(t), pu = purposeOf(t);
     var wait = !x && (S.pwBusy || !S.pwAt) && !S.pwErr, ld = wait ? "작업실 기록을 읽는 중…" : S.pwErr ? String(S.pwErr) : "";
     var row = function (k, v, cls) { return '<div class="th-br' + (cls ? " " + cls : "") + '"><b class="th-bk">' + k + '</b><div class="th-bv">' + v + "</div></div>"; };
@@ -734,12 +735,27 @@
     d += '<p class="small muted th-bnote">완료 기준을 체크하거나 상태를 바꾸려면 태스크 상세를 열어 주세요.</p>' +
       '<div class="row th-bgo"><a class="btn quiet" href="#work/tasks/' + esc(encodeURIComponent(t.title)) + '">📋 태스크 상세</a>' +
       (x ? '<a class="btn quiet" href="' + esc(pwHref(t)) + '" title="작업실 그 태스크 — 노트 · 로그 원문">🛠 작업실 원문</a>' : "") + "</div>";
+    return { body: d, why: whyS, left: cc.N ? cc.left : 0, quick: row("▶ 바로 할 일", nxtTx(140), "th-bnx") + row("📊 진척", prog, "th-bpg") };
+  }
+  /* 📖 제안 줄마다 그 태스크의 맥락을 접어서 (2027-01-01 동욱 「제안에서 담을때 태스크의 맥락이 안보이는데 ? 펼치고 접기로 보이게 해줘」)
+     아침 제안 · 결산 답하기(ansBox) · 아침 제안 고르기(moPkItem) · 제안 첫 화면(wtSugCard)이 같이 쓴다. 이름이 정확히 같은 태스크만 잇고, 못 찾으면 빈 글 — 비슷한 일로 짐작하지 않는다. 읽기 전용.
+     scope 는 줄마다 달라야 한다(줄 번호까지) — 같은 태스크가 여러 줄이면 다시 그릴 때 함께 열린다 */
+  function taskCtxFold(scope, t) {
+    if (!t) return "";
+    if (!S.pw && !S.pwErr) pwLoad();
+    var cc = critCount(t), st = stLive(t), bits = [t.proj || (t.solo ? "단독 태스크" : ""), "상태 " + (ST_KO[st] || st), cc.N ? "완료 기준 " + cc.n + "/" + cc.N : ""].filter(Boolean);
+    return foldHtml("ctx:" + scope + ":" + t.key, '📖 맥락 <span class="tcx-s">' + esc(bits.join(" · ")) + "</span>", '<div class="tcx" role="group" aria-label="' + esc(noT(t.title)) + ' — 이 일의 맥락">' + thBriefParts({}, t).body + "</div>", { flat: true, cls: "tcx-f" });
+  }
+  /* 제안 글 「태스크 이름 — 까닭 → 날짜」의 태스크 */
+  function taskOfLine(s) { s = String(s || "").replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, "$1").replace(/\*\*/g, "").trim(); var i = s.indexOf(" — "); return taskByKey(s) || (i > 0 ? taskByKey(s.slice(0, i)) : null); }
+  function thBriefHtml(r, t) {
+    var B = thBriefParts(r, t);
     var h = '<section class="th-brief" aria-label="' + esc(noT(t.title)) + ' — 이 일의 맥락">';
-    h += '<details class="th-bmore"' + (S.thBrief === r.wk ? " open" : "") + ' data-wk="' + esc(r.wk) + '"><summary title="프로젝트 목표 · 목적 · 바로 할 일 · 진척 · 남은 기준 ' + (cc.N ? cc.left : 0) + '개 · 최근 진행 · 원본을 한 번에 펼쳐요">' +
-      '<span class="th-bsum"><b class="th-bk">🎯 목적</b><span class="th-bv">' + whyS + "</span></span>" +
+    h += '<details class="th-bmore"' + (S.thBrief === r.wk ? " open" : "") + ' data-wk="' + esc(r.wk) + '"><summary title="프로젝트 목표 · 목적 · 바로 할 일 · 진척 · 남은 기준 ' + B.left + '개 · 최근 진행 · 원본을 한 번에 펼쳐요">' +
+      '<span class="th-bsum"><b class="th-bk">🎯 목적</b><span class="th-bv">' + B.why + "</span></span>" +
       '<span class="th-bcue">📖 맥락 보기</span></summary>' +
-      '<div class="th-bbody">' + d + "</div></details>";
-    h += '<div class="th-bq">' + row("▶ 바로 할 일", nxtTx(140), "th-bnx") + row("📊 진척", prog, "th-bpg") + "</div>";   /* 컴퓨터 — 접혔을 때만(폰은 숨김 · 펼친 칸에 전체) */
+      '<div class="th-bbody">' + B.body + "</div></details>";
+    h += '<div class="th-bq">' + B.quick + "</div>";   /* 컴퓨터 — 접혔을 때만(폰은 숨김 · 펼친 칸에 전체) */
     return h + "</section>";
   }
   function thRoomHtml(P) {

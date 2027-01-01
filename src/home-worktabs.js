@@ -129,6 +129,7 @@
     var add = x.reopen ? '<a class="btn primary" href="#work/tasks/' + esc(encodeURIComponent(x.key)) + '">이어서 보기</a>' : t && adBlock(t) ? dayTkBtn(t) : wtAddButton(x);
     return '<li class="wt-sug" data-k="' + esc(x.key) + '"><p class="wt-need"><b>' + need + "</b></p>" + (x.need ? '<p class="small wt-tt">' + esc(x.title) + "</p>" : "") +
       '<p class="small muted wt-where">' + wtWhere(x.proj, x.mission) + ' · <span class="wt-why">' + why + "</span></p>" +
+      taskCtxFold("sug", t) +
       '<div class="wt-row">' + (t ? '<span class="small wt-team">🏢 ' + esc(wtTeam(t.key)) + "</span>" + wtRefBtn(t.key) : "") + add + "</div></li>";
   }
   function wtMsg() { var m = S.wtMsg; return m ? '<p class="small wt-msg' + (m.err ? " err" : "") + '" role="status">' + esc(m.t) + (m.undo && S.dayUndo === m.undo && S.day && m.day === S.day.updatedAt ? ' <button type="button" class="more" data-act="wtundo">되돌리기</button>' : "") + "</p>" : '<p class="small wt-msg" role="status" hidden></p>'; }

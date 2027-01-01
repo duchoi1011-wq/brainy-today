@@ -2725,7 +2725,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var st = ansState(scope), h = (items || []).length > 1 ? sayHint("ansall-" + scope, "줄마다 고르고 하고 싶은 말도 적을 수 있어요") : "";
     (items || []).forEach(function (it) {
       var sel = st.sel[it.n] || {}, v = sel.v || "";
-      h += '<div class="task"><div class="t"><b>' + esc(it.n) + ". " + esc(stepSplit(it.text).t) + "</b>" + (stepSplit(it.text).d ? '<span class="sd">' + esc(clip(stepSplit(it.text).d, 160)) + "</span>" : "") + "</div>" +
+      h += '<div class="task"><div class="t"><b>' + esc(it.n) + ". " + esc(stepSplit(it.text).t) + "</b>" + (stepSplit(it.text).d ? '<span class="sd">' + esc(clip(stepSplit(it.text).d, 160)) + "</span>" : "") + "</div>" + taskCtxFold(scope + ":" + it.n, taskOfLine(it.text)) +
         '<div class="chips" style="flex-wrap:wrap">' + [["응", "그대로 해줘"], ["나중에", "나중에"], ["빼", "빼"]].map(function (o) { return '<button class="chip" data-act="anspick" data-scope="' + esc(scope) + '" data-n="' + esc(it.n) + '" data-v="' + o[0] + '" aria-pressed="' + (v === o[0]) + '">' + o[1] + "</button>"; }).join("") + "</div>" +
         '<textarea class="grow" data-ans="' + esc(scope) + '" data-ansn="' + esc(it.n) + '" rows="2" aria-label="' + esc(it.n) + '번에 하고 싶은 말" placeholder="✍ 이 줄에 하고 싶은 말">' + esc(sel.note || "") + "</textarea></div>";
     });

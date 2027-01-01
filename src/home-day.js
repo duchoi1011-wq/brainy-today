@@ -1873,10 +1873,10 @@
     var body = '<span class="dpk-tx"><b>' + esc(it.text) + '</b><span class="dpk-m small">' + meta + "</span></span>";
     if (!it.key || it.why) {   /* 고를 수 없는 줄 — 눌리는 모양이 아님(앱 규칙 27) */
       return '<li class="mopk-r"><div class="dpk-i dpk-no mopk-i" data-mopk-no="' + esc(it.why || "글만") + '"><span class="dpk-ck" aria-hidden="true">' + (it.inX || it.why === "끝" ? "✓" : "–") + "</span>" + body + "</div>" +
-        (it.inX ? '<a class="btn quiet mopk-see" href="#today/run">진행 보기 →</a>' : "") + moPkSay(it) + "</li>";
+        (it.inX ? '<a class="btn quiet mopk-see" href="#today/run">진행 보기 →</a>' : "") + taskCtxFold("mopk:" + it.src + ":" + (it.sk || ""), it.t) + moPkSay(it) + "</li>";
     }
     return '<li class="mopk-r"><button type="button" class="dpk-i mopk-i" data-act="daymo-sel" data-k="' + esc(it.key) + '" aria-pressed="' + on + '"' + (w && !K.busy ? "" : " disabled") + ' aria-label="' + esc(it.text) + (on ? " 고름 · 다시 누르면 풀림" : " 고르기") + '">' +
-      '<span class="dpk-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span>" + body + "</button>" + moPkSay(it) + "</li>";
+      '<span class="dpk-ck" aria-hidden="true">' + (on ? "✓" : "") + "</span>" + body + "</button>" + taskCtxFold("mopk:" + it.src + ":" + (it.sk || ""), it.t) + moPkSay(it) + "</li>";
   }
   function moPkSay(it) { return it.sk ? sayBox(it.sk, it.text) : ""; }   /* 줄마다 하고 싶은 말 (home-say.js) */
   /* 아침 제안 줄 목록(brainy-home.html morningProposal 이 부름) — 예전 표(moRowsHtml) 자리 */
