@@ -15,6 +15,12 @@ for (const [proj,title,want] of [["기획","사과 홍옥 영상","a/x"],["기�
 const org = { depts: [{ id: "a", name: "가부서", units: [{ id: "x", name: "가팀" }, { id: "y", name: "나팀" }] }, { id: "b", name: "나부서", units: [{ id: "z", name: "다팀" }] }],
   rules: [{ hubs: ["허브"], any: ["사과"], to: "a/x" }, { hubs: ["허브"], to: "a/y" }, { hubs: [""], any: ["촬영"], to: "b/z" }] };
 const row = (title, proj, main) => ({ title, proj, state: { main } });
+const flat = {depts:[{id:"sky",name:"하늘",units:[]}],rules:[{hubs:["달"],to:"sky"}]};
+const direct = ["mine","doing","hold","done"].map(m=>row(m,"달",m));
+const place = D.place(direct,flat), dept = place.depts[0];
+assert.ok(D.valid(flat));
+assert.deepStrictEqual([dept.units,dept.open.map(x=>x.u),dept.mine,dept.hold,place.none,place.noneHold],[[],[null,null],1,1,[],0]);
+assert.deepStrictEqual(D.overview(direct,flat,new Map()).total,{open:2,doing:0,ask:0});
 const R = D.place([row("T-사과 하나", "허브", "todo"), row("배 하나", "허브", "mine"), row("사과 둘", "허브", "doing"), row("사과 보류", "허브", "hold"), row("사과 끝", "허브", "done"), row("촬영", "", "todo"), row("촬영", "딴 허브", "todo"), row("모름", "", "hold")], org);
 assert.deepStrictEqual(R.depts[0].open.map(x => x.r.title), ["배 하나", "사과 둘", "T-사과 하나"], "내 확인 › 진행 › 다음");
 assert.deepStrictEqual([R.depts[0].mine, R.depts[0].hold, R.depts[0].units.map(u => u.open)], [1, 1, [2, 1]]);

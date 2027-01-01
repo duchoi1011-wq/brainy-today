@@ -10,6 +10,14 @@ const RAW = { v: 1, common: ["app-check", "content-check", "health-log"], store:
   teams: { "content/eventlab": ["content-team", "script"], "content/mosol": ["mosol-hook", "script"], "sales/localfit": ["lf-reply"] } };
 const ST = K.stNorm(RAW);
 
+test("형제 조직 전용과 같은 이름의 공통 원본을 구분한다", () => {
+  const st = K.stNorm({v:1,common:["shared"],teams:{sky:["root-only"],"sky/moon":["shared","private"]}});
+  assert.strictEqual(K.mark("root-only",st,"sky"),"team");
+  assert.strictEqual(K.mark("root-only",st,"sky/sun"),"other");
+  assert.strictEqual(K.mark("shared",st,"sky/sun"),"common");
+  assert.strictEqual(K.mark("private",st,"sky/sun"),"other");
+});
+
 test("있는 곳 — 팀 먼저 · 공통 · 보관함(연결 안 됨) · 다른 팀 전용 · 팀 모름 · 없음", () => {
   ok(K.mark("content-team", ST, "content/eventlab") === "team", "그 팀 것");
   ok(K.mark("script", ST, "content") === "other", "부서 공통과 하위 팀 전용을 구분");

@@ -16,7 +16,9 @@ const state = new Map(), windows = {}, ctx = {
 ctx.window = ctx;
 const ps = vm.runInNewContext(["common.js","org-dept.js","talk-open.js","skill-make.js","practice-skill.js"].map(src).join("\n")+"\nPracticeSkill", ctx);
 const pick = (path,skill) => ps.target(org,{path,skill});
-for (const id of ["wrong","shared","plan","absent",null,"?","<input>"]) assert.equal(pick("d/a",id),null);
+for (const id of ["wrong","absent",null,"?","<input>"]) assert.equal(pick("d/a",id),null);
+assert.equal(pick("d/a","shared").mark,"common");
+assert.equal(pick("d/a","plan").mark,"missing");
 assert.equal(pick("d/a","script").mark,"team");
 assert.equal(pick("d/b","script").mark,"common");
 assert.equal(pick("d/a","local").mark,"team");
@@ -29,6 +31,7 @@ const fresh = pick("d/c",""), old = pick("d/a","local");
 assert.match(ps.request({title:"실습"},fresh,"한 줄"),/한 줄/);
 assert.match(ps.request({title:"실습"},old,""),/기존 스킬 「local」/);
 assert.match(ps.rule({},fresh),/SKILL.md/);
+assert.match(ps.rule({},null),/상위 절차.*다른 부서.*새 자동화/);
 assert.match(ps.rule({},old),/명시적으로 승인/);
 assert.match(ps.rule({room:true},old),/초안까지만/);
 assert.match(ps.rule({},null,true),/적용하지 않는다/);

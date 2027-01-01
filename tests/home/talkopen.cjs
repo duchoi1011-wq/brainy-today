@@ -58,14 +58,14 @@ test("사례 ① 앱 · 도구를 고치는 말 → 개발 부서(앱 주소가 
   eq(O.teamRec(org, row("zzz", "없는 허브", "todo"), {}).path, "", "규칙에 없으면 정하지 않음");
 });
 
-test("팀 스킬 — 조직도 설정이 먼저(content-team 맨 앞), 그다음 팀 일들의 분류표 스킬 · 다른 팀 일은 안 섞임", () => {
+test("팀 스킬 — 조직도 설정이 먼저(content-team 맨 앞), 다른 조직 지정만 추가", () => {
   const rows = [row("샘플랩 첫 대본 쓰기", "콘텐츠 채널 운영", "done"), row("샘플랩 광고 소재 실습", "광고 3채널 실습", "todo", "ads")];
   const S = O.teamSkills(org, "content/lab", rows, HUB);
   eq(S.slice(0, 3).map(x => x.id + ":" + x.src), ["content-team:team", "script:team", "script-review:team"], "설정 스킬 먼저");
-  ok(S.every(x => x.src === "team" || HUB.kindInfo(HUB.kindOf({ title: "대본" }).id).skills.includes(x.id)), "그 밖은 이 팀 일(대본)의 분류표 스킬만 — 광고 실습 스킬 안 섞임 " + JSON.stringify(S));
+  eq(S.slice(3).map(x=>x.id), ["app-check","app-new"], "다른 부서 지정, 업무 분류 자동 추가 없음");
   const D = O.teamSkills(org, "dev", [], HUB).map(x => x.id);
   ok(D[0] === "app-check" && D.includes("app-new"), "개발 부서 — 설정 + 개발 분류표");
-  eq(O.teamSkills(org, "content/common", [], HUB), [], "설정도 일도 없으면 지어내지 않음");
+  eq(O.localSkills(org, "content/common"), [], "설정도 일도 없으면 지어내지 않음");
 });
 
 test("열린 일이 0 이어도 팀 방 — 끝 · 보류는 세기만(다시 열지 않음)", () => {
@@ -177,7 +177,7 @@ test("마무리 — 「이번 수정만」은 스킬 수정 요청이 아니라 
   const rep = O.keepPick(org, { team: "content/lab", skill: "content-team", mode: "repeat" }, rows, HUB);
   eq([rep.v, rep.skill, rep.team], ["skill", "content-team", "콘텐츠 제작 › 샘플랩"], "repeat → skill");
   eq(O.keepPick(org, { team: "content/zzz", skill: "content-team", mode: "repeat" }, rows, HUB).v, "task", "조직도에 없는 팀(낡음)");
-  eq(O.keepPick(org, { team: "content/lab", skill: "app-check", mode: "repeat" }, rows, HUB).v, "task", "그 팀 후보 밖 스킬");
+  eq(O.keepPick(org, { team: "content/lab", skill: "app-check", mode: "repeat" }, rows, HUB).v, "skill", "다른 부서 지정도 유효");
   eq(O.keepPick(org, { team: "", skill: "content-team", mode: "repeat" }, rows, HUB).v, "task", "팀 없이 고른 스킬은 확인 못 함");
   ok(O.keepPick(org, {}, rows, HUB) === null, "고른 것 없음");
   const x = { title: "꾸민 대본 쓰기", project: "콘텐츠 채널 운영", done: "2026-01-02" };
@@ -234,14 +234,27 @@ test("조직 경로와 대화 키, 하위 업무만 합산", () => {
     ok(s.includes(T.label) && s.includes(path) && s.includes("첫 앱"),"인계 범위 누락");
   }
 });
-test("상위·형제·분류·계정 스킬 격리, 원본 우선과 읽기 실패", () => {
-  eq(O.teamSkills(nested,"dev/home",[],HUB).map(x=>x.id+":"+x.src),["local:project","chosen:team","project-only:project"],"정확한 소속");
-  eq(O.teamSkills(nested,"dev/other",[],HUB),[],"빈 조직");
-  eq(O.teamSkills(nested,"dev/apps").map(x=>x.id),["shared"],"공통만");
-  ok(!O.scoped(nested,"dev/home","outside") && O.scoped(nested,"dev/home","local"),"지정 확인");
+test("세 겹 순서와 원본 격리, 낡은 선택과 읽기 실패", () => {
+  const chart = JSON.parse(JSON.stringify(nested));
+  const path = "dev/home";
+  chart.depts[0].units[3].skills = ["outside","method","chosen"];
+  chart.depts.push({id:"star",name:"별빛",units:[],skills:["bridge","shared","secret"]});
+  chart.skillSt.teams.star = ["secret","hidden"];
+  chart.skillSt.teams["dev/tools"].push("method");
+  chart.skillSt.common.push("method");
+  const items = O.teamSkills(chart,path);
+  eq(items.map(x=>x.id+":"+x.src), ["local:project","chosen:team","project-only:project","shared:parent","root-only:parent","method:other","bridge:other"], "가까운 겹 우선·형제 전용 제외");
+  eq(items.slice(-2).map(x=>x.label),["개발 › 도구","별빛"],"출처 표시");
+  eq(O.teamSkills(chart,"star")[0].id,"bridge","하위 조직 없이 직접 지정 먼저");
+  eq(O.teamSkills(chart,"dev/other")[0].id,"shared","이 방에 없으면 상위 추천");
+  for (const skill of ["shared","bridge","method","outside","secret","account-only","gone"]) {
+    const expected = ["shared","bridge","method"].includes(skill);
+    eq(O.scoped(chart,path,skill),expected,skill);
+    eq(O.keepPick(chart,{team:path,skill,mode:"repeat"}).v,expected?"skill":"task","저장된 선택 "+skill);
+  }
   const broken={...nested,skillSt:{v:1,err:"read"}};
-  ok(O.unavailable(broken) && !O.scoped(broken,"dev/home","project-only"),"읽기 실패 시 잘못 보내지 않음");
-  eq(O.keepPick(nested,{team:"dev/home",skill:"shared",mode:"repeat"},[],HUB).v,"task","범위 밖 마무리 금지");
+  ok(O.unavailable(broken) && !O.scoped(broken,path,"project-only"),"읽기 실패 시 잘못 보내지 않음");
+  ok(O.teamHandoff(O.team(chart,path),{},"").includes(O.scopeRule),"인계에도 세 겹");
 });
 
 console.log("\n" + (n - bad) + "/" + n + " 통과");

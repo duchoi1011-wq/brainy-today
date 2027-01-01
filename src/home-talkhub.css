@@ -487,6 +487,8 @@ p.th-dest { margin: 2px 0 6px; }
 .tc-bar .tc-now { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
 .tc-bar .tc-b { min-height: 44px; padding-inline: 10px; }
 .tc-pick { display: flex; flex-direction: column; gap: 6px; max-height: 34vh; overflow-y: auto; }
+.tc-pick .th-tmsk { flex-shrink: 0; }
+[data-tw-more] > summary { min-height: 44px; line-height: 44px; cursor: pointer; }
 .tc-pick .chips { flex-wrap: wrap; }
 @media (min-width: 560px) { .tc-bar .tc-now { flex: 1 1 auto; } }
 /* 컴퓨터 업무 대화방 — 업무 윗줄(1단 · 2단)이 대화 위 한 줄이 된 뒤(2026-12-30) 대화가 102px 내려가 1280×860 목적 카드 방에서 메시지 칸 30px ·

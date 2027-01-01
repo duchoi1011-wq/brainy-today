@@ -345,13 +345,13 @@
     var q = thOrgS.q.trim().normalize("NFC").toLowerCase(), T = TOPEN.team(org, thOrgS.scope);
     var all = TOPEN.teams(org), list = all.filter(function (x) {
       if (!q) return x.parent === (T ? T.path : "");
-      return [x.label].concat(x.projects, TOPEN.teamSkills(org, x.path).map(function (s) {
+      return [x.label].concat(x.projects, TOPEN.localSkills(org, x.path).map(function (s) {
         return s.id + " " + twSkName(s.id);
       })).some(function (v) { return v.normalize("NFC").toLowerCase().includes(q); });
     });
     if (q && !list.length) return "";
     var h = '<section class="op-tree" aria-label="조직별 스킬"><div class="op-head"><b>조직별 스킬</b><span class="small muted">' +
-      (q ? "검색 결과 " + list.length + "곳" : T ? "선택한 조직에서만 개선" : "부서부터 선택하세요") + '</span></div>';
+      (q ? "검색 결과 " + list.length + "곳" : T ? "대화에서 상위·다른 부서 스킬도 살펴요" : "부서부터 선택하세요") + '</span></div>';
     if (T && !q) {
       var trail = TOPEN.trail(org, T.path);
       h += '<nav aria-label="선택한 조직 경로"><button data-tho="scope" data-team="">전체</button>' + trail.map(function (x) {
@@ -361,7 +361,7 @@
     }
     // 부서의 직접 지정 수와 하위 조직의 보유 여부를 섞지 않는다.
     function skillCount(x) {
-      var count = TOPEN.teamSkills(org, x.path).length;
+      var count = TOPEN.localSkills(org, x.path).length;
       if (x.children.length) return '하위 ' + x.children.length + '곳' + (count ? ' · 공통 ' + count + '개' : '');
       if (count) return '스킬 ' + count + '개';
       return TOPEN.unavailable(org, x.path) ? '확인 대기' : '전용 미지정';
@@ -373,7 +373,7 @@
         skillCount(x) + '</small></span><span aria-hidden="true">›</span></button>';
     }).join("") + '</div>';
     if (!T || q) return h + group + '</section>';
-    var SK = TOPEN.teamSkills(org, T.path), current = tmSel(T.path).skill;
+    var SK = TOPEN.localSkills(org, T.path), current = tmSel(T.path).skill;
     if (group && list.length <= 7) h += '<div class="op-sub"><b>하위 조직 ' + list.length + '곳</b>' + group + '</div>';
     h += '<div class="op-list"><b>' + esc(T.uLabel || T.dLabel) + ' · ' + (T.children.length ? '공통 ' : '') + '스킬' + (SK.length ? ' ' + SK.length + '개' : '') + '</b>';
     var options = '';
@@ -387,7 +387,7 @@
       ' 대화에서 새 스킬을 제안할 수 있어요.</p>';
     if (SK.length <= 6) h += options;
     trail.slice(0, -1).reverse().forEach(function (parent) {
-      var shared = TOPEN.teamSkills(org, parent.path);
+      var shared = TOPEN.localSkills(org, parent.path);
       if (shared.length) h += '<button class="op-parent" data-tho="scope" data-team="' + esc(parent.path) + '">↑ ' +
         esc(parent.uLabel || parent.dLabel) + ' 공통 스킬 ' + shared.length + '개 보기</button>';
     });

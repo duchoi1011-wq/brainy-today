@@ -38,9 +38,9 @@ const PracticeSkill = (() => {
     return t.team.label + " (" + t.team.path + ") · " + (t.fresh ? "새 스킬 설계" : t.skill + " — " + SKM.MARK[t.mark].long);
   }
   function rule(ctx, t, pending) {
-    const end = "이번 일이 실제로 끝날 때 결과 뒤에 다음에도 쓸 방법 하나만 제안한다. 이번 대화에서 직접 고친 점·반복한 단계·검증한 결과를 근거로 하고 이번만·취소는 제외한다. 중간 보고나 이미 답한 제안은 반복하지 않는다.";
+    const end = "이번 일이 실제로 끝날 때 결과 뒤에 다음에도 쓸 방법 하나만 제안한다. 이번 대화에서 직접 고친 점·반복한 단계·검증한 결과를 근거로 하고 이번만·취소는 제외한다. 중간 보고나 이미 답한 제안은 반복하지 않는다. " + TOPEN.scopeRule;
     if (!t) return pending ? "부서 스킬 선택을 확인할 수 없다. 예전 대화의 지정은 적용하지 않는다. " + end :
-      "실습·업무를 모두 마쳤고 반복 근거가 있을 때만 결과 뒤에 부서 스킬로 남길 방법 하나를 제안한다. 기존 제안과 중복하거나 자동 변경하지 않는다.";
+      "실습·업무를 모두 마쳤고 반복 근거가 있을 때만 결과 뒤에 다음에 쓸 방법을 제안한다. 기존 제안과 중복하거나 자동 변경하지 않는다. " + TOPEN.scopeRule;
     return ["[이번 대화의 부서 스킬] " + describe(t) + ". 자동 추천보다 이 선택이 우선이다. 이전 초안·요청에 다른 대상이 섞였으면 변경하지 말고 어느 것인지 확인한다. 원래 진행 절차와 완료 기준은 유지한다.",
       "해당 팀 프로젝트 원본부터 확인한다. 다른 팀 전용 스킬은 제외한다. 실제 읽기 전에는 적용했다고 말하지 않는다.",
       t.fresh ? "같은 기능이 있으면 먼저 보완안을, 없으면 skill-creator 절차로 이름·사용 시점·입력·순서·결과·사람 확인·시험 예시를 갖춘 SKILL.md 초안을 제안한다." :
@@ -179,7 +179,7 @@ const PracticeSkill = (() => {
         const items = TOPEN.teamSkills(org, path).filter(x => SKM.mark(x.id, st, path) !== "other");
         fields.innerHTML = '<label>어떤 스킬을 키울까요?<select data-ps-skill>' +
           (items.length ? option("?", "기존 스킬 고르기 · 새로 만들기", !pick) : "") +
-          items.map(({ id }) => option(id, (skillName(id) === id ? id : skillName(id) + " · " + id) + (SKM.installed(SKM.mark(id, st, path)) ? "" : " · 확인 필요"), pick?.skill === id)).join("") +
+          items.map(({ id, src, label }) => option(id, TOPEN.layers[src] + " · " + label + " · " + (skillName(id) === id ? id : skillName(id) + " · " + id) + (SKM.installed(SKM.mark(id, st, path)) ? "" : " · 확인 필요"), pick?.skill === id)).join("") +
           option("", "＋ 새 스킬 만들기", pick?.fresh || !items.length) + '</select></label>' +
           '<p class="ps-note"></p>' +
           '<div class="ps-plan"><label>다음에도 쓸 방법 <small>선택</small><input maxlength="120" placeholder="비워 두면 이번 대화에서 찾아요"></label>' +

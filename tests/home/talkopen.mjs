@@ -102,7 +102,8 @@ const TODAY = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const PJ = "다 프로젝트 따로";
 const ORG = { depts: [
   { id: "dev", icon: "💻", name: "꾸민 개발 부서", units: [{ id: "home", name: "꾸민 홈 앱", app: "https://x.example/home/" }, { id: "tools", name: "꾸민 도구" }], skills: ["app-check", "app-new"] },
-  { id: "content", icon: "🎬", name: "꾸민 콘텐츠 제작", units: [{ id: "lab", name: "꾸민랩", space: "lab", skills: ["content-team", "script", "script-review"] }, { id: "empty", name: "꾸민 빈팀", skills: ["content-team", "script"] }] },
+  { id: "plain", name: "가상 별빛", units: [], skills: ["glow", "long".repeat(14)] },
+  { id: "content", skills: ["sky"], icon: "🎬", name: "꾸민 콘텐츠 제작", units: [{ id: "lab", name: "꾸민랩", space: "lab", skills: ["content-team", "script", "script-review"] }, { id: "empty", name: "꾸민 빈팀", skills: ["content-team", "script"] }] },
   { id: "learn", icon: "📚", name: "꾸민 학습", units: [{ id: "adcourse", name: "꾸민 광고 실습" }] }],
   rules: [{ hubs: ["다따로", PJ], to: "content/lab" }, { hubs: ["가방향", "가 프로젝트 큰 방향"], any: ["광고"], to: "learn/adcourse" }], loose: [], at: "x",
   done: [{ title: "따로 끝난 대본", project: PJ, done: TODAY }] };
@@ -124,6 +125,7 @@ await test(1, "태스크 방 — 두 칸이 대화 위 · 조직도 추천 · �
   const tm = await txt("#th-team");
   ok(/추천/.test(tm) && /꾸민 콘텐츠 제작 › 꾸민랩/.test(tm) && /조직도 규칙/.test(tm) && /content-team/.test(tm), "추천 " + tm);
   ok(!/꾸민 광고 실습/.test(tm), "같은 이름 다른 팀과 안 섞임");
+  await shot("team-desktop");
   const W = await ev(`[...document.querySelectorAll("#th-way [data-act=thway]")].map(b => b.dataset.v + ":" + b.getAttribute("aria-checked") + ":" + b.querySelector(".th-wys").textContent)`);
   ok(W.length === 4 && W[0] === "brainy:true:기존 대화", "길 " + W);
   ok(W[1].startsWith("slack:") && W[2].startsWith("t3:") && W[3].startsWith("duet:"), "네 길 " + W);
@@ -177,6 +179,7 @@ await test(3, "사례 ② 열린 일 0 인 팀 방 — 팀 절차 먼저 · Brai
   const sk = await ev(`[...document.querySelectorAll(".th-teamh [data-act=thteamsk]")].map(b => b.dataset.sk)`);
   ok(sk[0] === "content-team" && sk[1] === "script", "팀 절차 먼저 " + sk);
   ok(/추천 · 「팀 전체 흐름 · content-team」/.test(h), "content-team 추천");
+  await shot("team-desktop");
   const W = await ev(`[...document.querySelectorAll("#th-way [data-act=thway]")].map(b => b.dataset.v + ":" + b.getAttribute("aria-checked"))`);
   ok(W.join() === "brainy:true,slack:false,t3:false,duet:false", "길 " + W);
   await click('.th-teamh [data-act=thteamsk][data-sk="content-team"]'); await sleep(150);
@@ -192,7 +195,7 @@ await test(3, "사례 ② 열린 일 0 인 팀 방 — 팀 절차 먼저 · Brai
   const req = A[0];
   const rules = req.input[0].content;
   ok(/부서 · 팀: 꾸민 콘텐츠 제작 › 꾸민 빈팀/.test(rules) && /이번에 다듬을 스킬: content-team/.test(rules) && /열린 일 0건/.test(rules), "첫 요청 범위 " + rules.slice(rules.indexOf("## 부서"), rules.indexOf("## 부서") + 500));
-  ok(/부서 · 팀 대화 — 이 부서 · 팀의 일하는 방식과 스킬만/.test(rules) && (req.tools || []).length === 0, "쓰기 도구 없음");
+  ok(/상위 절차, 다른 부서 스킬, 새 자동화/.test(rules) && (req.tools || []).length === 0, "쓰기 도구 없음");
   ok(!/=== 데이터 ===/.test(rules) && !/라이프 코치/.test(rules) && rules.length < 8000, "팀 맥락만 — 개인 기록 · 전체 데이터 · 도구 안내 없음 (" + rules.length + "자)");
   ok(/\.claude\/skills 부터 대조/.test(rules), "스킬 원본 대조 줄");
   ok(req.input[req.input.length - 1].content === "대본 검수 순서를 줄이고 싶어", "말 그대로");
@@ -215,6 +218,7 @@ await test(4, "조직도 — 부서 · 팀 대화 입구 → 그 방(일 0 부�
   await waitFor(`document.querySelector(".tho-dlg[open]")`, 6000, "조직도 창");
   await sleep(600);
   const L = await ev(`[...document.querySelectorAll(".tho-dlg .tho-team")].map(a => a.getAttribute("href") + "|" + a.textContent)`);
+  ok(L.some(x => x.startsWith("#work/talk/team/plain|")) && await ev(`!document.querySelector('.tho-dlg [data-dept="plain"] [data-oid="du:plain"]')`), "하위 조직 없이 부서 대화만 표시");
   ok(L.some(x => x.startsWith("#work/talk/team/dev|") && /부서 대화/.test(x)), "개발 부서 입구 " + L);
   ok(L.some(x => x.startsWith("#work/talk/team/content%2Flab|") && /팀 대화/.test(x)), "콘텐츠 팀 입구 " + L);
   await ev(`(() => { const a = [...document.querySelectorAll(".tho-dlg .tho-team")].find(a => a.getAttribute("href") === "#work/talk/team/dev"); a.scrollIntoView({ block: "center" }); a.click(); })()`);
@@ -234,6 +238,12 @@ await test(5, "폰 390 · 320 — 태스크 방 · 팀 방 넘침 없음 · 누�
     const small = await ev(`[...document.querySelectorAll(".th-teamh button, .th-teamh a.btn, .th-teamh .chip")].filter(b => b.getClientRects().length && b.getBoundingClientRect().height < 43.5).map(b => b.textContent.slice(0, 20))`);
     ok(o1 && !small.length, w + " 팀 방 " + o1 + " " + small);
     await shot("talkopen-team-" + w);
+    const more = ".th-teamh details[data-tw-more]";
+    ok(await ev(`!document.querySelector('${more}').open && !!document.querySelector('.th-teamh [data-sk="sky"]').getClientRects().length`), "상위는 바로, 다른 부서는 접힘");
+    await click(more + " summary"); await sleep(100);
+    await click(more + ' [data-sk="glow"]'); await sleep(150);
+    ok(await ev(`document.querySelector('${more}').open && document.querySelector('${more} [data-sk="glow"]').ariaPressed === "true" && document.documentElement.scrollWidth <= innerWidth + 1`), "다른 부서 선택과 펼침 유지 " + w);
+    await shot("expanded-" + w);
     PATCH = patch(); await hub(); await pick(T1);
     const top = await ev(`(() => { const a = document.getElementById("th-open").getBoundingClientRect(), i = document.querySelector("#th-room #wt-in").getBoundingClientRect(), tb = document.querySelector(".tabs").getBoundingClientRect(); return [a.height, i.bottom, tb.top]; })()`);
     ok(top[0] < 60 && top[1] <= top[2] + 1, w + " 접힌 한 줄 · 쓰는 칸이 첫 화면 " + top);
@@ -248,7 +258,7 @@ await test(5, "폰 390 · 320 — 태스크 방 · 팀 방 넘침 없음 · 누�
 
 await test(6, "대화가 쌓인 팀 대화 — 스킬 바꾸기 · 개선안 요청 · /log 마무리 초안 · 팀 듀엣 방 · 같은 허브 Slack", async () => {
   const org = JSON.parse(JSON.stringify(ORG));
-  org.depts[0].duetRoom = "app"; org.depts[1].units[0].slackProject = "꾸민 콘텐츠 허브"; org.depts[1].units[0].duetRoom = "script-e";
+  org.depts[0].duetRoom = "app"; org.depts.find(d => d.id === "content").units[0].slackProject = "꾸민 콘텐츠 허브"; org.depts.find(d => d.id === "content").units[0].duetRoom = "script-e";
   PATCH = Object.assign(patch(org), { "marks/talkSlack": { team: "TFAKE00001", channel: "CFAKE00001", domain: "fake-co.slack.com",
     projects: { "꾸민 광고 허브": { channel: "CFAKEAD001", spaces: { lab: { label: "꾸민랩 광고", channel: "CFAKEAD002" } } }, "꾸민 콘텐츠 허브": { channel: "CFAKECT001", spaces: { lab: { label: "꾸민랩", channel: "CFAKECT002" } } } },
     duet: { rooms: { app: "https://claude.ai/duet/chan_FAKEAPP0001", "script-e": "https://claude.ai/duet/chan_FAKESCR0001" } } } });
@@ -324,5 +334,22 @@ await test(8, "회귀 — 담당 dev · 스킬 · 반복 개선이 있던 일: �
   ok(s2 && !s2.team && s2.to === "dev" && s2.skill === "content-check" && s2.mode === "repeat", "원래대로 — 고르기 전 그대로 " + JSON.stringify(s2));
 });
 
+await test(9, "하위 조직 없는 부서 방에서 직접 지정한 스킬 선택", async () => {
+  PATCH = patch(); await device("desk", 1280); await hub("#work/talk/team/plain");
+  await waitFor(`document.querySelector(".th-teamh [data-sk=glow]")`, 6000, "부서 방");
+  await click(".th-teamh [data-sk=glow]"); await sleep(150);
+  ok(await ev(`!document.querySelector(".th-teamh .th-tmsub") && JSON.parse(localStorage.getItem("brainy-team:plain")).skill === "glow"`), "빈 탐색 줄 없이 저장");
+});
+await test(10, "이대로 정하기에서 상위·다른 부서의 기존 선택 유지", async () => {
+  PATCH = patch(); await device("desk", 1280); await hub(); await pick(T1);
+  const wk = await ev(`location.hash.split("/").pop()`), key = "brainy-dept:" + wk;
+  for (const skill of ["sky","glow"]) {
+    LSX = { [key]: JSON.stringify({ v:1, wk, proj:PJ, title:T1, from:"script", to:"script", skill, mode:"repeat", at:"x" }) };
+    PATCH = patch(); await hub(); await pick(T1); await openWays();
+    await click("#th-team [data-act=thteamset]"); await sleep(150);
+    const saved = await ev(`JSON.parse(localStorage.getItem(${JSON.stringify(key)}))`);
+    ok(saved.team === "content/lab" && saved.skill === skill && saved.mode === "repeat", "기존 선택 " + skill);
+  }
+});
 P.close(); chrome.close(); server.close();
 const bad = results.filter(r => !r[2].startsWith("통과")); console.log(`\n${results.length - bad.length}/${results.length} 통과`); process.exit(bad.length ? 1 : 0);

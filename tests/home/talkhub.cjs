@@ -154,7 +154,7 @@ t("보내는 맥락 — 전문방 흐름(입력 → 스킬 → 결과 → 검수
   assert.match(L, /전문방 흐름: 입력 재료 .+ → 스킬 .+ → 결과 .+ → 사람이 검수: /);
   assert.match(L, /이번 일 범위: 이 태스크 「가브랜드 3편 대본 쓰기」 하나 — 같은 방의 다른 일 · 전문방 규칙 전체 · 스킬 자체는 이 대화로 바꾸지 않는다/);
   assert.match(L, /한 건으로 전체 규칙을 바꾸지 않음/);
-  assert.match(H.logDraft({ text: "자막 하나", kindLabel: "자막", skills: ["subtitle-review"] }), /쓸 스킬: subtitle-review \(이 방의 스킬 — 같은 일을 하는 스킬이 이미 있으면 새로 만들지 않아요\)/);
+  assert.match(H.logDraft({ text: "자막 하나", kindLabel: "자막", skills: ["subtitle-review"] }), /쓸 스킬: subtitle-review \(같은 일을 하는 스킬이 이미 있으면 새로 만들지 않아요\)[\s\S]*상위 절차[\s\S]*새 자동화/);
 });
 t("쇼츠 · 촬영 · 음성 — 쇼츠는 따로 방 · 촬영은 쇼츠 말을 안 가져감 · 음성은 소리 검수만(복제 · 자동 생성 없음)", () => {
   const T = H.table();

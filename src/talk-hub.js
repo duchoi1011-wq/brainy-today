@@ -225,7 +225,9 @@
     L.push("- " + (o.way ? "반복할 업무 방식 후보" : "새 태스크 후보") + ": " + String(o.text || "").trim());
     if (o.proj) L.push("- 프로젝트: " + o.proj);
     if (o.kindLabel) L.push("- 전문방: " + o.kindLabel);
-    if (o.skills && o.skills.length) L.push("- 쓸 스킬: " + o.skills.join(", ") + " (이 방의 스킬 — 같은 일을 하는 스킬이 이미 있으면 새로 만들지 않아요)");
+    if (o.skills && o.skills.length) L.push("- 쓸 스킬: " + o.skills.join(", ") + " (같은 일을 하는 스킬이 이미 있으면 새로 만들지 않아요)");
+    var topen = typeof module === "object" && module.exports ? require("./talk-open.js") : root.TOPEN;
+    if (topen) L.push("- " + topen.scopeRule);
     if (o.from) L.push("- 근거: " + o.from);
     if (o.link) L.push("- 이어질 기존 일 후보: " + o.link + " (같은 일인지 먼저 대조)");
     if (o.plan && o.plan.length) { L.push("- " + (o.way ? "반복 설계(정하고 나서 실행)" : "할 일 정하기") + ":"); o.plan.forEach(function (x) { L.push("  · " + x); }); }

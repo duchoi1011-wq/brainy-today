@@ -7,7 +7,7 @@
      · 부서 · 팀은 조직도 정본(맥이 올린 snapshot/main.org)에서만 — 부서 · 팀 이름 · 브랜드 · 주소를 이 저장소에 적지 않는다(공개 저장소).
        소속은 조직도 규칙(ORGDEPT.ruleOf — 프로젝트 먼저, 그다음 제목 낱말)이 정한다. 제목에 같은 브랜드 이름이 있어도 다른 프로젝트(광고 실습 · 광고 · 응대)의 팀으로 옮기지 않는다.
      · 앱 · 도구를 고치는 말(DEPT.suggest → 분류 dev)이면 개발 부서를 추천한다 — 추천일 뿐, 사람이 고른 것만 쓴다.
-     · 조직도에 직접 지정한 스킬과 정확히 이 조직의 프로젝트에서 찾은 스킬만 쓴다. 상위·형제·업무 분류 후보를 섞지 않는다.
+     · 이 방 지정·프로젝트 → 상위 지정 → 다른 조직 지정 순으로 제안한다. 다른 프로젝트 전용 원본과 업무 자료는 제외한다.
      · (같은 날 보강) 팀 Slack 은 조직도의 slackProject(Slack 설정의 프로젝트 = 허브 이름)와 space(그 허브의 방 키)로 「같은 허브」 방만 — 같은 방 키가
        다른 허브에 하나뿐이어도 그 허브로 가지 않는다. 팀 듀엣은 조직도의 duetRoom(논리키)을 듀엣 설정 rooms 의 엄격한 주소 검사(RELAY.roomKey)로만.
      · 마무리 — 「이번 수정만(once)」은 스킬 수정 요청이 아니라 이 태스크에만. 조직도에 없는 팀 · 그 팀 후보에 없는 스킬(낡은 선택)은 자동으로 쓰지 않는다.
@@ -129,15 +129,43 @@
   }
   /* 일의 소속 p 가 이 팀(부서 전체면 그 부서의 모든 팀)에 드나 */
   function inTeam(p, T) { return !!p && !!T && (p === T.path || T.children.indexOf(p) >= 0 || (!T.u && p.split("/")[0] === T.d)); }
-  // 조직도 지정과 프로젝트 원본이 겹치면 그 프로젝트의 원본이 우선이다.
-  function teamSkills(org, path) {
-    var T = team(org, path), st = org && org.skillSt;
-    if (!T) return [];
-    var local = st && st.v === 1 && !st.err && st.teams ? skillIds(st.teams[path]) : [];
-    return Array.from(new Set(T.skills.concat(local))).map(function (id) {
-      return { id: id, src: local.includes(id) ? "project" : "team" };
+  function projectOnly(org) {
+    var st = unavailable(org) ? {} : org.skillSt, shared = new Set(skillIds(st.common).concat(skillIds(st.store)));
+    var privateIds = new Set();
+    Object.values(st.teams || {}).forEach(function (ids) {
+      skillIds(ids).forEach(function (id) { if (!shared.has(id)) privateIds.add(id); });
+    });
+    return privateIds;
+  }
+  // 조직도 검색·보유 수에는 이 조직의 지정과 프로젝트 원본만 센다.
+  function localSkills(org, path, privateIds) {
+    var t = team(org, path);
+    if (!t) return [];
+    var local = unavailable(org) ? [] : skillIds(org.skillSt.teams[path]);
+    privateIds = privateIds || projectOnly(org);
+    var assigned = t.skills.filter(function (id) { return !privateIds.has(id) || local.includes(id); });
+    return Array.from(new Set(assigned.concat(local))).map(function (id) {
+      return { id: id, src: local.includes(id) ? "project" : "team", label: t.label };
     });
   }
+  var layers = { team: "이 방", project: "이 방", parent: "상위", other: "다른 부서" };
+  function teamSkills(org, path) {
+    var chain = trail(org, path).reverse();
+    if (!chain.length) return [];
+    var privateIds = projectOnly(org), out = localSkills(org, path, privateIds);
+    var seen = new Set(out.map(function (x) { return x.id; }));
+    function add(t, src) {
+      t.skills.forEach(function (id) {
+        if (seen.has(id) || privateIds.has(id)) return;
+        seen.add(id);
+        out.push({ id: id, src: src, label: t.label });
+      });
+    }
+    chain.slice(1).forEach(function (t) { add(t, "parent"); });
+    teams(org).forEach(function (t) { if (!chain.some(function (a) { return a.path === t.path; })) add(t, "other"); });
+    return out;
+  }
+  var scopeRule = "스킬 제안은 이 방과 상위 절차, 다른 부서 스킬, 새 자동화까지 살핀다. 근거가 있으면 상위나 다른 부서 안을 하나 이상 포함하고 각 안의 겹을 적는다. 다른 채널·사업의 자료는 섞지 않는다. 고르기 전에는 바꾸지 않는다.";
   function scoped(org, path, skill) {
     return !!skill && teamSkills(org, path).some(function (s) { return s.id === skill; });
   }
@@ -146,7 +174,7 @@
   }
   function scopeNote(T) {
     return "선택한 조직 키: " + T.path + (T.projects.length ? " · 프로젝트: " + T.projects.join(", ") : "") +
-      " — 선택한 조직에 지정된 스킬과 그 프로젝트의 원본만 확인한다. 공통 원본의 변경은 별도로 결정한다.";
+      " — " + scopeRule + " 공통 원본의 변경은 별도로 결정한다.";
   }
   function trail(org, path) {
     var res = [], t = team(org, path);
@@ -213,7 +241,7 @@
     else if (!s.skill) out.note = "";
     else if (out.mode === "once") out.note = "「이번 수정만」으로 골랐어요 — 스킬은 그대로";
     else if (!T) out.note = "부서 · 팀 없이 고른 스킬이라 맞는지 확인할 수 없어요";
-    else if (!teamSkills(org, T.path, rows, HUB).some(function (x) { return x.id === s.skill; })) out.note = "고른 스킬이 지금 그 부서 · 팀 후보에 없어요(낡은 선택)";
+    else if (!scoped(org, T.path, s.skill)) out.note = "고른 스킬이 지금 그 부서 · 팀 후보에 없어요(낡은 선택)";
     else { out.v = "skill"; out.skill = s.skill; }
     return out;
   }
@@ -230,6 +258,6 @@
   }
 
   var api = { WAY: WAY, ORDER: ORDER, PRI: PRI, ST: ST, ways: ways, pick: pick, team: team, teams: teams, ownTeam: ownTeam, devDept: devDept, isDev: isDev, devTeamFor: devTeamFor,
-    teamRec: teamRec, teamSkills: teamSkills, scoped: scoped, unavailable: unavailable, trail: trail, teamRows: teamRows, teamLines: teamLines, teamHandoff: teamHandoff, teamSlack: teamSlack, teamDuet: teamDuet, keepPick: keepPick, teamFinish: teamFinish, teamApply: teamApply };
+    scopeRule: scopeRule, layers: layers, localSkills: localSkills, teamRec: teamRec, teamSkills: teamSkills, scoped: scoped, unavailable: unavailable, trail: trail, teamRows: teamRows, teamLines: teamLines, teamHandoff: teamHandoff, teamSlack: teamSlack, teamDuet: teamDuet, keepPick: keepPick, teamFinish: teamFinish, teamApply: teamApply };
   if (NODE) module.exports = api; else root.TOPEN = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -34,7 +34,7 @@
     names(raw.common).forEach(function (n) { o.common[n] = 1; });
     names(raw.store).forEach(function (n) { o.store[n] = 1; });
     if (raw.teams && typeof raw.teams === "object") Object.keys(raw.teams).forEach(function (p) {
-      if (!/^[\w-]{1,40}\/[\w-]{1,40}$/.test(p)) return;
+      if (!/^[\w-]{1,40}(?:\/[\w-]{1,40})?$/.test(p)) return;
       var m = {}; names(raw.teams[p]).forEach(function (n) { m[n] = 1; }); o.teams[p] = m;
     });
     o.ok = true; return o;

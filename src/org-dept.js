@@ -30,9 +30,10 @@
   }
   /* rows → { depts: [{ d, units: [{ u, open, hold }], open, mine, hold }], none: 부서 미정(열린 일), noneHold }. 끝난 줄은 뺀다(끝난 일 칸이 따로 묻는다) */
   function place(rows, org) {
-    var by = {}, out = { depts: [], none: [], noneHold: 0 };
+    var by = Object.create(null), out = { depts: [], none: [], noneHold: 0 };
     org.depts.forEach(function (d) {
       var D = { d: d, units: [], open: [], mine: 0, hold: 0 };
+      by[d.id] = { D: D, U: null };
       d.units.forEach(function (u) { var U = { u: u, open: 0, hold: 0 }; D.units.push(U); by[d.id + "/" + u.id] = { D: D, U: U }; });
       out.depts.push(D);
     });
@@ -40,8 +41,9 @@
       var st = r.state && r.state.main; if (st === "done") return;
       var b = by[ruleOf(org, r)], hold = !(st in RANK);
       if (!b) { if (hold) out.noneHold++; else out.none.push({ r: r, u: null }); return; }
-      if (hold) { b.D.hold++; b.U.hold++; return; }
-      b.U.open++; b.D.open.push({ r: r, u: b.U.u }); if (st === "mine" || st === "direct") b.D.mine++;
+      if (hold) { b.D.hold++; if (b.U) b.U.hold++; return; }
+      if (b.U) b.U.open++;
+      b.D.open.push({ r: r, u: b.U && b.U.u }); if (st === "mine" || st === "direct") b.D.mine++;
     });
     var sort = function (L) { L.forEach(function (x, i) { x.i = i; }); L.sort(function (a, b) { return RANK[a.r.state.main] - RANK[b.r.state.main] || a.i - b.i; }); };
     out.depts.forEach(function (D) { sort(D.open); }); sort(out.none);
