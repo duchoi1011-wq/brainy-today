@@ -15,7 +15,7 @@ import subprocess
 
 NAMES = {
     "home": "Brainy 홈", "shortcuts": "맥 단축키", "vocab": "복습 시험", "course": "강의 실습",
-    "ad": "광고 실습", "pw": "프로젝트 작업실", "ads": "광고 한눈에", "hub": "전체 현황",
+    "ad": "광고 실습", "ai": "AI 실습", "pw": "프로젝트 작업실", "ads": "광고 한눈에", "hub": "전체 현황",
     "l3": "L3 관제", "cw": "콘텐츠 관제", "palace": "러닝 노트", "vocal": "보컬 코치",
     "bigrock": "큰바위 훈련기", "notes": "내 노트함", "pose": "운동 자세",
 }

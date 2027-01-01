@@ -35,6 +35,13 @@ assert.equal(d.대화번호,"cr.talk/c-b");
 assert.equal(d.스킬,"test");
 assert.equal(d.원본.칸,"b");
 assert.ok(!s.includes("A1"));
+// AI 실습 — 자기 대화 번호 · 이름을 쓰고, 먼저 해 보게 한다
+const [e,u] = read({app:"ai", id:"S1", title:"꾸민 과", source:"T-예시", path:"결과/S1", hash:"#book/S1"});
+assert.equal(e.대화번호,"ai.talk/S1");
+assert.match(u,/^AI 실습에서 이 과의 일만/);
+assert.match(u,/먼저 내가 해 보거나 답하게/);
+assert.doesNotMatch(t + s,/먼저 내가 해 보거나 답하게/);
+assert.match(read({app:"ai", id:"S4", title:"돈 과", source:"T-예시", path:"결과/S4", hash:"#book/S4", note:"실제 금액은 쓰지 마."})[1],/실제 금액은 쓰지 마/);
 for (const status of ["기다림","완료","보류","넘김","합침"]) {
   assert.match(read({...c,status},"T3에서 상황 확인")[1], /새 작업은 시작하지 마/);
 }

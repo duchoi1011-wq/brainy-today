@@ -1,0 +1,541 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>AI 실습</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/*@include theme.css*/
+/*@include word-help.css*/
+/*@include learn-note.css*/
+/*@include pick-rewrite.css*/
+/* AI 실습 — 매주 AI를 실제 일에 써 보고, 만들어 둔 스킬을 익히는 앱 (2027-01-02). 틀은 광고 · 강의 실습과 같다.
+   오늘(첫 카드 · 6주 길 · 주차별 목록) → 과 작업실(대화 | 진행 · 교과서) → 크게 읽기 */
+:root {
+  --bg: #f8f5f6; --surface: #ffffff; --sunk: #f0eaec; --ink: #231c1f; --muted: #695d62; --line: #e1d7da;
+  --accent: #8b3a62; --accent-ink: #ffffff; --ok: #28713f; --doing: #955800; --hold: #6c7077; --on-color: #ffffff;
+  --font-body: var(--g-font); --font-num: var(--g-mono); --r: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #191517; --surface: #231e20; --sunk: #2d2629; --ink: #f0e8eb; --muted: #b5a7ac; --line: #41373b;
+    --accent: #e6a3c1; --accent-ink: #2a1019; --ok: #6bcb88; --doing: #e8b04c; --hold: #a2a6ad; --on-color: #191114; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #191517; --surface: #231e20; --sunk: #2d2629; --ink: #f0e8eb; --muted: #b5a7ac; --line: #41373b;
+  --accent: #e6a3c1; --accent-ink: #2a1019; --ok: #6bcb88; --doing: #e8b04c; --hold: #a2a6ad; --on-color: #191114; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; word-break: keep-all; }
+h1, h2, h3, h4, p { margin: 0; }
+h1, h2 { font-size: 20px; line-height: 1.3; text-wrap: balance; }
+h3 { font-size: 16px; line-height: 1.4; }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+.btn { min-height: 44px; }
+
+/* 머리말 */
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.top .brand { flex: 1 1 200px; min-width: 0; padding-right: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.top .sub { font-size: 12px; color: var(--muted); }
+.top .links { flex-basis: 100%; font-size: 14px; color: var(--muted); display: flex; gap: 16px; }
+.top .links a, .top .links .out { color: inherit; display: inline-flex; align-items: center; min-height: 44px; background: none; border: 0; padding: 0; text-decoration: underline; }
+.views { display: inline-flex; background: var(--sunk); border-radius: 999px; padding: 4px; gap: 4px; }
+.views a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; text-decoration: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+.views a[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgb(0 0 0 / .1); }
+.top-end, #bsync-slot { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+#bsync-slot #bsync { position: static; max-width: 240px; }
+.back-today { display: none; align-items: center; min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+body.work .back-today { display: inline-flex; }
+body.work .top .links { display: none; }
+#tabbar { display: none; }
+
+/* 오늘 — 첫 카드 */
+#today { padding: 20px; display: grid; gap: 12px; border: 2px solid var(--accent); }
+#today .k { font-size: 14px; font-weight: 700; color: var(--accent); }
+#today h2 { font-size: 24px; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.pgr { display: grid; gap: 6px; font-size: 14px; font-weight: 600; max-width: 420px; }
+.pgr i { display: block; height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.pgr i b { display: block; height: 100%; background: var(--accent); }
+/* 두 갈래 — 색만이 아니라 글과 모양(테두리 · 채움)으로 가른다 */
+.trk { flex: none; display: inline-block; font-size: 12px; font-weight: 700; line-height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--muted); color: var(--muted); white-space: nowrap; }
+.trk.skill { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.stt { flex: none; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.stt.완료 { color: var(--ok); } .stt.진행, .stt.mine { color: var(--doing); } .stt.run { color: var(--accent); }
+.stt.등록전 { font-weight: 400; }
+
+/* 6주 길 */
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 12px; }
+#path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#path > li { padding: 12px 12px 4px; }
+#path > li.now { border-color: var(--accent); }
+#path h3 { padding: 0 4px 8px; }
+#path h3 span { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+#path li.now h3 span { color: var(--accent); }
+#path ul, .wk ul { list-style: none; margin: 0; padding: 0; }
+.pl { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 44px; padding: 6px 4px; border-top: 1px solid var(--line); color: var(--ink); font-size: 14px; line-height: 1.4; text-decoration: none; }
+.pl:hover { background: var(--sunk); }
+.pl .trk { padding: 0; text-align: center; }
+.pl.pick .nm { font-weight: 700; color: var(--accent); }
+
+/* 접는 칸 */
+.fold > summary { cursor: pointer; min-height: 48px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.wk { border-top: 1px solid var(--line); }
+.wk > summary { cursor: pointer; min-height: 48px; padding: 12px 16px; font-weight: 600; }
+.wk > ul > li { padding: 12px 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.wk .hd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.wk ol { margin: 0; padding-left: 20px; font-size: 14px; color: var(--muted); }
+
+/* 과 화면 — 목차 · 본문 */
+.book { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: 16px; align-items: start; }
+.book:has(> .toc:not([open])) { grid-template-columns: 48px minmax(0, 1fr); }
+.toc { overflow: hidden; }
+.toc > summary { cursor: pointer; list-style: none; min-height: 48px; padding: 0 14px; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.toc > summary::-webkit-details-marker { display: none; }
+.toc nav { max-height: calc(100vh - 220px); overflow-y: auto; }
+.toc .wkh { padding: 12px 14px 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
+.toc a { display: grid; gap: 0; min-height: 44px; align-content: center; padding: 6px 14px; font-size: 14px; line-height: 1.35; text-decoration: none; color: var(--ink); border-left: 3px solid transparent; }
+.toc a:hover { background: var(--sunk); }
+.toc a[aria-current="page"] { background: var(--sunk); border-left-color: var(--accent); font-weight: 600; }
+.toc a small { font-size: 12px; font-weight: 400; color: var(--muted); }
+#lesson { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
+.lhead { display: grid; gap: 8px; }
+.lnav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.lnav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+.lock { padding: 16px; border: 2px dashed var(--muted); display: grid; gap: 4px; }
+.lockroom { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; align-items: start; }
+.lockroom > section { padding: 16px; }
+
+/* 진행 칸 — 흐름 · 완료 기준 · 상태 */
+.pr { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.pr > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 14px; font-weight: 600; }
+.flow li + li::before { content: "→"; margin: 0 8px; color: var(--muted); font-weight: 400; }
+.crits { display: grid; gap: 8px; }
+.crits button { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.5; }
+.crits button:disabled { opacity: 1; color: var(--muted); background: var(--sunk); }
+.crits .bx { width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 6px; display: grid; place-items: center; font-weight: 700; line-height: 1; }
+.crits [aria-pressed="true"] .bx { background: var(--ok); border-color: var(--ok); color: var(--on-color); }
+.crits [aria-pressed="true"] { border-color: var(--ok); }
+.crits b { display: block; }
+.crits .next { color: var(--accent); font-size: 12px; font-weight: 700; }
+.sts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.sts button { min-height: 44px; border: 0; background: var(--surface); font-size: 14px; }
+.sts button + button { border-left: 1px solid var(--line); }
+.sts [aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.ask-box { display: grid; gap: 8px; justify-items: start; }
+.ask-box .k { font-size: 14px; font-weight: 700; color: var(--accent); }
+.ask-box .sk { font-size: 16px; } .ask-box .sk span { font-size: 14px; color: var(--muted); }
+.ask-box blockquote { margin: 0; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--sunk); font-size: 14px; border-radius: 0 8px 8px 0; }
+
+/* 교과서 */
+.bk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.bk > section, .bk > div, .bk > details { min-width: 0; }
+.bk h3 { margin-bottom: 8px; }
+.bk h3 .small { font-weight: 400; color: var(--muted); }
+.bk.big { padding: 24px; max-width: 760px; }
+.bk.big h3 { font-size: 20px; }
+.bk ul.memo { margin: 0; padding: 12px 12px 12px 30px; background: color-mix(in srgb, var(--doing) 10%, var(--surface)); border-radius: 10px; display: grid; gap: 4px; }
+.bk details { border-top: 1px solid var(--line); }
+.bk details > summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 600; }
+.bk .ans { padding: 0 0 12px; }
+
+#ai-toast { position: fixed; z-index: 30; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+/*@include work.css*/
+/*@include practice-skill.css*/
+/*@include practice-talk.css*/
+/*@include practice-t3.css*/
+/*@include tb-photo.css*/
+/*@include textbook.css*/
+/*@include explain-rich.css*/
+/* 공통 작업실(#wt) — 이 앱에서 맞추는 것만 */
+#wt.panel .wt-h h2 { font-size: 16px; }
+#wt .wt-chat:has(.hello) #wt-down { display: none; }   /* 첫 안내뿐이면 내려갈 대화가 없다 — 채우기 단추를 가리지 않게 */
+#wt button, #wt .wt-sw button, #wt .wt-tabs button, #wt a.btn, #wt summary { min-height: 44px; }
+#wt .hello p + p { color: var(--ink); }
+#wt .hello .ask-box { margin-top: 12px; }
+#wt .hello .ask-box p { margin: 0; }
+#wt .hello .ask-box .k { color: var(--accent); }
+#wt .practice-t3 { background: var(--surface); color: var(--accent); border-color: var(--line); }
+#wt .ad-ok { margin-top: 8px; border: 2px solid var(--doing); border-radius: 10px; background: color-mix(in srgb, var(--doing) 8%, var(--surface)); padding: 12px 14px; display: grid; gap: 4px; }
+#wt .ad-ok .h { font-weight: 700; font-size: 14px; }
+#wt .ad-ok .r { display: grid; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+#wt .ad-ok .b { display: flex; flex-wrap: wrap; gap: 8px; }
+body.work .wrap { gap: 12px; padding-bottom: 16px; }
+@media (min-width: 761px) {
+  .toc:not([open]) > summary { padding: 0; justify-content: center; }
+  .toc:not([open]) #toc-sum { display: none; }
+}
+@media (max-width: 980px) { #path { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lockroom { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .wrap { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .views { display: none; }
+  #tabbar { position: fixed; inset: auto 0 0; z-index: 6; display: flex; justify-content: center; gap: 8px; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  #tabbar a { flex: 0 1 160px; min-height: 48px; display: grid; place-content: center; text-align: center; border-radius: 12px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+  #tabbar a[aria-current="page"] { color: var(--accent); background: var(--sunk); }
+  #path { grid-template-columns: minmax(0, 1fr); }
+  .book, .book:has(> .toc:not([open])) { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #ai-toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  #bsync-slot { flex-wrap: wrap; } #bsync-slot #bsync { max-width: 140px; }
+  .bk.big { padding: 16px; }
+  body.work #tabbar, body.work .top h1, body.work .top .sub { display: none; }
+  body.work .wrap { gap: 8px; padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: 12px; }
+  body.work .top { gap: 6px 8px; } body.work .top .brand { flex: 1 1 auto; } body.work .top-end { margin-left: auto; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <a class="back-today" href="#run">← 오늘</a>
+      <h1>AI 실습</h1>
+      <p class="sub" id="sync" role="status">과 목록을 읽고 있어요…</p>
+      <p class="links"><a href="../home/">← Brainy 홈</a><button type="button" class="out" data-brainy="out">로그아웃</button></p>
+    </div>
+    <nav class="views" aria-label="화면 전환"><a href="#run" data-v="run">오늘</a><a href="#book" data-v="book">과 작업실</a></nav>
+    <span class="top-end"><span id="bsync-slot"></span></span>
+  </header>
+
+  <main id="view-run" class="view" hidden>
+    <section id="today" class="panel" aria-label="오늘 할 과"><p class="muted">과 목록을 읽고 있어요…</p></section>
+    <section id="path-sec" aria-labelledby="path-h" hidden>
+      <div class="sec-head"><h2 id="path-h">6주 길</h2><span class="small muted" id="path-sum"></span></div>
+      <ol id="path"></ol>
+    </section>
+    <details class="panel fold" id="weeks" hidden><summary><b>주차별 목록</b><span class="small muted">과마다 완료 기준을 봐요</span></summary><div id="weeklist"></div></details>
+  </main>
+
+  <main id="view-book" class="view" hidden>
+    <div class="book">
+      <details class="toc panel" id="toc-box"><summary title="목차 펼치기 · 접기"><span aria-hidden="true">☰</span><span id="toc-sum">목차</span></summary><nav id="toc" aria-label="과 목차"></nav></details>
+      <article id="lesson"><p class="muted">과를 읽고 있어요…</p></article>
+    </div>
+  </main>
+</div>
+<nav id="tabbar" aria-label="화면"><a href="#run" data-v="run">오늘</a><a href="#book" data-v="book">과 작업실</a></nav>
+<div id="ai-toast" role="status" hidden></div>
+
+<script>
+/*@include common.js*/
+/*@include word-help.js*/
+/*@include learn-note.js*/
+/*@include pick-rewrite.js*/
+function toast(m) { const e = document.getElementById("ai-toast"); e.textContent = m; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => { e.hidden = true; }, 5000); }
+/*@include work-media.js*/
+/*@include explain-rich.js*/
+/*@include work-talk.js*/
+/*@include org-dept.js*/
+/*@include talk-open.js*/
+/*@include skill-make.js*/
+/*@include practice-skill.js*/
+/*@include wrap-ask.js*/
+/*@include task-talk-rules.js*/
+/*@include to-vocab.js*/
+/*@include tb-photo.js*/
+/*@include textbook.js*/
+/*@include practice-talk.js*/
+/*@include practice-t3.js*/
+/* AI 실습 본체.
+   읽는 것: ai.data/main = {plan, tasks} — 맥 동기화(볼트 ai_app.py)가 계획과 태스크 노트에서 만든다. 내용의 정본은 볼트다.
+     tasks 한 줄 = 계획 칸(track · week · displayTitle · skills) + 노트(status · crit · book · note) + 강의 참고서 챕터(chapter) + folder · prompts.
+     exists 가 거짓이면 아직 태스크 노트가 없는 과(등록 전) — 읽기만 되고 체크 · 상태 · 대화는 잠근다.
+   쓰는 것: taskwork/ai-<과> {task, from, status, steps{체크칸 번호: 참/거짓}, log, synced:false, updatedAt} 하나 → 맥 task_sync.py 가 노트에 넣는다.
+   완료 여부는 완료 기준 체크에서만 센다. 배우기 → 내 일에 쓰기 네 단계는 흐름 안내일 뿐 끝남 표시를 하지 않는다. */
+(function () {
+  "use strict";
+  let PLAN = null, TASKS = [], DB = null, DATA_AT = "", LIVE = false, TW = {};
+  const phone = window.matchMedia("(max-width: 760px)");
+  const ui = { lesson: "", text: false, read: false }, queue = {}, unsent = {}, sent = {};
+  const STATES = ["할일", "진행", "완료", "보류"];
+  const $ = id => document.getElementById(id);
+  const time = s => Date.parse(s || "") || 0;
+  const name = t => t.displayTitle || t.title.replace(/^T-/, "");
+  const taskBy = id => TASKS.find(t => t.id === id);
+  const track = t => (PLAN.tracks || []).find(x => x.id === t.track) || { name: "" };
+  const weekOf = n => PLAN.weeks.find(w => w.week === n) || {};
+  const lessons = () => PLAN.weeks.flatMap(w => TASKS.filter(t => t.week === w.week));
+  /* 「챗으로 고치기」에 쓰는 중인 칸은 다시 그리지 않는다 — 한글 조합 · 커서 보호. 다음 알림 때 그린다 */
+  const writing = el => { const a = document.activeElement; return !!(a && el && el.contains(a) && a.closest("[data-tbchat]") && a.matches("textarea,select")); };
+  const html = (el, h) => { if (el._h !== h && !writing(el)) { el.innerHTML = h; el._h = h; return true; } };
+
+  /* ---------- 상태 — 노트 값, 넣기 전이면 누른 값 ---------- */
+  const work = id => TW["ai-" + id];
+  const pending = id => { const d = work(id); return d && d.synced === false ? d : null; };
+  /* 맥이 노트에 넣은 뒤 새 노트 값이 내려올 때까지(길어야 30초)는 방금 누른 값을 보여 준다 */
+  function just(id) { const s = sent[id], d = work(id); return s && d && d.synced === true && time(DATA_AT) <= time(d.syncedAt) && Date.now() - time(d.syncedAt) < 30000 ? s : null; }
+  function critDone(t, k) { const v = ((pending(t.id) || just(t.id) || {}).steps || {})[k.box]; return typeof v === "boolean" ? v : !!k.done; }
+  const critText = k => String(k.t).replace(/^CH\d\d-\d\d\s+/, "").replace(/\*\*/g, "");
+  const critCount = t => ({ n: (t.crit || []).filter(k => critDone(t, k)).length, N: (t.crit || []).length });
+  const nextCrit = t => (t.crit || []).find(k => !critDone(t, k));
+  const allDone = t => { const c = critCount(t); return c.N > 0 && c.n === c.N; };
+  function stateOf(id) {
+    const t = taskBy(id); if (!t) return "";
+    if (!t.exists) return "등록 전";
+    const p = pending(id) || just(id), s = p && STATES.includes(p.status) ? p.status : STATES.includes(t.status) ? t.status : "할일";
+    if (s === "완료" && !allDone(t)) return "진행";
+    return s === "할일" && critCount(t).n ? "진행" : s;
+  }
+  const canWrite = t => !!(DB && LIVE && t && t.exists);
+  const lockWhy = t => !DB ? "로그인하면 쓸 수 있어요." : !LIVE ? "저장된 체크를 확인하고 있어요." : "";
+
+/*@include ai-talk.js*/
+
+  function shown(t) {   // 화면에 적을 상태 글 — 대화가 나를 기다리거나 도는 중이면 그것부터
+    if (unsent["ai-" + t.id]) return ["저장 안 됨", "mine"];
+    const s = stateOf(t.id);
+    if (s !== "할일" && s !== "진행") return [s, s.replace(" ", "")];
+    const k = talkState(t.id);
+    return k === "mine" ? ["내 차례", "mine"] : k === "run" ? ["실행 중", "run"] : [s === "할일" ? "할 일" : s, s];
+  }
+  const stateTag = t => { const [s, c] = shown(t); return '<span class="stt ' + c + '">' + (c === "완료" ? "✓ " : "") + s + "</span>"; };
+  const trackTag = t => '<span class="trk ' + esc(t.track) + '">' + (t.track === "skill" ? "스킬" : "주간") + "</span>";
+
+  /* ---------- 오늘 — 내 차례 → 실행 중 → 이어서 → 이번 주 할 과 ---------- */
+  function today() { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  function thisWeek() { const now = today(); return (PLAN.weeks.filter(w => w.start <= now).pop() || PLAN.weeks[0]).week; }   // 시작 전이면 1주차
+  function pick() {
+    const open = lessons().filter(t => t.exists && !t.archived && ["할일", "진행"].includes(stateOf(t.id))), w = thisWeek(), is = k => open.find(t => talkState(t.id) === k);
+    const mine = is("mine"); if (mine) return { t: mine, k: "mine" };
+    const run = is("run"); if (run) return { t: run, k: "run" };
+    const doing = open.find(t => stateOf(t.id) === "진행"); if (doing) return { t: doing, k: "doing" };
+    const now = open.find(t => t.week === w); if (now) return { t: now, k: "week" };
+    const late = open.find(t => t.week < w); if (late) return { t: late, k: "late" };
+    return open[0] ? { t: open[0], k: "ahead" } : null;
+  }
+  function renderRun() {
+    const p = pick(), w = thisWeek(), L = lessons();
+    if (!p) {
+      const draft = L.find(t => !t.exists);
+      html($("today"), draft ? '<p class="k">오늘 할 과</p><h2>등록된 과를 모두 마쳤어요</h2><p>남은 과는 아직 등록 전이에요. 먼저 읽어 볼 수는 있어요.</p><div class="acts"><a class="btn primary" href="#book/' + esc(draft.id) + '">다음 과 읽기</a></div>'
+        : '<p class="k">오늘 할 과</p><h2>모든 과를 마쳤어요</h2><p>보류한 과가 있으면 아래 길에서 다시 열 수 있어요.</p>');
+    } else {
+      const t = p.t, c = critCount(t), k = nextCrit(t), next = k ? " 다음은 ‘" + critText(k).split(" — ")[0] + "’예요." : "";
+      const K = { mine: ["내 차례예요", "Brainy가 내 답을 기다리고 있어요.", "답하러 가기"], run: ["Brainy가 하는 중이에요", "지금 답을 만들고 있어요.", "보러 가기"],
+        doing: ["이어서 할 과", k || !c.N ? "하던 과예요." + next : "완료 기준을 다 채웠어요. 완료로 바꾸면 끝나요.", "이어서 하기"],
+        week: [PLAN.weeks[0].start > today() ? "1주차에 할 과" : "이번 주에 할 과", (t.week === w ? "‘" + (weekOf(t.week).label || "") + "’ 주의 과예요." : "") + next, "시작하기"],
+        late: ["이어서 할 과", t.week + "주차에 남은 과예요." + next, "시작하기"], ahead: ["다음 과", "이번 주에 등록된 과는 마쳤어요." + next, "시작하기"] }[p.k];
+      html($("today"), '<p class="k">' + K[0] + "</p><h2>" + esc(name(t)) + '</h2><p class="meta">' + trackTag(t) + "<span>" + t.week + "주차</span>" + (t.estimate ? "<span>" + esc(hours(t.estimate)) + "</span>" : "") + "</p>" +
+        (c.N ? '<div class="pgr"><span>완료 기준 ' + c.n + "/" + c.N + '</span><i aria-hidden="true"><b style="width:' + Math.round(c.n / c.N * 100) + '%"></b></i></div>' : "") +
+        "<p>" + esc(K[1]) + '</p><div class="acts"><a class="btn primary" href="#book/' + esc(t.id) + '">' + K[2] + "</a></div>");
+    }
+    const done = L.filter(t => stateOf(t.id) === "완료").length, drafts = L.filter(t => !t.exists).length;
+    $("path-sum").textContent = "완료 " + done + "/" + L.length + "과" + (drafts ? " · 등록 전 " + drafts + "과" : "");
+    html($("path"), PLAN.weeks.map(wk => '<li class="panel' + (wk.week === w ? " now" : "") + '"><h3><span>' + wk.week + "주 · " + esc(md(wk.start)) + (wk.week === w ? (wk.start > today() ? " 시작" : " · 이번 주") : "") + "</span>" + esc(wk.label) + "</h3><ul>" +
+      TASKS.filter(t => t.week === wk.week).map(t => '<li><a class="pl' + (p && p.t === t ? " pick" : "") + '" href="#book/' + esc(t.id) + '">' + trackTag(t) + '<span class="nm">' + esc(name(t)) + "</span>" + stateTag(t) + "</a></li>").join("") + "</ul></li>").join(""));
+    const wl = $("weeklist"), opened = [...wl.querySelectorAll("details")].filter(d => d.open).map(d => d.dataset.w);
+    if (html(wl, PLAN.weeks.map(wk => '<details class="wk" data-w="' + wk.week + '"><summary>' + wk.week + "주 · " + esc(wk.label) + "</summary><ul>" + TASKS.filter(t => t.week === wk.week).map(t => { const c = critCount(t);
+      return '<li><div class="hd">' + trackTag(t) + "<b>" + esc(name(t)) + "</b>" + stateTag(t) + '<span class="small muted">완료 기준 ' + c.n + "/" + c.N + (t.estimate ? " · " + esc(hours(t.estimate)) : "") + "</span></div><ol>" +
+        (t.crit || []).map(k => "<li>" + (critDone(t, k) ? "✓ " : "") + esc(critText(k)) + "</li>").join("") + '</ol><div class="acts"><a class="btn" href="#book/' + esc(t.id) + '">' + (t.exists ? "작업실 열기" : "미리 읽기") + '</a><a class="btn" href="#book/' + esc(t.id) + '/text">크게 읽기</a></div></li>'; }).join("") + "</ul></details>").join("")))
+      wl.querySelectorAll("details").forEach(d => { d.open = opened.includes(d.dataset.w); });
+    $("path-sec").hidden = $("weeks").hidden = false;
+  }
+  const hours = e => String(e).replace(/^(\d+(?:\.\d+)?)h$/, "$1시간").replace(/^(\d+)m$/, "$1분");
+  const md = d => +d.slice(5, 7) + "/" + +d.slice(8, 10);
+
+  /* ---------- 진행 칸 ---------- */
+  function progHtml(t) {
+    const c = critCount(t), nx = nextCrit(t), off = canWrite(t) ? "" : " disabled", s = stateOf(t.id), why = t.exists ? lockWhy(t) : "";
+    return '<div class="pr">' + (unsent["ai-" + t.id] ? '<div><p>저장하지 못했어요. 누른 값은 이 화면에 남아 있어요.</p><button type="button" class="btn" data-airetry="' + esc(t.id) + '">다시 저장</button></div>' : "") +
+      '<div><h3>하는 순서</h3><ol class="flow">' + (PLAN.steps || []).map(x => "<li>" + esc(x.name) + "</li>").join("") + "</ol></div>" +
+      "<div><h3>완료 기준 " + c.n + "/" + c.N + '</h3><div class="crits" role="group" aria-label="완료 기준">' + (t.crit || []).map(k => { const p = critText(k).split(" — "), on = critDone(t, k);
+        return '<button type="button" data-aicrit="' + esc(t.id) + "|" + k.box + '" aria-pressed="' + on + '"' + off + '><span class="bx" aria-hidden="true">' + (on ? "✓" : "") + "</span><span>" + (k === nx && t.exists ? '<span class="next">이번 단계</span>' : "") + "<b>" + esc(p[0]) + "</b>" + esc(p.slice(1).join(" — ")) + "</span></button>"; }).join("") + "</div>" +
+      (t.exists ? '<p class="small muted">' + (unsent["ai-" + t.id] ? "아직 저장되지 않았어요." : pending(t.id) ? "볼트에 넣는 중이에요." : why || (!c.N ? "노트에 완료 기준이 아직 없어요." : nx ? "직접 해 본 것만 체크해요." : s === "완료" ? "이 과를 마쳤어요." : "다 채웠어요. 아래에서 완료로 바꿔 주세요.")) + "</p>" : "") + "</div>" +
+      (t.exists ? '<div><h3>상태</h3><div class="sts" role="group" aria-label="과 상태">' + STATES.map(v => '<button type="button" data-aistate="' + esc(t.id) + "|" + v + '" aria-pressed="' + (v === s) + '"' + off + ">" + (v === "할일" ? "할 일" : v) + "</button>").join("") + "</div></div>" : "") +
+      ((t.skills || []).length ? promptBox(t) : "") + "</div>";
+  }
+
+  /* ---------- 교과서 — 노트의 교과서 칸, 주간 AI 과는 강의 참고서의 그 챕터(읽기만) ---------- */
+  const tbInfo = t => ({ app: "ai", key: "ai-" + t.id, lesson: t.id, name: name(t), title: t.title, unit: name(t) });
+  function bookHtml(t, where) {   // where: room 작업실 오른쪽 · lock 등록 전 · text 크게 읽기
+    const b = t.book || {}, n = t.note || {}, ch = t.chapter, id = "ai-" + t.id, big = where === "text", opt = { media: mediaOf(t) };
+    const sec = (h, body) => body ? "<section><h3>" + esc(h) + "</h3>" + body + "</section>" : "", list = L => (L || []).length ? "<ul>" + L.map(x => "<li>" + ER.inl(x) + "</li>").join("") + "</ul>" : "";
+    let h = big ? "" : '<div><a class="btn" href="#book/' + esc(t.id) + '/text">크게 읽기</a></div>';
+    if (t.exists && (TB.has(id) || TB.busy(id) || !ch)) h += "<div>" + TB.view(id, tbInfo(t), { media: () => mediaOf(t), compact: !big, href: "#book/" + t.id + "/text" }) + "</div>";
+    if (b.glance) h += sec("한눈에", ER.block(b.glance, opt));
+    if ((b.memo || []).length) h += '<section><h3>외울 것</h3><ul class="memo">' + b.memo.map(x => "<li>" + ER.inl(x) + "</li>").join("") + "</ul></section>";
+    if (b.more) h += sec("더 알아보기", ER.block(b.more, opt));
+    if (ch) h += ch.parts.map(p => sec(p.h === "챕터 요약" ? "한눈에" : p.h, ER.block(p.md, opt))).join("");
+    else h += sec("왜 하나", n.why ? ER.block(n.why, opt) : "") + sec("예시와 재료", list(n.material)) + sec("AI에게 시킬 때", list(n.ask)) + sec("결과에 적을 것", n.record ? ER.block(n.record, opt) : "");
+    if ((n.kept || []).length) h += sec("내가 남긴 결과", list(n.kept));
+    const quiz = (b.quiz || []).concat((ch || {}).quiz || []);
+    if (quiz.length) h += '<section><h3>확인 문제 <span class="small">먼저 답해 보고 펼쳐요</span></h3>' + quiz.map(q => "<details><summary>" + ER.inl(q.q) + '</summary><div class="ans">' + ER.block(q.a || "노트에 답이 없어요.", opt) + "</div></details>").join("") + "</section>";
+    const all = [b.glance, b.more, (b.memo || []).join(" "), n.why, name(t), ...((ch || {}).parts || []).map(p => p.md)].join(" "), seen = {};
+    const terms = ((ch || {}).terms || []).concat((PLAN.glossary || []).filter(g => all.includes(g.term))).filter(g => !seen[g.term] && (seen[g.term] = 1)).map(g => ({ t: g.term, d: g.desc }));
+    if (terms.length) h += "<div>" + LN.gloss({ t: name(t) + " 용어", terms, src: name(t), chid: id + "|gl", f: "", empty: "" }) + "</div>";
+    return /<section[ >]/.test(h) ? '<div class="bk" data-learnpick>' + h + "</div>" : '<div class="bk"><p class="muted">이 과는 아직 읽을 글이 없어요.</p></div>';
+  }
+
+  /* ---------- 과 화면 ---------- */
+  const metaHtml = t => trackTag(t) + "<span>" + t.week + "주차</span>" + stateTag(t);
+  function lessonHtml(t) {
+    const L = lessons(), i = L.indexOf(t), to = ui.text ? "/text" : "";
+    const nav = '<nav class="lnav" aria-label="앞뒤 과">' + (L[i - 1] ? '<a href="#book/' + esc(L[i - 1].id) + to + '">← ' + esc(name(L[i - 1])) + "</a>" : "<span></span>") + (L[i + 1] ? '<a href="#book/' + esc(L[i + 1].id) + to + '">' + esc(name(L[i + 1])) + " →</a>" : "") + "</nav>";
+    const head = '<header class="lhead"><p class="meta">' + metaHtml(t) + "</p><h2>" + esc(name(t)) + "</h2></header>";
+    const lock = t.exists ? "" : '<div class="lock panel" role="note"><b>아직 등록 전이에요</b><p class="small">태스크 노트가 생기면 체크와 상태, Brainy 대화가 열려요. 지금은 읽기만 할 수 있어요.</p></div>';
+    if (ui.text) return '<div><a class="btn" href="#book/' + esc(t.id) + '">← 작업실로</a></div>' + head + lock + '<div class="panel bk big" id="bigbook"></div>' + nav;
+    if (!t.exists) return head + lock + '<div class="lockroom"><section class="panel" id="lockprog" aria-label="진행"></section><section class="panel" id="lockbook" aria-label="교과서"></section></div>' + nav;
+    return PracticeSkill.slot(t.id, aiCfg(t), { scope: "ai.talk/" + t.id, title: name(t) }) + nav;
+  }
+  let shownSig = "";
+  function current() { return taskBy(ui.lesson) || null; }
+  function renderBook() {
+    const t = current(), toc = $("toc"), y = toc.scrollTop;
+    html(toc, PLAN.weeks.map(w => '<p class="wkh">' + w.week + "주 · " + esc(w.label) + "</p>" + TASKS.filter(x => x.week === w.week).map(x => '<a href="#book/' + esc(x.id) + (ui.text ? "/text" : "") + '"' + (x === t ? ' aria-current="page"' : "") + ">" + esc(name(x)) + "<small>" + (x.track === "skill" ? "스킬" : "주간") + " · " + shown(x)[0] + "</small></a>").join("")).join(""));
+    toc.scrollTop = y;
+    if (!t) { shownSig = ""; $("lesson").innerHTML = '<p class="panel lock">이 과를 찾지 못했어요. <a href="#run">오늘로 가기</a></p>'; return; }
+    const sig = [t.id, ui.text, t.exists, name(t)].join("|");
+    if (sig !== shownSig) { shownSig = sig; $("lesson").innerHTML = lessonHtml(t); WT.mount(); }
+    const meta = $("lesson").querySelector(".lhead .meta"); if (meta) html(meta, metaHtml(t));
+    if ($("bigbook")) html($("bigbook"), bookHtml(t, "text"));
+    if ($("lockprog")) { html($("lockprog"), progHtml(t)); html($("lockbook"), bookHtml(t, "lock")); }
+    if (!ui.text && t.exists && !writing($("wt"))) {
+      WT.paint();
+      if (ui.read) { $("wt").dataset.tab = "book"; WT.paint(); }
+    }
+    if (ui.read && $("lockbook") && innerWidth <= 980) $("lockbook").scrollIntoView();
+    ui.read = false;
+    fit();
+  }
+
+  /* ---------- 이동 — #run · #book/<과>[/read|/text] ---------- */
+  const view = () => location.hash.startsWith("#book") ? "book" : "run";
+  function route() {
+    const v = view(), h = location.hash.split("/"), was = ui.lesson + ui.text;
+    $("view-run").hidden = v !== "run"; $("view-book").hidden = v !== "book";
+    document.querySelectorAll("a[data-v]").forEach(a => { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    if (!PLAN) return;
+    if (v === "book") {
+      let id = ""; try { id = decodeURIComponent(h[1] || ""); } catch (e) {}
+      ui.lesson = id || (taskBy(lsGet("ai.lesson", "")) || (pick() || {}).t || lessons()[0] || {}).id || "";
+      ui.text = h[2] === "text"; ui.read = h[2] === "read";
+      if (taskBy(ui.lesson)) lsPut("ai.lesson", ui.lesson);
+      document.querySelectorAll('a[data-v="book"]').forEach(a => a.setAttribute("href", "#book/" + ui.lesson));
+    }
+    const t = current();
+    document.body.classList.toggle("work", v === "book" && !ui.text && !!(t && t.exists));
+    if (v === "book") { if (phone.matches) $("toc-box").open = false; renderBook(); } else renderRun();
+    if (v === "run" || was !== ui.lesson + ui.text) scrollTo(0, 0);
+    fit();
+  }
+  window.addEventListener("hashchange", route);
+  /* 작업실을 첫 화면에 맞춘다 — 처음 열 때 스크롤 없이 입력 칸까지 */
+  function fit() {
+    const W = $("wt"), R = document.documentElement.style, b = W && W.isConnected && W.querySelector(".wt-body");
+    if (!b || !document.body.classList.contains("work")) { R.removeProperty("--wt-fit"); return; }
+    const r = W.getBoundingClientRect();
+    R.setProperty("--wt-fit", Math.round(Math.max(340, Math.min(900, innerHeight - (r.top + scrollY) - (b.getBoundingClientRect().top - r.top) - 12))) + "px");
+  }
+  window.addEventListener("resize", fit);
+  if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fit)).observe(document.body);
+  const tocFit = () => { $("toc-box").open = !phone.matches && lsGet("ai.toc", true); };
+  tocFit(); phone.addEventListener("change", tocFit);
+  $("toc-box").querySelector("summary").addEventListener("click", () => { if (!phone.matches) lsPut("ai.toc", !$("toc-box").open); });
+  (function () {   // 맥 동기화 알약을 머리말 안으로 (광고 실습과 같다)
+    const put = () => { const b = $("bsync"), s = $("bsync-slot"); if (b && b.parentNode !== s) s.appendChild(b); };
+    put(); new MutationObserver(put).observe(document.body, { childList: true });
+  })();
+
+  function syncLine() {
+    const n = TASKS.filter(t => pending(t.id)).length, at = new Date(DATA_AT);
+    const when = isNaN(at) ? "" : (at.toDateString() === new Date().toDateString() ? "" : at.getMonth() + 1 + "/" + at.getDate() + " ") + String(at.getHours()).padStart(2, "0") + ":" + String(at.getMinutes()).padStart(2, "0");
+    const bad = Object.keys(unsent).length;
+    $("sync").textContent = bad ? "저장하지 못한 과 " + bad + "개" : n ? "볼트에 넣는 중 " + n + "과" : when ? "과 목록 " + when + " 기준" : "과 목록을 받았어요";
+  }
+  function paint() { if (!PLAN) return; if (view() === "book") renderBook(); else renderRun(); syncLine(); }
+
+  /* ---------- 쓰기 — taskwork/ai-<과> 한 문서 (task_sync.py 가 받는 꼴 그대로) ---------- */
+  function change(id, mutate) {
+    const t = taskBy(id), doc = "ai-" + id;
+    if (!canWrite(t)) { toast(t && !t.exists ? "아직 등록 전인 과예요." : lockWhy(t)); return; }
+    const q = queue[doc] ||= {};
+    if (!q.busy && !unsent[doc]) q.base = work(id) || {};
+    const cur = JSON.parse(JSON.stringify(work(id) || {}));
+    if (cur.synced !== false) { const j = just(id); cur.steps = j ? { ...j.steps } : {}; cur.status = j && j.status || ""; cur.log = []; }   // 지난번 것은 이미 노트에 들어갔다 — 새 노트 값이 아직 안 내려왔으면 방금 누른 것을 이어 간다
+    cur.task = t.title.replace(/^T-/, ""); cur.from = "AI 실습"; cur.steps = cur.steps || {}; cur.log = cur.log || [];
+    mutate(cur, t);
+    if ((cur.status || t.status) === "완료" && t.crit.some(k => cur.steps[k.box] === false)) cur.status = "진행";   // 체크를 풀면 완료도 푼다
+    cur.synced = false; cur.updatedAt = new Date(Math.max(Date.now(), time(cur.updatedAt) + 1)).toISOString(); cur.writeId = crypto.randomUUID();
+    TW[doc] = cur; sent[id] = { steps: { ...cur.steps }, status: cur.status };
+    save(doc); paint();
+  }
+  function save(doc) {
+    const q = queue[doc] ||= {};
+    if (q.busy) { q.again = true; return; }
+    q.busy = true; q.again = false; q.base = q.base || {};
+    const path = "taskwork/" + doc, value = TW[doc];
+    BRAINY.read(path).then(server => {
+      const now = server.data || {};
+      if (now.writeId && now.writeId === value.writeId) { q.base = now; return; }
+      if ((now.updatedAt || "") !== (q.base.updatedAt || "") || now.synced !== q.base.synced) {   // 다른 기기나 맥이 먼저 바꿨다 — 덮지 않고 최신 값을 받는다
+        TW[doc] = now; q.base = now; q.again = false; delete sent[doc.slice(3)];
+        toast("다른 곳에서 바뀌어 최신 값을 불러왔어요. 확인하고 다시 눌러 주세요.");
+        return;
+      }
+      return BRAINY.put(path, value, server.at).then(() => { q.base = value; });
+    }).then(() => { delete unsent[doc]; }, () => { unsent[doc] = true; toast("저장하지 못했어요. 다시 시도해 주세요."); })
+      .finally(() => { q.busy = false; if (q.again) save(doc); paint(); });
+  }
+  window.addEventListener("online", () => Object.keys(unsent).forEach(save));
+  document.addEventListener("click", e => {
+    const a = s => e.target.closest("[" + s + "]");
+    let b;
+    if ((b = a("data-aifill"))) { const t = taskBy(b.dataset.aifill); if (t && t.exists) fillGo(t.id, (t.skills || []).length || (t.prompts || []).length ? fillText(t) : startText(t)); }
+    else if ((b = a("data-airetry"))) save("ai-" + b.dataset.airetry);
+    else if ((b = a("data-aicrit"))) { const [id, box] = b.dataset.aicrit.split("|"); change(id, (cur, t) => { const k = t.crit.find(k => String(k.box) === box); if (k) cur.steps[k.box] = !critDone(t, k); }); }
+    else if ((b = a("data-aistate"))) {
+      const [id, v] = b.dataset.aistate.split("|"), t = taskBy(id);
+      if (v === "완료" && !allDone(t)) { toast("완료 기준이 " + (critCount(t).N - critCount(t).n) + "개 남았어요. 직접 한 것을 먼저 체크해 주세요."); return; }
+      change(id, cur => { cur.status = v; });
+    }
+  });
+
+  /* ---------- 시작 ---------- */
+  WT.setup({ coll: "ai.talk", toast, prepareReport: practicePrepareReport });
+  TV.setup && TV.setup({ toast });
+  window.PX_PAGE = () => !PLAN ? null : view() !== "book" ? "ai|run" : current() ? "ai|book:" + ui.lesson + (ui.text ? ":text" : "") : null;   // ✨ 바꾼 글의 자리 열쇠
+  window.AI_APP = { view, name, lessons: () => PLAN ? lessons() : [], lesson: () => PLAN && view() === "book" ? current() : null, state: stateOf, open: id => { location.hash = "#book/" + id; } };
+  function apply(v) {
+    if (!v || !v.plan || !Array.isArray(v.plan.weeks) || !v.plan.weeks.length || !Array.isArray(v.tasks) || !v.tasks.length) return false;
+    if (DATA_AT && v.updatedAt && time(v.updatedAt) < time(DATA_AT)) return true;
+    const first = !PLAN, old = new Map(TASKS.map(t => [t.id, t]));
+    PLAN = v.plan; DATA_AT = v.updatedAt || "";
+    TASKS = v.tasks.map(t => { const o = old.get(t.id); if (!o) return t; Object.keys(o).forEach(k => { if (!(k in t)) delete o[k]; }); return Object.assign(o, t); });   // 열린 작업실이 같은 과 객체를 본다
+    if (first) { route(); syncLine(); } else paint();
+    return true;
+  }
+  function fail(m) { $("sync").textContent = m; if (!PLAN) { $("today").innerHTML = "<p>" + esc(m) + "</p>"; $("lesson").innerHTML = "<p>" + esc(m) + "</p>"; } }
+  route();
+  const timer = setTimeout(() => { if (!PLAN) fail("과 목록을 아직 받지 못했어요. 맥이 켜져 있는지 확인해 주세요."); }, 10000);
+  if (!(window.claude && window.claude.use)) { clearTimeout(timer); fail("로그인 준비를 불러오지 못했어요. 새로고침해 주세요."); return; }
+  window.claude.use("db").then(db => {
+    if (!db) { clearTimeout(timer); fail("로그인하면 과 목록을 볼 수 있어요."); return; }
+    DB = db;
+    TV.connect(db);
+    TB.init(db, () => { if (PLAN && view() === "book" && !TB.typing()) paint(); });
+    WT.connect(db, null); window.claude.use("sample").then(s => WT.connect(db, s), () => {});
+    db.collection("ai.talk").onSnapshot(q => { const o = {}; q.docs.forEach(d => { if (d.id[0] !== "_") o[d.id] = d.data() || {}; }); TALKS = o; paint(); }, () => toast("대화 상태를 불러오지 못했어요."));
+    db.doc("ai.data/media").onSnapshot(s => { MEDIA = (s.exists && s.data() || {}).works || {}; paint(); }, () => toast("만든 것 목록을 불러오지 못했어요."));
+    db.doc("ai.data/main").onSnapshot(s => { if (apply(s.exists ? s.data() : null)) clearTimeout(timer); }, () => { clearTimeout(timer); fail("과 목록을 읽지 못했어요. 잠시 뒤 다시 열어 주세요."); });
+    db.collection("taskwork").onSnapshot(q => {
+      const o = {};
+      q.docs.forEach(d => { if (d.id.startsWith("ai-")) o[d.id] = d.data(); });
+      Object.keys(TW).forEach(k => { if (unsent[k] || (queue[k] || {}).busy || !o[k] || (o[k].updatedAt || "") < (TW[k].updatedAt || "")) o[k] = TW[k]; });   // 저장 중이거나 더 나중에 누른 값은 지킨다
+      TW = o;
+      if (!(q.metadata && q.metadata.fromCache)) LIVE = true;
+      paint();
+      if (TASKS.some(t => just(t.id))) setTimeout(paint, 31000);
+    }, () => toast("저장된 체크를 불러오지 못했어요."));
+  });
+})();
+</script>

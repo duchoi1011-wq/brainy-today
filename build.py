@@ -6,6 +6,7 @@
   src/vocab.html       → vocab/index.html      (체화 단어장)
   src/course.html      → course/index.html     (강의 실습)
   src/ad.html          → ad/index.html         (광고 실습)
+  src/ai.html          → ai/index.html         (AI 실습)
   src/pw.html          → pw/index.html         (프로젝트 작업실)
   src/ads.html         → ads/index.html        (광고 한눈에)
   src/hub.html         → hub/index.html        (전체 현황)
@@ -48,7 +49,7 @@ LN_CSS = (root / "src/learn-note.css").read_text(encoding="utf-8")
 PX_JS = (root / "src/pick-rewrite.js").read_text(encoding="utf-8")
 PX_CSS = (root / "src/pick-rewrite.css").read_text(encoding="utf-8")
 # 📘 고른 글로 교과서 한 장(tb-pick.js · 2026-12-27) — 교과서 화면(textbook.js)과 그림 블록(explain-rich.js)째로 모든 앱에 끼운다.
-# 강의 실습 · 광고 실습 · 프로젝트 작업실은 빼고(TBP_SKIP) — 세 앱은 자기 교과서(참고서 · 「📘 교과서 한 장」)가 있다. 콘텐츠 기획은 옆 저장소가 있을 때만 빌드된다.
+# 강의 실습 · 광고 실습 · AI 실습 · 프로젝트 작업실은 빼고(TBP_SKIP) — 네 앱은 자기 교과서(참고서 · 「📘 교과서 한 장」)가 있다. 콘텐츠 기획은 옆 저장소가 있을 때만 빌드된다.
 ER_JS = (root / "src/explain-rich.js").read_text(encoding="utf-8")
 ER_CSS = (root / "src/explain-rich.css").read_text(encoding="utf-8")
 TB_JS = (root / "src/textbook.js").read_text(encoding="utf-8")
@@ -57,7 +58,7 @@ TBPH_JS = (root / "src/tb-photo.js").read_text(encoding="utf-8")   # 📷 교과
 TBPH_CSS = (root / "src/tb-photo.css").read_text(encoding="utf-8")
 TBP_JS = (root / "src/tb-pick.js").read_text(encoding="utf-8")
 TBP_CSS = (root / "src/tb-pick.css").read_text(encoding="utf-8")
-TBP_SKIP = {"course", "ad", "pw"}
+TBP_SKIP = {"course", "ad", "ai", "pw"}
 body = ""
 CUR = None
 PATCH_N = {}   # 앱마다 덧대기(patch) 수 — 0 이 기준
@@ -176,6 +177,7 @@ APPS = [
     {"key": "course", "name": "강의 실습", "icon": "cr-icon-192.png", "sub": "강의 지도를 보며 Brainy와 한 칸씩 실습", "path": "course/"},
     {"key": "pw", "name": "프로젝트 작업실", "icon": "pw-icon-192.png", "sub": "볼트 프로젝트·태스크를 Brainy와 같이 진척", "path": "pw/"},
     {"key": "ad", "name": "광고 실습", "icon": "ad-icon-192.png", "sub": "볼트 태스크와 같이 움직이는 광고 학습·집행판", "path": "ad/"},
+    {"key": "ai", "name": "AI 실습", "icon": "ai-icon-192.png", "sub": "매주 AI를 내 일에 써 보고 스킬을 익히는 실습", "path": "ai/"},
     {"key": "ads", "name": "광고 한눈에", "icon": "ah-icon-192.png", "sub": "모든 브랜드의 광고 지표를 점검하고 바로 조율", "path": "ads/"},
     {"key": "content", "name": "콘텐츠 기획", "icon": "ct-icon-192.png", "sub": "키워드와 트렌드로 주제를 고르고 대본 초안까지", "path": "/content-plan/"},
     {"key": "bigrock", "name": "큰바위 훈련기", "icon": "br-icon-192.png", "sub": "예시로 배우고 내 말로 연습 · 작은 실전과 복기까지", "path": "bigrock/"},
@@ -335,6 +337,7 @@ VO_BRAINY = "\n" + (root / "src" / "vo-brainy.js").read_text(encoding="utf-8")
 CT_BRAINY = "\n" + (root / "src" / "content-brainy.js").read_text(encoding="utf-8")
 CR_BRAINY = "\n" + (root / "src" / "course-brainy.js").read_text(encoding="utf-8")
 AD_BRAINY = "\n" + (root / "src" / "ad-brainy.js").read_text(encoding="utf-8")
+AI_BRAINY = "\n" + (root / "src" / "ai-brainy.js").read_text(encoding="utf-8")   # AI 실습 — 지금 과를 작업실 대화에 · 옆 창은 고치기 전용
 PW_BRAINY = "\n" + (root / "src" / "pw-brainy.js").read_text(encoding="utf-8")   # 프로젝트 작업실 — 지금 태스크를 같이 하기 칸에 · 옆 창은 고치기 전용
 # 작업실 = 홈 프로젝트 탭 안 틀(2026-12-24) — 받침보다 먼저 도는 머리 글: 홈 틀 안이면 embed 모양 · 혼자 열면 홈 그 자리로 넘김(src/pw-embed.js)
 PW_EMBED = (root / "src" / "pw-embed.js").read_text(encoding="utf-8")
@@ -412,6 +415,18 @@ emit("ad", "광고 실습", "광고 실습", ("#f4f6f2", "#141814"),
      app_js("ad", 'colls: ["ad.data", "vo.in", "ad.talk", "taskwork", "bchat", "tb.page", "tb.req", "px.edit"], only: {"tb.page": {app: "ad"}, "tb.req": {app: "ad"}, "px.edit": {app: "ad"}}, px: {pos: true}'),   # px.pos — 읽던 위치 기억(pick-rewrite.js)은 이 두 앱만
      '{"id":"/brainy-today/ad/","name":"광고 실습","short_name":"광고 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#f4f6f2","theme_color":"#f4f6f2","icons":[{"src":"ad-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ad-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
      "", AD_BRAINY + BRAINY_CHAT)
+
+# ═════════════════════════ AI 실습 ═════════════════════════
+# 매주 AI를 실제 일에 써 보고 만들어 둔 스킬을 익힌다 (2027-01-02 동욱 「광고 실습앱과 같은 방식으로 ai실습 앱」). 틀은 광고 · 강의 실습과 같은 공통 부품.
+# 데이터 ai.data/main 은 볼트 → 맥 동기화(ai_app.py)가 올린다. 앱이 쓰는 건 taskwork/ai-<과>(상태·체크 → task_sync.py 가 노트에)와 ai.talk(대화)뿐. 아이콘은 ai/ 에 그대로 둔다.
+load("ai.html")
+include()
+emit("ai", "AI 실습", "AI 실습", ("#f8f5f6", "#191517"),
+     "--g-bg:var(--bg);--g-fg:var(--ink);--g-mut:var(--muted);--g-card:var(--surface);--g-line:var(--line);--g-acc:var(--accent);--g-acc-ink:var(--accent-ink);--g-warn:var(--doing);--g-ok:var(--ok)",
+     '<link rel="apple-touch-icon" href="ai-icon-180.png">\n<link rel="icon" type="image/png" sizes="192x192" href="ai-icon-192.png">\n<link rel="icon" type="image/png" sizes="64x64" href="ai-icon-64.png">',
+     app_js("ai", 'colls: ["ai.data", "vo.in", "ai.talk", "taskwork", "bchat", "tb.page", "tb.req", "tb.edit", "px.edit"], only: {"tb.page": {app: "ai"}, "tb.req": {app: "ai"}, "tb.edit": {app: "ai"}, "px.edit": {app: "ai"}}'),
+     '{"id":"/brainy-today/ai/","name":"AI 실습","short_name":"AI 실습","start_url":"./","scope":"./","display":"standalone","background_color":"#f8f5f6","theme_color":"#f8f5f6","icons":[{"src":"ai-icon-192.png","sizes":"192x192","type":"image/png"},{"src":"ai-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}',
+     "", AI_BRAINY + BRAINY_CHAT)
 
 # ═════════════════════════ 프로젝트 작업실 ═════════════════════════
 # 볼트 3_Action 프로젝트·태스크를 보고 태스크마다 본문 「같이 하기」 칸에서 맥의 Brainy와 일을 진척 (2026-12-09 동욱 「광고 실습앱처럼 내 프로젝트와 태스크들을 너와함께하는 앱」).
