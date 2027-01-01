@@ -242,6 +242,20 @@ ul.mopk-list { margin: 8px 0; }
 /* ▶ 업무진행 · 오늘 할 일 — 차례(중요도 순 · 담은 순서) · 중요도 표 · ＋ 바로 추가 한 줄 (2026-12-27 개편 · home-day.js dayOrdered · dayAddBox) */
 .dq-sort { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 8px; }
 .dq-sort-h { flex-basis: 100%; }
+.dq-t3 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 4px 0 12px; min-width: 0; }
+.dq-t3 .btn { min-height: 44px; max-width: 100%; white-space: normal; }
+.dq-t3 p, .dq-t3 h3 { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; }
+.dq-t3-l { flex: 1 0 100%; list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; min-width: 0; }
+.dq-t3-i { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 8px 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; }
+button.dq-t3-i { cursor: pointer; }
+.dq-t3-i > span:not(.dq-t3-c) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.dq-t3-i.no { background: none; border-style: dashed; }
+.dq-t3-i.no > span > .small { display: block; }
+.dq-t3-i[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.dq-t3-c { flex: 0 0 24px; height: 24px; display: grid; place-items: center; border: 2px solid var(--muted); border-radius: 6px; font-weight: 800; }
+[aria-pressed="true"] > .dq-t3-c { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* 긴 목록에서도 보내는 단추가 늘 보이게 — 아래 탭 줄 위 */
+.dq-t3-f { flex: 1 0 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; position: sticky; bottom: calc(68px + env(safe-area-inset-bottom, 0px)); z-index: 2; padding: 8px 0; background: var(--surface); }
 .dq-pr { font-weight: 800; min-width: 22px; justify-content: center; margin-right: 6px; }
 .dq-pr.pr-A { background: var(--accent); color: var(--accent-ink); }
 .dq-pr.pr-B { background: var(--accent-soft); color: var(--accent); }
