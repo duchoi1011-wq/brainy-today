@@ -34,7 +34,7 @@ vm.runInContext(t3.slice(t3.indexOf("  function t3Rule("), t3.indexOf("\n  }", t
 for (const k of ["proj","task","alert","settle"]) assert(c.t3Rule("사용자가",k).join("").includes(question));
 assert(!c.t3Rule("사용자가","ask").join("").includes(question));
 const w = src("home-worktabs.js"), link = {wk:"wk-00000001",env:"f00df00d-0000-4000-8000-000000000001", th:"thread-test1",st:"end",runVerified:true,run:"rn-00000000000000000000",at:new Date().toISOString(),pick:"2026-12-31",skillOffered:true};
-Object.assign(c, {pwOf:()=>({t3:link}), TALKHUB:{handKey:()=>"wk-00000001"}, t3Touch:()=>false, T3R:require("../../src/t3-resume.js"), esc:s=>String(s).replace(/</g,"&lt;"), kstText:()=>"", wtMaterials:()=>""});
+Object.assign(c, {pwOf:()=>({t3:link}), TALKHUB:{handKey:()=>"wk-00000001"}, T3CHAT:{link:()=>"", links:()=>""}, t3Touch:()=>false, T3R:require("../../src/t3-resume.js"), esc:s=>String(s).replace(/</g,"&lt;"), kstText:()=>"", wtMaterials:()=>""});
 vm.runInContext(w.slice(w.indexOf("  function wtPicked("),w.indexOf("  function wtNowRow(")),c);
 assert.match(c.wtPicked({},{}),/스킬 제안이 있어요/);
 c.pwOf=()=>({t3:{...link,decide:[{q:"완료로 할까요?"}]}});

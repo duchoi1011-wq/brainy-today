@@ -76,6 +76,10 @@ export async function run({test,size,open,home,ev,waitFor,ok,shot,P,sleep,SEED,T
     }
     await ev('__fakeRemoteSet('+req+'[0],'+JSON.stringify({status:"확인",run,wk,revision,indexes:[0,1]})+')');
     await waitFor(count+'==="1"'); ok(await ev(selector(".tc-form")+'.textContent.includes("답 보냄")'),"확인한 답");
+    /* 서버의 작업실 자료가 아직 옛것이어도 남은 질문에 바로 이어 답한다 */
+    await click('.tc-q[data-i="2"] [data-choice=own]'); await input('.tc-q[data-i="2"] textarea',"다음 주 월요일");
+    ok(!(await ev(selector(".tc-form [data-tc-status]")+".textContent")),"지난 결과 문구가 남음");
+    await click("[data-tc-send]"); await waitFor(req+".length===2");
     await ev(change); await ev('__fakeRemoteSet("t3.signal/main",{revision:"a".repeat(24)})');
     await waitFor(count+'==="3"');
   });

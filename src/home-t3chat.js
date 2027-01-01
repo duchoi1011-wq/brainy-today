@@ -66,6 +66,13 @@ var T3CHAT = (function () {
     var l = t && t.t3, a = l && ack[l.run];
     if (a && a.revision === l.revision) a.indexes.forEach(function (i) { if (l.decide[i]) l.decide[i].sent = true; });
   }
+  /* 「답 보냄」은 이 화면이 먼저 적을 수 있다. 질문이 같은지는 그 표시를 빼고 본다. */
+  function same(a, b) {
+    var k = function (l) { return JSON.stringify([l.revision, l.decide.map(function (q) { return [q.q, q.why, q.rec]; })]); };
+    return k(a) === k(b);
+  }
+  function calm(run) { if (!busy(run) && notice[run]) warn(run, ""); }   /* 새 글을 쓰면 지난 결과 문구를 치운다 */
+  function waiting() { return offline() || "보내는 중 · 맥이 받기를 기다려요" + (saver().on ? " (데이터 절약 중이라 1분쯤 걸려요)" : "") + "…"; }
   function finish(job, msg) {
     delete jobs[job.run];
     warn(job.run, msg);
@@ -86,7 +93,7 @@ var T3CHAT = (function () {
         if (d && d.status === "대기" && age > 210000) return finish(job, "맥 수신 전 요청 기한이 지났어요. 쓴 글은 남아 있어요.");
         if (!d && job.failed && !job.received) return finish(job, "요청을 저장하지 못했어요. 쓴 글은 남아 있어요.");
       } catch (_) { job.uncertain = true; }
-      var msg = job.received ? "맥이 받음 · T3에서 확인 중…" : "보내는 중 · 맥 확인 대기…";
+      var msg = job.received ? "맥이 받음 · T3에서 확인 중…" : waiting();
       if (age > (saver().on ? 100000 : 45000) || job.uncertain) msg = (offline() || "아직 T3에 들어갔는지 확인하지 못했어요.") + " 같은 글은 다시 보내지 마세요.";
       warn(run, msg);
       if (age >= 30 * 60000) return finish(job, "전송 확인 기한이 지났어요. 같은 답을 다시 보내기 전에 원래 대화를 확인해 주세요.");
@@ -105,7 +112,7 @@ var T3CHAT = (function () {
     if (answers) {
       try {
         var t = find(run, (await BRAINY.fetch("pw.data/main")).tasks);
-        if (!t || t.t3.revision !== l.revision || JSON.stringify(t.t3.decide) !== JSON.stringify(l.decide)) {
+        if (!t || !same(t.t3, l)) {
           refresh(); return finish(job, "질문이 바뀌어 보내지 않았어요. 새 질문을 확인해 주세요.");
         }
       } catch (_) { return finish(job, "현재 질문을 확인하지 못해 보내지 않았어요."); }
@@ -113,7 +120,7 @@ var T3CHAT = (function () {
     }
     if (answers) {
       var latest = find(run);
-      if (!latest || latest.t3.revision !== job.revision || JSON.stringify(latest.t3.decide) !== JSON.stringify(l.decide))
+      if (!latest || latest.t3.revision !== job.revision || !same(latest.t3, l))
         return finish(job, "질문이 바뀌어 보내지 않았어요.");
     }
     try { await BRAINY.put(job.path, d, null); }
@@ -129,6 +136,7 @@ var T3CHAT = (function () {
     }).join("") + '<p class="small muted">맥에서 질문을 다시 확인하면 여기서 답할 수 있어요.</p>';
     var f = old && old.rev === rev ? old : {rev:rev, values:{}, modes:{}, prior:old && packet(old).text};
     forms[run] = f; f.link = l;
+    var lock = jobs[run] && jobs[run].answers ? " disabled" : "";
     var body = v.questions.map(function (d) {
       var i = l.decide.indexOf(d), on = f.modes[i], id = "tc-" + run + "-" + i;
       var title = '<p id="' + id + '"><strong data-raw>' + esc(d.q) + '</strong>' +
@@ -136,13 +144,13 @@ var T3CHAT = (function () {
       if (d.sent) return title + '<p class="small">✓ 답 보냄 · 진행 중</p>';
       var rec = typeof d.rec === "string" && d.rec.trim();
       return '<div class="tc-q" data-i="' + i + '">' + title + (rec ? '<div class="small" data-raw>추천 · ' + esc(rec) + '</div>' : "") +
-        '<div class="row">' + (rec ? '<button type="button" class="btn" data-choice="rec" aria-pressed="' + (on === "rec") + '">추천대로</button>' : "") +
-        '<button type="button" class="btn" data-choice="own" aria-pressed="' + (on === "own") + '">' + (rec ? "다르게 답하기" : "직접 답하기") + '</button></div>' +
-        '<textarea rows="2" maxlength="4000" aria-labelledby="' + id + '" placeholder="내 답을 적어 주세요" data-ime="tc" ' + (on === "own" ? "" : "hidden") + '>' + esc(f.values[i] || "") + '</textarea></div>';
+        '<div class="row">' + (rec ? '<button type="button" class="btn" data-choice="rec" aria-pressed="' + (on === "rec") + '"' + lock + '>추천대로</button>' : "") +
+        '<button type="button" class="btn" data-choice="own" aria-pressed="' + (on === "own") + '"' + lock + '>' + (rec ? "다르게 답하기" : "직접 답하기") + '</button></div>' +
+        '<textarea rows="2" maxlength="4000" aria-labelledby="' + id + '" placeholder="내 답을 적어 주세요" data-ime="tc" ' + (on === "own" ? "" : "hidden") + lock + '>' + esc(f.values[i] || "") + '</textarea></div>';
     }).join("");
     var p = packet(f);
     return '<div class="tc-form" data-tc-form="' + run + '" data-rev="' + rev + '">' + body +
-      (f.prior ? '<div class="small">질문이 바뀌었어요. 이전에 쓰던 답</div><div class="tc-copy" data-raw>' + esc(f.prior) + '</div>' : "") +
+      (f.prior ? '<div class="small">질문이 바뀌었어요. 이전에 쓰던 답</div><div class="tc-copy" data-raw>' + esc(f.prior) + '</div><div class="row"><button type="button" class="btn quiet" data-tc-drop>이전 답 치우기</button></div>' : "") +
       '<div class="tc-review"' + (p.text ? "" : " hidden") + '><b>T3에 보낼 글</b><div class="tc-copy" data-raw>' + esc(p.text) + '</div>' +
       '<button type="button" class="btn primary" data-tc-send' + (busy(run) ? " disabled" : "") + '>확인하고 T3에 보내기</button></div>' +
       '<div role="status" class="small" data-tc-status="' + run + '">' + esc(notice[run] || "") + '</div></div>';
@@ -166,7 +174,7 @@ var T3CHAT = (function () {
     if (!e.target.matches('[data-ime="tc"]')) return;
     var el = e.target.closest(".tc-form"), f = forms[el.dataset.tcForm];
     f.values[e.target.closest(".tc-q").dataset.i] = e.target.value;
-    preview(el);
+    calm(el.dataset.tcForm); preview(el);
   });
   document.addEventListener("click", function (e) {
     var a = e.target.closest("[data-tc]");
@@ -178,8 +186,9 @@ var T3CHAT = (function () {
     var el = e.target.closest(".tc-form"), b = e.target.closest("button");
     if (!el || !b) return;
     var run = el.dataset.tcForm, f = forms[run], t = find(run);
+    if (b.hasAttribute("data-tc-drop")) { f.prior = ""; render(); return; }
     if (busy(run)) return;
-    if (!t || t.t3.revision !== el.dataset.rev || f.link !== t.t3 && JSON.stringify(t.t3.decide) !== JSON.stringify(f.link.decide)) {
+    if (!t || t.t3.revision !== el.dataset.rev || !same(t.t3, f.link)) {
       warn(run, "질문이 바뀌어 보내지 않았어요."); render(); return;
     }
     if (b.hasAttribute("data-tc-send")) {
@@ -189,7 +198,7 @@ var T3CHAT = (function () {
       else preview(el);
     } else if (b.dataset.choice) {
       var q = b.closest(".tc-q"), i = q.dataset.i, mode = b.dataset.choice;
-      f.modes[i] = f.modes[i] === mode ? "" : mode;
+      f.modes[i] = f.modes[i] === mode ? "" : mode; calm(run);
       q.querySelectorAll("[data-choice]").forEach(function (x) { x.setAttribute("aria-pressed", x.dataset.choice === f.modes[i]); });
       var input = q.querySelector("textarea"); input.hidden = f.modes[i] !== "own";
       if (!input.hidden) input.focus();
@@ -305,7 +314,7 @@ var T3CHAT = (function () {
     r.input.value = drafts[run] || "";
     r.input.addEventListener("compositionstart", function () { r.composing = true; controls(r); });
     r.input.addEventListener("compositionend", function () { r.composing = false; r.input.oninput(); });
-    r.input.oninput = function () { drafts[run] = r.input.value; grow(r.input); controls(r); };
+    r.input.oninput = function () { drafts[run] = r.input.value; if (r.input.value) calm(run); grow(r.input); controls(r); };
     r.send.onclick = function () { if (!r.send.disabled) submit(r.link, r.input.value); };
     r.input.onkeydown = function (e) {
       if (e.key === "Enter" && !e.isComposing && !r.composing && e.keyCode !== 229 && !e.shiftKey && !t3Touch()) {

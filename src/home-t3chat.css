@@ -4,6 +4,7 @@ html:has(#tc-dialog[open]) {overflow:hidden}
 #tc-dialog .bar {padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px; flex-wrap:nowrap}
 #tc-dialog .bar h2 {flex:1;min-width:0;overflow:auto;max-height:3em;line-height:1.45;overflow-wrap:anywhere}
 #tc-dialog .btn,.tc-links .btn,.tc-day .btn {min-width:44px;min-height:44px;white-space:normal}
+#tc-dialog .bar>button {flex:0 0 44px;width:44px;padding:0}
 #tc-dialog .tc-meta {padding:7px 14px;background:var(--surface);overflow-wrap:anywhere}
 #tc-dialog .msgs,#tc-dialog .in2 {grid-template-columns:minmax(0,1fr);min-width:0}
 #tc-dialog .bub {box-sizing:border-box;overflow-wrap:anywhere;min-width:0}
