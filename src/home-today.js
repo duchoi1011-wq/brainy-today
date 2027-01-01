@@ -130,13 +130,17 @@
       var swap = more.findIndex(function (x) { return sc.sec === x[0] && sc.sub === x[1]; });
       if (swap >= 0) { main.push(more[swap]); more.splice(swap, 1); }   /* 지금 세부 칸은 첫 화면 칸 옆에 */
       subs = '<div class="sb-subs" role="tablist" aria-label="' + esc(V.label) + ' 안 칸">' + main.map(chip).join("") +
-        (more.length ? '<details class="sb-more"><summary aria-label="' + esc(V.label) + ' 세부 칸">세부 ▾</summary><div class="sb-more-in">' + more.map(chip).join("") + "</div></details>" : "") + "</div>";
+        (more.length ? '<details class="sb-more"' + (secMoreOn === vid ? " open" : "") + '><summary aria-label="' + esc(V.label) + ' 세부 칸">세부 ▾</summary><div class="sb-more-in">' + more.map(chip).join("") + "</div></details>" : "") + "</div>";
     }
     return '<nav class="td-jump sec-bar sb-work" role="tablist" id="sec-bar" data-sec="' + sc.sec + '" data-view="' + vid + '" style="--n:3" aria-label="업무 — 제안 · 업무진행 · 업무파악">' + views + subs + "</nav>";
   }
-  /* 「세부 ▾」는 떠 있는 메뉴 — 항목 · 바깥을 누르거나 Esc · 뒤로 가면 닫는다. 주소가 바뀌기 전에 닫아야 app-nav.js 가 「열어 둔 접기 칸」으로 기억했다가 뒤로 왔을 때 다시 펴지 않는다 (2027-01-01) */
+  /* 「세부 ▾」는 떠 있는 메뉴 — 항목 · 바깥을 누르거나 Esc · 뒤로 가면 닫는다. 주소가 바뀌기 전에 닫아야 app-nav.js 가 「열어 둔 접기 칸」으로 기억했다가 뒤로 왔을 때 다시 펴지 않는다 (2027-01-01)
+     자료가 새로 와 화면을 다시 그려도 열어 둔 메뉴는 그대로(secMoreOn = 열려 있는 보기 id). */
+  var secMoreOn = "";
+  document.addEventListener("toggle", function (ev) { var d = ev.target; if (d && d.matches && d.matches("#sec-bar .sb-more")) secMoreOn = d.open ? document.getElementById("sec-bar").getAttribute("data-view") : ""; }, true);
   function secMoreClose(ev) {
     var inSum = ev && ev.target && ev.target.closest ? ev.target.closest(".sb-more > summary") : null;
+    if (!inSum) secMoreOn = "";
     document.querySelectorAll("#sec-bar .sb-more[open]").forEach(function (d) { if (!inSum || inSum.parentNode !== d) d.open = false; });
   }
   document.addEventListener("click", secMoreClose, true);
@@ -144,7 +148,7 @@
   document.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
     var d = document.querySelector("#sec-bar .sb-more[open]"); if (!d) return;
-    var had = d.contains(document.activeElement); d.open = false; if (had) d.querySelector("summary").focus();
+    var had = d.contains(document.activeElement); d.open = false; secMoreOn = ""; if (had) d.querySelector("summary").focus();
   });
   /* 윗줄 칸 누름 — 같은 탭 안이면 제자리에서 내용만, 다른 탭이면 맨 위로.
      직접 누름(ev)은 업무 윗줄(1단 · 2단)이 누르기 전 화면 자리 그대로 남는다 — 보기마다 윗줄이 맨 앞 같은 자리라 내용만 바뀐다.

@@ -191,6 +191,9 @@ await test(4, "업무파악 · 세부 · 옛 주소", async () => {
   await shot("detail-morning-390");
   await home("#work/now", false); await click("#sec-bar .sb-more summary"); await sleep(150);
   ok(await ev(`!!document.querySelector('.sb-more-in a[href="#work/talk"]') && !!document.querySelector('.sb-more-in a[href="#today/day"]') && !document.querySelector('.wt-more')`), "업무진행 세부 길");
+  /* 메뉴를 연 사이 자료가 와 다시 그려도 열린 채 */
+  await ev(`(document.querySelector("#sec-bar").__old = true, window.__fakeRemoteSet("day/" + "%T", { date: "%T", items: [{ id: "zz1", text: "새로 온 일", state: "todo" }], updatedAt: new Date().toISOString() }), true)`.replaceAll("%T", TODAY));
+  await waitFor(`!document.querySelector("#sec-bar").__old`, 6000, "자료가 와서 다시 그림"); ok(await ev(`!!document.querySelector('#sec-bar .sb-more[open]')`), "다시 그리며 세부가 닫힘");
   /* 세부 메뉴 — 고른 뒤 뒤로 와도, 메뉴를 연 채 뒤로 가도 저절로 안 열림 · 바깥 · Esc 로 닫힘 · 넓은 화면은 단추 바로 아래 */
   const open = () => ev(`!!document.querySelector('#sec-bar .sb-more[open]')`);
   await click('.sb-more-in a[href="#today/ops"]'); await waitFor(`location.hash === "#today/ops"`, 4000, "세부 → 맡긴 업무");
