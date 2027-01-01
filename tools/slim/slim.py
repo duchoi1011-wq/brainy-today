@@ -5,8 +5,10 @@
 도구(esbuild)가 없으면 같은 폴더에 고정된 판을 한 번 깐다. 못 깔면 조립을 멈춘다(무거운 판이 조용히 나가지 않게).
 """
 import json
+import os
 import pathlib
 import re
+import shutil
 import subprocess
 import sys
 
@@ -18,6 +20,8 @@ BLOCK = re.compile(r"(<script(?![^>]*\bsrc=)[^>]*>)(.*?)(</script>)|(<style[^>]*
 CSS = re.compile(r""""(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|url\([^)"']*\)|/\*.*?\*/""", re.S)
 JS_TYPE = re.compile(r"""\btype\s*=\s*["']?([^"'\s>]*)""", re.I)   # 자료용 <script type="application/json"> 등은 그대로 둔다
 WANT = json.loads((HERE / "package.json").read_text(encoding="utf-8"))["dependencies"]["esbuild"]
+# 예약 작업(launchd)은 PATH 가 짧아 npm · node 를 못 찾는다 — 이 맥과 흔한 자리를 뒤에 붙인다
+ENV = {**os.environ, "PATH": os.pathsep.join([os.environ.get("PATH", ""), str(pathlib.Path.home() / ".local/node/bin"), "/opt/homebrew/bin", "/usr/local/bin"])}
 _done = {}
 
 
@@ -26,7 +30,7 @@ _ready = False
 
 def _have():
     try:
-        return subprocess.run([str(BIN), "--version"], capture_output=True, text=True, timeout=20).stdout.strip()
+        return subprocess.run([str(BIN), "--version"], env=ENV, capture_output=True, text=True, timeout=20).stdout.strip()
     except (OSError, subprocess.TimeoutExpired):
         return ""
 
@@ -36,7 +40,7 @@ def _tool():
     if not _ready:
         if _have() != WANT:   # 없거나 고정한 판과 다르면 다시 깐다 — 맥과 CI 가 같은 글을 만들게
             try:
-                p = subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=HERE, capture_output=True, text=True, timeout=180)
+                p = subprocess.run([shutil.which("npm", path=ENV["PATH"]) or "npm", "ci", "--no-audit", "--no-fund"], cwd=HERE, env=ENV, capture_output=True, text=True, timeout=180)
                 why = (p.stderr or p.stdout)[-300:]
             except (OSError, subprocess.TimeoutExpired) as e:
                 why = str(e)
@@ -50,7 +54,7 @@ def js(code):
     if not code.strip():
         return code
     if code not in _done:   # 공통 부품은 앱마다 같은 글이라 한 번만
-        p = subprocess.run([_tool(), *ARGS], input=code.encode(), capture_output=True, timeout=60)
+        p = subprocess.run([_tool(), *ARGS], input=code.encode(), env=ENV, capture_output=True, timeout=60)
         if p.returncode:
             sys.exit("조립 멈춤 — 코드를 못 읽었어요: " + p.stderr.decode(errors="replace")[-600:])
         _done[code] = p.stdout.decode()
