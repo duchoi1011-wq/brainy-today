@@ -500,7 +500,7 @@
   function aiLive(id, m) {
     var w = aiWait[id]; if (!w || !m) return;
     if (m.poll) { aiPoll(id); return; }
-    var o = { status: m.status, doing: m.doing != null ? m.doing : (w.doingNow || ""), text: w.text, steps: w.steps || [], nsteps: w.nsteps || 0, agents: w.agents || [] };
+    var o = { status: m.status, t3: m.t3, doing: m.doing != null ? m.doing : (w.doingNow || ""), text: w.text, steps: w.steps || [], nsteps: w.nsteps || 0, agents: w.agents || [] };
     if (m.full) { o.text = m.text || ""; o.steps = m.steps || []; o.nsteps = m.nsteps || 0; o.agents = m.agents || []; }
     else {
       if (m.add != null) { if (m.at !== w.text.length && (m.unit === "utf16" || m.at !== Array.from(w.text).length)) return; o.text = w.text + m.add; }   // 조각이 빠졌으면 버리고 다음 전체 맞추기를 기다린다
@@ -520,7 +520,7 @@
     if (o.status === "쓰는 중" && typeof o.text === "string" && o.text.length < w.text.length && w.text.indexOf(o.text) === 0) return;   // 15초 전에 남긴 문서 — 화면이 이미 더 앞서 있다
     if (o.updatedAt) w.at = o.updatedAt; w.status = o.status; w.seen = true;
     if (o.steps) w.steps = o.steps; if (o.nsteps != null) w.nsteps = o.nsteps; if (o.agents) w.agents = o.agents; w.doingNow = o.doing || "";
-    if (w.opts.onProgress) { try { w.opts.onProgress({ status: o.status, doing: o.doing || "", steps: o.steps || [], nsteps: o.nsteps || 0, agents: o.agents || [], text: typeof o.text === "string" ? o.text : "" }); } catch (e) {} }   // 지금 하는 일 — 맥 ai_runner 가 도구마다 한 줄씩 (같이 하기 칸 · 앱 규칙 「만들 때」 11)
+    if (w.opts.onProgress) { try { w.opts.onProgress({ status: o.status, t3: o.t3, doing: o.doing || "", steps: o.steps || [], nsteps: o.nsteps || 0, agents: o.agents || [], text: typeof o.text === "string" ? o.text : "" }); } catch (e) {} }   // 지금 하는 일 — 맥 ai_runner 가 도구마다 한 줄씩 (같이 하기 칸 · 앱 규칙 「만들 때」 11)
     if (o.doing && !o.text && !w.text && o.doing !== w.doing && w.opts.onText && !w.json) {   // 글 쓰기 전 — 지금 하는 일을 잠깐 보여 준다
       w.doing = o.doing; try { w.opts.onText({ text: "⋯ " + o.doing, delta: "" }); } catch (e) {}
     }

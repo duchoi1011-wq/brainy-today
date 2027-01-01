@@ -41,20 +41,34 @@
     var engine = choice.engine;
     var prev = ""; try { prev = localStorage.getItem(KEY + ".engine") || "claude"; } catch(e) {}
     if (engine !== prev || engine === "gpt") sid = "";
-    var history = !sid ? clean(turns).filter(function(t, i, all) { return !(i === all.length-1 && t.role === "user" && t.content === req.q); }) : [];
+    var history = clean(turns).filter(function(t, i, all) { return !(i === all.length-1 && t.role === "user" && t.content === req.q); });
+    var rid = req.chatRoom ? Array.from(crypto.getRandomValues(new Uint8Array(16)), function (b) { return b.toString(16).padStart(2, "0"); }).join("") : "";
+    var linked = false, finished = false;
+    function connect(resumeOnly) {
     return fetch(HOOK.local === true ? "/api/chat" : HOOK.local, { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ q: req.q, chatRoom: req.chatRoom, ctx: req.ctx, session: sid, model: mdl, modelProfile: choice.profile, engine: engine, appKey: APP.key, history: history }), signal: o.signal }).then(function (res) {
+      body: JSON.stringify({ rid: rid, detach: "stop", resumeOnly: resumeOnly, q: req.q, chatRoom: req.chatRoom, ctx: req.ctx, session: sid, model: mdl, modelProfile: choice.profile, engine: engine, appKey: APP.key, history: history }), signal: o.signal }).then(function (res) {
       if (!res.ok || !res.body) return res.text().then(function (t) { throw new Error("앱 서버가 답하지 않았어요 (" + res.status + ") " + t.slice(0, 120)); });
       var rd = res.body.getReader(), dec = new TextDecoder(), buf = "", out = "";
       function line(l) {
         if (!l.trim()) return; var m; try { m = JSON.parse(l); } catch (e) { return; }
+        if (m.t3 && o.onThread) { linked = true; o.onThread(m.t3); }
+        if (m.t === "done" || m.t === "err" || m.t === "stopped") finished = true;
         if (m.t === "text") { out += m.v; o.onText(out); }
         else if (m.t === "step") o.onStep(m.v);
-        else if (m.t === "done") { try { localStorage.setItem(KEY + ".engine", engine); if (engine === "gpt") localStorage.removeItem(SID); } catch(e) {} if (m.session) try { localStorage.setItem(SID, m.session); } catch (e) {} if (m.text && !out) out = m.text; }
+        else if (m.t === "done") { try { localStorage.setItem(KEY + ".engine", engine); if (engine === "gpt" || m.t3) localStorage.removeItem(SID); } catch(e) {} if (m.session) try { localStorage.setItem(SID, m.session); } catch (e) {} if (m.text && (!out || m.t3)) out = m.text; }
         else if (m.t === "err") { var er = new Error(m.v); er.text = out; throw er; }
       }
-      function pump() { return rd.read().then(function (r) { if (r.done) { line(buf); return { text: out }; } buf += dec.decode(r.value, { stream: true }); var ls = buf.split("\n"); buf = ls.pop(); ls.forEach(line); return pump(); }); }
+      function pump() { return rd.read().then(function (r) { if (r.done) { line(buf); if (linked && !finished) throw new Error("T3 연결이 끊겼어요."); return { text: out }; } buf += dec.decode(r.value, { stream: true }); var ls = buf.split("\n"); buf = ls.pop(); ls.forEach(line); return pump(); }); }
       return pump();
+    });
+    }
+    return connect(false).catch(function (err) {
+      if (!linked || finished || o.signal.aborted) throw err;
+      // Reattach to the same verified receipt only. Never retry a legacy or unconfirmed send.
+      return new Promise(function (resolve) { setTimeout(resolve, 2000); }).then(function () {
+        if (o.signal.aborted) throw err;
+        return connect(true);
+      });
     });
     });
   }
@@ -69,7 +83,12 @@
   try { turns = JSON.parse(localStorage.getItem(KEY) || "[]"); past = JSON.parse(localStorage.getItem(KEY + ".past") || "[]"); stamp = +(localStorage.getItem(KEY + ".at") || 0); based = +(localStorage.getItem(KEY + ".based") || 0); gone = JSON.parse(localStorage.getItem(KEY + ".gone") || "[]");
     DEV = localStorage.getItem(KEY + ".dev") || ""; if (!DEV) { DEV = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); localStorage.setItem(KEY + ".dev", DEV); } } catch (e) { DEV = DEV || "d0"; }
   function pkey(p) { return p.at + "|" + p.title; }   // 지난 대화 하나의 이름표
-  function clean(list) { return (list || []).filter(function (t) { return t.content && !t.err; }).slice(-40).map(function (t) { var c = { role: t.role, content: t.content }; if (t.chatRoom) c.chatRoom = t.chatRoom; if (t.imgs) c.imgs = t.imgs; if (t.agents && t.agents.length) c.agents = t.agents; return c; }); }   // agents: 끝난 답에도 「누가 무엇을 했나」가 남게 (앱 규칙 「만들 때」 13)
+  function clean(list) { return (list || []).filter(function (t) { return t.content && !t.err; }).slice(-40).map(function (t) { var c = { role: t.role, content: t.content }; if (t.chatRoom) c.chatRoom = t.chatRoom; if (threadUrl(t.t3)) c.t3 = { env: t.t3.env, th: t.t3.th }; if (t.imgs) c.imgs = t.imgs; if (t.agents && t.agents.length) c.agents = t.agents; return c; }); }   // agents: 끝난 답에도 「누가 무엇을 했나」가 남게 (앱 규칙 「만들 때」 13)
+  function threadUrl(t) {
+    if (!t || typeof t.env !== "string" || typeof t.th !== "string" || !/^[\w-]{8,80}$/.test(t.env) ||
+        !/^(?:[\w-]{8,80}|mcp:(?:launch:[a-f0-9]{64}|[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}))$/.test(t.th)) return "";
+    return "t3code://threads/" + encodeURIComponent(t.env) + "/" + encodeURIComponent(t.th);
+  }
   function sig(list) { return JSON.stringify(clean(list)); }
   function titleOf(list) { var c = clean(list), u = c.filter(function (t) { return t.role === "user"; })[0]; return u ? String(u.content).slice(0, 40) : c[0] && /^📌/.test(String(c[0].content)) ? "📌 요약한 대화" : ""; }
   function mergePast(list) {   // 지난 대화를 합친다 — 이름표가 같거나 지운 것은 하나도 안 남김, 최근 순 20개
@@ -152,6 +171,7 @@
     "#bc .bc-b{padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere;max-width:86%;font-size:15px}" +
     "#bc .bc-me{align-self:flex-end;background:var(--bc-acc);color:var(--bc-acc-ink);border-bottom-right-radius:6px}" +
     "#bc .bc-ai{align-self:flex-start;background:var(--bc-card);border:1px solid var(--bc-line);border-bottom-left-radius:6px}" +
+    "#bc .bc-thread{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;font-size:12px;color:var(--bc-mut);padding:0 6px}" +
     "#bc .bc-steps{align-self:flex-start;display:grid;gap:2px;font-size:12px;color:var(--bc-mut);padding:0 6px;max-width:86%}" +
     "#bc .bc-typing{display:inline-flex;gap:4px;padding:4px 0}#bc .bc-typing i{width:7px;height:7px;border-radius:50%;background:var(--bc-mut);animation:bc-b 1s infinite}" +
     "#bc .bc-typing i:nth-child(2){animation-delay:.15s}#bc .bc-typing i:nth-child(3){animation-delay:.3s}" +
@@ -317,6 +337,9 @@
     turns.forEach(function (t, i) {
       if (i < cut) return;
       var last = i === turns.length - 1;
+      if (last && t.role === "assistant" && threadUrl(t.t3) && /Mac/.test(navigator.platform) &&
+          !(navigator.maxTouchPoints > 1 || matchMedia("(pointer:coarse)").matches))
+        h += '<a class="bc-thread" href="' + threadUrl(t.t3) + '">T3에서 열기 ↗</a>';
       if (t.role === "assistant" && t.agents && t.agents.length) h += '<div class="bc-steps bc-agents">' + t.agents.map(function (g) { return "<span>" + esc(agentLine(g, last && busy)) + "</span>"; }).join("") + "</div>";
       if (t.role === "assistant" && t.steps && t.steps.length) h += '<div class="bc-steps">' + t.steps.slice(-4).map(function (s) { return "<span>· " + esc(s) + "</span>"; }).join("") + "</div>";
       if (t.role === "user") h += '<div class="bc-b bc-me">' + (t.shots && t.shots.length ? '<span class="bc-shots">' + t.shots.map(function (u) { return '<img src="' + esc(u) + '" alt="보낸 사진">'; }).join("") + "</span>" : t.imgs ? '<span class="bc-shot-n">📷 사진 ' + t.imgs + "장</span>" : "") + esc(t.content) + "</div>";
@@ -396,11 +419,13 @@
       if (el) { el.textContent = u; } if (box.hidden) { unread = true; paintFab(); }
       if (endButton) endButton.follow(false,true); else msgs.scrollTop = msgs.scrollHeight;
     }
+    function thread(t) { if (threadUrl(t) && threadUrl(t) !== threadUrl(ai.t3)) { ai.t3 = t; render(true); } }
     var run = LOCAL
-      ? localSend({ q: q, chatRoom: me.chatRoom, ctx: (function () { var c = ctxText(), sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {} var s0 = turns[0] && String(turns[0].content || ""); return !sid && s0 && s0.indexOf(SUMHEAD) === 0 ? "[앞 대화 요약]\n" + s0.slice(SUMHEAD.length).trim() + (c ? "\n\n" + c : "") : c; })() }, { signal: ctl.signal, onText: live, onStep: function (s) { ai.steps.push(s); render(true); } })
+      ? localSend({ q: q, chatRoom: me.chatRoom, ctx: (function () { var c = ctxText(), sid = ""; try { sid = localStorage.getItem(SID) || ""; } catch (e) {} var s0 = turns[0] && String(turns[0].content || ""); return !sid && s0 && s0.indexOf(SUMHEAD) === 0 ? "[앞 대화 요약]\n" + s0.slice(SUMHEAD.length).trim() + (c ? "\n\n" + c : "") : c; })() }, { signal: ctl.signal, onText: live, onThread: thread, onStep: function (s) { ai.steps.push(s); render(true); } })
       : sample([{ role: "user", content: rules() }].concat(hist).concat([{ role: "user", content: q }]), Object.assign({
           chatRoom: me.chatRoom, signal: ctl.signal, cache: false, tools: HOOK.tools || [], images: shot.map(function (p) { return p.blob; }), onText: function (u) { live(u.text); },
           onProgress: function (g) {   // 지금 하는 일 · 맡긴 에이전트 — 스킬·팀 맡기기도 한 줄씩 (맥 ai_runner steps · agents)
+            thread(g.t3);
             var st = (g.steps || []).filter(function (x) { return x.k !== "에이전트"; }).slice(-4).map(function (x) { return x.k + (x.w ? " · " + x.w : ""); });
             var ag = (g.agents || []).slice(-6), sg = JSON.stringify([st, ag]);
             if (sg === ai.sg) return; ai.sg = sg; ai.steps = st; ai.agents = ag; render(true);

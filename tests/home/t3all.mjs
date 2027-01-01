@@ -95,13 +95,23 @@ await test(2, "모두 고르기 · 이미 넘긴 일은 상태와 열기만", as
   const L = await items(), S2 = JSON.parse(JSON.stringify(SEED)), now = new Date().toISOString();
   S2["day/" + TODAY].items = L;
   const T = n => S2["pw.data/main"].tasks.find(t => t.name === n), link = (wk, o) => Object.assign({ env: "aaaaaaaa-bbbb-cccc", th: "thread-test1", wk, pick: TODAY, runVerified: true, run: "rn-" + "0".repeat(20), sent: now, at: now }, o);
-  T(A).t3 = link(L[0].pickWk, { st: "run", waiting: true }); T(B).t3 = link(L[1].pickWk, { st: "end", th: "mcp:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" }); T(C).t3 = { wk: L[2].pickWk, pick: TODAY, st: "unconfirmed" };
+  T(A).t3 = link(L[0].pickWk, { st: "run", waiting: true }); T(B).t3 = link(L[1].pickWk, { st: "end", run: "rn-" + "1".repeat(20), th: "mcp:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" }); T(C).t3 = { wk: L[2].pickWk, pick: TODAY, st: "unconfirmed" };
   const id = (await P.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__SEED = ${JSON.stringify(S2)};` })).identifier;
   await open(); await waitFor(`/답변 대기/.test(${BOX}.textContent)`, 8000, "상태");
   const t = await ev(`${BOX}.textContent`); ok(/결과 도착/.test(t) && /확인 필요/.test(t) && /새로 넘길 일이 없어요/.test(t), t);
   ok(!(await ev(`!!${Q("dayt3pick")} || !!${Q("dayt3go")}`)), "다시 보낼 수 있음");
   ok((await ev(`document.querySelectorAll('.dq-t3-l a[href^="t3code://threads/"]').length`)) === 2, "대화 열기"); await shot("pc-sent");
   await ev(`${Q("dayt3no")}.click()`); await waitFor(`document.querySelector(".dq-list")`, 4000, "닫기");
+  for (const w of [1280, 390, 320]) {
+    await size(w, 800, w < 700); await sleep(100);
+    const links = await ev(`[...document.querySelectorAll(".dq-list .dq-continue")].map(b=>[b.closest("li").dataset.id,b.hash,b.textContent,b.offsetHeight,b.scrollWidth<=b.clientWidth+1])`);
+    ok(links.length === 2 && links.every(([k, h, label, height, fits]) =>
+      (k === "d1" || k === "d2") && h === "#t3chat/rn-" + (k === "d1" ? "0" : "1").repeat(20) && label === "T3 대화 이어가기" && height >= 44 && fits), JSON.stringify(links));
+    ok(await ev(`document.documentElement.scrollWidth<=innerWidth+1 && /업무 대화방/.test(document.querySelector(".dq-now").textContent)`), "오늘 카드 " + w);
+  }
+  await size(1280,900);
+  await ev(`document.querySelector('.dq-list [data-id="d1"] .dq-continue').click()`);
+  await waitFor(`!!document.querySelector('#tc-dialog')`, 4000, "카드에서 대화 열기");
   await P.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: id });
 });
 for (const [no, w] of [[3, 390], [4, 320]]) await test(no, "폰 " + w + " — 넘침 없음 · 44px", async () => {
@@ -131,7 +141,31 @@ await test(5, "저장 실패는 단추 옆에 · 고른 것 유지 · 맥이 막
   await P.send("Page.removeScriptToEvaluateOnNewDocument", { identifier: id }); await size(1280, 900);
 });
 
-if (!ONLY || +ONLY >= 6) {
+await test(13, "공통 대화창 · 맥만 T3 주소 · 터치와 잘못된 주소는 숨김", async () => {
+  await size(1280, 900);
+  await P.send("Page.navigate", { url: BASEU + "/__blank" }); await sleep(200);
+  await ev('localStorage.clear(); sessionStorage.clear(); localStorage.setItem("__ai_delay","60000"); true');
+  await P.send("Page.navigate", { url: BASEU + "/course/index.html" });
+  await waitFor('window.BRAINY_CHAT && !document.querySelector("#bc-fab").hidden');
+  await ev('Object.defineProperty(navigator,"platform",{value:"MacIntel",configurable:true});BRAINY_CHAT.ask("주소 시험"); true');
+  const key = "Object.keys(__fakeDocs()).find(x=>x.startsWith('ai/'))";
+  await waitFor(key);
+  const id = (await ev(key)).slice(3), th = "mcp:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  await ev(`__fakeRemoteSet("ai_out/${id}",{status:"끝",text:"완료",t3:{env:"test-env-1",th:"${th}"}});true`);
+  await waitFor('!BRAINY_CHAT.busy()', 14000);
+  ok(await ev(`document.querySelector(".bc-thread")?.getAttribute("href")==="t3code://threads/test-env-1/${encodeURIComponent(th)}"`), "맥 주소");
+  await size(390, 820, true); await ev("BRAINY_CHAT.open();true");
+  ok(!await ev('!!document.querySelector(".bc-thread")'), "터치 주소");
+  await size(1280,900);
+  await ev('BRAINY_CHAT.ask("다음");true');
+  const other = `Object.keys(__fakeDocs()).find(x=>x.startsWith("ai/")&&x!=="ai/${id}")`;
+  await waitFor(other);
+  const id2 = (await ev(other)).slice(3);
+  await ev(`__fakeRemoteSet("ai_out/${id2}",{status:"끝",text:"완료",t3:{env:"test-env-1",th:"bad/other"}});true`);
+  await waitFor('!BRAINY_CHAT.busy()', 14000);
+  ok(!await ev('!!document.querySelector(".bc-thread")'), "잘못된 주소");
+});
+if (!ONLY || (+ONLY >= 6 && +ONLY <= 12)) {
   const { run } = await import("./t3chat.mjs");
   await run({test, size, open, home, ev, waitFor, ok, shot, P, sleep, SEED, TODAY, A});
 }

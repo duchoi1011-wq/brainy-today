@@ -7,6 +7,8 @@
 .dq-now .stept { font-size: 19px; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .dq-now .stepd { overflow-wrap: anywhere; }
 .dq-acts { flex-wrap: wrap; gap: 6px; }
+.dq-r .dq-continue, .dq-now .th-talkgo { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.dq-r .dq-continue { justify-self: start; margin-top: 2px; color: var(--accent); }
 .dq-in { display: grid; gap: 6px; }
 .dq-in textarea { width: 100%; min-height: 56px; font-size: 16px; resize: vertical; }   /* 16px — 폰에서 눌러도 화면이 커지지 않게 */
 .dq-inb { justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
