@@ -114,7 +114,14 @@ await test(1, "세 탭 순서 · 같은 자리 · 첫 화면 단순", async () =
     }
     ok(JSON.stringify(pos["#work/sug"]) === JSON.stringify(pos["#work/now"]) && JSON.stringify(pos["#work/now"]) === JSON.stringify(pos["#work"]), w + " 세 탭 위치 다름 " + JSON.stringify(pos));
     await home("#work/now", false);
-    ok(!(await ev(`!!document.querySelector('#sec-bar .sb-subs')`)), w + " 업무진행 첫 화면에 2단 칩");
+    /* 2027-01-01 — 업무진행 ↔ 오늘 할 일을 오가도 2단 탭이 사라지거나 움직이지 않는다 */
+    const row = () => ev(`[...document.querySelectorAll('#sec-bar .sb-subs > .sb-s, #sec-bar .sb-more > summary')].map(e => { const r = e.getBoundingClientRect(); return [e.id || "more", Math.round(r.left), Math.round(r.top + scrollY), Math.round(r.width), Math.round(r.height)].join(":"); }).join("|")`);
+    const r0 = await row(); ok(/^sb-now:.*\|sb-run:.*\|more:/.test(r0), w + " 업무진행 첫 화면 2단 " + r0);
+    ok(await noOverflow(), w + " 업무진행 가로 넘침");
+    await click("#sb-run"); await waitFor(`location.hash === "#today/run" && document.querySelector('#sb-run[aria-selected="true"]')`, 4000, "오늘 할 일 탭"); await sleep(200);
+    const r1 = await row(); ok(r0 === r1, w + " 2단 자리가 바뀜 " + r0 + " → " + r1); await shot(`run-${w}`);
+    await click("#sb-now"); await waitFor(`location.hash === "#work/now" && document.querySelector('#sb-now[aria-selected="true"]')`, 4000, "업무진행 탭"); await sleep(200);
+    ok(r0 === await row(), w + " 돌아온 뒤 2단");
     ok(!(await ev(`!![...document.querySelectorAll('#app input, #app textarea')].find(e => e.offsetParent && !e.closest('.tt, #sheet'))`)), w + " 첫 화면에 열린 입력칸");
     ok(!(await ev(`!!document.querySelector('#th-home .th-rule, .dq-topacts')`)), w + " 옛 줄글 · 머리 단추");
   }
@@ -182,8 +189,8 @@ await test(4, "업무파악 · 세부 · 옛 주소", async () => {
   await home("#today/morning", false); await sleep(300);
   ok(await ev(`document.querySelector('#sv-sug').getAttribute('aria-selected') === 'true' && !!document.querySelector('#sec-bar .sb-subs a[href="#work/sug"]')`), "세부에서 제안 첫 화면 길");
   await shot("detail-morning-390");
-  await home("#work/now", false); await click(".wt-more summary"); await sleep(150);
-  ok(await ev(`!!document.querySelector('.wt-morel a[href="#work/talk"]') && !!document.querySelector('.wt-morel a[href="#today/day"]')`), "업무진행 세부 길");
+  await home("#work/now", false); await click("#sec-bar .sb-more summary"); await sleep(150);
+  ok(await ev(`!!document.querySelector('.sb-more-in a[href="#work/talk"]') && !!document.querySelector('.sb-more-in a[href="#today/day"]') && !document.querySelector('.wt-more')`), "업무진행 세부 길");
 });
 const cmds = () => ev(`Object.entries(window.__fakeDocs()).filter(([p]) => p.indexOf("ops.cmd/") === 0).map(([p, r]) => Object.assign({ id: p.slice(8) }, r.data))`);
 const setDoc = (path, data) => ev(`(() => { const d = ${JSON.stringify(data)}; d.updatedAt = new Date().toISOString(); window.__fakeRemoteSet(${JSON.stringify(path)}, d); return true; })()`);

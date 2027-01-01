@@ -142,10 +142,10 @@ t("제안의 결산 날짜와 한 줄은 상세와 같은 자료에서, 없는 �
   eq(BRIEF.preview("daily", reports.slice(0, 1), null, null, cloud).line, "어제");
 });
 
-t("첫 화면에서 세부와 겹치지 않고 각 자료를 한 번씩 연다", () => {
+t("첫 화면 미리보기에서 각 자료를 한 번씩 연다", () => {
   const code = src("home-worktabs.js");
   const render = new Function("S", "TODAY", "BRIEF", "md", "esc", "noT", "clip",
-    code.slice(code.indexOf("  function wtBriefs("), code.indexOf("  /* ③ 업무파악")) + 'return wtBriefs() + wtMore("sug");');
+    code.slice(code.indexOf("  function wtBriefs("), code.indexOf("  /* ③ 업무파악")) + 'return wtBriefs();');
   const state = { repRead: true, reports: [
     { kind: "morning", date: "2026-12-30", lines: ["회의 준비"] },
     { kind: "daily", date: "2026-12-29", lines: ["이전 결산"] },

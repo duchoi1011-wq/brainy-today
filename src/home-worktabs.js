@@ -1,5 +1,5 @@
   /* ---------- 업무 세 탭 첫 화면 — ☀️ 제안 · ▶ 업무진행 (2026-12-30 동욱 「정말 단순한 공통 세 탭 '제안 | 업무진행 | 업무파악'」) ----------
-     · 계산은 work-tabs.js(WTAB). 업무파악은 기존 단계별 보기 · 모든 태스크(home-map.js). 제안 위에 아침과 결산을 두고 나머지 보조 기능은 「세부」에 둔다.
+     · 계산은 work-tabs.js(WTAB). 업무파악은 기존 단계별 보기 · 모든 태스크(home-map.js). 제안 위에 아침과 결산을 두고 나머지 보조 기능은 윗줄 2단 「세부」(home-today.js secBarWork)에 둔다.
      · 제안: 필요한 일 → 프로젝트 › 미션 → 근거 한 줄 → 조직·스킬 다듬기(켬일 때만 스킬 이름) → 담기. 담기 = 오늘 할 일(day/<오늘>) 한 줄에 태스크 열쇠를 그대로(task) — 선택한 제안은 pickWk와 pickDay를 붙여 맥에서 T3로 한 번만 시작한다.
        조직·스킬 다듬기 켬/끔은 기존 담당 전환 기록(brainy-dept:<wk> · home-department.js)의 스킬 칸 하나 — 업무진행 펼친 칸 맨 위 담당 줄과 같은 값이다.
      · 업무진행: 담은 일 + 진행 중 태스크를 프로젝트 › 미션으로 묶고 한 줄씩 접었다 편다(광고 실습처럼). 편 칸 = 기존 대화 칸(ttBox — 담당·스킬 줄 · 작업실과 같은 대화 · 실시간)
@@ -148,11 +148,6 @@
         '<span class="small wt-brief-line">' + esc(clip(line, 100)) + '</span></a>';
     }).join("") + "</nav>";
   }
-  function wtMore(v) {
-    var L = v === "sug" ? [["#today/pick", "☀️ 아침 추천 전체 · 제안 담기"], ["#today/confirm", "✅ 확인 · 결산 대기"], ["#today/auto", "⏰ 훅·예약"]]
-      : [["#today/day", "＋ 새 일 말하기 · 적기"], ["#work/talk", "💬 모든 업무 대화"], ["#today/run", "오늘 할 일 순서"], ["#today/ops", "🛰 맡긴 업무 · 자동 진행"], ["#today", "🏠 한눈에"]];
-    return '<details class="wt-more"><summary>세부 ▾</summary><nav class="wt-morel" aria-label="세부 칸">' + L.map(function (x) { return '<a href="' + x[0] + '" data-act="secsub" data-h="' + x[0] + '">' + esc(x[1]) + "</a>"; }).join("") + "</nav></details>";
-  }
   /* ③ 업무파악 · 모든 태스크 맨 위 — 열린 일을 누구 차례(dcTurn · home-decide.js 한 곳)로 「🙋 내가 할 일」 · 「🤖 AI 할 일」로 나누고 중요도 순(tSort).
      줄마다 다음 걸음 · 내가 직접 할 손(로그인 · 결제 · 밖 · 누르기 — WTAB.act) · 한 번에 담기(dayTkBtn — 같은 day 줄 · 같은 열쇠). 기다림 · 보류는 아래 목록에만 */
   function wtWho(list) {
@@ -176,7 +171,7 @@
     var h = secBar(secCur()) + headView(v === "sug" ? "제안" : "업무진행", "", "", true) + statusNotice();
     if (!S.main) return h + emptyMain();
     pwLoad();
-    return h + '<section class="wt wt-' + v + '" id="wt-' + v + '" role="tabpanel" aria-labelledby="sv-' + (v === "sug" ? "sug" : "go") + '">' + wtMsg() + (v === "sug" ? wtBriefs() + wtSay() + wtSugBody() : wtDecisions() + wtAutoBar() + wtNowBody() + wtFinished()) + wtMore(v) + "</section>";
+    return h + '<section class="wt wt-' + v + '" id="wt-' + v + '" role="tabpanel" aria-labelledby="sv-' + (v === "sug" ? "sug" : "go") + '">' + wtMsg() + (v === "sug" ? wtBriefs() + wtSay() + wtSugBody() : wtDecisions() + wtAutoBar() + wtNowBody() + wtFinished()) + "</section>";
   }
   /* 내가 말로 일을 내기 — 기존 「＋ 새 일 말하기 · 적기」(#today/day · 말로 추가 → 확인 뒤 오늘 할 일)로. 입력칸은 그 칸에서만 연다 */
   function wtSay() { return '<div class="wt-say"><a class="btn wt-sayb" href="#today/day" data-act="secsub" data-h="#today/day">＋ 새 일 말하기 · 적기</a><span class="small muted">확인 후에만 담겨요</span></div>'; }

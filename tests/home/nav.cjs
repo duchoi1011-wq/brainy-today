@@ -61,7 +61,8 @@ t("5 정적 — 아래 탭 4개 · 주소 없이 열면 업무 대화 · 옛 탭
 t("6 업무파악 2단 — 단계별 보기 · 모든 태스크(작업실 칸 뺌 · #work/pw 주소는 그대로 업무파악)", () => {
   eq(N.viewById("proj").subs.map(x => N.subHash(x[0], x[1])), ["#work", "#work/tasks"]);
   eq(N.secOf("#work/sug"), { sec: "run", sub: "sug" }); eq(N.secOf("#work/now"), { sec: "run", sub: "now" });
-  ok(N.viewById("sug").subs.slice(1).every(x => x[2]) && N.viewById("go").subs.slice(1).every(x => x[2]), "제안 · 업무진행 옛 칸은 모두 세부");
+  ok(N.viewById("sug").subs.slice(1).every(x => x[2]), "제안 옛 칸은 세부");
+  eq(N.viewById("go").subs.filter(x => !x[2]).map(x => x[1]), ["now", "run"], "업무진행 고정 칸 = 업무진행 · 오늘 할 일");
   eq(N.secOf("#work/tasks/T-가"), { sec: "work", sub: "tasks" }); eq(N.secOf("#work/pw/t/x"), { sec: "work", sub: "pw" }); eq(N.secOf("#work/p/가"), { sec: "work", sub: "proj" });
   eq(N.secOf("#work/talk/id/wk-1"), { sec: "run", sub: "talk" });
 });

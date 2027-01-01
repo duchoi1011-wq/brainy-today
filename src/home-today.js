@@ -119,14 +119,14 @@
     }).join("");
     var V = HNAV.viewById(vid), subs = "";
     var first = V && V.subs[0] && sc.sec === V.subs[0][0] && sc.sub === V.subs[0][1];
-    if (V && V.subs.length > 1 && (vid === "proj" || !first)) {   /* 제안 · 업무진행 첫 화면엔 2단 없음 — 세부 칸에 있을 때만 「← 첫 화면 · 지금 칸 · 더보기」 */
+    if (V && V.subs.length > 1) {   /* 2단은 첫 화면에서도 늘 보인다 — 칸을 옮겨도 탭이 사라지지 않게 (2027-01-01) */
       var chip = function (x) {
         var s = (HNAV.byId(x[0]).subs.filter(function (y) { return y.id === x[1]; })[0]) || null; if (!s) return "";
         var on = sc.sec === x[0] && sc.sub === s.id, i = I[s.id] || {}, idA = s.id === "confirm" ? ' id="tab-confirm"' : ' id="sb-' + s.id + '"';
         var tail = i.badge || i.id ? tdBadge({ badge: i.badge, tone: i.tone }, i.id ? ' id="' + i.id + '"' : "", "sb-b") : i.n ? '<span class="sb-n num" aria-hidden="true">' + esc(i.n) + "</span>" : "";
         return '<a class="sb-s" role="tab"' + idA + ' href="' + s.hash + '" data-act="secsub" data-h="' + s.hash + '" aria-selected="' + on + '"' + (on ? ' aria-current="page"' : "") + ' aria-label="' + esc(s.full + (i.n ? " " + i.n : "") + (i.aria ? " — " + i.aria : "")) + '"><span aria-hidden="true">' + s.icon + "</span> " + esc(s.label) + tail + "</a>";
       };
-      var main = V.subs.filter(function (x) { return !x[2]; }), more = V.subs.filter(function (x) { return x[2]; });
+      var main = V.subs.filter(function (x) { return !x[2]; }), more = V.subs.filter(function (x) { return x[2] && !(first && vid === "sug" && BRIEF.SUBS.some(function (b) { return b.id === x[1]; })); });   /* 제안 첫 화면은 아침 · 결산이 바로 아래 미리보기에 있어 세부에서 뺀다 */
       var swap = more.findIndex(function (x) { return sc.sec === x[0] && sc.sub === x[1]; });
       if (swap >= 0) { main.push(more[swap]); more.splice(swap, 1); }   /* 지금 세부 칸은 첫 화면 칸 옆에 */
       subs = '<div class="sb-subs" role="tablist" aria-label="' + esc(V.label) + ' 안 칸">' + main.map(chip).join("") +

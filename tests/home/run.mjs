@@ -1707,7 +1707,7 @@ await test(33, "오늘 상단 목적별 탭(오늘 실행 · 업무 · 브리핑
   await waitFor(`location.hash === "#today/weekly" && document.querySelector('#sb-weekly').getAttribute('aria-selected') === "true"`, 4000, "뒤로 → 주간 결산");
 
   /* 오늘 실행으로 복귀 */
-  await click('#sv-go'); await waitFor(`document.querySelector('#wt-now .wt-more')`); await click('#wt-now .wt-more summary'); await click('#wt-now .wt-morel a[href="#today/run"]');
+  await click('#sv-go'); await waitFor(`document.querySelector('#wt-now')`); await click('#sb-run');
   await waitFor(`location.hash === "#today/run" && document.getElementById('today-pane')?.getAttribute('data-pane') === "run" && !!document.getElementById("today-run") && !document.getElementById('today-sub')`, 4000, "오늘 본 화면(▶ 진행) 복귀");
 
   /* 모바일 390 & 320 — 가로 넘침 0 · 위 줄 · 두 번째 줄 · 바로가기 44px 이상 · 세 칸이 한 줄(기록 → 추천 → 진행) */

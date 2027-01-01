@@ -42,11 +42,6 @@
 .wt-msg{margin:0}.wt-msg.err{color:var(--warn, #b4541a)}
 .wt-empty{margin:8px 2px}
 .wt-skip{margin:0 2px}
-.wt-more{margin-top:4px}
-.wt-more>summary{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;color:var(--muted);font-size:14px;cursor:pointer;list-style:none}
-.wt-more>summary::-webkit-details-marker{display:none}
-.wt-morel{display:flex;flex-wrap:wrap;gap:6px}
-.wt-morel a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14px}
 .wt-team{color:var(--muted);overflow-wrap:anywhere}
 /* 업무파악 · 모든 태스크 맨 위 — 누구 차례 */
 .wt-whoc { padding: 10px 14px; }

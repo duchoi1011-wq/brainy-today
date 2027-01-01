@@ -104,7 +104,7 @@ await test(1, "아래 탭 넷(「내 일」 맨 앞 = 업무 대화 + 업무진�
   ok(await ev(`location.hash === "#work/now"`) && await tabSel() === "run" && await ev(`document.getElementById('sv-go').getAttribute('aria-selected') === 'true'`), "주소 없이 열면 업무진행: " + await ev("location.hash") + " " + await tabSel());
   ok(await ev(`[...document.querySelectorAll('.tabs .tab')].map(b => b.getAttribute('data-sec')).join() === "run,rec,body,wiki" && !document.getElementById('tab-talk')`), "아래 탭 네 칸 순서");
   ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/sug,#work/now,#work"`), "업무 윗줄 세 주소: " + await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join()`));
-  ok(await ev(`!document.querySelector('#sec-bar .sb-subs') && /업무/.test(document.querySelector('#tab-run .tb-lb').textContent)`), "첫 화면 2단 칩 없음 · 아래 탭 업무");
+  ok(await subSel() === "sb-now" && await ev(`!!document.querySelector('#sb-run') && /업무/.test(document.querySelector('#tab-run .tb-lb').textContent)`), "첫 화면에도 2단(업무진행 · 오늘 할 일) · 아래 탭 업무");
   await ev(`location.hash = "#today/run", true`); await waitFor(`location.hash === "#today/run" && !!document.getElementById('today-run')`, 4000, "세부 → 오늘 할 일");
   ok(await tabSel() === "run" && await subSel() === "sb-run" && await ev(`!!document.querySelector('#sec-bar .sb-subs a[href="#work/now"]')`), "오늘 할 일도 업무 탭 · 첫 화면 길: " + await tabSel() + " " + await subSel());
   await click('#tab-rec'); await waitFor(`location.hash === "#today/routine"`, 4000, "루틴 탭");
@@ -162,7 +162,7 @@ await test(4, "프로젝트·제안 — 목록 · 아침 · 저녁 · 확인 · 
   ok(await tabSel() === "run" && await subSel() === "sv-proj,sb-proj", "프로젝트 칸: " + await subSel());
   ok(await ev(`[...document.querySelectorAll('#sec-bar a.tj')].map(a => a.getAttribute('href')).join() === "#work/sug,#work/now,#work"`), "업무 공통 세 보기");
   await click('#sv-sug'); await waitFor(`location.hash === "#work/sug" && !!document.getElementById('wt-sug')`, 4000, "제안 첫 화면");
-  ok(await ev(`!document.querySelector('#sec-bar .sb-subs')`), "제안 첫 화면엔 2단 없음");
+  ok(await ev(`!!document.querySelector('#sb-sug[aria-selected="true"]') && !!document.querySelector('.sb-more-in #sb-pick') && !document.querySelector('.sb-more-in #sb-morning')`), "제안 첫 화면 2단(결산은 미리보기에만)");
   await ev(`location.hash = "#today/morning", true`); await waitFor(`location.hash === "#today/morning" && !!document.getElementById('today-settle')`, 4000, "아침(세부)");
   ok(await tabSel() === "run" && await subSel() === "sb-morning", "아침 칸 표시");
   await click('.sb-more summary'); await click('#sb-daily'); await waitFor(`location.hash === "#today/daily"`, 3000, "저녁");
@@ -372,7 +372,7 @@ await test(12, "맨 위 줄 🗂 조직도 — 모든 탭에서 한 개 · 눌�
 
 /* 13 · 14 (2026-12-30 동욱 「업무 탭 누를 때마다 위치가 바뀐다 · 그래 탭은 통일성있게 잡아」) — 업무 세 보기의 1단(진행 · 프로젝트 · 제안) · 2단(보기 안 칸) 자리 · 높이 · 간격 · 모양이 같고,
    직접 누를 때 늦은 위치 되돌리기로 튀지 않으며 뒤로가기는 예전 자리로 */
-const WORK_HS = ["#work/talk", "#today/run", "#today/ops", "#work", "#work/tasks", "#work/pw", "#today/pick", "#today/morning", "#today/confirm"];
+const WORK_HS = ["#work/now", "#work/sug", "#work/talk", "#today/run", "#today/ops", "#work", "#work/tasks", "#work/pw", "#today/pick", "#today/morning", "#today/confirm"];
 const barM = () => ev(`(() => {
   const r = (e) => { const a = e.getBoundingClientRect(); return { t: Math.round(a.top + scrollY), vt: Math.round(a.top), h: Math.round(a.height), x: Math.round(a.left), w: Math.round(a.width) }; };
   const bar = document.getElementById("sec-bar"), v1 = document.getElementById("sv-go"), sub = bar && bar.querySelector(".sb-subs");
