@@ -39,10 +39,18 @@ export function otherRuns(root = tmpdir(), now = Date.now()) {
     try { return now - statSync(join(root, name)).mtimeMs < RAM_BUSY; } catch { return false; }
   }).length;
 }
-export async function ramGate({ signal = ramSignal(), count = otherRuns, wait = RAM_WAIT, step = 3000 } = {}) {
+const RAM_RED = "램 신호 빨강 — 맥에서 화면 시험을 새로 띄우지 않습니다. 가지를 올리고 원격 화면 검사로 보내세요: gh workflow run brainy-screen-check.yml --ref <가지> -f tests=\"<시험 파일>\" (꼭 맥에서 돌려야 하면 BRAINY_RAM_FORCE=1)";
+// 노랑의 「하나씩」은 잠금이 아니라 눈치 보기다 — 같이 기다리던 두 시험이 함께 뜰 수 있다. 기다린 것과 그냥 간 것은 말로 남긴다.
+export async function ramGate({ signal = ramSignal(), read = ramSignal, count = otherRuns, wait = RAM_WAIT, step = 3000, say = console.warn } = {}) {
   if (process.env.BRAINY_RAM_FORCE === "1" || signal === "green") return signal;
-  if (signal === "red") throw new Error("램 신호 빨강 — 맥에서 화면 시험을 새로 띄우지 않습니다. 가지를 올리고 원격 화면 검사로 보내세요: gh workflow run brainy-screen-check.yml --ref <가지> -f tests=\"<시험 파일>\" (꼭 맥에서 돌려야 하면 BRAINY_RAM_FORCE=1)");
-  for (let spent = 0; count() > 0 && spent < wait; spent += step) await sleep(step);
+  if (signal === "red") throw new Error(RAM_RED);
+  let spent = 0;
+  if (count() > 0) say(`램 신호 노랑 — 다른 화면 시험이 끝나길 기다립니다(최대 ${Math.round(wait / 1000)}초)`);
+  for (; count() > 0 && spent < wait; spent += step) await sleep(step);
+  if (spent > 0) {
+    if (read() === "red") throw new Error(RAM_RED);   // 기다리는 사이 빨강이 됐으면 띄우지 않는다
+    if (count() > 0) say("램 신호 노랑 — 기다려도 다른 시험(또는 남은 시험 폴더)이 있어 그대로 시작합니다");
+  }
   return signal;
 }
 

@@ -25,7 +25,7 @@ concurrency:
 jobs:
   screen:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       CHROME: /usr/bin/google-chrome
@@ -55,7 +55,9 @@ jobs:
 
       - name: 화면 시험
         run: |
+          set -f   # 시험 이름의 * 를 펼치지 않는다 — 적은 파일만 돈다
           fail=0
+          ran=0
           {
             echo "| 시험 | 결과 | 걸린 시간 |"
             echo "|---|---|---|"
@@ -67,6 +69,7 @@ jobs:
               fail=1
               continue
             fi
+            ran=$((ran + 1))
             echo "::group::$t"
             start=$(date +%s)
             if timeout 600 node "$t"; then result="통과"; else result="실패"; fail=1; fi
@@ -74,4 +77,5 @@ jobs:
             echo "| \`$t\` | $result | $(( $(date +%s) - start ))초 |" >> "$GITHUB_STEP_SUMMARY"
             echo "$t → $result"
           done
+          if [ "$ran" -eq 0 ]; then echo "::error::돌린 시험이 0개입니다"; exit 1; fi
           exit $fail
