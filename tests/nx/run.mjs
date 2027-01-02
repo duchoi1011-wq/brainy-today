@@ -157,7 +157,7 @@ if (!ONLY || ONLY !== "1") {
   await test(2, "프로젝트 작업실 오늘 할 태스크 — A → 진행 → 프로젝트 다음 걸음, C · 보류 · 근거 없음 빠짐", async () => {
     await open("/pw/index.html?solo=1#today");
     await waitFor(`/A로 정한 일/.test((document.querySelector('#todays') || {}).textContent || "")`, 10000, "A 로 정한 일이 뜸");
-    const cards = await ev(`[...document.querySelectorAll('#todays .today.first h3, #todays .r2 .rl > a')].map(a => a.textContent)`);
+    const cards = await ev(`[...document.querySelectorAll('#todays .today.first h3, #todays .r2 .rl > a:not([data-act]):not(.btn)')].filter(a => !/오늘에 담기/.test(a.textContent)).map(a => a.textContent)`);
     ok(cards.join("|") === "A로 정한 일|진행 일|다음 걸음 있는 일", "순서: " + cards.join("|"));
     const t = await txt("#todays");
     ok(/A 중요 · 급함/.test(t) && /홈에서 A\(중요 · 급함\)로 정한 일/.test(t) && /이어서 할 태스크/.test(t) && /프로젝트 다음 걸음/.test(t), "이유 글: " + t.slice(0, 300));
@@ -235,7 +235,7 @@ if (!ONLY || ONLY !== "1") {
     /* 작업실 */
     await open("/pw/index.html?solo=1#today", { fresh: false });
     await waitFor(`/할 일 B 일/.test((document.querySelector('#todays') || {}).textContent || "")`, 10000, "작업실 B");
-    let names = await ev(`[...document.querySelectorAll('#todays .today.first h3, #todays .r2 .rl > a')].map(a => a.textContent)`);
+    let names = await ev(`[...document.querySelectorAll('#todays .today.first h3, #todays .r2 .rl > a:not([data-act]):not(.btn)')].filter(a => !/오늘에 담기/.test(a.textContent)).map(a => a.textContent)`);
     ok(names.join("|") === "할 일 B 일", "작업실 추천: " + names.join("|"));
     /* 광고 실습 */
     await open("/ad/index.html#run", { fresh: false });

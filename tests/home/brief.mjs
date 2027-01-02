@@ -97,7 +97,7 @@ async function openRow(k) {
 }
 /* 태스크 안 대화 칸(.tt)은 자기 완료 기준을 따로 보여 준다 — 한눈에 글만 본다 */
 const brief = k => ev(`(() => { const b = ${row(k)}.querySelector('.tk-brief'); if (!b) return ""; const c = b.cloneNode(true); c.querySelectorAll('.tt').forEach(e => e.remove()); return c.textContent; })()`);
-const href = k => ev(`(() => { const a = ${row(k)}.querySelector('.tk-go a') || ${row(k)}.querySelector('a.tk-chatb'); return a ? a.getAttribute('href') : ""; })()`);
+const href = k => ev(`(() => { const a = ${row(k)}.querySelector('a.specialist') || ${row(k)}.querySelector('a.tk-chatb'); return a ? a.getAttribute('href') : ""; })()`);
 const gets = p => ev(`window.__FAKELOG.filter(x => x[0] === "get" && x[1] === ${JSON.stringify(p)}).length`);
 const putDoc = (p, data) => ev(`(window.__fakeRemoteSet(${JSON.stringify(p)}, ${JSON.stringify(data)}), true)`);
 
@@ -137,26 +137,26 @@ await test(3, "관제 — 펼칠 때만 읽기 · 채널 → #b · 편 → #w ·
   await home("#work/tasks");
   await sleep(600);
   ok((await gets("cw.data/main")) === 0, "펼치기 전에 관제 문서를 읽음");
-  ok((await href(T_BRAND)) === "../cw/", "읽기 전엔 예전처럼 관제 첫 화면: " + (await href(T_BRAND)));
+  ok(await ev(`${row(T_BRAND)}.querySelectorAll(':scope > .fbody *').length <= 2`), "닫힌 줄의 속까지 미리 그림(램)");   /* 속은 펼칠 때 그린다 (2027-01-02) */
   await openRow(T_BRAND);
-  await waitFor(`${row(T_BRAND)}.querySelector('.tk-go a').getAttribute('href') === "../cw/#b/demo-channel"`, 5000, "채널 주소");
+  await waitFor(`${row(T_BRAND)}.querySelector('a.specialist').getAttribute('href') === "../cw/#b/demo-channel"`, 5000, "채널 주소");
   ok((await gets("cw.data/main")) === 1, "관제 문서 읽은 수: " + (await gets("cw.data/main")));
   let b = await brief(T_BRAND);
   ok(/관제 「예시채널」 채널 — 편은 정해지지 않았어요. 편 2개\s*\(끝 1\) · 대본 후보 2개/.test(b), "관제 진행: " + b);
   ok(/열 곳: 콘텐츠 관제 「예시채널」 채널 — 편은 정해지지 않았어요/.test(b), "열 곳 근거: " + b);
-  ok(await ev(`/콘텐츠 관제 · 예시채널에서 진행/.test(${row(T_BRAND)}.querySelector('.tk-go a').textContent)`), "단추 이름");
-  ok((await href(T_WORK)) === "../cw/#w/demo-channel/" + encodeURIComponent(W_KEY), "편 주소: " + (await href(T_WORK)));
+  ok(await ev(`/콘텐츠 관제 · 예시채널 새 탭에서 열기/.test(${row(T_BRAND)}.querySelector('a.specialist').textContent)`), "단추 이름");
   await openRow(T_WORK); b = await brief(T_WORK);
+  ok((await href(T_WORK)) === "../cw/#w/demo-channel/" + encodeURIComponent(W_KEY), "편 주소: " + (await href(T_WORK)));
   ok(/관제 편 「나무를 심을 때 준비할 도구 세 가지」 — ② 대본 — 팀이 쓰는 중/.test(b), "편 진행: " + b);
-  ok((await href(T_NOCH)) === "#work/pw/t/" + encodeURIComponent(T_NOCH), "맞는 채널 없는 일 → 작업실: " + (await href(T_NOCH)));
   await openRow(T_NOCH); b = await brief(T_NOCH);
+  ok((await href(T_NOCH)) === "#work/pw/t/" + encodeURIComponent(T_NOCH), "맞는 채널 없는 일 → 작업실: " + (await href(T_NOCH)));
   ok(/콘텐츠 관제에서 이 일의 채널 · 편을 못 찾았어요/.test(b), "못 찾은 근거: " + b);
   ok((await gets("cw.data/main")) === 1, "관제 문서를 또 읽음: " + (await gets("cw.data/main")));
   /* 직접 정한 관제 — 맞는 채널이 없어도 그 앱(첫 화면) */
   await ev(`(() => { document.querySelector('[data-act="tkappopen"][data-k=${JSON.stringify(T_NOCH)}]').click(); return true; })()`);
   await waitFor(`document.querySelector('select[data-tkapp=${JSON.stringify(T_NOCH)}]')`, 3000, "앱 고르기");
   await ev(`(() => { const s = document.querySelector('select[data-tkapp=${JSON.stringify(T_NOCH)}]'); s.value = "cw"; s.dispatchEvent(new Event("change", { bubbles: true })); return true; })()`);
-  await waitFor(`${row(T_NOCH)}.querySelector('.tk-go a').getAttribute('href') === "../cw/"`, 4000, "직접 정한 관제");
+  await waitFor(`${row(T_NOCH)}.querySelector('a.specialist').getAttribute('href') === "../cw/"`, 4000, "직접 정한 관제");
   b = await brief(T_NOCH); ok(/열 곳: 콘텐츠 관제 — 직접 정한 앱/.test(b), "직접 정함 근거: " + b);
 });
 
@@ -240,7 +240,7 @@ await test(8, "남은 칸 전체 · 본문 번호로 저장과 해제 · 마무�
   const t = pw.tasks[1];
   t.crit = [0,3,5,7,9].map((box,i) => ({box, t:"단계별로 원문이 같은 긴 기준을 구분 " + i, done:false, sub:i===3}));
   t.next = t.crit[4].t;
-  pw.updatedAt = new Date().toISOString();
+  pw.updatedAt = `${TODAY}T23:59:00+09:00`;   /* 시험 자료의 밤 점검이 22시라 낮에 돌리면 늘 실패했다 */
   await putDoc("pw.data/main", pw);
   // 같은 주소로 다시 이동하면 본문의 새 완료 기준을 읽지 않고 앞 화면이 남는다.
   await go("/__blank");
@@ -258,7 +258,7 @@ await test(8, "남은 칸 전체 · 본문 번호로 저장과 해제 · 마무�
   await waitFor(`${R}.querySelector('.tb-err') && ${one(0)}.getAttribute("aria-checked")==="false"`,4000,"실패 복원");
   await ev('localStorage.removeItem("__fail"),true');
   for (const box of [0,3,5,7,9]) await check(box);
-  await waitFor(`${R}.querySelector(".tb-fin a") && ${R}.querySelectorAll(".tb-ck[aria-checked=true]").length===5`,4000,"마무리 확인");
+  await waitFor(`${R}.querySelector(".tb-fin") && [...${R}.querySelectorAll(".tb-ck[aria-checked=true]")].filter(e=>!e.closest("#wt")).length===5`,4000,"마무리 확인");
   ok(await ev(`${R}.classList.contains("st-doing") && document.documentElement.scrollWidth<=390`),"조기 완료 또는 가로 넘침");
   await ev('document.querySelector("[data-cr=full]").click(),true');
   await ready();

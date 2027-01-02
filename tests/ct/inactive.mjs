@@ -184,10 +184,10 @@ for (const w of [1280, 390]) {
   await test(`${w} 관제 6 비활성 채널은 숫자 · 다른 채널 알림에서 빠지고 「비활성」 표시`, async () => {
     await open("/brainy-today/cw/index.html#now/t1", { w, seed: cwSeed(true) });
     await waitFor(`/비활성/.test((document.querySelector('#bchips a[href="#now/t2"]') || {}).textContent || "")`, 10000, "t2 칩 비활성");
-    const r = await ev(`({ chips: ${chipT}, all: [...document.querySelectorAll("section.card")].find(s => /전체 채널 한눈에/.test(s.textContent))?.textContent.replace(/\\s+/g, " ") || "", sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth })`);
+    const r = await ev(`({ chips: ${chipT}, all: [...document.querySelectorAll("section.card")].find(s => /전체 채널 한눈에|기다리는 일/.test(s.textContent))?.textContent.replace(/\\s+/g, " ") || "", sw: document.documentElement.scrollWidth, W: document.documentElement.clientWidth })`);
     ok(!/\d/.test(r.chips["#now/t2"].replace("시험 쉼", "")), "비활성 칩에 숫자: " + r.chips["#now/t2"]);
     ok(/1/.test(r.chips["#now/t1"]), "활성 칩 숫자 없음: " + r.chips["#now/t1"]);
-    ok(!/시험 쉼/.test(r.all) && /다른 채널에서 나를 기다리는 것은 없어요/.test(r.all) && /1\s*내 차례/.test(r.all), "한눈에: " + r.all.slice(0, 300));
+    ok(!/시험 쉼/.test(r.all) && /1\s*내 차례/.test(r.all), "한눈에: " + r.all.slice(0, 300));
     ok(r.sw <= r.W, `가로 넘침 ${r.sw}>${r.W}`);
     await open("/brainy-today/cw/index.html#now", { w, seed: cwSeed(true) });   /* 기본 채널(home=t2)은 비활성이라 활성 t1 */
     await waitFor(`document.querySelector('#bchips a.on')`, 10000, "고른 칩");

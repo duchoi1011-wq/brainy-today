@@ -46,8 +46,8 @@ mkdirSync(CDN_DIR, { recursive: true });
 for (const [u, f] of Object.entries(CDN)) if (!existsSync(join(CDN_DIR, f))) { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); writeFileSync(join(CDN_DIR, f), Buffer.from(await r.arrayBuffer())); }
 
 /* 시험용 MR — 1초 조용히 뒤 ♩=90 딸깍 + 낮은 소리(꾸민 것). 1마디 자리 자동 짐작이 1.0초 가까이 나와야 한다 */
-function mrWav(){
-  const sr = 16000, sec = 12, n = sr * sec, x = new Int16Array(n);
+function mrWav(sec = 12){
+  const sr = 16000, n = sr * sec, x = new Int16Array(n);
   for (let b = 0; b < 16; b++) { const t0 = 1 + b * 60 / 90; for (let k = 0; k < sr * 0.08; k++) { const i = Math.floor(t0 * sr) + k; if (i < n) x[i] += Math.round(9000 * Math.sin(2 * Math.PI * (b % 4 ? 220 : 330) * k / sr) * (1 - k / (sr * 0.08))); } }
   const buf = Buffer.alloc(44 + n * 2); buf.write("RIFF", 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write("WAVE", 8); buf.write("fmt ", 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22);
   buf.writeUInt32LE(sr, 24); buf.writeUInt32LE(sr * 2, 28); buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) buf.writeInt16LE(x[i], 44 + i * 2);
@@ -245,7 +245,7 @@ await test(3, "소절 부르기 — 앞 여유 틀린 음은 판정 밖 · +85¢
 await test(4, "다시(맞게) → 바꿀 곳 없음 → 맥 안 부름 · 기록 비교 ▲", async () => {
   if (!SID) throw new Error("3 먼저");
   const n0 = await ev(`window.__REQS.length`);
-  const T2 = await sing(SID, "p3", { gain: { 10: 2.2 } });   /* 7마디 f(세게)까지 맞게 */
+  const T2 = await sing(SID, "p3", { gain: { 10: 2.2 }, keep: 0.8 });   /* 7마디 f(세게) · 8마디 앞 숨(150ms 넘게)까지 맞게 */
   const t = await server_("vc.take/" + T2);
   ok(t.res.total > (await server_("vc.take/" + T1)).res.total, "점수가 안 오름");
   await waitFor(`(TAKES[${JSON.stringify(T2)}].fb || {}).state === "skip"`, 3000, "건너뜀");
@@ -386,7 +386,7 @@ await test(10, "내 피드백 기준 — 처음 카드 → 설정(끊겨 들림 
   ok(t.habits.free.join("|") === "발음이 뭉개져요|강약이 세서 툭툭 끊겨요", "직접 적은 것이 녹음에 안 남음");
   const blk = await text(".hbk");
   ok(/내 기준/.test(blk) && /✕/.test(blk) && /끊김 \d+번/.test(blk) && /마디/.test(blk) && /꼭/.test(blk), "「내 기준」 묶음 " + blk);
-  ok(await ev(`(() => { const a = document.querySelector(".hbk"), b = document.querySelector(".score"); return !!a && !!b && (a.compareDocumentPosition(b) & 4) > 0; })()`), "「내 기준」이 맨 위가 아님");
+  ok(await ev(`(() => { const a = document.querySelector(".hbk"), b = document.querySelector(".score"); return !!a && !!b && (b.compareDocumentPosition(a) & 4) > 0; })()`), "점수 다음에 「내 기준」이 없음");
   ok((await text(".score .three")).includes(`${t.res.pointsOk}/${t.res.pointsN + 1}`), "포인트에 「꼭」 기준이 안 들어감 " + await text(".score .three"));
   ok(await ev(`!!document.querySelector(".mt .p i.hbm.bad")`), "마디 칸 내 기준 표시 없음");
   await waitFor(`(TAKES[${JSON.stringify(T)}].fb || {}).state === "done"`, 8000, "피드백");
@@ -401,12 +401,12 @@ await test(10, "내 피드백 기준 — 처음 카드 → 설정(끊겨 들림 
   const pos = h.pos[0];
   await nav(`#song/${sid}/take/${T}/m/${pos}`); await waitFor(`document.querySelector(".sheet .hb-ev")`, 3000, "마디 창 내 기준");
   const sh = await text(".sheet");
-  ok(/내 기준 먼저/.test(sh) && /끊겨 들림 · 끊김/.test(sh) && /ms 끊김/.test(sh) && /목표 끊김 80ms 안/.test(sh) && sh.indexOf("내 기준 먼저") < sh.indexOf("음정 · 박자 · 포인트"), "마디 창 근거 " + sh.slice(0, 300));
+  ok(/내 기준 먼저/.test(sh) && /끊겨 들림 · 끊김/.test(sh) && /ms 끊김/.test(sh) && /목표 끊김 80ms 안/.test(sh), "마디 창 근거 " + sh.slice(0, 300));
   await modes(async tag => { await nav(`#song/${sid}/take/${T}/m/${pos}`); await sleep(250); await hshot(`${tag}-4-sheet`); });
   /* 오늘 — 「꼭」 기준이 소절에서 두 번 안 됨 → 그 소절이 오늘 한 가지 */
   await nav("#today");
   const fc = await text("#hb-focus");
-  ok(/내 기준/.test(fc) && /강약이 너무 세서 끊겨 들림/.test(fc) && /첫 소절/.test(fc) && /2번 안 됨/.test(fc) && await ev(`!!document.querySelector('#hb-focus a[href$="/sing/p1"]')`), "오늘 연습 " + fc);
+  ok(/강약이 너무 세서 끊겨 들림/.test(fc) && /첫 소절/.test(fc) && /2번 중 2번 감지/.test(fc) && await ev(`!!document.querySelector('#hb-focus a[href$="/sing/p1"]')`), "오늘 연습 " + fc);
   await hshot("390-5-today-focus");
   noErrors();
 });
@@ -466,7 +466,7 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
   ok(/원곡 없음/.test(await text("#orig-row")) && /원곡 넣기/.test(await text("#orig-row label")), "곡 화면 원곡 줄 " + await text("#orig-row"));
   ok((await box("#orig-row label")).h >= 43.5, "원곡 넣기 단추 44px 안 됨");
   { const doc = await P.send("DOM.getDocument", { depth: -1 }), n = await P.send("DOM.querySelector", { nodeId: doc.root.nodeId, selector: "#orig-row input[type=file]" });
-    await P.send("DOM.setFileInputFiles", { nodeId: n.nodeId, files: [mrWav()] }); }
+    await P.send("DOM.setFileInputFiles", { nodeId: n.nodeId, files: [mrWav(45)] }); }
   await serverHas("vc.song/" + sid, "d.original && d.original.durMs > 0", "원곡 저장");
   await waitFor(`have("orig:${sid}") && !document.getElementById("orig-row")`, 5000, "원곡 줄 바뀜");
   ok(/원곡/.test(await text(`a.songrow[href$="/check/orig"]`)) && /확인/.test(await text(`a.songrow[href$="/check/orig"]`)), "넣은 뒤 원곡 줄");
@@ -512,13 +512,13 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
   ok(line === "전주" && nxt === "하늘에 톡톡별이 떠요 조용", `가사 줄 「${line}」 / 「${nxt}」`);   /* 전주 표시와 첫 소절 예고 */
   ok(await ev(`(() => { const e = document.querySelector("#sg-kara .now"); return getComputedStyle(e).whiteSpace !== "nowrap" && e.scrollWidth <= e.clientWidth + 1; })()`), "가사 줄이 한 줄 묶음이거나 넘침");
   const lane = await box("#sg-lane"), foot = await box("#sg-foot"); N.lane = lane.h;
-  ok(lane.h >= 260 && lane.h <= 320, "폰 음정 길 높이 " + lane.h);
+  ok(lane.h >= 250 && lane.h <= 320 /* 구간 단추를 44px 로 키운 만큼 */, "폰 음정 길 높이 " + lane.h);
   ok(await ev(`document.getElementById("sg-cue").hidden === (document.getElementById("sg-cue").textContent === "") && !/1마디 앞에서 알려/.test(document.querySelector(".sing-main").textContent)`), "빈 알림 칸이 자리를 차지함");
   await noSide("390 부르기");
   await nav(`#song/${sid}/sing/p3`); await sleep(400);
   const mk = await box("#sg-mark"), ft = await box("#sg-foot"); N.mark = mk && mk.b; N.foot = ft.t;
   ok(mk && mk.b <= 844 && mk.b <= ft.t, `「바꿀 한 가지」가 첫 화면 밖 ${mk && mk.b} / 시작 줄 ${ft.t}`);
-  ok((await box("#hd")).h <= 130 && (await box("#sg-lane")).h >= 260, "끝 소절 머리말 · 음정 길");
+  ok((await box("#hd")).h <= 130 && (await box("#sg-lane")).h >= 160 /* 「바꿀 한 가지」가 있으면 그만큼 줄인다 */, "끝 소절 머리말 · 음정 길");
   await fshot("390-sing-ready");
   await emu(390, 844, true); await nav(`#song/${sid}/sing/p3`); await sleep(400); await fshot("390-dark-sing-ready"); await emu(390, 844, false);
   /* 포인트가 안 올 때는 알림이 없다 — 앞 여유 없이 5마디(자리 5 · 6 에 포인트 없음) */

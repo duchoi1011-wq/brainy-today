@@ -120,15 +120,16 @@ await test(1, "「🛠 작업실」 칸 — 보기 줄에서 바로 · 홈 탭 �
   await home("#today/run");
   const tile = await ev(`(() => { const a = [...document.querySelectorAll("#my-apps a.appi")].find(a => /프로젝트 작업실/.test(a.textContent)); return a ? a.getAttribute("href") : ""; })()`);
   ok(tile === "#work/pw", "앱 모음 「프로젝트 작업실」 타일이 탭 안 작업실이 아님: " + tile);
-  await ev(`location.hash = "#work", 1`); await waitFor(`document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]')`, 8000, "보기 줄 🛠 작업실 단추");
+  /* 2026-12-30 개편 — 업무 2단에서 🛠 작업실 칸은 뺐다(home-nav.js VIEWS). 주소와 앱 모음 타일은 그대로 */
+  await ev(`location.hash = "#work", 1`); await waitFor(`document.querySelector("#sec-bar .sb-subs")`, 8000, "업무 보기 줄");
+  ok(!(await ev(`!!document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]')`)), "뺀 작업실 칸이 보기 줄에 다시 생김");
   const h0 = await ev(`history.length`);
-  await ev(`document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]').click(), 1`);
+  await ev(`location.hash = "#work/pw", 1`);
   await waitFor(dockOn, 6000, "작업실 틀 보임");
   await waitF(`document.readyState === "complete" && !document.getElementById("view-today").hidden`, 12000, "작업실 오늘 화면");
   ok((await ev(`location.hash`)) === "#work/pw", "홈 주소: " + (await ev(`location.hash`)));
   ok((await ev(`history.length`)) === h0 + 1, "기록이 한 칸이 아님: " + h0 + " → " + (await ev(`history.length`)));
   ok(await ev(`document.getElementById("tab-run").getAttribute("aria-selected") === "true"`), "아래 탭 「업무」가 선택되지 않음");
-  ok(await ev(`document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]').getAttribute("aria-selected") === "true"`), "보기 줄 🛠 작업실이 눌린 표시 아님");
   ok(await ev(`!document.getElementById("my-apps")`), "작업실 칸에 앱 모음이 같이 그려짐");
   ok(await F(`document.documentElement.classList.contains("embed")`), "틀 안 작업실이 embed 모양이 아님");
   for (const sel of ["#tabbar", ".top .links", "#bsync", "#bc-fab", "#bc-top", ".anav", "#anav-mini"]) ok(await F(hidden(sel)), "틀 안에 홈과 겹치는 " + sel + " 가 보임");
@@ -139,6 +140,8 @@ await test(1, "「🛠 작업실」 칸 — 보기 줄에서 바로 · 홈 탭 �
 
 await test(2, "홈에서 태스크 고르면 그 태스크 작업실로 · 허브 자세히 → 그 프로젝트 · 광고 과는 광고 실습 그 과로", async () => {
   await home("#work/tasks");
+  await waitFor(`document.querySelector('#app .tk-h[aria-expanded="false"]')`, 8000, "태스크 줄");
+  await ev(`(() => { for (let b; (b = document.querySelector('#app .tk-h[aria-expanded="false"]'));) { const k = b.dataset.k; b.click(); if ([...document.querySelectorAll('#app .tk-h[aria-expanded="false"]')].some(x => x.dataset.k === k)) break; } return 1; })()`);   /* 줄 속은 펼칠 때 그린다 */
   await waitFor(`[...document.querySelectorAll('#app a[href^="#work/pw/t/"]')].length`, 8000, "작업실로 가는 태스크 링크");
   const hrefs = await ev(`[...document.querySelectorAll('#app a[href]')].map(a => a.getAttribute("href")).filter(h => /pw/.test(h))`);
   ok(!hrefs.some(h => /\.\.\/pw\//.test(h)), "따로 여는 ../pw/ 링크가 남음: " + hrefs.filter(h => /\.\.\/pw\//.test(h)).slice(0, 3).join(" "));
@@ -291,7 +294,7 @@ await test(7, "폰 390×844 · 320 · 1280 — 틀이 보기 줄 아래 ~ 아래
     ok(m.goBot <= m.tabTop && m.hit, `${w} 보내기 단추가 화면 밖이거나 가려짐 ${JSON.stringify(m)}`);
     if (w < 700) ok(m.goH >= 44, `${w} 보내기 단추 44px 미만`);
     ok(m.sw <= m.W + 1 && m.fsw <= m.fW + 1, `${w} 가로 넘침 ${JSON.stringify(m)}`);
-    ok(m.msgs >= (w < 700 ? 330 : 320), `${w} 대화 목록이 너무 낮음 ${m.msgs}px`);
+    ok(m.msgs >= (w < 700 ? 330 : 280)   /* 컴퓨터는 머리에 「부서 스킬 키우기」 줄이 더 있다 */, `${w} 대화 목록이 너무 낮음 ${m.msgs}px`);
     noErrors(String(w));
   }
   /* 작업실 오늘 화면으로 — 작업 모드가 풀려 아래 탭 줄 · 보기 줄이 돌아오고 틀은 탭 줄 위까지 */
@@ -351,8 +354,7 @@ const frameOneEntry = async what => { const n = await F(`window.navigation ? nav
 await test(8, "홈 위 ← → 단추로 왕복 — 첫 진입 · 앞으로 살아 있음 · 다른 탭 · 직접 주소 · 초안 유지", async () => {
   /* ① 첫 진입: #work → 🛠 작업실 → ▶ 이어서 하기 */
   await home("#work");
-  await waitFor(`document.querySelector('#sec-bar .sb-subs [data-h="#work/pw"]')`, 8000, "보기 줄 🛠 작업실");
-  await press('#sec-bar .sb-subs [data-h="#work/pw"]', "🛠 작업실");
+  await ev(`location.hash = "#work/pw", 1`);
   await waitFor(dockOn, 6000, "작업실 틀"); await waitF(`document.readyState === "complete" && !document.getElementById("view-today").hidden && [...document.querySelectorAll("a.btn")].some(a => /이어서 하기/.test(a.textContent))`, 12000, "작업실 오늘 ▶ 이어서 하기");
   const h0 = await ev(`history.length`);
   await pressF(`a.btn[href="#t/${encS}"]`, "▶ 이어서 하기");

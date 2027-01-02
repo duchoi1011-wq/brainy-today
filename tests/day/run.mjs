@@ -150,8 +150,8 @@ async function pane(p) {
   if (await paneNow() === p) return;
   /* 2026-12-27 — 루틴은 🔁 루틴·기록 탭, 나머지는 ▶ 업무진행 탭의 칸(#sb-run · #sb-add · #sb-pick) */
   if (p === "routine") ok(await clickNow('#tab-rec'), "루틴·기록 탭 없음");
-  else { if (!(await ev(`!!document.getElementById('sb-run')`))) { ok(await clickNow('#tab-run'), "업무진행 탭 없음"); await sleep(150); }
-    if (await paneNow() !== p) ok(await clickNow('#sb-' + (p === "day" ? "add" : p)), "업무진행 칸 없음: " + p); }
+  /* 2027-01-01 — 「오늘 할 일」만 업무진행 옆 고정 칸. 제안 담기 · 말로 추가는 세부에 접혀 있어 그 칸 주소로 연다(화면 안 링크와 같은 주소) */
+  else await ev(`location.hash = ${JSON.stringify({ run: "#today/run", pick: "#today/pick", day: "#today/day" }[p])}, true`);
   await waitFor(`document.getElementById('today-pane')?.getAttribute('data-pane') === "${p}"`, 3000, p + " 탭");
 }
 const rowsNow = () => ev(`[...document.querySelectorAll('#today-run ol.dq-list > li')].map(li => ({ id: li.getAttribute('data-id'), t: li.querySelector('.dq-tx b').textContent, m: li.querySelector('.dq-meta').textContent, cur: li.classList.contains('cur'), st: li.className }))`);
@@ -224,8 +224,9 @@ await test(2, "빈 오늘 — 맨 위 입구 · 열린 태스크 추천과 이�
   /* 업무 대화 진입 — 추천 상세 열면 버튼 하나 */
   await click(`.dq-rec:first-child [data-act="daymore"]`);
   /* 2026-12-26 톡방(c6cbff3) 뒤 — 작업실에 방이 있으면 「💬 톡방에서 바로 진행」 링크, 없으면 「💬 이 일 AI와 대화」 단추. 어느 쪽이든 대화 입구는 하나 */
-  const chats = await ev(`[...document.querySelectorAll('.dq-rec:first-child [data-act="taskchat"], .dq-rec:first-child a[href^="#work/pw/t/"]')].filter(e => /💬/.test(e.textContent)).map(e => e.textContent.trim())`);
-  ok(chats.length === 1, "추천 상세에 이 일 AI와 대화 입구가 하나가 아님: " + JSON.stringify(chats));
+  const chats = await ev(`[...document.querySelectorAll('.dq-rec:first-child [data-act="taskchat"], .dq-rec:first-child a[href^="#work/pw/t/"], .dq-rec:first-child a[href^="#work/talk/"]')].filter(e => /💬/.test(e.textContent)).map(e => e.textContent.trim())`);
+  /* 2027-01 — 상세를 열면 대화창이 그 자리에 바로 펼쳐진다 */
+  ok(chats.length === 1 || await ev(`/여기서 대화하며 진행/.test(document.querySelector('.dq-rec:first-child .dq-more').textContent) && !!document.querySelector('.dq-rec:first-child #wt')`), "추천 상세에 이 일 AI와 대화 입구가 하나가 아님: " + JSON.stringify(chats));
 });
 
 await test(3, "말 → 계획 검토 — 저장 · 연결 없이 제안 · 고른 태스크 열쇠 · 오늘 할 부분 그대로 · 확인한 줄만 · 중복 안 넣음", async () => {
@@ -419,7 +420,7 @@ await test(8, "말로 넣기 · 폰 390 넘침 없음 · 누를 곳 44px · 어�
     await size(390, 844, true); await home("#today/run", false);
     for (const pn of ["run", "day", "pick"]) {   /* 오늘 실행 탭마다 — 진행 · 기록 · 추천 */
       await pane(pn);
-      if (pn === "run") { await click('#today-run ol.dq-list > li [data-act="daymore"]'); await sleep(200); }
+      if (pn === "run") { await click('#today-run ol.dq-list > li [data-act="daymore"]'); await sleep(700); }
       const ph = await ev(`(() => { const V = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
         const bs = [...document.querySelectorAll('#today-day button.btn, #today-day .dq-ck, #today-day a.btn, #sec-bar a.tj')].filter(V);
         return { w: document.documentElement.scrollWidth, small: bs.filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent.trim()).slice(0, 5),

@@ -20,7 +20,7 @@ window.brainyChatEnd = function (list, button) {
   }
   button.hidden = true;
   button.setAttribute("aria-controls",list.id);
-  let unread = false;
+  let unread = false, seen = list.clientHeight, top = list.scrollTop;
   function update(incoming) {
     if (incoming) unread = true;
     if (!list.clientHeight) { button.hidden = true; return; }
@@ -35,6 +35,7 @@ window.brainyChatEnd = function (list, button) {
   }
   function jump() {
     list.scrollTop = list.scrollHeight;
+    top = list.scrollTop;
     list._pin = true;
     unread = false;
     update();
@@ -45,6 +46,8 @@ window.brainyChatEnd = function (list, button) {
   }
   list.addEventListener("scroll",()=>{
     if (!list.clientHeight) return;
+    const up = list.scrollTop < top; top = list.scrollTop;
+    if (window.ResizeObserver && !up && list.clientHeight !== seen) return;   // 입력칸이 커져 목록이 막 줄어든 참(위로 올라가지 않음) — 사람이 올린 게 아니다. 아래 resize 가 끝을 맞춘다
     list._pin = list.scrollHeight-list.clientHeight-list.scrollTop <= 4;
     update();
   },{passive:true});
@@ -55,7 +58,7 @@ window.brainyChatEnd = function (list, button) {
     list._pin = list.scrollHeight-list.clientHeight-list.scrollTop <= 4;
     update();
   }
-  function resize() { if (list.clientHeight) follow(false); }
+  function resize() { seen = list.clientHeight; if (seen) follow(false); }
   if (window.ResizeObserver) new ResizeObserver(resize).observe(list);
   list.addEventListener("load",resize,true);
   update();

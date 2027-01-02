@@ -5,7 +5,7 @@ const ctx = vm.createContext({
   window:{addEventListener(){}}, document:{getElementById(){}},
   partOf:()=>"part", practice:c=>c.cells, cellHref:(c,x)=>"#cell/"+c.id+"/"+x.key,
   WM:{steps:a=>a}, crMedia:(_,x)=>x.steps||[], ST:{}, togId:(c,x,k,i)=>i,
-  TOG_WAIT:{q:{done:true}}, pending:t=>t.pending, tHref:t=>"#t/"+encodeURIComponent(t.name)
+  TOG_WAIT:{q:{done:true}}, pending:t=>t.pending, stateOf:t=>t.status, tHref:t=>"#t/"+encodeURIComponent(t.name)
 });
 const run = s => vm.runInContext(s,ctx);
 run(src("work-story.js"));
@@ -16,18 +16,24 @@ assert.equal(run('WorkStory.entry("12/19 9:15 · 작성").at'),"12-19 09:15");
 assert.equal(run('WorkStory.entry("2026-12-19 18:30:15 단계").note'),"단계");
 const checks=src("course-check.js");
 run(checks.slice(checks.indexOf("function itemOn"),checks.indexOf("const crRequired ="))+checks.match(/const crRequired = .*/)[0]);
+const task=src("course-task.js");
+run(task.slice(task.indexOf("function crCellWait("),task.indexOf("function taskStatus(")));
+run('var crBase=t=>t.status, critOn=(t,k)=>!!k.done, isListen=x=>x.key[0]==="l", crWait=t=>t.wait||""');
 run(src("course-now.js"));
 run('WorkStory.mount=(_,s,r)=>r');
-const rows=run(`crStory({id:"a",name:"test",cells:[
+const rows=run(`crStory({id:"a",name:"test",tasks:[{status:"진행",wait:"1/5에 다시",crit:[{cell:"6"}]}],cells:[
  {key:"1",req:[{id:"r",t:"완료",ok:true},{id:"n",t:"해당 없음"},{id:"x",t:"건너뜀",skip:true}],chk:[{id:"q",t:"항목",q:"질문"}]},
  {key:"2",st:"merged"},{key:"3",st:"skip"},
  {key:"4",st:"done",mine:true,req:[{id:"r",t:"기준"}]},
- {key:"5",st:"done",req:[{id:"r",t:"기준"}]}
+ {key:"5",st:"done",req:[{id:"r",t:"기준"}]},
+ {key:"6",st:"todo",req:[{id:"r",t:"기준"}]}
 ]})`);
-assert.equal(rows.length,3);
+assert.equal(rows.length,4);
 assert.deepEqual([rows[0].done,rows[0].total,rows[0].wait,rows[0].next,rows[0].href],[1,2,true,"질문","#cell/a/1"]);
 assert.deepEqual([rows[1].done,rows[2].done],[0,1]);
+assert.deepEqual([rows[3].fact,rows[3].next],["기다림","1/5에 다시"]);
 const pw=src("pw.html");
+run('var pwReason=t=>t.wait||""');
 run(pw.slice(pw.indexOf("function pwStoryRow("),pw.indexOf("/* ---------- 태스크 작업실 —")));
 const row=run('pwStoryRow({key:"t",name:"a/b",pending:true,status:"보류",crit:[{t:"열림"},{done:true}],log:["[2026-01-10] 자료"]})');
 assert.deepEqual([row.done,row.total,row.wait,row.next,row.href,row.records[0].note],[1,2,true,"","#t/a%2Fb","자료"]);

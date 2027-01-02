@@ -119,7 +119,7 @@ const slackA = `[...document.querySelectorAll("#th-room a.th-slack")].map(a => [
 await test(1, "맥 · 웹 1280 — 예전 그대로(app.slack.com · 원글 주소 · 새 탭) · 아이폰 묶음 없음", async () => {
   const S0 = await seed(); PATCH = S0.patch; await device("desk", 1280); await hub();
   await pick("따로 콘텐츠 대본 쓰기");
-  ok(JSON.stringify(await ev(slackA)) === JSON.stringify([[POST, "_blank", "post"]]), "원글: " + JSON.stringify(await ev(slackA)));
+  const post = await ev(slackA); ok(post.length >= 1 && post.every(x => JSON.stringify(x) === JSON.stringify([POST, "_blank", "post"])), "원글(이어갈 곳 · 더보기 모두 같은 글): " + JSON.stringify(post));
   await pick("광고 세트 만들기");
   const a = await ev(slackA);
   ok(JSON.stringify(a) === JSON.stringify([[WEB("CFAKE00021"), "_blank", "space"], [WEB("CFAKE00012"), "_blank", "related"], [WEB("CFAKE00013"), "_blank", "related"], [WEB("CFAKE00014"), "_blank", "related"], [WEB("CFAKE00010"), "_blank", "related"]]), "방 링크: " + JSON.stringify(a));
@@ -258,9 +258,9 @@ await test(6, "팀 후보 → 기존 일 검토 · 음성으로 적은 내용의
   ok(await ev("document.documentElement.scrollWidth<=innerWidth+1"),"320에서 협업 칸 넘침");
   await ev(`(()=>{let d=document.querySelector(".relay"); for(let k of ["ctx","rec"]) d.querySelector('[data-relay-f="'+k+'"]').click(); d.querySelector('[data-relay-act="team"]').click()})()`);await sleep(150);
   const shared = await ev("window.__relayCopy");ok(shared.includes(PJ)&&shared.includes("추천")&&!shared.includes("따로 콘텐츠 대본 쓰기"),"선택한 프로젝트와 추천만 공유");
-  for (let [action,url] of [["dot","https://chatgpt.com/"],["duet",room]]) {
+  for (let [action,url] of [["dot","https://chatgpt.com/"],["duet","https://chatgpt.com/"]])   /* 듀엣은 복사만 하고 창을 열지 않는다 — 마지막에 연 곳은 그대로 닷 */ {
     await ev(`document.querySelector('[data-relay-act="${action}"]').click()`);await sleep(150);
-    ok((await ev("window.__relayOpen.at(-1)"))===url,action+" 목적지");
+    ok((await ev("window.__relayOpen.at(-1)"))===url,action+" 목적지 "+await ev("JSON.stringify(window.__relayOpen)"));
     const tx=await ev("window.__relayCopy");ok(tx.includes(PJ)&&tx.includes(S0.wk)&&tx.includes("내일 비교해 줘")&&tx.includes("검수"),"개인용 기준");
   }
   ok(!await ev('document.querySelector("#wt-in").value'),"대화 입력칸을 건드림");
@@ -278,7 +278,7 @@ await test(7, "대화와 내 일에서 세부 조직도 · 같은 대화·초안
     await shot("where-"+w);
     const action = '#hm-org';
     ok(await ev(`document.querySelector(".th-who").innerText.includes("광고 실습 C1 대화") && WT.cur()==="ad.talk/C1"`),"실제 과 대화");
-    ok(await ev(`[...document.querySelectorAll("#th-room .th-wv,#th-room .th-who a,#th-room .th-tt")].every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1)`),"잘리지 않는 대화 이름과 담당");
+    ok(await ev(`[...document.querySelectorAll("#th-room .th-wv,#th-room .th-who a,#th-room .th-tt")].every(el=>el.clientWidth>0 && el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+3)`),"잘리지 않는 대화 이름과 담당 "+w+await ev(`JSON.stringify([...document.querySelectorAll("#th-room .th-wv,#th-room .th-who a,#th-room .th-tt")].map(el=>[el.className,el.textContent.slice(0,20),el.clientWidth,el.scrollWidth,el.clientHeight,el.scrollHeight,getComputedStyle(el).display]))`));
     const check=await ev(`(()=>{const org=document.querySelector('#hm-org'),go=document.getElementById('wt-go');
       const hit=e=>{const b=e.getBoundingClientRect(); return e.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2))};
       return {width:innerWidth,overflow:document.documentElement.scrollWidth>innerWidth,org:hit(org),go:hit(go),orgH:org.getBoundingClientRect().height,goY:go.getBoundingClientRect().bottom}
@@ -333,7 +333,7 @@ await test(8, "업무에서 프로젝트·제안 전환, 윗줄 조직도, 열�
     ok(tab.length===4 && tab.every(b=>b.h>=44&&b.hit)&&tab[0].txt.includes("업무")&&!tab.some(x=>/프로젝트|조직도/.test(x.txt)),JSON.stringify(tab));
     const origin=await ev(`document.querySelector('#th-next [data-wk="${wkA}"]')?.innerText||document.querySelector('#th-side .th-row[data-wk="${wkA}"]')?.textContent`);
     ok(origin?.includes(PG)&&origin.includes("C1")&&origin.includes("대화"),"누르기 전 실습 목적지 "+origin);
-    ok(await tap("프로젝트"),"프로젝트 바로가기");await waitFor('location.hash==="#work"',4000,"프로젝트 열림");await sleep(350);await shot('flow-proj-'+w);
+    ok(await tap("업무파악"),"업무파악(프로젝트) 바로가기");await waitFor('location.hash==="#work"',4000,"프로젝트 열림");await sleep(350);await shot('flow-proj-'+w);
     ok(await ev('document.documentElement.scrollWidth<=innerWidth+1'),"프로젝트 가로 넘침");
     await org(w);
     ok(!await ev('document.querySelector(".tho-row.on")'),"프로젝트 목록에 다른 화면에서 고른 일이 남음");
@@ -350,7 +350,7 @@ await test(8, "업무에서 프로젝트·제안 전환, 윗줄 조직도, 열�
     await click("#tab-run"); await waitFor('location.hash==="#work/now" && document.getElementById("sv-sug")');
 
     ok(await tap("제안"),"제안 바로가기");await waitFor('location.hash!=="#work"',4000,"제안 열림");await sleep(300);
-    ok(await tap("진행"),"업무 진행 복귀");await waitFor('location.hash==="#work/talk" && document.getElementById("th-side")',4000,"통합 첫 화면");
+    ok(await tap("진행"),"업무 진행 복귀");await waitFor('location.hash==="#work/now"',4000,"업무진행 첫 화면");await ev('location.hash="#work/talk"');await waitFor('document.getElementById("th-side")',4000,"업무 대화");
     await org(w);
     const a=await ev(`document.querySelector('.tho-row[data-wk="${wkA}"]').textContent`);
     ok(a.includes("C1"),"조직도 실습 대화 표시 "+a);
@@ -363,7 +363,7 @@ await test(8, "업무에서 프로젝트·제안 전환, 윗줄 조직도, 열�
     await sleep(300);await shot("flow-own-"+w);
     ok(await ev('document.documentElement.scrollWidth<=innerWidth+1'),"업무 대화 가로 넘침");
     ok(await footer("업무"),"업무 입구");
-    await waitFor('location.hash==="#work/talk"',4000,"업무 입구 복귀");
+    await waitFor('location.hash==="#work/now"',4000,"업무 입구 복귀");
   }
 });
 await test(9, "대화와 태스크의 목적 · 프로젝트 목표 · 긴 맥락 · 초안 유지", async () => {

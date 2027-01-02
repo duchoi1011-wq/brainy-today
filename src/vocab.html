@@ -287,6 +287,7 @@ details.mnbox[open]>summary{margin-bottom:10px}
 @media (max-width:700px){
   body{padding-left:max(10px, env(safe-area-inset-left, 0px));padding-right:max(10px, env(safe-area-inset-right, 0px));padding-bottom:calc(62px + env(safe-area-inset-bottom, 0px))}
   header{display:contents}
+  .vo-top{padding-top:env(safe-area-inset-top, 0px)}   /* 머리말이 contents 라 위 여백이 사라져, 아이폰 홈 화면 앱에서 이동 단추가 상태 줄에 깔렸다 (2027-01-02) */
   header .brand{padding-top:10px}
   #nav{position:sticky;top:env(safe-area-inset-top, 0px);z-index:5;background:var(--bg);margin:8px -10px 0;padding:6px 104px 6px 10px;border-bottom:1px solid var(--line)}
   #nav a{padding:6px 8px}   /* 오른쪽 104px — 내려가면 뜨는 Brainy 단추(#bc-fab2) 자리 */

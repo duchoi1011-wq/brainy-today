@@ -90,6 +90,9 @@ for (const w of (process.argv[2] || "320,390,1280").split(",").map(Number)) {
     const n = await ev(`[...document.querySelectorAll("#n-open .allsum b")].map(x => x.textContent).join()`); ok(n === "2,2,1,4", "숫자 " + n);
     await fit(w); noErrors(); await shot("관제-기다림-" + w);
     ok(await ev(`!!document.querySelector("#n-open [data-goto=n-scr]") && !!document.querySelector("#n-scr .card")`), "대본 칸으로 가는 단추");
+    /* 2027-01-02 — 줄글 링크가 아니라 줄 전체가 눌리는 카드 */
+    ok(await ev(`(() => { const c = [...document.querySelectorAll("#n-open .owb li > .ow")].filter(e => e.offsetParent); return c.length >= 4 && c.every(e => e.getBoundingClientRect().height >= 56 && getComputedStyle(e).textDecorationLine === "none" && e.querySelector(".ow-go")); })()`), "카드 모양");
+    await ev(`document.querySelector("#n-open a[data-scrgo]")?.click(), 1`); if (await ev(`location.hash !== "#now/t1"`)) { await sleep(500); ok(await ev(`(r => r.top >= 0 && r.top < innerHeight)(document.getElementById("n-scr").getBoundingClientRect())`), "다른 채널 대본 정하기 → 그 대본 칸"); await open("/cw/index.html#now/t1", w); await waitFor(`document.querySelector("#n-open .owb")`); }
   });
   await test(`${w} 2 채널과 로그인 아이디 — 누르면 펼침 · 복사 · 기록 없음 · 이스케이프`, async () => {
     let t = await T("#n-acct"); ok(/fake_blog_id_long_name/.test(t) && /✋ 로그인/.test(t) && /아이디 기록 없음/.test(t) && /아직 계정 없음: 틱톡/.test(t), t);

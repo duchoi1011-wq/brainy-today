@@ -565,8 +565,9 @@
     var w = twLive(t), x = pwOf(t), C = critLive(t), open = C.filter(function (c) { return !c.done; });
     if (C.length && !open.length) return { tx: "", src: "", all: true };
     if (w && w.next && !nextStale(w.next, C)) return { tx: w.next, src: "앱에서 방금 적음 · 볼트 반영 대기" };
-    /* 작업실 문서가 태스크 목록(밤 점검)보다 새로 올라왔으면 그쪽이 먼저 — 작업실의 구체적 다음 걸음 › 남은 첫 기준, 모두 끝났으면 옛 다음 걸음을 되살리지 않는다 */
-    var pat = S.pw && Date.parse(S.pw.at || "") || 0, pwNew = !!(x && C.length && pat > (t.at || 0)), xn = x ? String(x.next || "").replace(/^\s*[-*]\s+/, "").trim() : "";
+    /* t.next 는 아침 목록 것이라 그 목록 시각(lastAt)과 견준다 — t.at 은 tasksAll 이 작업실 시각까지 합쳐 올려 둔 값이라 늘 같아져 옛 다음 걸음이 남았다 (2027-01-02).
+       작업실 문서가 태스크 목록(밤 점검)보다 새로 올라왔으면 그쪽이 먼저 — 작업실의 구체적 다음 걸음 › 남은 첫 기준, 모두 끝났으면 옛 다음 걸음을 되살리지 않는다 */
+    var pat = S.pw && Date.parse(S.pw.at || "") || 0, pwNew = !!(x && C.length && pat > (t.lastAt || 0)), xn = x ? String(x.next || "").replace(/^\s*[-*]\s+/, "").trim() : "";
     if (pwNew) {
       if (!open.length) return { tx: "", src: "", all: true };
       if (xn && !nextStale(xn, C)) return { tx: xn, src: "태스크 노트 「다음 한 걸음」" };
@@ -814,7 +815,7 @@
      taskwork 반영 대기는 홈이 늘 받아 이미 보인다. ---------- */
   function syncBack() {
     if (document.visibilityState && document.visibilityState !== "visible") return;
-    if (S.pwAt && Date.now() - S.pwAt > 15000 && document.querySelector("#app .tk-brief")) pwLoad(true);
+    if (S.pwAt && Date.now() - S.pwAt > 15000 && document.querySelector("#app .tk.tk-c, #app .tk-brief")) pwLoad(true);   /* 닫힌 줄 머리도 기준 수 · 상태를 보인다 */
     if (S.cwAt && Date.now() - S.cwAt > 60000 && document.querySelector('#app .tk.open .tk-go a[href^="../cw/"], #app .tk:not(.tk-c) .tk-go a[href^="../cw/"], #app .stepnow a[href^="../cw/"]')) cwLoad(true);
   }
   document.addEventListener("visibilitychange", syncBack);
@@ -1113,11 +1114,24 @@
     var room = !choose && W && W.id !== "brainy" && d.tx ? '<span class="tk-wsub">대화방 ' + esc(d.tx) + "</span>" : "";
     return (tkWayM.by[mk] = '<p class="tk-dest tk-way"><a class="btn quiet tk-dgo tk-wgo" href="' + esc(thIdHref(r.wk)) + '" title="' + esc((choose ? "이 일 대화방에서 이어갈 곳을 골라요 — " : "이 일 대화방이 열려요 — ") + thDestText(d)) + '">' + lbl + room + ' <span aria-hidden="true">→</span></a></p>');
   }
+  /* 접힌 속은 펼칠 때 그린다 (2027-01-02 동욱 「램 최적화」 — 업무 화면 요소의 87%가 안 보이는 접힌 속이었다). 닫힌 칸에는 표시 하나만 두고 만드는 함수를 기억한다.
+     번호는 다시 쓰지 않는다 — 옛 화면의 표시면 함수가 없으니 통째로 다시 그린다(열림 상태는 이미 S 에 있다) */
+  var LZ = {}, lzN = 0;
+  function lzReset() { LZ = {}; }
+  function lzBody(on, fn, kind) { if (on) return fn(); LZ[++lzN] = fn; return '<i hidden data-lz="' + lzN + '"' + (kind ? ' data-lzk="' + kind + '"' : "") + "></i>"; }
+  function lzFill(box) {
+    var e = box && box.querySelector(":scope > .fbody > .fin > [data-lz]"); if (!e) return;
+    var k = e.getAttribute("data-lz"), fn = LZ[k], fin = e.parentNode; if (!fn) { render(); return; }
+    delete LZ[k]; e.insertAdjacentHTML("afterend", fn()); e.remove(); noTDom(fin);
+    if (fin.querySelector(".tk-c.open .tt[data-auto]")) setTimeout(ttMount, 0);   /* 이미 열어 둔 줄이 든 묶음을 펼치면 대화 칸도 바로 */
+  }
+  function lzFillTree() { for (var e; (e = document.querySelector('#app [data-lzk="ol"]'));) { var n = e.closest(".fold"); lzFill(n); if (e.isConnected) return; } }   /* 「모두 펼치기 · 접기」 — 안쪽 칸 열쇠까지 알아야 한다 */
   function taskRow(t, o) {
     o = o || {}; var w = S.db && !S.readOnly, ta = taskApp(t), st = stLive(t), open = S.tkAppOpen === t.key, info = S.tkInfo === t.key, last = pwLast(t);
     var meta = [o.full && !o.noProj ? grpLabel(t.group) : "", t.est ? "예상 " + t.est : "", t.worker ? "담당 " + t.worker : ""].filter(Boolean).join(" · "), cc = critCount(t);   /* 완료 기준 수는 한눈에 칸에 */
     var ib = '<button type="button" class="btn quiet tk-ib" data-act="tkinfo" data-k="' + esc(t.key) + '" aria-expanded="' + info + '" aria-label="' + esc(t.title) + ' 작업실 기록 보기">📋 기록' + (last && last.d ? " · " + esc(md(last.d)) : "") + "</button>";
     if ((o.full || tkOpenOf(t.key)) && cwCand(t)) cwLoad();   /* 관제로 갈 일을 펼쳤을 때만 관제 채널을 읽는다 */
+    var inner = function () {   /* 줄 속 — 닫힌 줄은 펼칠 때 만든다(lzBody) */
     var brief = taskBrief(t, ta, { chat: true });   /* 한눈에 안 진척 아래 — 이 일 AI와 대화 */
     var acts = "";
     if (st !== "done") {
@@ -1133,16 +1147,17 @@
       }
       if (S.t3Open === t.key) acts += t3Panel(t3ItTask(t));
     }
-    if (o.full) {
+    return { brief: brief, acts: acts }; };
+    if (o.full) { var full = inner();
       return '<div class="tk st-' + st + '" id="' + t.id + '"><div class="tk-main"><span class="tk-dot" aria-hidden="true"></span><div class="tk-tx"><b class="tk-t">' + esc(wtDisp(t)) + "</b> " + dueChip(t) + '<span class="small muted tk-m">' + esc(meta) + "</span></div>" + ib + "</div>" +
-        dayTkMsg(t) + brief + (info ? pwInfo(t) : "") + acts + "</div>";
+        dayTkMsg(t) + full.brief + (info ? pwInfo(t) : "") + full.acts + "</div>";
     }
     var on = tkOpenOf(t.key), p = prioOf(t);
     var bits = (o.st ? '<span class="tk-st st-' + st + '">' + ST_KO[st] + "</span>" : "") + (p ? '<span class="pq-k pq-' + p + (prioManual(t) ? "" : " auto") + '" title="' + esc(PRIO[p] + (prioManual(t) ? " · 직접 정함" : " · 자동")) + '" aria-label="' + esc(p + " " + PRIO[p] + (prioManual(t) ? " 직접 정함" : " 자동")) + '">' + p + "</span>" : "") + dueChip(t) + (!o.noProj && t.proj && l3D() ? l3Tag(t.proj, "row") : "") +
       tkCount(st, cc) + (typeof learnTaskPill === "function" ? learnTaskPill(t) : "");   /* 접어도 몇 개 남았는지 · 📒 학습 자료 수 */
     var head = '<div class="tk-hr"><button type="button" class="tk-h" data-act="tkrow" data-k="' + esc(t.key) + '" aria-expanded="' + on + '" aria-controls="' + t.id + '-d"><span class="tk-dot" aria-hidden="true"></span><span class="tk-tx">' + tkCrumb(t) + '<b class="tk-t">' + esc(wtDisp(t)) + "</b>" +
       (bits ? '<span class="tk-bits">' + bits + "</span>" : "") + '</span><span class="fx">' + (on ? "닫기 ▴" : "열기 ▾") + "</span></button>" + dayTkBtn(t) + "</div>" + tkWayLine(t) + (o.pq && st !== "done" ? pqMini(t) : "") + dayTkMsg(t);
-    var body = '<div class="fbody" id="' + t.id + '-d" role="region" aria-label="' + esc(t.title) + ' 자세히"><div class="fin">' + (meta ? '<p class="small muted tk-m">' + esc(meta) + "</p>" : "") + brief + '<div class="tk-ibr">' + ib + myBtn("t", t.key, "", noT(t.title), dayWhere(t)) + "</div>" + myMsgAt(myId("t", t.key)) + (info ? pwInfo(t) : "") + acts + "</div></div>";
+    var body = '<div class="fbody" id="' + t.id + '-d" role="region" aria-label="' + esc(t.title) + ' 자세히"><div class="fin">' + lzBody(on, function () { var q = inner(); return (meta ? '<p class="small muted tk-m">' + esc(meta) + "</p>" : "") + q.brief + '<div class="tk-ibr">' + ib + myBtn("t", t.key, "", noT(t.title), dayWhere(t)) + "</div>" + myMsgAt(myId("t", t.key)) + (info ? pwInfo(t) : "") + q.acts; }) + "</div></div>";
     return '<div class="tk tk-c st-' + st + (on ? " open" : "") + '" id="' + t.id + '" data-k="' + esc(t.key) + '">' + head + body + "</div>";
   }
   function prioLegend() { return '<p class="small muted pq-leg">' + PRIO_KEYS.map(function (k) { return '<b class="pq-k pq-' + k + '">' + k + "</b> " + PRIO[k]; }).join(" · ") + ' · <span class="pq-k pq-auto-k">점선</span> 자동 — 직접 안 정한 일은 상위 두 사업 · 프로젝트마다 대표 한 걸음 · 기한 · 진행으로 매겨요. 보류는 매기지 않아요</p>'; }
@@ -1600,7 +1615,7 @@
   function olNode(key, head, body, o) {
     var on = foldOpen(key, o.open), id = olId(key);
     if (OL_NOTE && !OL_NOTE.used && OL_NOTE.k === key) { OL_NOTE.used = true; body = olNoteHtml(OL_NOTE.t) + body; }
-    return '<div class="fold ol-n ol-' + o.lv + (o.cls ? " " + o.cls : "") + (on ? " open" : "") + '" id="' + id + '"' + (o.indent ? ' style="margin-left:' + o.indent + 'px"' : "") + '><button type="button" class="fhead" data-act="fold" data-k="' + esc(key) + '" aria-expanded="' + on + '" aria-controls="' + id + '-b"><span class="ft">' + head + '</span><span class="fx">' + (on ? "접기 ▴" : "펼치기 ▾") + '</span></button><div class="fbody" id="' + id + '-b"><div class="fin">' + body + "</div></div></div>";
+    return '<div class="fold ol-n ol-' + o.lv + (o.cls ? " " + o.cls : "") + (on ? " open" : "") + '" id="' + id + '"' + (o.indent ? ' style="margin-left:' + o.indent + 'px"' : "") + '><button type="button" class="fhead" data-act="fold" data-k="' + esc(key) + '" aria-expanded="' + on + '" aria-controls="' + id + '-b"><span class="ft">' + head + '</span><span class="fx">' + (on ? "접기 ▴" : "펼치기 ▾") + '</span></button><div class="fbody" id="' + id + '-b"><div class="fin">' + lzBody(on, function () { return body; }, "ol") + "</div></div></div>";
   }
   function olTasks(ts) { return '<div class="tklist">' + misOrder(ts).map(function (t) { return taskRow(t, { noProj: true, st: true, pq: !!S.olPq }); }).join("") + "</div>"; }
   function olPick(f) {   /* 칸 머리 한 줄 — 지금(진행) 없으면 다음. C · D 는 올리지 않는다(지금 · 다음 추천과 같은 셈) */
@@ -1905,13 +1920,13 @@
     if (act === "tkrow") {   /* 한 줄 열기 · 닫기 — 다시 그리지 않고 그 줄만, 연 것은 이 창에 남김 */
       var rk = t.getAttribute("data-k"), ron = !tkOpenOf(rk); S.tkOpen = S.tkOpen || {}; if (ron) S.tkOpen[rk] = true; else delete S.tkOpen[rk];
       S.tkFoldMsg = "";
-      document.querySelectorAll("#app .tk.tk-c").forEach(function (el) { if (el.getAttribute("data-k") !== rk) return; el.classList.toggle("open", ron); var hb = el.querySelector(".tk-h"); if (hb) { hb.setAttribute("aria-expanded", String(ron)); var fx = hb.querySelector(".fx"); if (fx) fx.textContent = ron ? "닫기 ▴" : "열기 ▾"; } });
+      document.querySelectorAll("#app .tk.tk-c").forEach(function (el) { if (el.getAttribute("data-k") !== rk) return; el.classList.toggle("open", ron); if (ron) lzFill(el); var hb = el.querySelector(".tk-h"); if (hb) { hb.setAttribute("aria-expanded", String(ron)); var fx = hb.querySelector(".fx"); if (fx) fx.textContent = ron ? "닫기 ▴" : "열기 ▾"; } });
       if (ron) { pwLoad(); var rt = tasksAll().filter(function (x) { return x.key === rk; })[0]; if (rt && cwCand(rt)) cwLoad(); }
       if (ron) S.ttKey = "t|" + rk; else if (S.ttKey === "t|" + rk) S.ttKey = null;
       ttMount(); keepState(); return true;
     }
     if (act === "tkfoldall") {   /* 이 화면의 프로젝트 묶음 · 상태 칸 전부 (열면 줄은 한 줄 그대로, 닫으면 연 줄도 닫음) */
-      var fon = t.getAttribute("data-v") === "open", changed = 0;
+      var fon = t.getAttribute("data-v") === "open", changed = 0; lzFillTree();
       document.querySelectorAll('#app [data-act="fold"]').forEach(function (b) { var k = b.getAttribute("data-k") || ""; if (!/^(tk[gsm]|ol):/.test(k)) return; if ((b.getAttribute("aria-expanded") === "true") !== fon) changed++; S.thOpen[k] = fon; });
       if (!fon) document.querySelectorAll("#app .tk.tk-c").forEach(function (el) { var k = el.getAttribute("data-k"); if (tkOpenOf(k)) { delete S.tkOpen[k]; changed++; } });
       S.tkFoldMsg = changed ? "" : fon ? "이미 모두 펼쳐져 있어요" : "이미 모두 접혀 있어요";

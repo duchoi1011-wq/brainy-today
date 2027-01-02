@@ -74,6 +74,7 @@ async function open(app, w, { safe = false, hash = "", fresh = false } = {}) {
   logs = [];
   await P.send("Page.navigate", { url: BASE + url(app, hash) });
   await waitFor(`document.readyState === "complete" && document.querySelector(".anav [data-anav-go]")`, 12000, app + " 열림");
+  if (safe) await P.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 54, bottom: 34, left: 0, right: 0 } });   /* ego lite 는 새 화면으로 가면 이 값을 잊는다 */
   await sleep(900);
   if (fresh) { await P.send("Page.resetNavigationHistory"); await ev(`window.ANAV && window.ANAV.mount(), 1`); await sleep(150); }
 }

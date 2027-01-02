@@ -36,12 +36,13 @@ a{color:var(--accent);text-underline-offset:3px}
 .big-num{font-size:28px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
 .ic{width:1.15em;height:1.15em;flex:none;vertical-align:-.2em}
 /* 머리말 — 오른쪽 위는 받침의 동기화 알약 · Brainy 창 단추 자리라 비워 둔다(큰바위와 같은 자리 잡기) */
-header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);min-height:56px;display:flex;align-items:center;gap:8px;padding:6px 350px 6px 16px}
+header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);min-height:56px;display:flex;align-items:center;gap:8px;padding:6px 450px 6px 16px}
 @media (max-width:899px){header{padding:58px 12px 6px;gap:6px}header .back{max-width:30vw}}
 header>.anav-row{flex:0 0 auto;width:auto;flex-basis:auto!important;margin:0;min-height:0}   /* 공통 .anav-row 의 width:100% 가 한 줄 머리말에서 제목 칸을 0 으로 눌렀다(1280: 제목 사라짐 · 부제 한 글자씩 세로) — 큰바위 br-v3.css 와 같은 고침. 폰도 이동 + 제목 한 줄(머리말 161px → 줄임) */
 header .hd-row{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px}
 header .brand{flex:1 1 0;min-width:0;padding-right:0!important}
 header h1{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){header small{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}}
 header small{display:block;font-size:12px;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 header .back{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 8px 0 0;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;white-space:nowrap;max-width:45vw;min-width:0}
 header .back span{min-width:0;overflow:hidden;text-overflow:ellipsis}
@@ -166,6 +167,9 @@ canvas.lane,canvas.staff{display:block;width:100%}
 .kara .now .done{color:var(--accent)}
 .kara .now .cur{color:var(--accent);text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:8px}
 .kara .next{font-size:20px;line-height:1.4;color:var(--muted);word-break:keep-all;overflow-wrap:anywhere;min-height:28px}
+@media(max-width:700px) and (max-height:740px){.sing-main .sg-clips{order:1}.kara{min-height:0;padding:0}.kara .now{font-size:26px}.kara .next{font-size:17px;min-height:24px}}   /* 키 작은 폰: 음정 길 바로 밑에 가사 — 반복 단추보다 먼저 보여야 부른다 (2027-01-02) */
+/* 아주 낮은 폰(아이폰 SE · 주소줄 뜬 사파리): 미리 듣기와 안내를 한 줄로 합쳐 가사 두 줄이 바닥 단추에 안 가리게 (2027-01-02) */
+@media(max-width:700px) and (max-height:600px){#sg-foot{flex-flow:row wrap;align-items:center;gap:6px 10px}#sg-foot>*{width:auto;margin:0}#sg-foot>.sg-preview{flex:1 1 150px}#sg-foot>.sg-preview .btn{min-height:44px;padding-block:6px}#sg-foot>#sg-status{flex:0 1 auto}#sg-foot>#sg-vol-panel,#sg-foot>#sg-btns{flex:1 0 100%}#sg-foot>[hidden]{display:none}#sg-foot .sg-preview~#sg-status #sg-rec{display:none}}
 .sg-top .row{margin-bottom:6px}
 .mstrip{display:flex;gap:2px}
 .mstrip i{flex:1 1 0;height:8px;border-radius:2px;background:var(--target);min-width:2px;transition:background-color 150ms ease-out}
@@ -356,7 +360,8 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 .sg-preview[hidden],.cmp-gain[hidden],#sg-status[hidden]{display:none}
 @media(max-width:1023px){
   .cmp.dock{padding-block:2px 3px;gap:0}
-  .cmp.dock .cmp-range,.cmp.dock .cmp-volume{height:28px}
+  .cmp.dock .cmp-range{height:28px}
+  .cmp.dock .cmp-volume{height:44px}
   .cmp.dock .cmp-row .seg button{min-height:44px}
   .cmp.dock .cmp-gain{padding:4px 0}
   body:has(.cmp.dock) main{padding-bottom:calc(164px + env(safe-area-inset-bottom,0px))}
@@ -447,7 +452,7 @@ details.fold>.in{padding:0 0 14px;display:flex;flex-direction:column;gap:12px}
 #sg-lane:active{cursor:grabbing}
 #sg-lane~*{pointer-events:none}
 #sg-clip{display:flex;gap:5px;margin-bottom:4px}
-#sg-clip button{flex:1;min-height:42px;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;font-size:clamp(12px,3.4vw,15px);padding:2px;font-variant-numeric:tabular-nums}
+#sg-clip button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--surface);color:var(--accent);border-radius:10px;font-weight:700;font-size:clamp(12px,3.4vw,15px);padding:2px;font-variant-numeric:tabular-nums}
 #sg-clip [aria-pressed=true]{background:var(--accent);color:white}
 #sg-clip [data-act=clip-clear]{flex:0 0 40px;font-size:21px}
 #sg-clip :disabled{color:var(--muted);opacity:.65}

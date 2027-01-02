@@ -94,7 +94,7 @@ async function test(no, name, fn) {
   try {
     await fn();
     if (logs.length) throw new Error("콘솔 오류: " + logs.slice(0, 4).join(" / "));
-    const odd = outside.filter(u => !/^https:\/\/(cdn\.jsdelivr\.net\/npm\/(marked|dompurify)@|fonts\.(googleapis|gstatic)\.com\/)/.test(u));   /* 홈이 원래 싣는 글자 도구 · 글꼴 말고 바깥 연결이 있으면 실패(막아 둠) */
+    const odd = outside.filter(u => !/^https:\/\/(pixel\.itemscout\.io\/|cdn\.jsdelivr\.net\/npm\/(marked|dompurify)@|fonts\.(googleapis|gstatic)\.com\/)/.test(u));   /* 시험 브라우저 확장(아이템스카우트)이 스스로 보내는 것과 홈이 원래 싣는 글자 도구 · 글꼴 말고 바깥 연결이 있으면 실패(막아 둠) */
     if (odd.length) throw new Error("바깥 연결 시도: " + odd.slice(0, 3).join(" "));
     results.push([no, name, "통과", Date.now() - t0]); console.log(`✓ ${no}. ${name}`);
   } catch (e) { results.push([no, name, "실패: " + e.message, Date.now() - t0]); console.log(`✗ ${no}. ${name}\n   ${e.message}${logs.length ? "\n   콘솔: " + logs.slice(0, 5).join(" / ") : ""}`); }

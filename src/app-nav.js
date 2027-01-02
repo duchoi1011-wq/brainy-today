@@ -86,7 +86,7 @@
 
   /* ---------- 단추 ---------- */
   var CSS = ".anav{display:inline-flex;align-items:center;gap:8px;flex:none}" +   /* 누를 곳 사이 8px (UI·UX 기준 §2 · 2026-12-19, 전엔 4px) */
-    ".anav .anav-b,#anav-mini .anav-b{display:inline-grid;place-items:center;width:34px;height:34px;padding:0;border-radius:999px;border:1px solid var(--g-line,#ccc);background:var(--g-card,#fff);color:var(--g-fg,#111);font:inherit;font-size:16px;line-height:1;text-decoration:none;cursor:pointer}" +
+    ".anav .anav-b,#anav-mini .anav-b{display:inline-grid;place-items:center;width:34px;height:34px;min-height:0;padding:0;border-radius:999px;border:1px solid var(--g-line,#ccc);background:var(--g-card,#fff);color:var(--g-fg,#111);font:inherit;font-size:16px;line-height:1;text-decoration:none;cursor:pointer}" +
     ".anav .anav-b:hover,#anav-mini .anav-b:hover{border-color:var(--g-acc,#1f5e52)}.anav .anav-b:focus-visible,#anav-mini .anav-b:focus-visible{outline:2px solid var(--g-acc,#1f5e52);outline-offset:2px}" +
     ".anav .anav-b[aria-disabled=true],#anav-mini .anav-b[aria-disabled=true]{opacity:.45}" +
     ".anav .anav-b svg,#anav-mini .anav-b svg{width:17px;height:17px}" +
@@ -388,5 +388,5 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { boot(); watch(); });
   else { boot(); watch(); }
-  window.ANAV = { save: save, restore: restore, state: state, mount: function () { var r = mountAll(), g = document.querySelector(".anav-line"); if (g && navTop) g.style.setProperty("--nav-top", navTop); paint(); guardSoon(); return r;   /* 자리 재기(guard)는 다음 그리기 직전 한 번만 — 여기서 바로 재면 그릴 때마다 화면 전체 배치를 두 번 셈 (2027-01-01) */ }, guard: guard, mini: function () { miniCheck(); return miniOn; } };
+  window.ANAV = { save: save, restore: restore, stop: stop /* 앱이 정한 칸으로 갈 때 — 보던 자리 되돌리기가 덮어쓰지 않게 */, state: state, mount: function () { var r = mountAll(), g = document.querySelector(".anav-line"); if (g && navTop) g.style.setProperty("--nav-top", navTop); paint(); guardSoon(); return r;   /* 자리 재기(guard)는 다음 그리기 직전 한 번만 — 여기서 바로 재면 그릴 때마다 화면 전체 배치를 두 번 셈 (2027-01-01) */ }, guard: guard, mini: function () { miniCheck(); return miniOn; } };
 })();

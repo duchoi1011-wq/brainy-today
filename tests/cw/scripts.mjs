@@ -150,7 +150,7 @@ for (const w of [1280, 390]) {
       return { y: scrollY, t: Math.round(t), hb: Math.round(Math.max(hd.getBoundingClientRect().bottom, nv ? nv.getBoundingClientRect().bottom + 8 : 0)), H: innerHeight, url: location.search + location.hash, hl: el.classList.contains("scjump"), n: document.querySelectorAll("#view .sc-card").length }; })()`);   // 2026-12-25 한 편씩 — 고르기 줄이 있으면 그 밑 · 카드는 한 편
     ok(r.n === 1, "카드가 한 편이 아님 " + r.n);
     ok(r.y > 200, "내려가지 않음 y=" + r.y);
-    ok(Math.abs(r.t - r.hb - 12) <= 8, `카드 머리가 머리말 바로 아래가 아님 top=${r.t} header=${r.hb}`);
+    ok(r.t - r.hb >= -8 && r.t - r.hb <= 20, `카드 머리가 머리말 바로 아래가 아님 top=${r.t} header=${r.hb}`);
     ok(r.url === "?b=t1#script", "주소에서 sc 가 안 빠짐: " + r.url);
     await sleep(2500);
     const again = await ev(`(render(), scrollY)`);

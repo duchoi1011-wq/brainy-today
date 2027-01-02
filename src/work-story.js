@@ -19,7 +19,7 @@ const WorkStory = (() => {
   function mount(root, scope, rows, book) {
     if (!root) return;
     const kind = book ? "course" : "pw";
-    const prev = instances.get(kind);
+    let prev = instances.get(kind);
     const signature = JSON.stringify([scope,rows]);
     if (prev?.root===root && prev.signature===signature) return;
     const resume = prev?.scope===scope && prev.playing() && !document.hidden;
@@ -35,6 +35,7 @@ const WorkStory = (() => {
     const key = s => JSON.stringify([rows[s.i].id,s.at,s.note]);
     const last = shots.length-1;
     let at = prev?.scope===scope && !prev.latest ? shots.findIndex(s=>key(s)===prev.key) : -1;
+    prev = null;   /* 아래 단추 처리들이 이 칸을 같이 기억한다 — 놓지 않으면 이전 그림이 그 이전 그림까지 줄줄이 붙잡아 램이 는다 (2027-01-02) */
     if (at<0) at=last;
     const sum = k=>rows.reduce((n,r)=>n+r[k],0);
     const label = book ? "실습 칸" : "태스크";

@@ -173,7 +173,7 @@ await test(9, "머리말 × 공통 이동(뒤 · 앞 · ⌂, [data-anav]) × 오
     const tag = w + (touch ? " 터치" : "");
     await size(w, 844); await P.send("Emulation.setTouchEmulationEnabled", { enabled: !!touch, maxTouchPoints: touch ? 5 : 1 });
     await go("#book/" + encodeURIComponent("런지"));
-    await waitFor(`document.querySelectorAll('header .anav-b').length === 3`, 4000, tag + " 공통 이동 단추 셋");
+    await waitFor(`document.querySelectorAll('header [data-anav-go]').length === 3`, 4000, tag + " 공통 이동 단추 셋");
     const r = await ev(`(async () => {
       let b = document.getElementById('bc-top'), made = !b;
       if (made) { const st = document.createElement('style'); st.id = 't-bc'; st.textContent = ${JSON.stringify(BC)}; document.head.appendChild(st);
@@ -187,7 +187,7 @@ await test(9, "머리말 × 공통 이동(뒤 · 앞 · ⌂, [data-anav]) × 오
       const h1 = document.querySelector('header h1'), nav = document.querySelector('header .anav'), out = document.querySelector('header .out');
       const homes = [...document.querySelectorAll('header a[href="../home/"]')].filter(a => a.getBoundingClientRect().width > 0);
       const res = { bc: R(b), h1: R(h1), h1cut: h1.scrollWidth > h1.clientWidth + 1, sub: R(document.getElementById('sub')), out: R(out), nav: R(nav),
-        inBrand: !!(nav && nav.closest('.brand')), row: !!document.querySelector('.anav-row'), btn: [...document.querySelectorAll('header .anav-b')].map(x => ({ go: x.dataset.anavGo, h: x.getBoundingClientRect().height })),
+        inBrand: !!(nav && nav.closest('.brand')), row: !!document.querySelector('.anav-row'), btn: [...document.querySelectorAll('header [data-anav-go]')].map(x => ({ go: x.dataset.anavGo, h: x.getBoundingClientRect().height })),
         homes: homes.map(a => a.dataset.anavGo || "글"), coarse: matchMedia('(pointer:coarse)').matches, hb: R(document.querySelector('header')),
         toc: R(document.querySelector('.bk-toc')), tocSticky: document.querySelector('.bk-toc') ? getComputedStyle(document.querySelector('.bk-toc')).position : "",
         sw: document.documentElement.scrollWidth, iw: innerWidth };

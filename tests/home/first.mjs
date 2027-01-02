@@ -91,7 +91,7 @@ const N = () => ev(`Number(document.querySelector('#hf-n')?.textContent)`);
 const openFirst = async () => { await home("#today"); await waitFor(`document.querySelector('#hf-n')`, 6000, "정할 것 수"); await sleep(300); };
 await test(1, "차례 · 수가 어디서나 같음", async () => {
   await openFirst();
-  ok(await ev(`[...document.querySelectorAll('#today-first > *')].map(e => e.id).join() === ",hf-pj,hf-rest" && [...document.querySelectorAll('.hf-main > *')].map(e => e.id).join() === "hf-now,pr-card,hf-ops" && document.querySelector('#sec-bar .tj[aria-selected="true"]')?.id === "sb-first" && /멈춤 3/.test(document.querySelector('#sb-ops').textContent) && !document.querySelector('#hf-rest .fold.open')`), "차례 · 접힘");
+  ok(await ev(`[...document.querySelectorAll('#today-first > *')].map(e => e.id).join() === ",hf-pj,hf-rest" && [...document.querySelectorAll('.hf-main > *')].map(e => e.id).join() === "hf-now,pr-card,hf-ops" && document.querySelector('#sb-first')?.getAttribute('aria-selected') === "true" && /멈춤 3/.test(document.querySelector('#sb-ops').textContent) && !document.querySelector('#hf-rest .fold.open')`), "차례 · 접힘");
   ok(await N() === 3, "업무 1 + 채널 2 (비활성 뺌): " + await N());
   ok(/가상 방향 정하기/.test(await text("#hf-now .hf-q")) && /가상 까닭/.test(await text("#hf-now")) && /가상 다음 일/.test(await text("#hf-now")) && /멈춰 둔/.test(await text("#hf-now")), "업무 카드");
   ok(/3개 중 0개 끝|개 중 \d+개 끝/.test(await text('#hf-pj [data-l3="가상 목표"]')) && /(지금|다음):/.test(await text('#hf-pj')), "프로젝트 줄: " + await text("#hf-pj"));

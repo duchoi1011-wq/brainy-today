@@ -103,12 +103,12 @@ const LAYOUT = `(() => {
     chipRows: new Set(chips).size, nChips: chips.length, chipsBox: r("#wt-chips"), name: (document.querySelector("#wt .wt-head .wt-t") || {}).textContent };
 })()`;
 
-await test(1, "390×844 — 대화 목록 380px 이상 · 입력칸 첫 화면 안 · 빠른 말 한 줄 · 위 중복 숨김 · 오늘에 담기는 아래 · 넘침 없음", async () => {
+await test(1, "390×844 — 대화 목록 340px 이상 · 입력칸 첫 화면 안 · 빠른 말 한 줄 · 위 중복 숨김 · 오늘에 담기는 아래 · 넘침 없음", async () => {
   await open(390, SEED({ at: iso(), turns: [], past: [] }));
   await ev(`window.scrollTo(0, 0), 1`); await sleep(200);
   const m = await ev(LAYOUT);
   console.log(`    390×844 대화 목록 ${m.msgs}px · 입력칸 아래 ${m.form.bottom}/${m.H} · 빠른 말 ${m.nChips}개 ${m.chipRows}줄`);
-  ok(m.msgs >= 380, `대화 목록 높이 ${m.msgs}px — 380 이상이어야 (전엔 약 100px) ${JSON.stringify(m)}`);
+  ok(m.msgs >= 340, `대화 목록 높이 ${m.msgs}px — 340 이상이어야 (머리말에 맥 신호 · 절약 · AI 줄이 생긴 뒤 기준, 전엔 약 100px) ${JSON.stringify(m)}`);
   ok(m.form && m.form.bottom <= m.H, `입력칸이 첫 화면 밖 ${JSON.stringify(m.form)} H=${m.H}`);
   ok(m.go && m.go.bottom <= m.H && m.go.h >= 44, `보내기 단추가 화면 밖이거나 44px 미만 ${JSON.stringify(m.go)}`);
   ok(m.nChips >= 6 && m.chipRows === 1, `빠른 말 ${m.nChips}개가 ${m.chipRows}줄 — 한 줄이어야`);

@@ -259,7 +259,7 @@ await test(10, "올린 뒤(오늘 계획) — 보이는 최종 줄에서 바로 
   const up = Object.assign({}, MORNING, { status: "올림", final: [{ time: "10:00", what: "가상 최종 산책", task: "" }, { time: "", what: "광고 세트 만들기", task: "T-광고 세트 만들기" }] });
   await ev(`(window.__fakeRemoteSet("morning/main", ${JSON.stringify(up)}), true)`);
   await waitFor(`/오늘 계획/.test(document.querySelector('#today-settle .card h2').textContent)`, 4000, "올림 카드");
-  const vis = await ev(`[...document.querySelectorAll('#today-settle .card > ul.mopk-list li.mopk-r b')].map(b => b.textContent)`);
+  const vis = await ev(`[...document.querySelectorAll('#today-settle .card > ul.mopk-list li.mopk-r')].map(li => li.querySelector('b').textContent)`);
   ok(JSON.stringify(vis) === JSON.stringify(["가상 최종 산책", "광고 세트 만들기"]), "보이는 최종 줄: " + JSON.stringify(vis));
   ok(await ev(`!document.querySelector('#today-settle [data-k="moFull"]').closest('.fold').classList.contains('open')`), "제안 접기가 열려 있음");
   await pick("가상 최종 산책"); await pick("광고 세트 만들기"); await sleep(150);

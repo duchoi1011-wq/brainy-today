@@ -40,12 +40,12 @@ a{color:var(--accent)}
 .btn.wide{width:100%;justify-content:center}
 .pill{white-space:nowrap}
 /* 머리말 — 왼쪽 [data-anav] 에 공통 뒤로 · 앞으로 · 홈, 오른쪽 위는 받침 묶음(#bc-top: 동기화 · Brainy · AI) 자리라 비운다 (큰바위와 같은 값) */
-header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);min-height:56px;display:flex;align-items:center;gap:10px;padding:6px 350px 6px 16px}
-@media (max-width:899px){header{padding:60px 16px 6px}}
-header .brand{flex:1;min-width:0;display:flex;align-items:baseline;gap:10px}
+header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);min-height:56px;display:flex;align-items:center;gap:10px;padding:6px 450px 6px 16px}
+header .brand{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
 header h1{font-size:20px;white-space:nowrap}
-header .brand{flex-wrap:wrap}
-header #mac{font-size:12px}
+#hd .brand{padding-right:0}   /* 알약 자리는 머리말 여백이 이미 비운다 — 공통 190px 까지 겹쳐 폰에서 상태 글이 20px 칸에 섰다 (2027-01-02) */
+@media (max-width:899px){header{padding:60px 16px 6px;flex-wrap:wrap}header .brand{flex:1 1 150px}}
+header #mac{font-size:12px;max-width:100%;white-space:normal;line-height:1.35}   /* 좁은 폰에서 상태 글이 화면 밖으로 잘리던 것 — 줄을 바꾼다 (2027-01-02) */
 [data-anav]{display:flex;gap:6px;flex:none}
 /* 세 칸 */
 #wrap{display:grid;grid-template-columns:380px minmax(0,1fr) 320px;min-height:calc(100vh - 57px)}

@@ -1705,7 +1705,7 @@ await test(66, "7판 보완 — 다른 기술 고른 상황의 목표가 연습 
 
 /* 7판 머리말 — 공통 이동(app-nav.js 가 #hd 맨 앞에 넣는 .anav-row) · 오른쪽 위 받침 묶음(#bc-top)과 같이 (2026-12-18 390 에서 앱 이름이 다 가려지고 320~375 가로 넘침) */
 await test(68, "7판 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶음 — 320 · 375 · 390 · 640 · 768 · 900 · 1024 · 1100 · 1280 · 터치 · 제목/← 뒤로 안 가림 · A·B · 모델 · 음성 · ⋯ 남음 · 넘침 없음 · 바디랭귀지 · 흐린 글 대비", async () => {
-  await fresh7({ hash: "#a" }); await waitFor(`document.querySelectorAll("#hd .anav-b").length === 3 && document.querySelector(".jump7")`, 8000, "7판 첫 화면 · 공통 이동");
+  await fresh7({ hash: "#a" }); await waitFor(`document.querySelectorAll("#hd [data-anav-go]").length === 3 && document.querySelector(".jump7")`, 8000, "7판 첫 화면 · 공통 이동");
   const BC = `#bc-top{position:fixed;z-index:40;top:8px;right:10px;display:flex;align-items:center;gap:6px}#bc-top #bsync{position:static;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 9px;border:1px solid;border-radius:999px;font-size:12px;font-weight:600;line-height:1}#bc-top #bsync .bs-tx{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bc-top #bc-fab{position:relative;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px 0 10px;border:1px solid;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;flex:none}#bc-top .be-open{min-height:44px;min-width:54px;border:1px solid;padding:4px 8px;font-size:12px}#bc-top .be-top{white-space:nowrap;border-radius:999px;font-weight:700}`;
   const CASES = [[320, 0], [375, 0], [390, 0], [640, 0], [768, 0], [900, 0], [1024, 0], [1100, 0], [1280, 0], [320, 1], [390, 1], [1024, 1]];
   for (const [w, touch] of CASES) for (const hash of ["#a", "#a/dir/bl-p"]) {
@@ -1713,7 +1713,7 @@ await test(68, "7판 머리말 × 공통 이동(뒤 · 앞 · ⌂) × 받침 묶
     await P.send("Emulation.setDeviceMetricsOverride", { width: w, height: 844, deviceScaleFactor: 2, mobile: w < 700 });
     await P.send("Emulation.setTouchEmulationEnabled", { enabled: !!touch, maxTouchPoints: touch ? 5 : 1 });
     await ev(`location.hash = ${JSON.stringify(hash)}; true`);
-    await waitFor(`location.hash === ${JSON.stringify(hash)} && document.querySelectorAll("#hd .anav-b").length === 3 && document.querySelector(${JSON.stringify(hash === "#a" ? "#hd h1" : "#hd .back")})`, 6000, tag + " 머리말");
+    await waitFor(`location.hash === ${JSON.stringify(hash)} && document.querySelectorAll("#hd [data-anav-go]").length === 3 && document.querySelector(${JSON.stringify(hash === "#a" ? "#hd h1" : "#hd .back")})`, 6000, tag + " 머리말");
     const r = await ev(`(async () => {
       let b = document.getElementById("bc-top"), made = !b;
       if (made) { const st = document.createElement("style"); st.id = "t-bc"; st.textContent = ${JSON.stringify(BC)}; document.head.appendChild(st);

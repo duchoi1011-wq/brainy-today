@@ -335,8 +335,8 @@ await test(9, "T3 기록 — 같은 일 번호가 적힌 로그만 · 날짜만 
     await hub(); await openAll();
     await pick("어디에도 없는 일"); const a = await text("#th-room");
     await pick("따로 콘텐츠 대본 쓰기"); const b = await text("#th-room");
-    ok(/T3 초안 열기 요청 .* 결과 미확인/.test(a) && /최근 기록/.test(a) && !/T3 기록|요청 뒤/.test(a), "번호 없는 기록이 결과로: " + a.slice(0, 200));
-    ok(new RegExp("🧵 T3 기록 · " + wk + ".*대본 초안 확인함").test(b) && !/결과 미확인|요청 뒤|그 뒤 다른 메모/.test(b), "번호 있는 기록: " + b.slice(0, 200));
+    ok(/T3 초안 열기 요청 .* 결과 미확인/.test(a) && /최근 (기록|진행)/.test(await ev(`document.querySelector("#th-room").textContent + ([...document.querySelectorAll("#th-room [title]")].map(x => x.title).join(" "))`) || a) && !/T3 기록|요청 뒤/.test(a), "번호 없는 기록이 결과로: " + JSON.stringify([...a.matchAll(/.{0,40}(T3 기록|요청 뒤|최근 기록|결과 미확인).{0,40}/g)].map(x => x[0])));
+    ok(new RegExp("🧵 T3 기록 · " + wk + ".*대본 초안 확인함").test(b) && !/결과 미확인|요청 뒤|T3 기록[^🧵]{0,60}그 뒤 다른 메모/.test(b) /* 「최근 진행」 칸은 그 일의 마지막 기록을 따로 보인다 */, "번호 있는 기록: " + JSON.stringify([...b.matchAll(/.{0,60}(T3 기록|요청 뒤|결과 미확인|그 뒤 다른 메모).{0,80}/g)].map(x => x[0])));
   } finally { PATCH = null; }
 });
 
@@ -463,7 +463,7 @@ await test(13, "첫 화면 = 업무 대화 — 주소 없이 열면 · 아래 �
   await P.send("Page.navigate", { url: BASE + "/home/index.html#today" }); await waitFor(`document.querySelector(".tabs .tab[data-sec=run][aria-selected=true]")`, 12000, "#today 그대로 업무진행");
   await ev(`location.hash = "#work/talk", true`); await waitFor(`location.hash === "#work/talk" && document.querySelector("#th-room .th-tt")`, 8000, "업무 탭 윗줄 💬 대화 한 번");   /* 2026-12-29 — 업무 대화는 「업무」 탭 윗줄 첫 칸 */
   ok((await text("#th-room .th-tt")).trim() === "광고 세트 만들기", "아래 탭으로 오면 고른 일");
-  await P.send("Page.navigate", { url: BASE + "/home/index.html#work/talk" }); await waitFor(`document.querySelector("#th-room .th-tt")`, 12000, "다시 열기");
+  await P.send("Page.navigate", { url: BASE + "/home/index.html?re=1#work/talk" }); await waitFor(`document.querySelector("#th-room .th-tt")`, 12000, "다시 열기");
   ok((await text("#th-room .th-tt")).trim() === "광고 세트 만들기" && /마지막에 고른 일/.test(await text("#th-room .th-why")), "다시 열면 마지막에 고른 일: " + await text("#th-room .th-th"));
   for (const h of ["#work", "#work/pw", "#today/ops", "#wiki"]) { await ev(`location.hash = ${JSON.stringify(h)}`); await sleep(400); ok(!(await ev(`!!document.querySelector(".th-app")`)), h + " 가 업무 대화로 감"); }
   /* 고른 적 없으면 — 실제 대화 문서의 마지막 말 시각으로(열린 일 중) */
@@ -622,7 +622,7 @@ await test(18, "프로젝트가 맨 위 — 목록 묶음(프로젝트 방 › �
     /* 고른 일 — 소속 프로젝트 묶음이 펼쳐지고 「고른 일」 표시 · 방 머리에 프로젝트 › 방 · 원글은 이 일 링크 */
     await pick("따로 콘텐츠 대본 쓰기");
     ok(await ev(`${fold}.classList.contains("th-pg-on") && ${fold}.querySelector(".fold").classList.contains("open") && /고른 일/.test(${fold}.querySelector(".th-here").textContent)`), "고른 일 소속 보임");
-    let sl = await ev(`JSON.stringify([...document.querySelectorAll("#th-room a.th-slack")].map(a => [a.getAttribute("href"), a.getAttribute("data-level"), a.textContent]))`);
+    let sl = await ev(`JSON.stringify([...document.querySelectorAll("#th-room .th-more a.th-slack")].map(a => [a.getAttribute("href"), a.getAttribute("data-level"), a.textContent]))`);
     ok(sl === JSON.stringify([["https://fake-co.slack.com/archives/CFAKE00011/p1234567890000001", "post", "💬 Slack 원글(이 일)"]]), "원글: " + sl);
     /* 제목이 다르게 적힌 원글 — 원글 안 열고 프로젝트 기본방(공통 방이 앞서지 않음) */
     await pick("강의 실습 마치기 Part 3");

@@ -149,7 +149,8 @@ await test(9, "오늘 첫 화면에서 문의 신호의 세 갈래와 실제 상
     await open("#run", 'document.querySelector("#ad-glance .ag-gauge")');
     ok(await ev(`(() => {
       const a = document.querySelector("#ad-system"), r = a.querySelector(".af-three").getBoundingClientRect();
-      return r.top >= 0 && r.bottom <= innerHeight - 60 && a.querySelectorAll(".af-three button").length === 3 &&
+      const why = a.querySelector(".af-nav").getBoundingClientRect();   // 2026-12-31 「왜 둘 다 모을까요」 설명이 먼저 — 첫 화면엔 고르기 줄과 설명, 그림은 바로 아래
+      return r.top >= 0 && why.bottom <= innerHeight - 60 && a.querySelectorAll(".af-three button").length === 3 &&
         [...a.querySelectorAll(".af-node svg")].every(s => s.clientWidth > 16 && s.clientHeight > 16) &&
         a.textContent.includes("실제 메시지") && document.querySelector("#ad-glance").textContent.includes("2 / 9");
     })()`), w + " 문의 그림");
@@ -206,7 +207,7 @@ await test(11, "읽던 위치가 아래에 있어도 흐름도와 오늘은 위�
   for (const hash of ["#flow/lead","#run"]) {
     await open(hash, 'document.querySelector("#ad-glance .ag-gauge")', saved);
     await sleep(3300);
-    ok(await ev('document.querySelector(".af-nav").getBoundingClientRect().top>=0 && document.querySelector(".af-three").getBoundingClientRect().bottom<innerHeight-60'),hash+" 첫 그림 복원");
+    ok(await ev('document.querySelector(".af-nav").getBoundingClientRect().top>=0 && document.querySelector(".af-nav").getBoundingClientRect().bottom<innerHeight-60'),hash+" 첫 그림 복원");
     ok(await ev('JSON.parse(JSON.parse(localStorage.getItem("px.pos.ad")))["ad|book:C1"].y===500'),"과별 위치 보존");
   }
 });

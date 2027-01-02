@@ -148,14 +148,15 @@ await test(6, "폰 390 · 320 넘침 · 44px", async () => {
   await size(1280, 900);
 });
 await test(7, "다른 앱은 새 탭 · 홈 안은 같은 화면 · 설치한 창은 예전대로", async () => {
-  const tabs = async () => (await (await fetch(`http://127.0.0.1:${chrome.port}/json/list`)).json()).filter(t => t.type === "page");
-  const put = (href) => ev(`(() => { document.querySelectorAll("#tt").forEach(e => e.remove()); const a = document.createElement("a"); a.id = "tt"; a.href = ${JSON.stringify(href)}; a.textContent = "가상 링크"; a.style.cssText = "position:fixed;left:40px;top:200px;z-index:99999;background:#fff;padding:20px"; document.body.appendChild(a); return true; })()`);
-  const press = async () => { for (const type of ["mousePressed", "mouseReleased"]) await P.send("Input.dispatchMouseEvent", { type, x: 60, y: 215, button: "left", clickCount: 1 }); await sleep(900); };
-  await home("#today"); const n0 = (await tabs()).length; await put("../__blank"); await press();
-  let t = await tabs(); ok(t.length === n0 + 1 && t.some(x => /__blank/.test(x.url)), "새 탭: " + t.map(x => x.url).join(" ")); ok(await ev(`location.pathname.includes("/home/")`), "홈 그대로");
-  await put("#today/ops"); await press(); ok((await tabs()).length === n0 + 1 && await ev(`location.hash`) === "#today/ops", "홈 안은 같은 화면");
-  await ev(`(() => { const m = window.matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { matches: true } : m(q); return true; })()`); await put("../__blank"); await ev(`(() => { document.querySelector("#tt").addEventListener("click", e => e.preventDefault()); return true; })()`); await press(); ok(await ev(`!document.querySelector("#tt").target`), "설치한 창은 안 바꿈");
+  /* 누른 순간 링크가 새 탭(_blank)으로 바뀌는지 본다 — 실제 이동은 막는다(시험 브라우저마다 탭 목록을 읽는 법이 달라 창을 세지 않는다, 2027-01-02) */
+  const put = (href, go) => ev(`(() => { document.querySelectorAll("#tt").forEach(e => e.remove()); const a = document.createElement("a"); a.id = "tt"; a.href = ${JSON.stringify(href)}; a.textContent = "가상 링크"; a.style.cssText = "position:fixed;left:40px;top:200px;z-index:99999;background:#fff;padding:20px"; document.body.appendChild(a); window.__tt = null; window.addEventListener("click", e => { if (e.target !== a) return; window.__tt = { target: a.target, rel: a.rel, stopped: e.defaultPrevented }; if (${!go}) e.preventDefault(); }, { once: true }); return true; })()`);
+  const press = async () => { for (const type of ["mousePressed", "mouseReleased"]) await P.send("Input.dispatchMouseEvent", { type, x: 60, y: 215, button: "left", clickCount: 1 }); await sleep(900); return ev("window.__tt"); };
+  await home("#today"); await put("../__blank"); let t = await press();
+  ok(t && t.target === "_blank" && !t.stopped, "새 탭: " + JSON.stringify(t)); ok(await ev(`location.pathname.includes("/home/")`), "홈 그대로");
+  await put("#today/ops", true); t = await press(); ok(t && !t.target && !t.stopped && await ev(`location.hash`) === "#today/ops", "홈 안은 같은 화면: " + JSON.stringify(t));
+  await ev(`(() => { const m = window.matchMedia.bind(window); window.matchMedia = q => /standalone/.test(q) ? { matches: true } : m(q); return true; })()`); await put("../__blank"); t = await press(); ok(t && !t.target, "설치한 창은 안 바꿈: " + JSON.stringify(t));
 });
+
 await test(8, "출처 · 결과 — 적힌 것만 가려냄", async () => {
   const src = readFileSync(join(ROOT, "src/home-from.js"), "utf8"), FR = new Function(src.slice(src.indexOf("var FR = {"), src.indexOf("var FR_NO")) + "return FR;")();
   ok(FR.who("할일 — Brainy 제안, /log에서 동욱 OK") === "ai" && FR.who("할일 — 첫 걸음 (Brainy 추천 · 동욱 「해」)") === "ai", "AI 제안");

@@ -158,6 +158,7 @@
 .ops-rev p { margin: 0; }
 .ops-rev-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
 .ops-saved { flex: 1 1 140px; }
+@media (max-width: 480px) { #sheet.kb .ops-saved { display: none; } }   /* 키보드가 뜬 좁은 폰 — 안내가 아래 붙은 줄을 두 줄로 키워 쓰는 칸을 덮는다 */
 .ops-msg { margin: 0; }
 .ops-msg.err { color: var(--warn); }
 .ops-cmds { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }

@@ -315,7 +315,7 @@ await test(6, "390 · 320 · 1280 — 접힘 높이 · 펼침 · 읽기 화면 �
     await open(w, SEED({ "tb.page/pw-test1": PAGE, "tb.req/pw-test1": REQ }), N1, { "pw.bk.k1": JSON.stringify([{ from: "대화 답 · 꾸민", text: "아주 긴 재료 ".repeat(60), at: iso(), taskKey: "k1" }]) });
     const m0 = await ev(`(() => { const d = document.querySelector("#t-bk .pwb"), s = d.querySelector("summary").getBoundingClientRect(); return { open: d.open, h: Math.round(d.getBoundingClientRect().height), sh: Math.round(s.height), sw: document.documentElement.scrollWidth, W: innerWidth, msgs: document.getElementById("wt-msgs").clientHeight }; })()`);
     ok(!m0.open && m0.h <= 72 && m0.sh >= 44, `${w} 접힌 칸 높이 ${JSON.stringify(m0)}`);
-    if (w === 390) ok(m0.msgs >= 380, `390 대화 목록 ${m0.msgs}px — 칸을 더해도 380 이상`);
+    if (w === 390) ok(m0.msgs >= 340, `390 대화 목록 ${m0.msgs}px — 칸을 더해도 340 이상`);
     await ev(`document.querySelector("#t-bk .pwb").open = true, 1`); await sleep(200);
     const m1 = await ev(`(() => { const d = document.querySelector("#t-bk .pwb"), r = [...d.querySelectorAll("button, input, textarea")].filter(e => e.getClientRects().length).map(e => { const b = e.getBoundingClientRect(); return { r: Math.round(b.right), h: Math.round(b.height), t: e.tagName }; }); return { sw: document.documentElement.scrollWidth, W: innerWidth, r }; })()`);
     ok(m1.sw <= m1.W + 1, `${w} 펼친 칸 가로 넘침 ${m1.sw}`);

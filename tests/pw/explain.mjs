@@ -107,7 +107,7 @@ await test(1, "390×844 — 머리 단추 첫 화면 · 44px · 대화 칸 그�
   ok(b, "방 머리에 「💡 쉽게 보기」 단추가 없음");
   ok(b.top >= 0 && b.bottom <= 844 && b.right <= 390, "단추가 첫 화면 밖 " + JSON.stringify(b));
   ok(b.hit >= 44, "누르는 자리가 44px 미만 " + JSON.stringify(b));
-  ok(b.msgs >= 380, "대화 칸이 줄어듦 " + b.msgs);
+  ok(b.msgs >= 340, "대화 칸이 줄어듦 " + b.msgs);
   await ev(`document.querySelector("#wt .wt-head [data-pwx-open]").click(), 1`);
   await waitFor(`document.querySelector("#pwx") && !document.querySelector("#pwx").hidden`, 3000, "쉽게 보기 창");
   const m = await ev(`(() => { const box = document.querySelector("#pwx .pwx-in"), r = box.getBoundingClientRect(); const B = [...box.querySelectorAll("[data-pwx-mode]")].map(x => { const q = x.getBoundingClientRect(); return { t: x.textContent, b: q.bottom, h: q.height, r: q.right }; });

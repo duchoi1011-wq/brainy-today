@@ -68,11 +68,11 @@ const PracticeSkill = (() => {
     if (ctx.teamOnly) {
       const team = teamChoice(ctx.scope);
       const label = team ? team.dLabel + (team.u ? " · " + (team.u === "common" ? "공통" : team.uLabel) : "") : choice(ctx) ? (loading ? "담당 확인 중…" : "부서 · 팀 다시 확인") : "부서 · 팀 (선택)";
-      return '<button type="button" class="ps-open" aria-haspopup="dialog" data-ps-open="' + esc(ctx.scope) + '" title="부서와 팀을 지정하지 않아도 진행할 수 있어요">' + esc(label) + '</button>';
+      return '<button type="button" class="ps-open" aria-haspopup="dialog" data-ps-open="' + esc(ctx.scope) + '" title="부서와 팀을 지정하지 않아도 진행할 수 있어요">' + '<span class="ps-tx">' + esc(label) + '</span></button>';
     }
     const p = saved(ctx.scope), t = target(org, p);
     const text = t ? "스킬 · " + (t.team.uLabel || t.team.dLabel) + " · " + t.label : p ? (loading ? "스킬 확인 중…" : "부서 스킬 다시 확인") : "부서 스킬 키우기";
-    return '<button type="button" class="ps-open" aria-haspopup="dialog" data-ps-open="' + esc(ctx.scope) + '" title="' + esc(t ? describe(t) : text) + '">✦ ' + esc(text) + '</button>';
+    return '<button type="button" class="ps-open" aria-haspopup="dialog" data-ps-open="' + esc(ctx.scope) + '" title="' + esc(t ? describe(t) : text) + '"><span class="ps-tx">✦ ' + esc(text) + '</span></button>';
   }
   function slot(id, cfg, ctx) {
     const head = cfg.head, rules = cfg.rules;

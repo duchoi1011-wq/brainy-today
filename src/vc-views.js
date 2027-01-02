@@ -748,7 +748,7 @@ SHEET.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (
     <div class="sg-vol-panel" id="sg-vol-panel" hidden>${volControls({ compact: true, note: "녹음 중에도 바로 조절돼요 · 100% 넘겨도 찢어짐 방지" })}</div>
     <div class="row" id="sg-status"${ready && (hasMr || hasOrig) && (hasOrig || !originalRange(tl, sc.from, sc.to)) ? " hidden" : ""}><span id="sg-rec" class="tiny muted">${ready ? "시작하면 녹음해요" : ""}</span><span class="sp"></span>${ready && !hasOrig && originalRange(tl, sc.from, sc.to) ? `<a class="tiny" href="#song/${esc(s.id)}/check/orig">${s.original ? "원곡 다시 넣기" : "원곡 넣기"}</a>` : ""}<span id="sg-rep" class="tiny muted num"></span></div>
     <div class="btns" id="sg-btns">${ready ? `${cmpSeekBar(sp.startMs,sp.endMs)}${metroBtn()}<button type="button" class="iconbtn sg-vol-btn" data-act="sg-vol" aria-expanded="false" aria-label="반주 음량 ${Math.round(prefOf().mrVol * 100)}% · 악보 음 ${Math.round(prefOf().guideVol * 100)}% 조절">${IC.vol}</button><button class="btn pri big" data-act="sg-start" data-sid="${esc(s.id)}" data-scope="${esc(sc.key)}"><span class="rec-dot" aria-hidden="true"></span> 녹음 시작${SING.reps > 1 ? " · " + SING.reps + "번" : ""}</button>` : ""}</div></div>`; };
-/* 음정 길 높이 — 화면 높이에 맞춰 한 화면에. 넓은 화면은 가사까지 차도록 크게(320~620), 폰은 300 안팎(200~300)으로 두고
+/* 음정 길 높이 — 화면 높이에 맞춰 한 화면에. 넓은 화면은 가사까지 차도록 크게(320~620), 폰은 300 안팎(160~300 · 키 작은 폰은 120까지 줄여 가사가 바닥 단추에 덜 가리게)으로 두고
    그 아래 가사 두 줄 + 노란 「바꿀 한 가지」까지 시작 단추 위에 보이게 (전엔 폰 375px 에 거의 빈 칸 — 노란 칸이 화면 밖) */
 function fitLane(){ const cv = document.getElementById("sg-lane"); if (!cv) return; const wide = window.innerWidth >= 1024;
   const foot = document.getElementById("sg-foot"), end = document.querySelector("#sg-study:not([hidden])") || (!wide && document.getElementById("sg-mark")) || document.getElementById("sg-kara");
@@ -756,7 +756,7 @@ function fitLane(){ const cv = document.getElementById("sg-lane"); if (!cv) retu
   const h = window.innerHeight - top - (foot ? foot.offsetHeight : 0) - below - (wide ? 20 : 12);
   /* 좁은 화면에선 탐색줄이 한 줄을 따로 차지한다 — 아래 여백도 바닥 단추 높이만큼 두어 가사가 가려지지 않게 */
   if (foot) document.documentElement.style.setProperty("--sg-foot-h", foot.offsetHeight + "px");
-  SING.laneH = Math.round(Math.max(wide ? 320 : 200, Math.min(wide ? 620 : window.innerWidth >= 700 ? 420 : 300, h))); }
+  SING.laneH = Math.round(Math.max(wide ? 320 : window.innerHeight <= 600 ? 84 : window.innerHeight <= 740 ? 120 : 160, Math.min(wide ? 620 : window.innerWidth >= 700 ? 420 : 300, h))); }
 AFTER.sing = r => { const s = songOf(r.sid), sc = s && scopeOf(s, r.scope); if (!sc || !hasNotes(s)) return; const tl = tlOf(s), sp = VCSONG.span(tl, sc.kind === "all" ? sc.first : sc.from, sc.to, sc.kind === "all" ? "all" : prefOf().preBars);
   karaFit(); singPaint(s, tl, sp, { songMs: sp.startMs, voice: [] }); fitLane(); singPaint(s, tl, sp, { songMs: sp.startMs, voice: [] }); };
 

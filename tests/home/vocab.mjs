@@ -423,6 +423,7 @@ await test(10, "61개 이상 — 4단계 개수 · aria-label · 다음에 체�
     ok(f.sum.includes(tot + "개") && f.sum.includes("소화 이상 " + hi + "개"), why + " 요약 글 " + f.sum);
   };
   await waitFor(`document.querySelector('.lvflow .num') && document.querySelector('.progress-row .small').textContent.includes("72개")`, 8000, "72개 요약");
+  await waitFor(`[...document.querySelectorAll('.lvflow .lv .num')][2].textContent === "70"`, 8000, "70개 단계까지 다 읽음");   /* 모아 그리기(2027-01-01) — 말 수가 먼저, 단계가 뒤에 그려진다 */
   let f = await flow(); same(f, [1, 1, 70, 0], "처음");
   ok(f.nx.includes("예시 강의 말 가") && f.nx.includes("예시 강의 말 나"), "다음에 체화할 것: " + f.nx);
   /* ＋ 기록 — ① 하나 더 */

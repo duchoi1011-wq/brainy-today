@@ -36,7 +36,8 @@ a{color:var(--accent)}
 /* 머리말 — 오른쪽 위는 받침의 동기화 알약 · Brainy 창 단추 자리라 비워 둔다 */
 header{position:sticky;top:0;z-index:8;background:var(--bg);border-bottom:1px solid var(--line);min-height:56px;display:flex;align-items:center;gap:8px;padding:6px 228px 6px 16px}
 /* 로그인하면 오른쪽 위 묶음(#bc-top: 동기화 · Brainy · AI 고르기)이 330px 쯤 — 넓은 창은 그만큼 비우고, 좁은 창은 머리말 내용을 그 아래 줄로 (2026-12-14 라이브에서 ⋯ · 제목 가림) */
-header{padding-right:350px}
+header{padding-right:450px}   /* 묶음에 「데이터 절약」이 더해져 426px — 350px 자리로는 음성 · ⋯ 단추가 묶음 밑에 가렸다 (2027-01-02) */
+@media (min-width:900px) and (max-width:1099px){header{padding-right:374px}body>#bc-top #bc-saver .sv-tx,body>#bc-top .bc-eng .be-pre{display:none}body>#bc-top #bc-saver .sv-short{display:inline}}   /* 자리가 모자란 폭은 묶음 글을 폰처럼 짧게 */
 @media (max-width:899px){header{padding:60px 16px 6px}}   /* 위 고정 묶음(8+44)과 이동 줄 사이 8px (2026-12-19, 전엔 6px) */
 @media (min-width:701px){body>#bc-top #bsync{max-width:128px;height:auto;min-height:32px;padding-block:3px}body>#bc-top #bsync .bs-l{display:none}body>#bc-top #bsync .bs-s{display:inline}body>#bc-top #bsync .bs-tx{white-space:normal;overflow:visible;line-height:1.2;text-align:left}}   /* 컴퓨터: 오른쪽 위 묶음 자리가 좁아(머리말 단추와 붙음) 동기화는 짧은 말 · 넘치면 두 줄 — 긴 글(약 223px)이 왼쪽으로 늘어 로그아웃 · 음성 단추를 덮던 것 (2026-12-19) · 긴 말은 이름표 */
 @media (max-width:899px){body:not(.v3) header#hd{flex-wrap:wrap}body:not(.v3) header#hd>.anav-row{flex:0 0 100%;width:100%;max-width:100%;min-width:0;margin:0}body:not(.v3) header#hd>*{min-width:0}body:not(.v3) header#hd .brand{flex:1 1 0;min-width:0}body:not(.v3) header#hd .back,body:not(.v3) header#hd .iconbtn{flex:none}}

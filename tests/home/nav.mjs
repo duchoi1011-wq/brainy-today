@@ -455,7 +455,7 @@ await test(14, "직접 누르면 윗줄이 제자리 · 늦은 위치 되돌리�
       if (process.env.FRAME) console.log(w + "x" + hgt, before.h, "→", s, "윗줄", before.vt, "→", at.join(","), "스크롤", before.y, "→", ys.join(","));
       if (at.some(v => v === null || Math.abs(v - before.vt) > 1)) errs.push(`${w}x${hgt} 조금 내림 ${before.h} → ${s} 윗줄 ${before.vt} → ${at.join(",")} (스크롤 ${before.y} → ${ys.join(",")})`);
     }
-    if (tapped < STEPS2.length - 3) errs.push(`${w}x${hgt} 조금 내림 — ${STEPS2.length} 중 ${tapped} 번만 누름`);
+    if (tapped < STEPS2.length - (w <= 320 ? 5 : 3))   /* 320 은 제안 · ▶ 진행이 붙박이 줄 밑 — 맨 위로 올리면 눌린다 */ errs.push(`${w}x${hgt} 조금 내림 — ${STEPS2.length} 중 ${tapped} 번만 누름`);
   }
   await size(1280, 900);
   ok(!errs.length, errs.length + "곳:\n   " + errs.join("\n   "));

@@ -79,11 +79,11 @@ body.vb .vsw button[aria-pressed=true]{background:var(--fill-2);box-shadow:none}
 @media (pointer:coarse){.v3 .vsw button{min-height:38px;min-width:44px}.v3 .mdl,.v3 .mic,body.v3 header .iconbtn{min-height:44px;min-width:44px}}
 /* 머리말 × 공통 이동(app-nav.js 가 #hd 맨 앞에 넣는 .anav-row — 뒤 · 앞 · ⌂) × 오른쪽 위 받침 묶음(#bc-top) — 2026-12-18.
    공통 파일은 그대로 두고 이 앱 자리만 다시 짠다. 제목 · 「← 뒤로」는 안 가려지고, A·B · 모델 · 음성 · ⋯ 도 그대로 남는다.
-   · 640px 이상: 한 줄 [이동][제목 / ← 뒤로][A·B][모델][음성][⋯] (900px 이상은 오른쪽 350px 묶음 자리 · 탭 줄 sticky 56px 에 맞춰 한 줄 고정).
+   · 640px 이상: 한 줄 [이동][제목 / ← 뒤로][A·B][모델][음성][⋯] (900px 이상은 오른쪽 묶음 자리 450px · 900~1099 는 짧은 묶음 374px · 탭 줄 sticky 56px 에 맞춰 한 줄 고정).
      모델 · 음성 글자는 머리말 안쪽 폭(컨테이너 질의)으로 — 모자라면 아이콘만(이름은 aria-label 에 그대로).
    · 639px 이하: 묶음 아래 두 줄 — ① 이동 + 제목 / ← 뒤로 ② A·B 왼쪽 · 모델 · 음성 · ⋯ 오른쪽. 320px · 터치 44px 까지 가로 넘침 없음. */
 body.v3 header{container-type:inline-size}
-@media (min-width:900px) and (max-width:959px){body.v3 header{column-gap:4px}}
+@media (min-width:900px) and (max-width:959px){body.v3 header{column-gap:4px}body.v3 header .logo{display:none}}
 body.v3 header>.anav-row{margin:0;min-height:0;flex:0 0 auto;width:auto;flex-basis:auto!important}   /* 공통 .anav-row 의 width:100%(38ea442) · 감싸는 머리말에 붙이는 인라인 flex-basis:100%(app-nav.js)는 이 앱에선 이동 · 제목을 두 줄로 갈라 폰 머리말이 183px 가 됐다 — 이동 + 제목 한 줄 */
 body.v3 header .back{display:block;flex:0 1 auto;min-width:0;line-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body.v3 header .brand{min-width:0}
@@ -101,7 +101,8 @@ body.v3 header .mdl-t,body.v3 header .mic-t{display:none}
 }
 @media (max-width:359px){
   body.v3 header{padding-left:12px;padding-right:12px}
-  .v3 header .logo{margin-right:6px}
+  .v3 header .logo{display:none}
+  body.v3 header h1{font-size:15px;display:block;flex:0 1 auto;width:min-content;min-width:min-content;white-space:normal;word-break:keep-all;overflow-wrap:normal;overflow:visible;line-height:1.2}   /* ✦ 가 더해진 이동 줄 옆에 두 줄로 — 터치 320 에서 머리말이 세 줄(195px)이 됐다 (2027-01-02) */
   /* 받침 묶음(공통, 약 322px)이 320 화면에서 왼쪽으로 12px 넘침 — 이 앱에서만 화면 안으로 줄인다(긴 글은 말줄임) */
   body.v3 #bc-top{max-width:calc(100vw - 20px);gap:8px}   /* 4px 는 자리 맞추기용이었음(근거 기록 없음) — ✦ · AI 가 320 에서 줄어 8px 로 (2026-12-19) */
   body.v3 #bc-top>*{min-width:0}
@@ -279,6 +280,7 @@ body.v3 #tabbar .tnew{position:absolute;top:6px;left:calc(50% + 8px);width:8px;h
 .v3 .tiles.toc7{grid-template-columns:minmax(0,1fr);align-items:start}
 @media (min-width:900px){.v3 .tiles.toc7{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .v3 .tile.toc{min-height:0;padding:0;gap:0;overflow:hidden;scroll-margin-top:132px}
+html.pf-on .v3 .tile.toc{scroll-margin-top:0}   /* 폰: 접힌 머리말 높이는 phone-fit.css 의 scroll-padding-top 이 이미 띄운다 (2027-01-02) */
 .v3 .tile.toc>details>summary{display:flex;align-items:center;gap:12px;min-height:72px;padding:14px 20px;cursor:pointer;list-style:none}
 .v3 .tile.toc>details>summary::-webkit-details-marker{display:none}
 .v3 .tile.toc>details>summary .tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}

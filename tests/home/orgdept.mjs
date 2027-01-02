@@ -107,7 +107,7 @@ const probe = sel => ev(`(() => {
 const TODAY = new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
 const PJ = "다 프로젝트 따로";
 const ORG = { depts: [
-  { id: "a", icon: "💻", name: "꾸민 가 부서", units: [{ id: "x", name: "꾸민 앱팀", app: "https://x.example/app/", state: [{ name: "꾸민 앱", st: "진행" }] }, { id: "y", name: "꾸민 나머지", state: [{ name: "구상 앱", st: "구상" }] }] },
+  { id: "a", icon: "💻", name: "꾸민 가 부서", units: [{ id: "x", name: "꾸민 앱팀", app: "https://x.example/app/", state: [{ name: "꾸민 앱", st: "진행" }] }, { id: "y", name: "꾸민 나머지", skills: ["content-production"], state: [{ name: "구상 앱", st: "구상" }] }] },
   { id: "b", icon: "🎬", name: "꾸민 빈 부서", units: [{ id: "z", name: "꾸민 채널팀" }] }],
   rules: [{ hubs: ["다따로", PJ], any: ["꾸민 부서 일"], to: "a/x" }, { hubs: ["다따로", PJ], to: "a/y" }], loose: [], at: "x",
   done: [{ title: "꾸민 대본 쓰기", project: PJ, done: TODAY }, { title: "꾸민 앱 고치기", project: PJ, done: TODAY }, { title: "zz 하나", project: "", done: TODAY }, { title: "답한 일", project: PJ, done: TODAY, kept: true }] };
@@ -138,7 +138,7 @@ await test(1, "부서 칸 — 필요한 일 셋 · 나머지 접힘 · 미정 ·
   const total = await ev(`(() => { return [...document.querySelectorAll("#tho-deptb [data-tho=go]")].map(b => b.dataset.wk); })()`);
   ok(new Set(total).size === total.length, "한 일이 두 부서에 겹침");
   ok(await ev(`!document.getElementById("tho-flowall").open && !document.querySelector(".tho-herew[open]") && !document.querySelector("#tho-keepb details[open]")`), "자세히 · 지금 대화 · 끝난 일은 접힘");
-  ok(await ev(`document.querySelectorAll(".tho-dn .tho-chip").length === 2 && document.querySelector(".tho-dn").getBoundingClientRect().bottom < 420`), "부서 요약이 첫 화면 위쪽");
+  ok(await ev(`document.querySelectorAll(".tho-dn .tho-chip").length === 2 && document.querySelector(".tho-dn").getBoundingClientRect().bottom < innerHeight / 2 + 20`), "부서 요약이 첫 화면 위쪽");
   await ev(`(() => { document.getElementById("tho-flowall").open = true; for (const i of [1, 2]) setTimeout(() => window.__fakeRemoteSet("cmd/z" + i, { text: "딴 " + i, createdAt: new Date().toISOString(), status: "끝" }), i * 700); return true; })()`); await sleep(2700);
   ok(await ev(`document.getElementById("tho-flowall").open`), "사람이 펼친 자세히는 자료가 바뀌어도 그대로"); await ev(`document.getElementById("tho-flowall").open = false`);
   await shot("orgdept-1280");

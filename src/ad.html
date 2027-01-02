@@ -165,7 +165,9 @@ section { display: grid; gap: 12px; }
 .crit .pend .box { border-style: dashed; }
 .logs { display: grid; gap: 2px; font-size: 12px; color: var(--muted); }
 .logs .p { color: var(--doing); }
+@media (max-width: 700px) { #week-seg { flex: 1 0 100%; } #week-seg button { flex: 1 1 0; } }   /* 폰: 제목 길이와 상관없이 주차 단추는 늘 다음 줄 같은 자리 (2027-01-02) */
 #week-title { scroll-margin-top: calc(56px + env(safe-area-inset-top, 0px)); }
+html.pf-on #week-title { scroll-margin-top: 0; }   /* 폰: 접힌 머리말 높이는 phone-fit.css 의 scroll-padding-top 이 이미 띄운다 (2027-01-02) */
 .logs .lh { font-weight: 600; font-size: 12px; letter-spacing: .02em; }
 code { font-family: var(--font-num); font-size: 14px; background: var(--sunk); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
 .addlog { display: flex; gap: 6px; }
@@ -408,6 +410,7 @@ details.more > .prose { padding: 0 16px 16px; }
 body.work .top .back-today { display: inline-flex; align-items: center; min-height: 32px; font-size: 14px; font-weight: 600; text-decoration: none; }   /* 작업 모드에서 나가는 길 — 탭 줄을 숨기니 머리말에 (2026-12-05 검증 중간) */
 @media (max-width: 760px) { body.work .top .back-today { min-height: 44px; margin-block: -6px; } body.work .top h1 { display: none; } }
 @media (min-width: 761px) { .top .brand { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 12px; } .top .brand .links { grid-column: 1 / -1; } body.work .top .brand { grid-template-columns: auto auto minmax(0, 1fr); } }   /* 컴퓨터: 제목 · 볼트 시각 한 줄 */
+@media (min-width: 761px) and (max-width: 1023px) { .top { grid-template-columns: minmax(0, 1fr) auto; } .top .views { grid-column: 1 / -1; grid-row: 3; justify-self: start; } .top h1, .top .views a { white-space: nowrap; } }   /* 태블릿 · 좁힌 창: 탭은 다음 줄로 — 한 줄에 셋이면 제목 칸이 0px 이 되어 한 글자씩 섰다 (2027-01-02) */
 #bsync-slot #bsync { position: static; max-width: 240px; }   /* 컴퓨터: 「📶 절약 · 지난 화면 · 맞추는 중…」(약 223px)까지 다 보이게 (2026-12-19) */
 .views a { font-size: 14px; }
 /* 폰 아래 탭 줄 — 강의 실습과 같은 모양 */
@@ -1195,9 +1198,11 @@ window.WORK_KINDS_DATA = /*@include work-kinds.json*/;
     var typing = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-note");
     if ((typing || pressing) && !force) { syncRows(); return; }
     builtSig = sig;
+    var wkFocus = $("week-seg").contains(document.activeElement);
     $("week-seg").innerHTML = PLAN.weeks.map(function (wk) {
       return '<button type="button" data-week="' + wk.week + '" aria-pressed="' + (ui.week === wk.week) + '">' + wk.week + "주</button>";
     }).join("");
+    if (wkFocus) { var wkOn = $("week-seg").querySelector('[aria-pressed="true"]'); if (wkOn) wkOn.focus({ preventScroll: true }); }   /* 키보드로 이어서 다음 주차를 고를 수 있게 */
     var info = PLAN.weeks.filter(function (x) { return x.week === ui.week; })[0] || { label: "" };
     $("week-title").textContent = ui.week + "주차 할 일 · " + info.label;
     var keep = {};

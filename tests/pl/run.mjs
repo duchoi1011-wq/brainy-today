@@ -348,6 +348,7 @@ await test(19, "초안 뒤 ② 에서 앞줄을 지워도 초안은 제 줄로 �
   await ev(`(() => { const d = window.__fakeDocs(); const L = JSON.parse(JSON.stringify(d["pl.data/learn"].data)); L.pages[0].flow.splice(1, 1); window.__fakeRemoteSet("pl.data/learn", L); return true; })()`);   // 볼트에서 2번 줄이 빠짐
   // 입력 중에는 새 자료가 와도 화면을 다시 그리지 않는다. 편집을 마친 다음 바뀐 줄 번호를 확인한다.
   await waitFor(`pendingRender && document.activeElement?.value === "예산 줄 해설"`, 4000, "자료가 바뀌어도 입력 중인 초안 유지");
+  await P.send("Emulation.setFocusEmulationEnabled", { enabled: true });   // 창이 앞에 없으면 초점 떠남 신호가 안 온다
   await ev(`document.activeElement.blur(), true`);
   await waitFor(`document.querySelector('#lb-part-2 .lb-draft')`, 4000, "초안이 2번(같은 글)으로 옮김");
   ok(!(await ev(`!!document.querySelector('#lb-part-3 .lb-draft')`)), "초안이 3번(다른 줄)에 남음");

@@ -121,7 +121,7 @@ await test(8, "노트 · 단어장 후보 — AI 는 뽑기만, 창에서 누르
   await open(); await go1("승인 칸"); await waitFor(`document.querySelector("#wt .ad-ok button")`);
   await ev(`window.__AI_REPLY = () => "[학습 노트 후보]\\n- 가상 배움 하나\\n- 가상 배움 둘\\n[단어장 후보]\\n- 가상말: 쉬운 꾸민 뜻"`);
   await ev(`[...document.querySelectorAll("#wt button")].find(b => b.textContent.includes("노트·단어장 후보")).click()`); await waitFor(`document.querySelector("#wt .tt-hand .ln-vbtn")`, 9000, "넣기 단추");
-  ok(/학습 노트에 · 2개/.test(await text("#wt .tt-hand")) && /단어장에 · 1개/.test(await text("#wt .tt-hand")), await text("#wt .tt-hand"));
+  ok(/학습 노트에 · 2개/.test(await text("#wt .tt-hand:has(.ln-vbtn)")) && /단어장에 · 1개/.test(await text("#wt .tt-hand:has(.ln-vbtn)")), await text("#wt .tt-hand:has(.ln-vbtn)"));
   const wrote = () => ev(`Object.keys(window.__fakeDocs()).filter(k => /^(vo\\.in|pl\\.edit)\\//.test(k)).length`); ok(await wrote() === 0, "저절로 들어감");
   await click("#wt .tt-hand .ln-vbtn"); await waitFor(`/가상말/.test(document.querySelector(".ln-vsheet")?.innerHTML || "")`, 4000, "고르기 창"); ok(await wrote() === 0, "창만 열었는데 들어감");
 });

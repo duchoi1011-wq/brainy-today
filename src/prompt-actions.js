@@ -169,7 +169,7 @@
   const css = node("style", `
   button.bp-entry{display:inline-flex;align-items:center;justify-content:center;gap:4px;vertical-align:middle;min-height:44px;max-width:100%;padding:7px 11px;line-height:1.3;font-size:13px;font-family:inherit;font-weight:650;cursor:pointer;color:var(--g-fg,inherit);background:transparent;border:1px solid currentColor;border-radius:12px;white-space:normal;box-sizing:border-box}
   button.bp-entry:hover{background:color-mix(in srgb,currentColor 8%,transparent)}
-  button.bp-entry.bp-small{padding:5px 8px;min-width:44px;margin-inline:3px}
+  button.bp-entry.bp-small{padding:5px 8px;min-width:44px;margin-inline:3px;flex:none}
   .bp-wrap{flex-wrap:wrap!important}
   dialog.bp-dialog{display:none;box-sizing:border-box;background:var(--g-card,var(--panel,#fff));color:var(--g-fg,var(--text,#152337));border:1px solid #8996ab55;border-radius:20px;box-shadow:0 16px 70px #11182740;position:fixed;inset:0;margin:auto;width:min(490px,calc(100vw - 24px));max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:20px;font:15px/1.55 system-ui,sans-serif;text-align:left}
   dialog.bp-dialog[open]{display:block}
@@ -246,7 +246,8 @@
     btn.title = title + " · 프롬프트로 맡기기";
     btn.setAttribute("aria-label", btn.title);
     partners.set(b, btn);
-    if (getComputedStyle(group).display === "flex" && !group.closest(".top")) group.classList.add("bp-wrap");
+    const gs = getComputedStyle(group);   // 옆으로 밀어 쓰는 줄(빠른 말)은 한 줄로 둔다 — 줄바꿈을 걸면 폰 대화 칸이 그만큼 낮아진다
+    if (gs.display === "flex" && !/auto|scroll/.test(gs.overflowX) && !group.closest(".top")) group.classList.add("bp-wrap");
     b.after(btn);
   }
   function scan(root) {

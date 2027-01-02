@@ -335,8 +335,8 @@ const appCmds = () => sent.filter(x => !x[2] && x[0].event === "command").map(x 
   ok(/\.vf-show \.vf-mini\{opacity:1\}/.test(css) && /\.vf-live \.vf-mini \.vf-mb\{pointer-events:auto\}/.test(css) && /\.vf-mb\{\n[^}]*border-radius:50%;background:rgba\(255,255,255,\.2\)/.test(css), "누르면 반투명 원형 흰 단추 · 뜬 뒤에만 눌림");
   ok(/\.vf-mb\{\n[^}]*width:44px;height:44px;min-width:44px;min-height:44px/.test(css) && /\.vf-pp\{width:54px;height:54px/.test(css) && /\.vf-x\{left:6px\}/.test(css) && /\.vf-home\{right:6px\}/.test(css) && /touch-action:none;-webkit-user-select:none/.test(css), "단추 44px(재생 54) · ✕ 왼쪽 위 · 원래 화면 오른쪽 위 · 작은 창은 끌기 전용");
   ok(/\.vf-big\{width:min\(calc\(100vw - 20px\),560px\)\}/.test(css) && /width:clamp\(220px,62vw,300px\)/.test(css) && /\[data-vf-tuck="l"\] \.vf-tab\{right:0\}/.test(css) && /prefers-reduced-motion:reduce\)\{\.vf-glide\{transition:none\}/.test(css), "크게 = 화면 폭 - 20 · 평소 220~300 · 숨김 탭 쪽 · 움직임 줄이기");
-  for (const f of ["home/index.html", "pose/index.html", "../content-plan/index.html"]) {
-    const p = path.join(ROOT, f);
+  for (const f of ["home/index.html", "pose/index.html", "content-plan/index.html"]) {
+    const p = path.join(ROOT, "_dev", "plain", f);   /* 올리는 조립본은 주석 · 빈칸을 뺀 것이라 글자 대조는 풀어 둔 조립본으로 */
     if (!fs.existsSync(p)) { ok(false, "조립본 없음 " + f); continue; }
     const t = fs.readFileSync(p, "utf8");
     ok(t.split("var VideoFloat = ").length === 2 && t.split(".vf-prog i{").length === 2 && t.includes("VideoFloat.mini(") && !/wpvp-grip|pp-grip|wt-grip|vf-toggle|vf-grow/.test(t), "조립본에 한 번 · 작은 창 연결 · 옛 손잡이 · 크게 아이콘 없음 " + f);

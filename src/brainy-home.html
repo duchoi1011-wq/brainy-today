@@ -593,7 +593,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .appi { display: flex; gap: 10px; align-items: flex-start; min-height: 56px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--sunk); color: var(--ink); text-decoration: none; }
 .appi img { width: 36px; height: 36px; border-radius: 9px; flex: none; }
 .appi b { display: block; font-size: 14px; font-weight: 600; }
-.appi span { display: block; font-size: 12px; line-height: 1.35; color: var(--muted); }   /* 설명은 자르지 않는다 — 두 줄에서 잘려 뜻이 끊겼음 (검증 12-03) */
+.appi span { display: block; font-size: 12px; line-height: 1.5; color: var(--muted); }   /* 설명은 자르지 않는다 — 두 줄에서 잘려 뜻이 끊겼음 (검증 12-03) */
 @media (prefers-reduced-motion: no-preference) { .chk, .chip, .btn { transition: background-color .15s, border-color .15s, color .15s; } }
  .pill.wait,.sm.기다림,.tk-st.st-wait,.wait-note {color:var(--ink,inherit);background:rgba(69,148,209,.16)}
  .wait-note{display:block;padding:6px 10px;border-radius:8px;overflow-wrap:anywhere;font-size:.9em;line-height:1.55}
@@ -3748,11 +3748,14 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     var sig0 = renderSig(), keepFolds = null;
     if (lastRenderSig === sig0 && app.firstChild) { keepFolds = {}; foldKeys(app).forEach(function (f) { if (f.el.open) keepFolds[f.key] = true; }); }
     var a = document.activeElement, fid = a && a.id, s0 = a && a.selectionStart, s1 = a && a.selectionEnd;
+    /* 이름표(id) 없는 단추 · 줄 머리에 있던 초점도 다시 그린 뒤 같은 것에 — 펼치는 순간 자료를 읽고 다시 그려 키보드 자리를 잃었다 (2027-01-02) */
+    var fact = a && !fid && a !== app && app.contains(a) && a.getAttribute("data-act"), fsel = fact && '[data-act="' + CSS.escape(fact) + '"]' + (a.hasAttribute("data-k") ? '[data-k="' + CSS.escape(a.getAttribute("data-k")) + '"]' : ""), fnth = fsel ? [].indexOf.call(app.querySelectorAll(fsel), a) : -1, ftab = S.tab;
     var ed = S.tab === "notes" && S.noteView === "cal" ? calCur() : null;
     if (ed !== EDIT_DAY) { flushAuto(); Object.keys(S.fd).forEach(function (k) { if (/^f-/.test(k)) delete S.fd[k]; }); S.openRow = {}; S.autoAt = {}; S.autoErr = {}; EDIT_DAY = ed; fid = null; if (S.mealPic && S.mealPic.dk !== dayKey()) S.mealPic = null; S.spendEd = null; }
     cfFromHash();
     opsSync();   /* 업무 판을 태스크 지금 상태와 맞춤(home-ops-view.js) — 아래 화면 · 주소가 모두 같은 판을 본다 */
     opsFromHash();
+    lzReset();
     var v = S.tab === "notes" ? viewNotes() : S.tab === "work" ? viewWork() : S.tab === "body" ? viewBody() : S.tab === "wiki" ? viewWiki() : viewToday();
     var pwOn = S.tab === "work" && (pwSub() != null || !!thRoute());   /* 탭 안 작업실 · 💬 업무 대화 — 화면이 아래를 다 쓰므로 앱 모음 · 꼬리 글은 뺀다(home-pwdock.js · home-talkhub.js) */
     var hfOn = S.tab === "today" && tdCur() === "today" && tdPane() === "first";   /* 첫 화면은 앱 모음도 「나머지」 안에 */
@@ -3787,6 +3790,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (S.flowJump && S.tab === "wiki") { var fl = document.getElementById("flow"); if (fl) { S.flowJump = false; fl.scrollIntoView({ block: "start" }); } }
     if (S.tab === "wiki") vqScrollCenter();
     if (fid) { var el = document.getElementById(fid); if (el) { el.focus(); try { if (s0 != null && el.setSelectionRange) el.setSelectionRange(s0, s1); } catch (e) {} } }
+    else if (fnth >= 0 && ftab === S.tab && (!document.activeElement || document.activeElement === document.body)) { var fe = app.querySelectorAll(fsel)[fnth]; if (fe) fe.focus({ preventScroll: true }); }
   }
 
   window.addEventListener("hashchange", function () {   /* 탭 바꾸는 리스너(아래, 맨 위로 올림)가 끝난 뒤 그 칸으로 */
@@ -3838,7 +3842,7 @@ VideoFloat.host("../video-host.html");   /* 앱이 한 단 아래 폴더(home/ �
     if (act === "brief") { speak("brief", briefingText()); return; }
     if (act === "area") { S.area = t.getAttribute("data-area"); render(); return; }
     if (act === "expand") { var key = t.getAttribute("data-key"); S.expanded[key] = !S.expanded[key]; render(); return; }
-    if (act === "fold") { var fk = t.getAttribute("data-k"), fbox = t.closest(".fold"), fon = !(fbox && fbox.classList.contains("open")); S.thOpen[fk] = fon; if (fbox) { fbox.classList.toggle("open", fon); t.setAttribute("aria-expanded", String(fon)); var fx = t.querySelector(".fx"); if (fx) fx.textContent = fon ? "접기 ▴" : "펼치기 ▾"; if (fon && fbox) growIn(fbox); } else render(); return; }
+    if (act === "fold") { var fk = t.getAttribute("data-k"), fbox = t.closest(".fold"), fon = !(fbox && fbox.classList.contains("open")); S.thOpen[fk] = fon; if (fbox) { if (fon) lzFill(fbox); fbox.classList.toggle("open", fon); t.setAttribute("aria-expanded", String(fon)); var fx = t.querySelector(".fx"); if (fx) fx.textContent = fon ? "접기 ▴" : "펼치기 ▾"; if (fon && fbox) growIn(fbox); } else render(); return; }
     if (act === "mark") { toggleMark(t.getAttribute("data-key")); return; }
     if (act === "chat") { if (!sheet.hidden) { closeChat(); return; } openChat(S.tab === "work" && S.projOpen ? S.projOpen : (S.chat.project && !S.chat.task && S.tab === "work" ? S.chat.project : null)); return; }   /* 이 일 대화의 프로젝트를 물려받지 않는다 — Brainy 단추는 볼트 · 프로젝트 대화 */
     if (act === "chatclose") { closeChat(); return; }

@@ -358,7 +358,7 @@ await test(7, "작은 폰 320×568 · 375×667 — 묻기 보기 ↔ 넘기기 �
     await mustHit("#chat-input", tag + "입력 칸", 30);
     await mustHit(`#sheet [data-act="chatclose"]`, tag + "닫기", 40);
     await mustHit(`#chat-ops [data-act="opschbar"]`, tag + "넘기기 펴기");
-    await ev(`document.querySelector('#msgs [data-act="chatfill"]').scrollIntoView({ block: "nearest" }), true`); await sleep(80);   /* 맥락 카드 아래 — 대화 칸 안에서 내려 봄 */
+    await ev(`document.querySelector('#msgs [data-act="chatfill"]').scrollIntoView({ block: "start" }), true`); await sleep(80);   /* 맥락 카드 아래 — 대화 칸 안에서 내려 봄 */
     await mustHit(`#msgs [data-act="chatfill"]`, tag + "질문 칩(대화 칸에서 내려서)", 40);
     await mustHit("#chat-send", tag + "칩까지 내린 뒤 보내기");
     if (W === 320) await shot("7-320-ask");

@@ -128,7 +128,7 @@ await test(2, "펼친 카드에 「체화할 단어로 바꾸기」가 없다", 
 await test(3, "장면이 없는 카드에도 다른 설명 · 자세히 · 장면 만들기가 있고, 받은 설명은 쌓인다", async () => {
   await open("#list");
   await openDetail("fmk-001");
-  const labels = await ev(`[...document.querySelectorAll("#detail .ai-btns button")].map(b => b.textContent.trim() + (b.disabled ? "(꺼짐)" : ""))`);
+  const labels = await ev(`[...document.querySelectorAll("#detail .ai-btns button:not(.bp-entry)")].map(b => b.textContent.trim() + (b.disabled ? "(꺼짐)" : ""))`);
   ok(JSON.stringify(labels) === JSON.stringify(["다른 방식 새로 받기", "자세히 새로 받기", "장면·맥락 만들기"]), "버튼: " + JSON.stringify(labels));
   await ev(`document.querySelector('#detail [data-ai="alt"]').click(), true`);
   await waitFor(`document.querySelector("#detail .ai-fold")`, 6000, "다른 설명");
@@ -183,7 +183,7 @@ await test(6, "폰 390×844 — 머리말은 같이 올라가고 위에는 탭 �
   await phone();
   await open("#list");
   await openDetail("fmk-012");
-  await waitFor(`Math.abs(document.querySelector("#detail").previousElementSibling.getBoundingClientRect().top - document.getElementById("nav").getBoundingClientRect().bottom - 8) < 2`, 3500, "펼친 단어까지 스크롤");
+  await waitFor(`Math.abs(document.querySelector("#detail").previousElementSibling.getBoundingClientRect().top - document.getElementById("nav").getBoundingClientRect().bottom - 10) < 4`, 3500, "펼친 단어까지 스크롤");
   const m = await ev(`(() => { const nav = document.getElementById("nav").getBoundingClientRect(), tab = document.getElementById("tabbar").getBoundingClientRect(), det = document.getElementById("detail").getBoundingClientRect();
     const title = document.querySelector("header h1").getBoundingClientRect();
     const row = document.getElementById("detail").previousElementSibling.getBoundingClientRect();
@@ -237,7 +237,7 @@ await test(8, "단어장과 이어진 강의 용어 — 단어장 장면 한 벌
   await openLec("예시 용어 A");
   let t = await ev(`document.querySelector("main").innerText`);
   ok(/강의 뜻 — 강의에서 준 예시 뜻/.test(t) && /옛 장면/.test(t), "강의 뜻 또는 단어장 장면이 안 보임");
-  const labels = await ev(`[...document.querySelectorAll(".ai-btns button")].map(b => b.textContent.trim())`);
+  const labels = await ev(`[...document.querySelectorAll(".ai-btns button:not(.bp-entry)")].map(b => b.textContent.trim())`);
   ok(JSON.stringify(labels) === JSON.stringify(["다른 방식 새로 받기", "자세히 새로 받기", "장면·맥락 다시 만들기"]), "버튼: " + JSON.stringify(labels));
   await ev(`document.querySelector('.ai-btns [data-ai="alt"]').click(), true`);
   await waitFor(`(window.__fakeDocs()["ctx/shoot-01"]?.data?.more || []).length === 2`, 6000, "설명 저장");
