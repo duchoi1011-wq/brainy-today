@@ -123,8 +123,8 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 .flow { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 14px; font-weight: 600; }
 .flow li + li::before { content: "→"; margin: 0 8px; color: var(--muted); font-weight: 400; }
 .crits { display: grid; gap: 8px; }
-.crits button { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.5; }
-.crits button:disabled { opacity: 1; color: var(--muted); background: var(--sunk); }
+.crits button, .crits .skip { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; align-items: start; text-align: left; min-height: 44px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 14px; line-height: 1.5; }
+.crits button:disabled, .crits .skip { opacity: 1; color: var(--muted); background: var(--sunk); }
 .crits .bx { width: 24px; height: 24px; border: 2px solid var(--muted); border-radius: 6px; display: grid; place-items: center; font-weight: 700; line-height: 1; }
 .crits [aria-pressed="true"] .bx { background: var(--ok); border-color: var(--ok); color: var(--on-color); }
 .crits [aria-pressed="true"] { border-color: var(--ok); }
@@ -276,8 +276,9 @@ function toast(m) { const e = document.getElementById("ai-toast"); e.textContent
   function just(id) { const s = sent[id], d = work(id); return s && d && d.synced === true && time(DATA_AT) <= time(d.syncedAt) && Date.now() - time(d.syncedAt) < 30000 ? s : null; }
   function critDone(t, k) { const v = ((pending(t.id) || just(t.id) || {}).steps || {})[k.box]; return typeof v === "boolean" ? v : !!k.done; }
   const critText = k => String(k.t).replace(/^CH\d\d-\d\d\s+/, "").replace(/\*\*/g, "");
-  const critCount = t => ({ n: (t.crit || []).filter(k => critDone(t, k)).length, N: (t.crit || []).length });
-  const nextCrit = t => (t.crit || []).find(k => !critDone(t, k));
+  const real = t => (t.crit || []).filter(k => !k.skip);   // 넘긴 기준(skip)은 한 것으로도 남은 것으로도 세지 않는다
+  const critCount = t => ({ n: real(t).filter(k => critDone(t, k)).length, N: real(t).length });
+  const nextCrit = t => real(t).find(k => !critDone(t, k));
   const allDone = t => { const c = critCount(t); return c.N > 0 && c.n === c.N; };
   function stateOf(id) {
     const t = taskBy(id); if (!t) return "";
@@ -336,7 +337,7 @@ function toast(m) { const e = document.getElementById("ai-toast"); e.textContent
     const wl = $("weeklist"), opened = [...wl.querySelectorAll("details")].filter(d => d.open).map(d => d.dataset.w);
     if (html(wl, PLAN.weeks.map(wk => '<details class="wk" data-w="' + wk.week + '"><summary>' + wk.week + "주 · " + esc(wk.label) + "</summary><ul>" + TASKS.filter(t => t.week === wk.week).map(t => { const c = critCount(t);
       return '<li><div class="hd">' + trackTag(t) + "<b>" + esc(name(t)) + "</b>" + stateTag(t) + '<span class="small muted">완료 기준 ' + c.n + "/" + c.N + (t.estimate ? " · " + esc(hours(t.estimate)) : "") + "</span></div><ol>" +
-        (t.crit || []).map(k => "<li>" + (critDone(t, k) ? "✓ " : "") + esc(critText(k)) + "</li>").join("") + '</ol><div class="acts"><a class="btn" href="#book/' + esc(t.id) + '">' + (t.exists ? "작업실 열기" : "미리 읽기") + '</a><a class="btn" href="#book/' + esc(t.id) + '/text">크게 읽기</a></div></li>'; }).join("") + "</ul></details>").join("")))
+        (t.crit || []).map(k => "<li>" + (k.skip ? "넘김 · " : critDone(t, k) ? "✓ " : "") + esc(critText(k)) + "</li>").join("") + '</ol><div class="acts"><a class="btn" href="#book/' + esc(t.id) + '">' + (t.exists ? "작업실 열기" : "미리 읽기") + '</a><a class="btn" href="#book/' + esc(t.id) + '/text">크게 읽기</a></div></li>'; }).join("") + "</ul></details>").join("")))
       wl.querySelectorAll("details").forEach(d => { d.open = opened.includes(d.dataset.w); });
     $("path-sec").hidden = $("weeks").hidden = false;
   }
@@ -349,6 +350,7 @@ function toast(m) { const e = document.getElementById("ai-toast"); e.textContent
     return '<div class="pr">' + (unsent["ai-" + t.id] ? '<div><p>저장하지 못했어요. 누른 값은 이 화면에 남아 있어요.</p><button type="button" class="btn" data-airetry="' + esc(t.id) + '">다시 저장</button></div>' : "") +
       '<div><h3>하는 순서</h3><ol class="flow">' + (PLAN.steps || []).map(x => "<li>" + esc(x.name) + "</li>").join("") + "</ol></div>" +
       "<div><h3>완료 기준 " + c.n + "/" + c.N + '</h3><div class="crits" role="group" aria-label="완료 기준">' + (t.crit || []).map(k => { const p = critText(k).split(" — "), on = critDone(t, k);
+        if (k.skip) return '<div class="skip"><span class="bx" aria-hidden="true">–</span><span><span class="next">넘김</span><b>' + esc(p[0]) + "</b>" + esc(p.slice(1).join(" — ")) + "</span></div>";
         return '<button type="button" data-aicrit="' + esc(t.id) + "|" + k.box + '" aria-pressed="' + on + '"' + off + '><span class="bx" aria-hidden="true">' + (on ? "✓" : "") + "</span><span>" + (k === nx && t.exists ? '<span class="next">이번 단계</span>' : "") + "<b>" + esc(p[0]) + "</b>" + esc(p.slice(1).join(" — ")) + "</span></button>"; }).join("") + "</div>" +
       (t.exists ? '<p class="small muted">' + (unsent["ai-" + t.id] ? "아직 저장되지 않았어요." : pending(t.id) ? "볼트에 넣는 중이에요." : why || (!c.N ? "노트에 완료 기준이 아직 없어요." : nx ? "직접 해 본 것만 체크해요." : s === "완료" ? "이 과를 마쳤어요." : "다 채웠어요. 아래에서 완료로 바꿔 주세요.")) + "</p>" : "") + "</div>" +
       (t.exists ? '<div><h3>상태</h3><div class="sts" role="group" aria-label="과 상태">' + STATES.map(v => '<button type="button" data-aistate="' + esc(t.id) + "|" + v + '" aria-pressed="' + (v === s) + '"' + off + ">" + (v === "할일" ? "할 일" : v) + "</button>").join("") + "</div></div>" : "") +
@@ -361,7 +363,8 @@ function toast(m) { const e = document.getElementById("ai-toast"); e.textContent
     const b = t.book || {}, n = t.note || {}, ch = t.chapter, id = "ai-" + t.id, big = where === "text", opt = { media: mediaOf(t) };
     const sec = (h, body) => body ? "<section><h3>" + esc(h) + "</h3>" + body + "</section>" : "", list = L => (L || []).length ? "<ul>" + L.map(x => "<li>" + ER.inl(x) + "</li>").join("") + "</ul>" : "";
     let h = big ? "" : '<div><a class="btn" href="#book/' + esc(t.id) + '/text">크게 읽기</a></div>';
-    if (t.exists && (TB.has(id) || TB.busy(id) || !ch)) h += "<div>" + TB.view(id, tbInfo(t), { media: () => mediaOf(t), compact: !big, href: "#book/" + t.id + "/text" }) + "</div>";
+    const made = TB.has(id) || TB.busy(id), ref = t.exists && (made || !ch) ? TB.view(id, tbInfo(t), { media: () => mediaOf(t), compact: !big || !made, href: "#book/" + t.id + "/text" }) : "";
+    if (made && ref) h += "<div>" + ref + "</div>";
     if (b.glance) h += sec("한눈에", ER.block(b.glance, opt));
     if ((b.memo || []).length) h += '<section><h3>외울 것</h3><ul class="memo">' + b.memo.map(x => "<li>" + ER.inl(x) + "</li>").join("") + "</ul></section>";
     if (b.more) h += sec("더 알아보기", ER.block(b.more, opt));
@@ -373,7 +376,8 @@ function toast(m) { const e = document.getElementById("ai-toast"); e.textContent
     const all = [b.glance, b.more, (b.memo || []).join(" "), n.why, name(t), ...((ch || {}).parts || []).map(p => p.md)].join(" "), seen = {};
     const terms = ((ch || {}).terms || []).concat((PLAN.glossary || []).filter(g => all.includes(g.term))).filter(g => !seen[g.term] && (seen[g.term] = 1)).map(g => ({ t: g.term, d: g.desc }));
     if (terms.length) h += "<div>" + LN.gloss({ t: name(t) + " 용어", terms, src: name(t), chid: id + "|gl", f: "", empty: "" }) + "</div>";
-    return /<section[ >]/.test(h) ? '<div class="bk" data-learnpick>' + h + "</div>" : '<div class="bk"><p class="muted">이 과는 아직 읽을 글이 없어요.</p></div>';
+    if (!made && ref) h += '<details class="ref"><summary>더 자세한 참고서가 필요하면 만들기</summary><p class="small muted">위 글만으로도 실습할 수 있어요. 누르면 맥의 Claude가 이 과의 노트를 읽고 더 길게 써요.</p>' + ref + "</details>";
+    return h.includes("</section>") || ref ? '<div class="bk" data-learnpick>' + h + "</div>" : '<div class="bk"><p class="muted">이 과는 아직 읽을 글이 없어요.</p></div>';
   }
 
   /* ---------- 과 화면 ---------- */

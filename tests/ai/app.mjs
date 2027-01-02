@@ -164,6 +164,13 @@ await test(13, "맥이 방금 넣은 체크 — 새 노트 값이 오기 전에 
   await click('[data-aicrit="A2|1"]'); await waitFor(`window.__fakeDocs()["taskwork/ai-A2"].data.synced === false`, "둘째 저장"); const d = (await docs())["taskwork/ai-A2"].data;
   ok(d.steps[0] === true && d.steps[1] === true && await ev(`document.querySelector('[data-aicrit="A2|0"]').getAttribute("aria-pressed")`) === "true", JSON.stringify(d.steps));
 });
+await test(14, "넘긴 기준은 한 것으로 세지 않음 · 참고서 만들기는 본문 아래 접힘", async () => {
+  const c = crit(1); c[0].skip = true;
+  await open("#book/S2", main(0, { S2: { crit: c } })); await waitFor(`document.querySelector('[data-aicrit="S2|1"]:not([disabled])')`);
+  ok(/완료 기준 0\/2/.test(await text("#wt-side")) && /넘김/.test(await text("#wt-side .skip")) && !await ev(`!!document.querySelector('[data-aicrit="S2|0"]')`), await text("#wt-side"));
+  await ev(`location.hash = "#book/S2/text"`); await waitFor(`document.querySelector("#bigbook .ref")`, "접힌 참고서 만들기");
+  ok(await ev(`(() => { const r = document.querySelector("#bigbook .ref"); return !r.open && !!r.querySelector("[data-tbgen]") && r === r.parentNode.lastElementChild && !/교안/.test(document.querySelector("#bigbook").textContent); })()`), "자리 · 글");
+});
 
 console.log(bad ? `실패 ${bad}/${count}` : `모두 통과 ${count}/${count}`);
 chrome.close(); server.close(); process.exit(bad ? 1 : 0);
