@@ -1,7 +1,7 @@
 /* 아주 작은 Chrome DevTools 연결 — 설치할 것 없이(Node 내장 WebSocket · fetch) 맥의 Chrome 을 머리 없이 띄워 쓴다 */
 import { spawn } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { constants, tmpdir } from "node:os";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { constants, homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
@@ -17,7 +17,37 @@ function onSignal(signal) {
   process.exit(128 + constants.signals[signal]);
 }
 
+/* 램 신호등 — 맥의 15분 점검(~/.claude/tools/brainy_mac_optimize.py)이 쓰는 신호를 읽는다. 기준: 에이전트 볼트 부서/공통/램 아끼기.md
+   빨강: 새 Chrome 을 띄우지 않는다(원격 화면 검사로 보낸다) · 노랑: 다른 화면 시험이 끝날 때까지 기다렸다 하나씩 · 파일 없음(원격·다른 기기): 그대로.
+   오래됐거나 깨진 신호는 노랑으로 본다 — 읽는 규칙은 brainy_ram.py 의 read() 와 같게 둔다. */
+const RAM_SIGNAL = process.env.BRAINY_RAM_SIGNAL ?? join(homedir(), "Library/Logs/Brainy-Mac/램 신호.json");
+const RAM_STALE = 2700, RAM_WAIT = 180000, RAM_BUSY = 1800000;
+export function ramSignal(file = RAM_SIGNAL, now = Date.now() / 1000) {
+  let text;
+  try { text = readFileSync(file, "utf8"); }
+  catch (e) { return e.code === "ENOENT" ? "green" : "yellow"; }
+  try {
+    const { signal, at } = JSON.parse(text);
+    if (!["green", "yellow", "red"].includes(signal) || !Number.isInteger(at)) return "yellow";
+    return now - at > RAM_STALE || now - at < -300 ? "yellow" : signal;
+  } catch { return "yellow"; }
+}
+// 지금 돌고 있는 다른 화면 시험 수 — 30분 안에 만든 시험용 Chrome 폴더로 센다(버려진 옛 폴더는 세지 않는다).
+export function otherRuns(root = tmpdir(), now = Date.now()) {
+  return readdirSync(root).filter(name => {
+    if (!name.startsWith("px-chrome-")) return false;
+    try { return now - statSync(join(root, name)).mtimeMs < RAM_BUSY; } catch { return false; }
+  }).length;
+}
+export async function ramGate({ signal = ramSignal(), count = otherRuns, wait = RAM_WAIT, step = 3000 } = {}) {
+  if (process.env.BRAINY_RAM_FORCE === "1" || signal === "green") return signal;
+  if (signal === "red") throw new Error("램 신호 빨강 — 맥에서 화면 시험을 새로 띄우지 않습니다. 가지를 올리고 원격 화면 검사로 보내세요: gh workflow run brainy-screen-check.yml --ref <가지> -f tests=\"<시험 파일>\" (꼭 맥에서 돌려야 하면 BRAINY_RAM_FORCE=1)");
+  for (let spent = 0; count() > 0 && spent < wait; spent += step) await sleep(step);
+  return signal;
+}
+
 export async function launch({ port = 9300 + Math.floor(Math.random() * 500), width = 1280, height = 900, args = [] } = {}) {
+  if (active.size === 0) await ramGate();   // 한 시험이 이미 띄운 뒤의 추가 창은 막지 않는다
   const dir = mkdtempSync(join(tmpdir(), "px-chrome-"));
   let proc;
   const close = () => {

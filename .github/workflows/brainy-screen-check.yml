@@ -1,0 +1,77 @@
+# Brainy 화면 검사(원격) — 맥 램을 쓰지 않고 머리 없는 Chrome 화면 시험을 GitHub 표준 ubuntu 에서 돌린다 (2027-01-02).
+# 원본: 에이전트 볼트 부서/공통/scripts/brainy-screen-check.yml → 이 저장소 .github/workflows/brainy-screen-check.yml 로 복사.
+# 규칙: 에이전트 볼트 부서/공통/램 아끼기.md · 업무 분산 운영.md §6(공개 코드 검사만).
+# 쓰는 때: 맥 램 신호가 노랑·빨강이거나 시험이 여럿일 때. 가지를 올린 뒤
+#   gh workflow run brainy-screen-check.yml --ref <가지> -f tests="tests/px/run.mjs tests/ps/run.mjs"
+# 안 하는 일: 비밀값 · AI 호출 · 외부 발송 · 배포 · 저장소 쓰기. 권한은 읽기만, checkout 인증은 남기지 않는다.
+# 맥 자료가 필요한 시험(tests/home/t3resume.mjs · CT_MAC 모드)은 여기서 돌리지 않는다.
+name: Brainy 화면 검사 (원격)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: "돌릴 시험 파일 (띄어쓰기로 구분, tests/ 아래 .mjs · .cjs · .js)"
+        required: true
+        default: "tests/px/ram-gate.mjs tests/px/run.mjs tests/ps/run.mjs tests/perf/load.mjs"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brainy-screen-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      CHROME: /usr/bin/google-chrome
+      TESTS: ${{ inputs.tests }}
+    steps:
+      - name: 코드 받기 (인증 남기지 않음)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Node 준비
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+
+      - name: 한글 글꼴과 Chrome 실행 준비
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends fonts-noto-cjk
+          # ubuntu 24.04 는 사용자 이름공간을 막아 Chrome 샌드박스가 안 뜬다 — 이 실행기 안에서만 푼다.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          "$CHROME" --version
+
+      - name: 앱 조립
+        run: python3 build.py > "$RUNNER_TEMP/build.log" || { tail -30 "$RUNNER_TEMP/build.log"; exit 1; }
+
+      - name: 화면 시험
+        run: |
+          fail=0
+          {
+            echo "| 시험 | 결과 | 걸린 시간 |"
+            echo "|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          for t in $TESTS; do
+            if ! [[ "$t" =~ ^tests/[A-Za-z0-9_./-]+\.(mjs|cjs|js)$ ]] || [[ "$t" == *..* ]] || [ ! -f "$t" ]; then
+              echo "::error::돌릴 수 없는 시험 이름: $t"
+              echo "| \`$t\` | 이름 오류 | — |" >> "$GITHUB_STEP_SUMMARY"
+              fail=1
+              continue
+            fi
+            echo "::group::$t"
+            start=$(date +%s)
+            if timeout 600 node "$t"; then result="통과"; else result="실패"; fail=1; fi
+            echo "::endgroup::"
+            echo "| \`$t\` | $result | $(( $(date +%s) - start ))초 |" >> "$GITHUB_STEP_SUMMARY"
+            echo "$t → $result"
+          done
+          exit $fail
