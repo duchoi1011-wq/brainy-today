@@ -560,7 +560,7 @@ await test(12, "폰 화면 다듬기 — 노래방 가사 한 줄 · 머리말 1
     if (/sing|check/.test(pg)) ok((await box("#hd")).h <= 130, `320 ${pg} 머리말 ${(await box("#hd")).h}`);
     ok(await ev(`[...document.querySelectorAll("#view .btn, #view .chip, .foot .btn, #view label.btn, #hd .back")].every(b => !b.getClientRects().length || b.closest("details:not([open])") || b.getBoundingClientRect().height >= 43.5)`), "320 " + pg + " 누를 곳 44px 안 됨"); }
   await nav(`#song/${sid}/sing/p1`); await sleep(300);
-  ok(await ev(`(() => { const e = document.querySelector("#sg-kara .now"); return e.scrollWidth <= e.clientWidth + 1 && parseFloat(getComputedStyle(e).fontSize) >= 32; })()`), "320 가사 줄 넘침");
+  ok(await ev(`(() => { const e = document.querySelector("#sg-kara .now"); return e.scrollWidth <= e.clientWidth + 1 && parseFloat(getComputedStyle(e).fontSize) >= 26; })()`), "320 가사 줄 넘침");   /* 키 740 이하 폰은 26px — 바닥 단추에 안 가리게 */
 
   /* ── 1280: 가사 44 안팎 · 시작 전 「지난번 마디 판정」 → 부르는 동안 「지금까지 마디」 · 알림이 자리를 안 잡음 ── */
   await emu(1280, 900, false);
