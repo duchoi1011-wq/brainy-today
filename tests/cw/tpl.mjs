@@ -18,6 +18,9 @@ const iso = (ms = 0) => new Date(Date.now() + ms).toISOString();
 const LAYERS = [{ id: "script", name: "📝 대본", short: "대본" }, { id: "scene", name: "🎥 장면 연출", short: "장면" }, { id: "caption", name: "💬 자막", short: "자막" }];
 const VTS = [{ id: "promotion", name: "광고·홍보", icon: "📣" }, { id: "docu", name: "다큐·기록", icon: "🎥" }, { id: "review", name: "후기·비교", icon: "🔍" }];
 const C = (id, name, layers, extra) => Object.assign({ id, name, intro: "꾸민 소개 " + name, layers, media: ["가로 영상", "쇼츠·릴스"], frames: [], keep: ["첫 3초 안에 질문"], follow: ["천천히 보여 주기"], byName: "꾸민 참고 채널" }, extra || {});
+const TREE = [{ id: "script", name: "대본", icon: "📝", use: "말의 순서", kids: [{ id: "script/videoType/review", name: "후기·비교", icon: "🔍", group: "영상 종류별", ids: ["a1", "a2", "b1"] }] },
+  { id: "part", name: "효과 부품", icon: "🧩", use: "장면 하나에 얹는 효과", kids: [{ id: "part/item/자막 효과", name: "자막 효과", icon: "💬", group: "", ids: ["pt"] }, { id: "part/item/화면 틀", name: "화면 틀", icon: "🪟", group: "그 외", ids: [] }] }];
+const TPLG = () => ({ ...TPL, tree: TREE, cards: [C("pt", "찢은 종이 자막 부품", { caption: { say: "찢은 종이" } }, { part: "자막 효과", videoType: "review", by: "t1" }), ...TPL.cards] });   // 🗂 조직도 · 🧩 부품 시험에서만
 const TPL = { at: iso(-60000), layers: LAYERS, videoTypes: VTS, cards: [
   C("a1", "노란 자막 리뷰 (대본+연출)", { script: { say: "질문으로 열기" }, scene: { say: "손 클로즈업" }, caption: { say: "노란 자막" } }, { videoType: "review", borrow: [{ part: "훅", what: "손으로 먼저 보여 주기" }] }),
   C("a2", "담백한 대본 흐름", { script: { say: "훅 → 정리" } }, { videoType: "review" }),
@@ -101,6 +104,32 @@ await test("1280 1 찾은 뒤 — 목록 수 · 🎬 유형 칩 수 · 왼쪽 �
   r = await read(); ok(r.cards === 2 && r.n === "최근 넣은 순 · 2개" && r.all === "2" && r.side === "2" && r.rev === "2", "찾은 뒤: " + JSON.stringify(r));
   ok(await ev(`document.activeElement === document.querySelector("[data-tgq]")`), "찾기 칸 초점 잃음");
   noErrors();
+});
+
+for (const w of [1280, 390]) await test(`${w} 🗂 조직도 — 가지 · 분류로 거르고, 부품은 편 전체 추천 · 기본값에 안 나옴`, async () => {
+  SEED["cw.data/tpl"] = TPLG();
+  try {
+    await open("/brainy-today/cw/index.html#tpl", w);
+    await waitFor(`document.querySelector(".tpl-list .tcard")`);
+    const box = w > 700 ? ".tpl-side" : ".tpl-main .tpl-lyrow";
+    await ev(`[...document.querySelectorAll("${box} a")].find(a => /효과 부품/.test(a.textContent)).click(); true`);
+    await waitFor(`location.hash === "#tpl/g/part" && document.querySelectorAll(".tpl-list .tcard").length === 1`);
+    await ev(`[...document.querySelectorAll("${box} a")].find(a => /자막 효과/.test(a.textContent)).click(); true`);
+    await waitFor(`/part%2Fitem/.test(location.hash) && /찢은 종이/.test(document.querySelector(".tpl-list").innerText)`);
+    ok(await ev(`/효과 부품 › 자막 효과/.test(document.querySelector(".tpl-what").textContent)`), "지금 자리 글");
+    ok(await ev(`document.documentElement.scrollWidth <= document.documentElement.clientWidth`), "가로 넘침");
+    await ev(`document.querySelector(".tpl-list .tcard").click(); true`);
+    await waitFor(`document.querySelector(".tpl-box")`);
+    ok(/part%2Fitem/.test(await ev(`document.querySelector(".td-x").getAttribute("href")`)), "닫으면 그 분류로");
+    await open(W("유튜브") + "/s/a2", w);
+    await waitFor(`document.querySelector("[data-tpluo]")`); await ev(`document.querySelector("[data-tpluo]").click(); true`); await waitFor(`document.getElementById("td-use")`);
+    ok(!(await ev(`/찢은 종이/.test(document.getElementById("td-use").innerHTML)`)), "부품이 연출 추천에 섞임");
+    await open(W("유튜브") + "/s/pt", w); await waitFor(`document.querySelector(".tpl-box")`);
+    ok(!(await ev(`!!document.querySelector("[data-tpldef]")`)), "부품에 기본값 단추");
+    ok(!(await ev(`!!document.querySelector("[data-tpluo],[data-tpluse]")`)), "부품을 편 전체에 바로 쓰는 단추");
+    await open("/brainy-today/cw/index.html#tpl/g/none", w); await waitFor(`/분류를 찾지 못했어요/.test((document.querySelector(".tpl-what") || {}).textContent || "")`);
+    noErrors();
+  } finally { SEED["cw.data/tpl"] = TPL; }
 });
 
 await test("1280 2 영상 템플릿 바로 쓰기 — 💡 추천 · 구간 · 📝 대본만 · 🎬 연출 템플릿 추가 → 문안만 채움", async () => {

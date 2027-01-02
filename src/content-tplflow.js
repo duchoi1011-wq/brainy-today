@@ -480,7 +480,7 @@ function tfCardHtml(f, o, rc, side, cid, used){
     (rc && rc.why ? "<small class=\"tr-recwhy\">" + esc(tplT("recWhyPre", "왜: ") + rc.why) + "</small>" : "") + "</div></li>";
 }
 function tfGalHtml(f){
-  var list = tfList(f), recs = tfRecs(f), recBy = {}, tab = tplPickTab(list, recs), tabs = tplTabs(list), vt = f.vt || "", used = tfUsedBy(f), cid = tfSlotId(f, f.slot), side = tfSide(f.slot);
+  var list = tfList(f), recs = tfRecs(f), recBy = {}, tab = tplPickTab(list, recs), tabs = tplTabs(list), vt = tplIsTree(tab) ? "" : f.vt || "", used = tfUsedBy(f), cid = tfSlotId(f, f.slot), side = tfSide(f.slot);
   recs.forEach(function(r, i){ recBy[r.id] = { why: r.why, i: i } });
   if(recs.length) tabs.unshift({ id: "rec", name: tplT("tabRec", "💡 추천"), n: recs.length });
   var byId = {}; list.forEach(function(o){ byId[o.id] = o });
@@ -495,7 +495,7 @@ function tfGalHtml(f){
   var slotRow = "<div class=\"tf-srow\" role=\"group\" aria-label=\"" + esc(tplT("tfSlotRow", "어느 칸에 넣을까")) + "\">" + slots.map(function(s){ var on = s === f.slot, has = !!tfSlotId(f, s);
     return "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tf-slot\" data-s=\"" + esc(s) + "\" data-g=\"1\">" + (has ? "✓ " : "") + esc(tfSlotName(f, s)) + "</button>" }).join("") + "</div>";
   var tabRow = "<div class=\"tr-tabs\" role=\"group\" aria-label=\"" + esc(tplT("tabsLabel", "템플릿 분류")) + "\">" + tabs.map(function(x){ var on = x.id === tab;
-    return "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tr-tab\" data-t=\"" + esc(x.id) + "\">" + esc(x.name) + " <small>" + x.n + "</small></button>" }).join("") + "</div>" + tplVtRow(inTab, vt, tab, list);
+    return "<button class=\"chip" + (on ? " on" : "") + "\" aria-pressed=\"" + on + "\" data-act=\"tr-tab\" data-t=\"" + esc(x.id) + "\">" + esc(x.name) + " <small>" + x.n + "</small></button>" }).join("") + "</div>" + tplTreeRow(list, tab) + (tplIsTree(tab) ? "" : tplVtRow(inTab, vt, tab, list));
   var body = secs.filter(function(s){ return s.rows.length }).map(function(s){ return "<section class=\"tf-gsec\">" + (s.h ? "<h4 class=\"tf-gh\">" + esc(s.h) + " <small>" + s.rows.length + "</small></h4>" : "") +
     "<ul class=\"tf-grid\">" + s.rows.map(function(o){ return tfCardHtml(f, o, recBy[o.id], side, cid, used) }).join("") + "</ul></section>" }).join("");
   var empty = vt && inTab.length ? tplFill(tplT("vtEmpty", "이 탭에 「{vt}」 템플릿이 없어요 — 위 「전체」 유형으로 풀어요"), { vt: vt === "-" ? tplT("vtNone", "미분류") : tplVtName(vt) })
